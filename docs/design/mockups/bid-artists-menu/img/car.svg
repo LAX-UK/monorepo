@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 260" width="480" height="260">
+<title>Illustrative motor car (invented)</title>
+<path d="M30 170c0-26 18-40 52-46l70-12c30-34 66-52 116-52 52 0 88 18 120 52l40 8c24 6 34 20 34 50v14H30z" fill="#7c2d2a"/>
+<path d="M170 112c24-28 54-40 96-40 40 0 70 12 96 40z" fill="#cfd8dc"/>
+<rect x="256" y="72" width="8" height="40" fill="#7c2d2a"/>
+<circle cx="120" cy="186" r="36" fill="#222"/><circle cx="120" cy="186" r="16" fill="#9e9e9e"/>
+<circle cx="372" cy="186" r="36" fill="#222"/><circle cx="372" cy="186" r="16" fill="#9e9e9e"/>
+<rect x="20" y="226" width="440" height="6" rx="3" fill="#000" opacity=".12"/>
+</svg>

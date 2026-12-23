@@ -1,0 +1,70 @@
+"use client";
+
+import { BidStaffFrame } from "@/components/shell/bid-staff-frame";
+import { ViewerCapabilitiesProvider } from "@/lib/auth/capabilities";
+import type { ActingContext } from "@/lib/auth/capabilities";
+import type { SessionUser } from "@/lib/data/contracts";
+import type { AdminNavCounts } from "@/lib/data/http/admin-nav-counts.types";
+import type { DashboardDensity } from "@/lib/preferences/density";
+import { buildStaffShellConfig } from "@/lib/shell/build-staff-shell-config";
+import type { StaffProduct } from "@auction/staff-ui";
+import { type ReactNode, useMemo } from "react";
+
+type Props = {
+  user: SessionUser;
+  pendingSubmissionCount?: number;
+  navCounts?: AdminNavCounts;
+  cookieDensity?: DashboardDensity | null;
+  headerActionsSlot?: ReactNode;
+  contextBanner?: ReactNode;
+  topSlot?: ReactNode;
+  acting?: ActingContext;
+  /** Staff tools this person can switch to (product switcher). */
+  products: StaffProduct[];
+  /** Server-read sidebar state, so the first paint has the right width. */
+  defaultCollapsed?: boolean;
+  children: ReactNode;
+};
+
+/** Finance staff shell adapter. */
+export function FinanceShell({
+  user,
+  pendingSubmissionCount = 0,
+  navCounts,
+  cookieDensity,
+  headerActionsSlot,
+  contextBanner,
+  topSlot,
+  acting = { kind: "self" },
+  products,
+  defaultCollapsed = false,
+  children,
+}: Props) {
+  const config = useMemo(
+    () =>
+      buildStaffShellConfig({
+        user,
+        role: "finance",
+        headerActionsSlot,
+        ...(contextBanner ? { contextBanner } : {}),
+        ...(topSlot ? { topSlot } : {}),
+        pendingSubmissionCount,
+        ...(navCounts ? { navCounts } : {}),
+      }),
+    [user, headerActionsSlot, contextBanner, topSlot, pendingSubmissionCount, navCounts],
+  );
+
+  return (
+    <ViewerCapabilitiesProvider user={user} acting={acting}>
+      <BidStaffFrame
+        user={user}
+        config={config}
+        products={products}
+        cookieDensity={cookieDensity ?? null}
+        defaultCollapsed={defaultCollapsed}
+      >
+        {children}
+      </BidStaffFrame>
+    </ViewerCapabilitiesProvider>
+  );
+}

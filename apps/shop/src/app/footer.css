@@ -1,0 +1,6 @@
+/* Footer layout/text uses Tailwind semantic tokens in shop-footer.tsx; logo sizing only here. */
+.shop-footer__logo .lax-lockup {
+  width: auto;
+  height: 3.75rem;
+  max-width: 100%;
+}

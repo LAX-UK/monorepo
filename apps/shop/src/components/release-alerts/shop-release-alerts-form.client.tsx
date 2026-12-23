@@ -1,0 +1,260 @@
+"use client";
+
+import {
+  type ReleaseAlertSubscribeResult,
+  stopReleaseAlerts,
+  subscribeReleaseAlerts,
+} from "@/app/actions/release-alerts.actions";
+import { ShopInlineLink } from "@/components/shop-inline-link";
+import type { ReleaseAlertViewer } from "@/lib/shop-release-alerts.server";
+import { FOCUS_RING } from "@auction/branding";
+import {
+  MarketingCheckIcon,
+  MarketingFormField,
+  marketingEmailError,
+  useMarketingFormErrors,
+} from "@auction/marketing-ui";
+import { RELEASE_ALERT_CONSENT_TEXT } from "@auction/shop-domain";
+import { cn } from "@auction/ui";
+import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
+import { type FormEvent, useId, useState, useTransition } from "react";
+
+type Props = {
+  viewer: ReleaseAlertViewer;
+  /** The page the form is on, kept with the person's consent. */
+  source: string;
+  /** `inline` sits inside an empty state; `band` sits in the home band and centres its text. */
+  layout?: "band" | "inline";
+};
+
+type Phase =
+  | { kind: "idle" }
+  | { kind: "check-email"; email: string }
+  | { kind: "on"; email: string; justNow: boolean; restarted?: boolean }
+  | { kind: "stopped" };
+
+type Problem = { tone: "warning" | "danger"; title: string; message: string };
+
+function problemFor(result: Extract<ReleaseAlertSubscribeResult, { ok: false }>): Problem {
+  return result.kind === "limited"
+    ? { tone: "warning", title: "Too many requests", message: result.message }
+    : { tone: "danger", title: "Release alerts not saved", message: result.message };
+}
+
+/**
+ * Asks for an email each time lax shop releases a new edition. A visitor types an address and
+ * confirms it from an email; a signed-in shopper uses the account's address with one button and
+ * can stop from here. Each change is announced in a polite status region, and focus moves only
+ * when a submitted address needs correcting.
+ */
+export function ShopReleaseAlertsForm({ viewer, source, layout = "inline" }: Props) {
+  const ids = useId();
+  const emailId = `${ids}-email`;
+  const consentId = `${ids}-consent`;
+  const [phase, setPhase] = useState<Phase>(
+    viewer.kind === "account" && viewer.subscribed
+      ? { kind: "on", email: viewer.email, justNow: false }
+      : { kind: "idle" },
+  );
+  const [email, setEmail] = useState("");
+  const [website, setWebsite] = useState("");
+  const errors = useMarketingFormErrors({ email: emailId });
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function subscribe(typed: string | null) {
+    setProblem(null);
+    startTransition(async () => {
+      const result = await subscribeReleaseAlerts({
+        source,
+        ...(typed ? { email: typed } : {}),
+        ...(website ? { website } : {}),
+      });
+      if (!result.ok) {
+        if (result.kind === "invalid") {
+          errors.fail({ email: result.message });
+        } else {
+          setProblem(problemFor(result));
+        }
+        return;
+      }
+      setPhase(
+        result.status === "subscribed" && viewer.kind === "account"
+          ? { kind: "on", email: viewer.email, justNow: true, restarted: result.restarted }
+          : { kind: "check-email", email: typed ?? "" },
+      );
+    });
+  }
+
+  function onGuestSubmit(event: FormEvent) {
+    event.preventDefault();
+    const error = marketingEmailError(email);
+    errors.fail(error ? { email: error } : {});
+    if (error) return;
+    subscribe(email.trim());
+  }
+
+  function stop() {
+    setProblem(null);
+    startTransition(async () => {
+      const result = await stopReleaseAlerts();
+      if (!result.ok) {
+        setProblem({
+          tone: "danger",
+          title: "Release alerts not stopped",
+          message: result.message,
+        });
+        return;
+      }
+      setPhase({ kind: "stopped" });
+    });
+  }
+
+  const status =
+    phase.kind === "check-email" ? (
+      <div className="shop-release-alerts__done">
+        <MarketingCheckIcon className="shop-release-alerts__done-icon" aria-hidden />
+        <div>
+          <p className="shop-release-alerts__done-title">Check your email</p>
+          <p>
+            We have sent a confirmation link to{" "}
+            <span className="shop-release-alerts__email">{phase.email}</span>. Open it to turn on
+            release alerts.
+          </p>
+        </div>
+      </div>
+    ) : phase.kind === "on" ? (
+      <div className="shop-release-alerts__done">
+        <MarketingCheckIcon className="shop-release-alerts__done-icon" aria-hidden />
+        <div>
+          <p className="shop-release-alerts__done-title">
+            {phase.restarted
+              ? "Your alerts are back on"
+              : phase.justNow
+                ? "Done"
+                : "You’re on the list"}
+          </p>
+          <p>
+            We’ll email <span className="shop-release-alerts__email">{phase.email}</span> when a new
+            edition is released.
+          </p>
+        </div>
+      </div>
+    ) : phase.kind === "stopped" ? (
+      <p className="shop-release-alerts__note">
+        Release alerts stopped. We will not email you about new editions.
+      </p>
+    ) : null;
+
+  const wrapper = cn("shop-release-alerts", layout === "band" && "shop-release-alerts--band");
+
+  return (
+    <div className={wrapper}>
+      {/* Always mounted, so screen readers announce each change without focus moving. */}
+      <output aria-live="polite" className="shop-release-alerts__status">
+        {status}
+      </output>
+
+      {phase.kind === "check-email" ? (
+        <div className="shop-release-alerts__actions">
+          <Button
+            type="button"
+            variant="link"
+            className={cn("shop-inline-link", FOCUS_RING)}
+            onClick={() => {
+              setPhase({ kind: "idle" });
+              setEmail("");
+            }}
+          >
+            Use a different address
+          </Button>
+        </div>
+      ) : phase.kind === "on" ? (
+        <div className="shop-release-alerts__actions">
+          <Button type="button" disabled={pending} aria-busy={pending || undefined} onClick={stop}>
+            {pending ? "Stopping…" : "Stop alerts"}
+          </Button>
+        </div>
+      ) : viewer.kind === "account" ? (
+        <div className="shop-release-alerts__actions">
+          <Button
+            variant="primary"
+            type="button"
+            disabled={pending}
+            aria-busy={pending || undefined}
+            onClick={() => subscribe(null)}
+          >
+            {pending ? "Saving…" : "Get release alerts"}
+          </Button>
+          <p className="shop-release-alerts__note">
+            We’ll email you at <span className="shop-release-alerts__email">{viewer.email}</span>.
+          </p>
+        </div>
+      ) : (
+        <form className="shop-release-alerts__form" noValidate onSubmit={onGuestSubmit}>
+          <div className="shop-release-alerts__row">
+            <MarketingFormField
+              id={emailId}
+              label="Email address"
+              error={errors.messages.email ?? null}
+              announce={errors.announce}
+              className="shop-release-alerts__field"
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  aria-describedby={
+                    [control["aria-describedby"], consentId].filter(Boolean).join(" ") || undefined
+                  }
+                  name="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  spellCheck={false}
+                  required
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className="shop-field shop-release-alerts__input"
+                />
+              )}
+            </MarketingFormField>
+            <Button
+              variant="primary"
+              type="submit"
+              disabled={pending}
+              aria-busy={pending || undefined}
+              className="shop-release-alerts__submit"
+            >
+              {pending ? "Sending…" : "Get release alerts"}
+            </Button>
+          </div>
+          {/* Left empty by people; bots that fill every field are dropped by the API. */}
+          <div className="shop-release-alerts__trap" aria-hidden="true">
+            <label>
+              Website
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                value={website}
+                onChange={(event) => setWebsite(event.target.value)}
+              />
+            </label>
+          </div>
+          <p id={consentId} className="shop-release-alerts__note">
+            {RELEASE_ALERT_CONSENT_TEXT} We’ll ask you to confirm by email first. See our{" "}
+            <ShopInlineLink href="/privacy">privacy notice</ShopInlineLink>.
+          </p>
+        </form>
+      )}
+
+      {problem ? (
+        <Notice tone={problem.tone} alert={problem.tone === "danger"} title={problem.title}>
+          {problem.message}
+        </Notice>
+      ) : null}
+    </div>
+  );
+}

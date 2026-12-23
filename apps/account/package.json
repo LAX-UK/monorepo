@@ -1,0 +1,52 @@
+{
+  "name": "@auction/account",
+  "version": "0.0.0",
+  "private": true,
+  "description": "LAX Account portal BFF",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3040 --turbopack",
+    "build": "next build",
+    "start": "next start --port 3040",
+    "lint": "biome check .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node ../../scripts/ci/require-node-version.mjs && playwright test"
+  },
+  "dependencies": {
+    "@auction/branding": "workspace:*",
+    "@auction/datetime": "workspace:*",
+    "@auction/http-headers": "workspace:*",
+    "@auction/identity-contracts": "workspace:*",
+    "@auction/identity-rp": "workspace:*",
+    "@auction/lax-ecosystem": "workspace:*",
+    "@auction/marketing-ui": "workspace:*",
+    "@auction/observability": "workspace:*",
+    "@auction/shop-contracts": "workspace:*",
+    "@auction/ui": "workspace:*",
+    "@sentry/nextjs": "10.51.0",
+    "@stripe/connect-js": "^3.3.31",
+    "@stripe/react-connect-js": "^3.3.31",
+    "ioredis": "^5.6.1",
+    "jose": "^6.2.3",
+    "next": "15.5.29",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@auction/config-ts": "workspace:*",
+    "@axe-core/playwright": "^4.10.1",
+    "@playwright/test": "^1.55.0",
+    "@tailwindcss/postcss": "^4.1.13",
+    "@testing-library/react": "^16.3.0",
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.1.13",
+    "@types/react-dom": "^19.1.9",
+    "axe-core": "4.11.4",
+    "jsdom": "^25.0.1",
+    "tailwindcss": "^4.1.13",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}

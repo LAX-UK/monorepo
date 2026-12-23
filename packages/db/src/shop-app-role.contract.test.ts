@@ -1,0 +1,450 @@
+import pg from "pg";
+import { describe, expect, it } from "vitest";
+import {
+  API_ACCOUNTING_COPY_READ_TABLES,
+  API_ACCOUNTING_READ_TABLES,
+  API_ACCOUNTING_SETTING_TABLES,
+  SHOP_ACCOUNTING_READ_COLUMNS,
+  SHOP_ARTWORK_CONSIGNOR_LINK_TABLES,
+  SHOP_ARTWORK_LOCATION_MOVE_TABLES,
+  SHOP_ARTWORK_LOCATION_TABLES,
+  SHOP_COMMERCE_TABLES,
+  SHOP_CONSIGNOR_AGREEMENT_TABLES,
+  SHOP_CONSIGNOR_AGREEMENT_UPDATE_COLUMNS,
+  SHOP_CRM_READ_TABLES,
+  SHOP_DEMO_SEED_TARGET_READ_TABLES,
+  SHOP_EMAIL_OUTBOX_TABLES,
+  SHOP_GALLERY_SALE_TABLES,
+  SHOP_PRODUCT_PROFILE_TABLES,
+  SHOP_SOLD_ATTENTION_UPDATE_COLUMNS,
+  SHOP_SSF_RECEIVER_TABLES,
+  SHOP_SUBJECT_EXPORT_READ_TABLES,
+} from "./migrate-roles.js";
+import {
+  expectTablePrivileges,
+  readTablePrivileges,
+} from "./role-contract/table-privileges.test-helpers.js";
+import { expectZohoBooksConnectionGrants } from "./role-contract/zoho-books-connection-privileges.test-helpers.js";
+import { buildPgConnectionConfig } from "./ssl.js";
+
+const SHOP_URL = process.env.DATABASE_URL_SHOP;
+const OWNER_URL = process.env.DATABASE_URL_OWNER;
+const { Client } = pg;
+
+async function withShopClient<T>(fn: (client: pg.Client) => Promise<T>): Promise<T> {
+  if (!SHOP_URL) throw new Error("DATABASE_URL_SHOP is required");
+  const client = new Client(buildPgConnectionConfig(SHOP_URL));
+  await client.connect();
+  try {
+    return await fn(client);
+  } finally {
+    await client.end();
+  }
+}
+
+describe.skipIf(!SHOP_URL)("shop_app role contract", { timeout: 60_000 }, () => {
+  it("has no privilege at all on the sealed Zoho Books tokens", async () => {
+    await withShopClient(async (client) => {
+      await expectZohoBooksConnectionGrants(client);
+    });
+  });
+
+  it("updates only the shop Sold-while-live columns, so it cannot re-point or reopen an item", async () => {
+    await withShopClient(async (client) => {
+      const rows = await client.query<{ column_name: string; allowed: boolean }>(
+        `select column_name,
+                has_column_privilege(current_user, 'public.artwork_register_sold_attention', column_name, 'UPDATE') as allowed
+           from information_schema.columns
+          where table_schema = 'public' and table_name = 'artwork_register_sold_attention'`,
+      );
+      const allowed = rows.rows.filter((row) => row.allowed).map((row) => row.column_name);
+      expect(allowed.sort()).toEqual([...SHOP_SOLD_ATTENTION_UPDATE_COLUMNS].sort());
+      for (const column of ["zoho_product_id", "register_id", "place"]) {
+        expect(allowed, column).not.toContain(column);
+      }
+    });
+  });
+
+  it("keeps the location list without deleting from it, and only adds moves", async () => {
+    await withShopClient(async (client) => {
+      const expected: Record<string, Record<string, boolean>> = {};
+      for (const table of SHOP_ARTWORK_LOCATION_TABLES)
+        expected[table] = {
+          SELECT: true,
+          INSERT: true,
+          UPDATE: true,
+          DELETE: false,
+          TRUNCATE: false,
+        };
+      for (const table of SHOP_ARTWORK_LOCATION_MOVE_TABLES)
+        expected[table] = {
+          SELECT: true,
+          INSERT: true,
+          UPDATE: false,
+          DELETE: false,
+          TRUNCATE: false,
+        };
+      for (const [table, privileges] of Object.entries(expected)) {
+        for (const [privilege, allowed] of Object.entries(privileges)) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_table_privilege(current_user, $1, $2) as allowed",
+            [`public.${table}`, privilege],
+          );
+          expect(result.rows[0]?.allowed, `${table}:${privilege}`).toBe(allowed);
+        }
+      }
+    });
+  });
+
+  it("adds agreements and consignors, changes only an agreement's status, and deletes neither", async () => {
+    await withShopClient(async (client) => {
+      const expected: Record<string, Record<string, boolean>> = {};
+      for (const table of [
+        ...SHOP_CONSIGNOR_AGREEMENT_TABLES,
+        ...SHOP_ARTWORK_CONSIGNOR_LINK_TABLES,
+      ])
+        expected[table] = {
+          SELECT: true,
+          INSERT: true,
+          UPDATE: false,
+          DELETE: false,
+          TRUNCATE: false,
+        };
+      for (const [table, privileges] of Object.entries(expected)) {
+        for (const [privilege, allowed] of Object.entries(privileges)) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_table_privilege(current_user, $1, $2) as allowed",
+            [`public.${table}`, privilege],
+          );
+          expect(result.rows[0]?.allowed, `${table}:${privilege}`).toBe(allowed);
+        }
+      }
+      const columns = await client.query<{ column_name: string; allowed: boolean }>(
+        `select column_name, has_column_privilege(current_user, 'public.consignor_agreement', column_name, 'UPDATE') as allowed
+           from information_schema.columns
+          where table_schema = 'public' and table_name = 'consignor_agreement'
+          order by column_name`,
+      );
+      const updatable = columns.rows.filter((row) => row.allowed).map((row) => row.column_name);
+      expect(updatable.sort()).toEqual([...SHOP_CONSIGNOR_AGREEMENT_UPDATE_COLUMNS].sort());
+    });
+  });
+
+  it("has only the required DML on the Shop profile", async () => {
+    await withShopClient(async (client) => {
+      for (const table of SHOP_PRODUCT_PROFILE_TABLES) {
+        for (const privilege of ["INSERT", "SELECT", "UPDATE"]) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_table_privilege(current_user, $1, $2) as allowed",
+            [`public.${table}`, privilege],
+          );
+          expect(result.rows[0]?.allowed, `${table}:${privilege}`).toBe(true);
+        }
+        const deletePrivilege = await client.query<{ allowed: boolean }>(
+          "select has_table_privilege(current_user, $1, 'DELETE') as allowed",
+          [`public.${table}`],
+        );
+        expect(deletePrivilege.rows[0]?.allowed, `${table}:DELETE`).toBe(
+          table !== "shop_user_profile",
+        );
+      }
+    });
+  });
+
+  it("is denied the buyer refund top-up function", async () => {
+    await withShopClient(async (client) => {
+      const result = await client.query<{ run: boolean }>(
+        `select has_function_privilege(current_user, 'public.payment_refund_backfill_from_payout_lines(uuid)', 'EXECUTE') as run`,
+      );
+      expect(result.rows[0]).toEqual({ run: false });
+    });
+  });
+
+  it("has no access to buyer refunds", async () => {
+    await withShopClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        ["payment_refund"],
+        ["SELECT", "INSERT", "UPDATE", "DELETE"],
+      );
+      expectTablePrivileges(rows, () => false);
+    });
+  });
+
+  it("has no access to the Zoho catalogue cut-over report, which only the worker's scripts keep (0412)", async () => {
+    await withShopClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        [
+          "zoho_catalogue_migration_run",
+          "zoho_catalogue_migration_outcome",
+          "zoho_catalogue_migration_journal",
+          "zoho_catalogue_cutover_worker",
+        ],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      expect(rows.length).toBeGreaterThan(0);
+      expectTablePrivileges(rows, () => false);
+    });
+  });
+
+  it("has no access to Bid delivery quotes or the reason staff decline one with (0406)", async () => {
+    await withShopClient(async (client) => {
+      for (const privilege of ["SELECT", "INSERT", "UPDATE"]) {
+        const result = await client.query<{ allowed: boolean }>(
+          "select has_column_privilege(current_user, 'public.delivery_quote', 'decline_reason', $1) as allowed",
+          [privilege],
+        );
+        expect(result.rows[0]?.allowed, privilege).toBe(false);
+      }
+    });
+  });
+
+  it("cannot read Identity or Bid-owned tables", async () => {
+    await withShopClient(async (client) => {
+      for (const table of [
+        "user",
+        "session",
+        "oauth_application",
+        "oidc_rp_session",
+        "oidc_backchannel_logout_delivery",
+        "bid_user_profile",
+        "ssf_stream",
+        "ssf_delivery",
+        "bid_ssf_replay",
+      ]) {
+        const result = await client.query<{ allowed: boolean }>(
+          "select has_table_privilege(current_user, $1, 'SELECT') as allowed",
+          [`public.${table}`],
+        );
+        expect(result.rows[0]?.allowed, table).toBe(false);
+      }
+    });
+  });
+
+  it.skipIf(!OWNER_URL)(
+    "does not inherit default privileges on newly owner-created tables or sequences",
+    async () => {
+      const canary = `shop_default_privilege_canary_${process.pid}`;
+      const sequence = `${canary}_id_seq`;
+      const owner = new Client(buildPgConnectionConfig(OWNER_URL ?? ""));
+      await owner.connect();
+      try {
+        await owner.query(
+          `create table public."${canary}" (id bigint generated always as identity primary key)`,
+        );
+        await withShopClient(async (client) => {
+          const tableResult = await client.query<{ allowed: boolean }>(
+            "select has_table_privilege(current_user, $1, 'SELECT') as allowed",
+            [`public.${canary}`],
+          );
+          expect(tableResult.rows[0]?.allowed).toBe(false);
+
+          const sequenceResult = await client.query<{ allowed: boolean }>(
+            "select has_sequence_privilege(current_user, $1, 'USAGE') as allowed",
+            [`public.${sequence}`],
+          );
+          expect(sequenceResult.rows[0]?.allowed).toBe(false);
+        });
+      } finally {
+        await owner.query(`drop table if exists public."${canary}" cascade`);
+        await owner.end();
+      }
+    },
+  );
+
+  it("records, pays and cancels gallery sales, and never deletes one (0414)", async () => {
+    await withShopClient(async (client) => {
+      const rows = await readTablePrivileges(client, SHOP_GALLERY_SALE_TABLES, [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+      ]);
+      expectTablePrivileges(rows, (row) => ["SELECT", "INSERT", "UPDATE"].includes(row.privilege));
+    });
+  });
+
+  it("owns Shop commerce catalogue tables", async () => {
+    await withShopClient(async (client) => {
+      for (const table of SHOP_COMMERCE_TABLES) {
+        for (const privilege of ["INSERT", "SELECT", "UPDATE", "DELETE"]) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_table_privilege(current_user, $1, $2) as allowed",
+            [`public.${table}`, privilege],
+          );
+          expect(result.rows[0]?.allowed, `${table}:${privilege}`).toBe(true);
+        }
+      }
+      const domainEventsInsert = await client.query<{ allowed: boolean }>(
+        "select has_table_privilege(current_user, $1, 'INSERT') as allowed",
+        ["public.domain_events"],
+      );
+      expect(domainEventsInsert.rows[0]?.allowed).toBe(true);
+    });
+  });
+
+  it("alone reads and writes the release-alert send log's kept columns (0405)", async () => {
+    const columns = [
+      "kind",
+      "announced_by",
+      "matched_count",
+      "emailed_count",
+      "dropped_count",
+      "dropped_reasons",
+    ];
+    await withShopClient(async (client) => {
+      for (const column of columns) {
+        for (const privilege of ["SELECT", "INSERT", "UPDATE"]) {
+          const probe = async (role: string) =>
+            (
+              await client.query<{ allowed: boolean }>(
+                `select has_column_privilege($1, 'public.shop_alert_announcement', $2, $3) as allowed`,
+                [role, column, privilege],
+              )
+            ).rows[0]?.allowed;
+          expect(await probe("shop_app"), `shop_app ${column}:${privilege}`).toBe(true);
+          // The other application roles stay denied the alert tables as a whole.
+          for (const role of ["api_app", "worker_app", "auth_app"]) {
+            expect(await probe(role), `${role} ${column}:${privilege}`).toBe(false);
+          }
+        }
+      }
+    });
+  });
+
+  it("can enqueue shop transactional email outbox rows", async () => {
+    await withShopClient(async (client) => {
+      for (const table of SHOP_EMAIL_OUTBOX_TABLES) {
+        for (const privilege of ["INSERT", "SELECT"] as const) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_table_privilege(current_user, $1, $2) as allowed",
+            [`public.${table}`, privilege],
+          );
+          expect(result.rows[0]?.allowed, `${table}:${privilege}`).toBe(true);
+        }
+        const update = await client.query<{ allowed: boolean }>(
+          "select has_table_privilege(current_user, $1, 'UPDATE') as allowed",
+          [`public.${table}`],
+        );
+        expect(update.rows[0]?.allowed, `${table}:UPDATE`).toBe(false);
+      }
+    });
+  });
+
+  it("reads the CRM integration's records without writing them", async () => {
+    await withShopClient(async (client) => {
+      for (const table of SHOP_CRM_READ_TABLES) {
+        for (const [privilege, allowed] of [
+          ["SELECT", true],
+          ["INSERT", false],
+          ["UPDATE", false],
+          ["DELETE", false],
+        ] as const) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_table_privilege(current_user, $1, $2) as allowed",
+            [`public.${table}`, privilege],
+          );
+          expect(result.rows[0]?.allowed, `${table}:${privilege}`).toBe(allowed);
+        }
+      }
+    });
+  });
+
+  it("reads the demo seed mark without being able to write it", async () => {
+    await withShopClient(async (client) => {
+      for (const table of SHOP_DEMO_SEED_TARGET_READ_TABLES) {
+        for (const [privilege, allowed] of [
+          ["SELECT", true],
+          ["INSERT", false],
+          ["UPDATE", false],
+          ["DELETE", false],
+        ] as const) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_table_privilege(current_user, $1, $2) as allowed",
+            [`public.${table}`, privilege],
+          );
+          expect(result.rows[0]?.allowed, `${table}:${privilege}`).toBe(allowed);
+        }
+      }
+    });
+  });
+
+  it("reads the shared mail tables for Download my data without writing them", async () => {
+    await withShopClient(async (client) => {
+      for (const table of SHOP_SUBJECT_EXPORT_READ_TABLES) {
+        for (const [privilege, allowed] of [
+          ["SELECT", true],
+          ["INSERT", false],
+          ["UPDATE", false],
+          ["DELETE", false],
+        ] as const) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_table_privilege(current_user, $1, $2) as allowed",
+            [`public.${table}`, privilege],
+          );
+          expect(result.rows[0]?.allowed, `${table}:${privilege}`).toBe(allowed);
+        }
+      }
+    });
+  });
+
+  it("owns only the Shop SSF replay ledger", async () => {
+    await withShopClient(async (client) => {
+      for (const table of SHOP_SSF_RECEIVER_TABLES) {
+        for (const privilege of ["INSERT", "SELECT", "DELETE"]) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_table_privilege(current_user, $1, $2) as allowed",
+            [`public.${table}`, privilege],
+          );
+          expect(result.rows[0]?.allowed, `${table}:${privilege}`).toBe(true);
+        }
+        const update = await client.query<{ allowed: boolean }>(
+          "select has_table_privilege(current_user, $1, 'UPDATE') as allowed",
+          [`public.${table}`],
+        );
+        expect(update.rows[0]?.allowed, `${table}:UPDATE`).toBe(false);
+      }
+    });
+  });
+
+  it("reads only the accounting columns a buyer's invoice card needs, and changes nothing", async () => {
+    await withShopClient(async (client) => {
+      for (const [table, columns] of SHOP_ACCOUNTING_READ_COLUMNS) {
+        const all = await client.query<{ column_name: string; allowed: boolean }>(
+          `select column_name,
+                  has_column_privilege(current_user, 'public.' || $1, column_name, 'SELECT') as allowed
+             from information_schema.columns
+            where table_schema = 'public' and table_name = $1`,
+          [table],
+        );
+        const allowed = all.rows.filter((row) => row.allowed).map((row) => row.column_name);
+        expect(allowed.sort(), table).toEqual([...columns].sort());
+      }
+      // Never a document's payload (names, lines), its totals, or the email columns of a copy.
+      for (const [table, column] of [
+        ["accounting_document", "payload"],
+        ["accounting_document", "gross_pence"],
+        ["accounting_document", "needs_review_reason"],
+        ["accounting_document_copy", "email_outbox_id"],
+      ] as const) {
+        const result = await client.query<{ allowed: boolean }>(
+          "select has_column_privilege(current_user, 'public.' || $1, $2, 'SELECT') as allowed",
+          [table, column],
+        );
+        expect(result.rows[0]?.allowed, `${table}.${column}`).toBe(false);
+      }
+      const rows = await readTablePrivileges(
+        client,
+        [
+          ...API_ACCOUNTING_READ_TABLES,
+          ...API_ACCOUNTING_SETTING_TABLES,
+          ...API_ACCOUNTING_COPY_READ_TABLES,
+        ],
+        ["SELECT", "INSERT", "UPDATE", "DELETE"],
+      );
+      expectTablePrivileges(rows, () => false);
+    });
+  });
+});

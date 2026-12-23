@@ -1,0 +1,61 @@
+"use client";
+
+import type { StepProps } from "@/components/dashboard/submission-wizard/step-props";
+import { ImageGalleryManager } from "@/components/forms/image-gallery-manager";
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@auction/ui/components/form";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
+import Link from "next/link";
+
+export function PhotosStep({ form }: StepProps) {
+  const imageCount = form.watch("images").length;
+
+  return (
+    <div className="space-y-6">
+      <FormField
+        control={form.control}
+        name="images"
+        render={({ field }) => (
+          <FormItem>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <FormLabel>Images</FormLabel>
+              <StatusBadge tone="neutral">
+                {imageCount} / 20
+                {imageCount < 3 ? " · 3+ recommended" : ""}
+              </StatusBadge>
+            </div>
+            <p className="mb-2 font-body text-xs text-lax-muted">
+              First image is the primary catalogue image when approved. Include overall, detail, and
+              signature or markings where relevant.{" "}
+              <Link href="/sell#photos" className="text-link underline underline-offset-4">
+                Photo tips
+              </Link>
+            </p>
+            <ul className="mb-3 list-inside list-disc space-y-0.5 font-body text-xs text-lax-muted">
+              <li>Sharp, colour-accurate photos in good light</li>
+              <li>Scale reference or dimensions visible when helpful</li>
+              <li>Drag to reorder after upload</li>
+            </ul>
+            <FormControl>
+              <ImageGalleryManager
+                kind="submission_image"
+                label="Photos of the work"
+                value={field.value}
+                onChange={field.onChange}
+                maxFiles={20}
+                emptyTitle="No photos yet"
+                emptyDescription="Upload photos, then drag to reorder. The first image is the primary catalogue image."
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { selectHostedBrand, selectHostedBrandFromClientName } from "./brand.js";
+
+describe("selectHostedBrand", () => {
+  it.each([
+    ["lax-bid-web", "lax bid", "bid"],
+    ["lax-shop-web", "lax shop", "shop"],
+    ["lax-art-web", "lax art", "art"],
+    ["lax-shop-admin", "lax shop admin", "shop"],
+  ])("names the destination of %s as %s, in the %s colour", (clientId, label, product) => {
+    const brand = selectHostedBrand(clientId);
+    expect(brand.productName).toBe(label);
+    expect(brand.chip).toEqual({ label, product });
+  });
+
+  it("keeps the Shop admin tagline", () => {
+    expect(selectHostedBrand("lax-shop-admin").tagline).toBe("Shop admin");
+  });
+
+  it("shows no chip for Account itself or for unknown clients", () => {
+    for (const clientId of ["lax-account-web", "ws-mobile", "nope", "", null, undefined]) {
+      const brand = selectHostedBrand(clientId);
+      expect(brand.productName).toBe("lax account");
+      expect(brand.chip).toBeNull();
+      expect(brand.tagline).toBeNull();
+    }
+  });
+
+  it("does not treat Object prototype keys as clients", () => {
+    expect(selectHostedBrand("constructor").chip).toBeNull();
+  });
+
+  it("maps a registry display name back to its brand", () => {
+    expect(selectHostedBrandFromClientName("LAX Bid Web").chip?.label).toBe("lax bid");
+    expect(selectHostedBrandFromClientName("Somebody Else").chip).toBeNull();
+    expect(selectHostedBrandFromClientName(null).chip).toBeNull();
+  });
+});

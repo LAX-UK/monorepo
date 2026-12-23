@@ -1,0 +1,60 @@
+{
+  "name": "@auction/observability",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./sentry-init-options": {
+      "types": "./dist/sentry-init-options.d.ts",
+      "default": "./dist/sentry-init-options.js"
+    },
+    "./sentry-shared": {
+      "types": "./dist/sentry-shared.d.ts",
+      "default": "./dist/sentry-shared.js"
+    },
+    "./next-error-digest": {
+      "types": "./dist/next-error-digest.d.ts",
+      "default": "./dist/next-error-digest.js"
+    },
+    "./next-sentry-options": {
+      "types": "./dist/next-sentry-options.d.ts",
+      "default": "./dist/next-sentry-options.js"
+    },
+    "./next-package-imports": {
+      "types": "./dist/next-package-imports.d.ts",
+      "default": "./dist/next-package-imports.js"
+    },
+    "./next-staff-kit": {
+      "types": "./dist/next-staff-kit.d.ts",
+      "default": "./dist/next-staff-kit.js"
+    },
+    "./redis-client": {
+      "types": "./dist/redis-client.d.ts",
+      "default": "./dist/redis-client.js"
+    },
+    "./next-size-build": {
+      "types": "./dist/next-size-build.d.ts",
+      "default": "./dist/next-size-build.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "biome check .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sentry/core": "10.51.0",
+    "@sentry/node": "10.51.0",
+    "ioredis": "^5.4.2"
+  },
+  "devDependencies": {
+    "@auction/config-ts": "workspace:*",
+    "typescript": "^5.7.3",
+    "vitest": "^3.2.6"
+  }
+}

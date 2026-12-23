@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Header picture menus: review mockup</title>
+<!--
+  Static review mockup for docs/design/header-picture-menus.md. Self-contained: no external files.
+  Every sale, show, artist and picture is invented; pictures are neutral placeholders.
+  Token values copied from packages/branding/public/lax-system.css, packages/branding/public/brand-primitives.css
+  and apps/web/src/app/globals.css (lax bid theme), as light-dark() pairs.
+  Fonts: Outfit / Montserrat when installed, else the system face (the products load them from packages/branding/fonts).
+  Lockups are text stand-ins: the real lockups (the lax art logo included) do not change.
+-->
+<style>
+:root{color-scheme:light}
+[data-lax-scheme]{
+  /* lax-system.css */
+  --lax-surface:light-dark(#ffffff,#181a1a);
+  --lax-sunken:light-dark(#f3f3f2,#141616);
+  --lax-line:light-dark(#e5e5e3,#2b2e2e);
+  --lax-line-strong:light-dark(#d0d0ce,#3d4141);
+  --lax-fg:light-dark(#181a1a,#ededeb);
+  --lax-muted:light-dark(#5b5e5e,#a4a7a7);
+  --lax-focus:var(--lax-fg);
+  --lax-scrim:light-dark(rgb(17 19 19 / .32),rgb(0 0 0 / .6));
+  --lax-neutral-bg:light-dark(#f0f0ef,#282b2b);
+  --lax-neutral-fg:light-dark(#454848,#c4c7c7);
+  --lax-live-dot:light-dark(#e83030,#ff5a4f);
+  /* brand-primitives.css: one accent per product (lax art has none: ink) */
+  --brand-accent-bid:light-dark(#091f5b,#a5b7e9);
+  --brand-accent-shop:light-dark(#5a2a5c,#d6a8d4);
+  --brand-accent-account:light-dark(#0f766e,#2dd4bf);
+  --work-mat-edge:light-dark(transparent,#2f302f);
+  /* lax bid theme (apps/web globals.css / tokens-dark.css) */
+  --color-surface:light-dark(#ffffff,#1a1c1c);
+  --color-nav-border:light-dark(#e6e8eb,#333534);
+  --color-brand-900:light-dark(#000000,var(--lax-fg));
+  --color-on-surface:var(--lax-fg);
+  --color-on-surface-variant:var(--lax-muted);
+  --color-surface-container-low:light-dark(#f3f3f3,#2d2f2e);
+  --placeholder-bg:light-dark(#eeeeee,#2d2f2e);
+  --placeholder-line:light-dark(#d1d1d1,#525252);
+  --work-mat:var(--color-surface-container-low);
+  --chip:light-dark(#f3f3f2,#232525);
+  /* neutral stand-in pictures */
+  --p1:light-dark(#c9c6c0,#4a4844);--p2:light-dark(#a9adb0,#3c4043);--p3:light-dark(#d8d2c6,#55514a);
+  --p4:light-dark(#b7b2aa,#46433f);--p5:light-dark(#9fa4a6,#373b3d);--p6:light-dark(#cfcac2,#4f4c47);
+}
+[data-product="art"],[data-product="shop"]{--color-surface:var(--lax-surface);--color-nav-border:var(--lax-line);--color-surface-container-low:var(--lax-sunken);--placeholder-bg:light-dark(#efefed,#232626);--placeholder-line:light-dark(#d4d4d1,#474b4b)}
+[data-product="bid"]{--accent:var(--brand-accent-bid)}
+[data-product="shop"]{--accent:var(--brand-accent-shop)}
+[data-product="art"]{--accent:var(--lax-fg)}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#ecebe7;color:#181a1a;font:15px/24px "Outfit",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.doc{max-width:1120px;margin:0 auto;padding:40px 16px 8px}
+.doc h1{font:600 26px/34px "Montserrat",ui-sans-serif,system-ui,sans-serif;margin:0 0 8px}
+.doc p,.doc li{color:#45484a;max-width:820px}
+.doc code{font-size:13px;background:#fff;padding:1px 5px;border-radius:4px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.legend li{font-size:13px;background:#fff;border:1px solid #d8d7d2;border-radius:999px;padding:2px 10px}
+.legend a{color:inherit}
+section.group{margin:56px 0 0}
+section.group>h2{font:600 20px/28px "Montserrat",ui-sans-serif,system-ui,sans-serif;max-width:1120px;margin:0 auto 4px;padding:0 16px}
+section.group>p{max-width:1120px;margin:0 auto 12px;padding:0 16px;color:#45484a}
+.shot{margin:24px 0 0}
+.shot>h3{font-size:13px;line-height:20px;font-weight:600;margin:0 auto 6px;max-width:1440px;padding:0 16px;color:#303333}
+.shot>h3 span{font-weight:400;color:#5b5e5e}
+.scroller{overflow-x:auto;padding:0 0 6px}
+.pair{display:flex;gap:24px;flex-wrap:wrap;padding:0 16px;justify-content:flex-start}
+.pair .shot>h3{padding:0}
+
+/* frame: one screen at its real width */
+.frame{position:relative;margin:0 auto;background:var(--color-surface);color:var(--color-on-surface);overflow:hidden;box-shadow:0 0 0 1px rgb(0 0 0 / .08),0 8px 24px rgb(0 0 0 / .08)}
+.frame[data-lax-scheme="dark"]{color-scheme:dark}
+.frame[data-lax-scheme="light"]{color-scheme:light}
+.w1440{width:1440px}.w1280{width:1280px}.w1024{width:1024px}
+.gut{padding-inline:40px}
+
+.fam{height:36px;display:flex;align-items:center;justify-content:space-between;font-size:12px;line-height:16px;color:var(--color-on-surface-variant);border-bottom:1px solid var(--color-nav-border)}
+.fam .prods{display:flex;align-items:center;gap:20px}
+.fam .cur{color:var(--color-on-surface);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent);padding-bottom:3px}
+.fam .sep{width:1px;height:16px;background:var(--color-nav-border)}
+.fam .help{display:flex;gap:16px}
+.bar{height:72px;display:flex;align-items:center;justify-content:space-between}
+.bar .left{display:flex;align-items:center;gap:40px}
+.lockup{display:flex;align-items:baseline;gap:6px;font:700 22px/1 "Montserrat",ui-sans-serif,system-ui,sans-serif;letter-spacing:.02em;color:var(--color-on-surface)}
+.lockup small{font:500 15px/1 "Outfit",ui-sans-serif,system-ui,sans-serif;letter-spacing:0;color:var(--accent)}
+[data-product="art"] .lockup small{color:var(--color-on-surface)}
+.lockup i{font:400 10px/1 "Outfit",sans-serif;font-style:normal;color:var(--color-on-surface-variant);border:1px dashed var(--lax-line-strong);padding:2px 4px;border-radius:3px}
+.nav{display:flex;align-items:center;gap:32px}
+.trig{display:inline-flex;align-items:center;gap:4px;font:500 14px/21px "Outfit",ui-sans-serif,system-ui,sans-serif;color:var(--color-on-surface);border-bottom:2px solid transparent;padding-bottom:4px;white-space:nowrap}
+.trig.open{border-color:var(--color-brand-900);color:var(--color-brand-900)}
+.trig svg{width:16px;height:16px}
+.trig.open svg{transform:rotate(180deg)}
+.right{display:flex;align-items:center;gap:16px}
+.search{width:232px;height:40px;display:flex;align-items:center;gap:8px;padding:0 12px 0 14px;border-bottom:1px solid var(--color-nav-border);font-size:14px;color:var(--color-on-surface-variant)}
+.w1024 .search{width:160px}
+.icon{width:20px;height:20px;color:var(--color-on-surface)}
+
+.shelf{border-top:1px solid var(--color-nav-border);border-bottom:1px solid var(--color-nav-border);background:var(--color-surface);padding-block:24px}
+.under{height:64px;background:linear-gradient(90deg,#2b2622,#4a3f35 40%,#2d2a27)}
+
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;width:max-content}
+.list a{font:500 14px/20px "Outfit",ui-sans-serif,system-ui,sans-serif;color:var(--color-brand-900);text-decoration:none;border-radius:2px}
+.view-all{font:600 13px/16px "Outfit",ui-sans-serif,system-ui,sans-serif;color:var(--color-brand-900);text-decoration:none}
+.panel{display:flex;align-items:flex-start;gap:48px}
+.w1280 .panel,.w1440 .panel{gap:64px}
+.colhead{margin:0 0 16px;font:600 12px/16px "Outfit",ui-sans-serif,system-ui,sans-serif;color:var(--color-on-surface-variant)}
+.browse{flex:0 0 200px}
+.w1280 .browse{flex-basis:220px}.w1440 .browse{flex-basis:240px}
+.browse.two{flex-basis:auto;display:flex;gap:40px}
+.feat{min-width:0}
+.headrow{display:flex;align-items:baseline;gap:24px;margin:0 0 16px}
+.headrow .colhead{margin:0}
+.tiles{list-style:none;margin:0;padding:0;display:flex;gap:16px}
+.w1280 .tiles,.w1440 .tiles{gap:24px}
+.w1024 .tiles>li:nth-child(n+5){display:none}
+.w1280 .tiles>li:nth-child(n+6){display:none}
+
+.tile{width:152px;position:relative}
+.pic{position:relative;width:152px;height:190px;overflow:hidden;background:var(--placeholder-bg)}
+.pic .img{position:absolute;inset:0;transition:transform .2s ease-out}
+.pic.mat{background:var(--work-mat);box-shadow:inset 0 0 0 1px var(--work-mat-edge)}
+.pic.mat .img{inset:12% 14%}
+.pic .hatch{position:absolute;inset:0;background:var(--placeholder-bg) repeating-linear-gradient(135deg,transparent 0 7px,var(--placeholder-line) 7px 8px)}
+.pic .mono{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:500 34px/1 "Montserrat",ui-sans-serif,system-ui,sans-serif;color:var(--color-on-surface-variant)}
+.pic .ph-label{position:absolute;left:0;right:0;bottom:10px;text-align:center;font:500 11px/16px "Outfit",sans-serif;color:var(--color-on-surface-variant)}
+.tile .name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:8px 0 0;font:500 14px/20px "Outfit",ui-sans-serif,system-ui,sans-serif;color:var(--color-on-surface);text-decoration:none}
+.tile .line{margin:2px 0 0;font:400 12px/16px "Outfit",ui-sans-serif,system-ui,sans-serif;color:var(--color-on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.tile .line b{font-weight:500;color:var(--color-on-surface);font-variant-numeric:tabular-nums}
+.tile.hover .img{transform:scale(1.02)}
+.tile.hover .name{text-decoration:underline;text-underline-offset:4px}
+.tile.focus{outline:2px solid var(--lax-focus);outline-offset:4px;border-radius:2px}
+.badge{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px;border-radius:999px;background:var(--lax-neutral-bg);color:var(--lax-neutral-fg);font:500 11px/16px "Outfit",sans-serif;flex:none}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lax-live-dot)}
+
+/* neutral stand-in pictures */
+.g1{background:linear-gradient(160deg,var(--p1),var(--p2))}
+.g2{background:linear-gradient(200deg,var(--p3),var(--p4) 60%,var(--p5))}
+.g3{background:radial-gradient(circle at 40% 35%,var(--p6),var(--p2) 70%)}
+.g4{background:linear-gradient(120deg,var(--p5),var(--p3))}
+.g5{background:linear-gradient(180deg,var(--p4),var(--p1) 55%,var(--p6))}
+.g6{background:radial-gradient(ellipse at 60% 70%,var(--p3),var(--p5))}
+
+/* phone drawer */
+.phone{width:375px;height:812px;position:relative;background:#2a2622;overflow:hidden;box-shadow:0 0 0 1px rgb(0 0 0 / .08),0 8px 24px rgb(0 0 0 / .1)}
+.phone .scrim{position:absolute;inset:0;background:var(--lax-scrim)}
+.sheet{position:absolute;top:0;right:0;bottom:0;width:327px;background:var(--color-surface);color:var(--color-on-surface);padding:16px 24px 24px;overflow:hidden}
+.sheet .top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--color-nav-border);padding-bottom:16px}
+.sheet .close{width:44px;height:44px;border-radius:999px;border:1px solid var(--lax-line);background:var(--chip);display:grid;place-items:center;color:var(--color-on-surface)}
+.sheet .prods{display:flex;align-items:center;gap:18px;padding:18px 0 14px;font-size:12px;color:var(--color-on-surface-variant)}
+.sheet .prods .cur{color:var(--color-on-surface);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent);padding-bottom:3px}
+.sec{display:flex;align-items:center;justify-content:space-between;min-height:48px;font:500 16px/24px "Outfit",ui-sans-serif,system-ui,sans-serif;border-bottom:1px solid var(--color-nav-border)}
+.sec svg{width:18px;height:18px}
+.sub{list-style:none;margin:4px 0 0;padding:0 0 8px 12px;border-left:1px solid var(--color-nav-border);border-bottom:1px solid var(--color-nav-border)}
+.sub li{min-height:36px;display:flex;align-items:center;font:400 15px/20px "Outfit",ui-sans-serif,system-ui,sans-serif}
+.note{font-size:13px;line-height:20px;color:#5b5e5e;margin:8px auto 0;max-width:1440px;padding:0 16px}
+@media (prefers-reduced-motion:reduce){.pic .img{transition:none}}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Picture menus in every LAX header</h1>
+  <p>Review mockup for <code>docs/design/header-picture-menus.md</code>. One pattern for the family: browse links on the left, a row of 152 × 190 picture tiles on the right, 4 / 5 / 6 tiles at 1024 / 1280 / 1440. Frames are drawn at their real width; scroll sideways on a small screen. All content and pictures are invented stand-ins; lockups are text stand-ins (the real lockups, the lax art logo included, do not change).</p>
+  <ul class="legend">
+    <li><a href="#bid-auctions">lax bid · Auctions</a></li>
+    <li><a href="#bid-other">lax bid · Results, Artists, Sell</a></li>
+    <li><a href="#states">States</a></li>
+    <li><a href="#art">lax art</a></li>
+    <li><a href="#shop">lax shop</a></li>
+    <li><a href="#phone">Phone drawers</a></li>
+  </ul>
+</div>
+<main id="root"></main>
+<script>
+const CHEV='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+const SEARCH='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" style="width:16px;height:16px"><circle cx="9" cy="9" r="5.5"/><path d="M13 13l4 4"/></svg>';
+const USER='<svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="7" r="3.5"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5"/></svg>';
+const X='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" style="width:20px;height:20px"><path d="M5 5l10 10M15 5L5 15"/></svg>';
+const PLUS='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>';
+
+const PRODUCTS={
+  bid:{name:'bid',nav:['Auctions','Results','Artists','Sell'],help:['About us','Contact us','FAQ']},
+  art:{name:'art',nav:['Artists','Artworks','Exhibitions','Art Hub','Collecting'],help:['Visit us','Enquire','Help']},
+  shop:{name:'shop',nav:['Editions','Artists','Merchandise'],help:['Delivery','Returns','Help']},
+};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+/* a tile: pic = {g:'g1'} cover | {g, mat:true} work | {mono:'AB'} | {label:'No image'} */
+function tile(t,i){
+  const cls=['tile',t.hover?'hover':'',t.focus?'focus':''].join(' ');
+  let pic;
+  if(t.pic.mono) pic=`<div class="pic"><span class="hatch"></span><span class="mono">${t.pic.mono}</span></div>`;
+  else if(t.pic.label) pic=`<div class="pic"><span class="hatch"></span><span class="ph-label">${t.pic.label}</span></div>`;
+  else if(t.pic.loading) pic=`<div class="pic"><span class="hatch"></span></div>`;
+  else pic=`<div class="pic ${t.pic.mat?'mat':''}"><span class="img ${t.pic.g}"></span></div>`;
+  const lines=(t.lines||[]).map(l=>`<p class="line">${l}</p>`).join('');
+  return `<li class="${cls}">${pic}<a class="name" href="#">${esc(t.title)}</a>${lines}</li>`;
+}
+function row(heading,viewAll,tiles){
+  return `<div class="feat"><div class="headrow"><h3 class="colhead">${heading}</h3><a class="view-all" href="#">${viewAll}</a></div><ul class="tiles">${tiles.map(tile).join('')}</ul></div>`;
+}
+function browse(links,opts={}){
+  if(opts.columns) return `<div class="browse two">${opts.columns.map(c=>`<div><h3 class="colhead">${c.title}</h3><ul class="list">${c.links.map(l=>`<li><a href="#">${l}</a></li>`).join('')}</ul></div>`).join('')}</div>`;
+  return `<div class="browse"><h3 class="colhead">Browse</h3><ul class="list">${links.map(l=>`<li><a href="#" ${opts.focusFirst?'style="outline:2px solid var(--lax-focus);outline-offset:2px"':''}>${l}</a></li>`).join('')}</ul></div>`;
+}
+function plainList(links,left){
+  return `<div style="margin-left:${left}px"><ul class="list">${links.map(l=>`<li><a href="#">${l}</a></li>`).join('')}</ul></div>`;
+}
+function frame({product,scheme,width,open,panel}){
+  const p=PRODUCTS[product];
+  const fam=`<div class="fam gut"><div class="prods"><span ${product==='bid'?'class="cur"':''}>lax bid</span><span ${product==='art'?'class="cur"':''}>lax art</span><span ${product==='shop'?'class="cur"':''}>lax shop</span><span class="sep"></span><span>lax account</span></div><div class="help">${p.help.map(h=>`<span>${h}</span>`).join('')}</div></div>`;
+  const nav=p.nav.map(n=>{const plain=(product==='art'&&(n==='Art Hub'||n==='Collecting'))||(product==='shop'&&n==='Merchandise');return `<span class="trig ${n===open?'open':''}">${n}${plain?'':CHEV}</span>`}).join('');
+  const lock=`<span class="lockup">LAX <small>${p.name}</small>${product==='art'?'<i>logo unchanged</i>':''}</span>`;
+  const bar=`<div class="bar gut"><div class="left">${lock}<nav class="nav">${nav}</nav></div><div class="right"><span class="search">${SEARCH}Search</span>${USER}</div></div>`;
+  return `<div class="frame w${width}" data-lax-scheme="${scheme}" data-product="${product}">${fam}${bar}<div class="shelf gut">${panel}</div><div class="under"></div></div>`;
+}
+function shot(id,title,sub,html,note){
+  return `<div class="shot" ${id?`id="${id}"`:''}><h3>${title} <span>${sub||''}</span></h3><div class="scroller">${html}</div>${note?`<p class="note">${note}</p>`:''}</div>`;
+}
+function group(id,title,intro,body){
+  return `<section class="group" id="${id}"><h2>${title}</h2><p>${intro}</p>${body}</section>`;
+}
+
+/* ---------- data (invented) ---------- */
+const LIVE='<span class="badge">Live</span>';
+const AUCTION_LINKS_LIVE=['Live now','Ending soon','Upcoming auctions','Auction calendar','Auction alerts'];
+const AUCTION_LINKS=['Upcoming auctions','Auction calendar','Auction alerts'];
+const liveMixed=[
+  {title:'Modern and Contemporary Art',pic:{g:'g1'},lines:[`${LIVE}<span>Closes in <b>42:09</b></span>`,'Paintings · Online'],hover:true},
+  {title:'Important Watches',pic:{g:'g3',mat:true},lines:[`${LIVE}<span>Closes in 2 hours</span>`,'Watches &amp; clocks · Online']},
+  {title:'Classic and Collectors’ Motor Cars',pic:{g:'g2'},lines:['Sat 19 Dec, 11:00 GMT','Opens in 4 days 20 hours']},
+  {title:'Fine Jewellery and Objects of Vertu',pic:{g:'g6',mat:true},lines:['Tue 22 Dec, 10:00 GMT','Opens in 7 days']},
+  {title:'Coins, Medals and Banknotes',pic:{g:'g4',mat:true},lines:['Mon 4 Jan 2027','10:00 GMT · Coins &amp; medals']},
+  {title:'Fine Prints and Multiples',pic:{g:'g5'},lines:['Thu 7 Jan 2027','14:00 GMT · Fine prints']},
+];
+const comingUp=[
+  {title:'Classic and Collectors’ Motor Cars',pic:{g:'g2'},lines:['Sat 19 Dec, 11:00 GMT','Opens in 4 days 20 hours']},
+  {title:'Modern British Art',pic:{g:'g1'},lines:['Sun 20 Dec, 14:00 GMT','Opens in 5 days 23 hours']},
+  {title:'Important Watches',pic:{g:'g3',mat:true},lines:['Tue 22 Dec, 10:00 GMT','Opens in 7 days']},
+  {title:'Coins, Medals and Banknotes',pic:{g:'g4',mat:true},lines:['Mon 4 Jan 2027','10:00 GMT · Coins &amp; medals']},
+  {title:'Design and Decorative Arts',pic:{g:'g6'},lines:['Wed 6 Jan 2027','11:00 GMT · Design']},
+  {title:'Fine Jewellery',pic:{label:'No image'},lines:['Fri 8 Jan 2027','10:00 GMT · Jewellery']},
+];
+const results=[
+  {title:'Old Masters and British Pictures',pic:{g:'g5',mat:true},lines:['Ended Thu 10 Dec','Top lot £48,750']},
+  {title:'Watches and Clocks',pic:{g:'g3',mat:true},lines:['Ended Tue 8 Dec','Top lot £21,250']},
+  {title:'Motor Cars at the Yard',pic:{g:'g2',mat:true},lines:['Ended Sat 5 Dec','Top lot £96,000']},
+  {title:'Prints and Editions',pic:{g:'g1',mat:true},lines:['Ended Thu 3 Dec','42 of 50 sold']},
+  {title:'Coins and Medals',pic:{g:'g4',mat:true},lines:['Ended Tue 1 Dec','Top lot £6,875']},
+  {title:'Contemporary Ceramics',pic:{g:'g6',mat:true},lines:['Ended Sat 28 Nov','Top lot £3,750']},
+];
+const artists=[
+  {title:'Hanna Lindqvist',pic:{g:'g1'},lines:['Swedish · b. 1971']},
+  {title:'Marchmont',pic:{g:'g3',mat:true},lines:['Brand']},
+  {title:'Okoro Studio',pic:{g:'g6',mat:true},lines:['Studio']},
+  {title:'Ellis Varga',pic:{g:'g5',mat:true},lines:['British · 1902–1979']},
+  {title:'Calder Motor Works',pic:{g:'g2',mat:true},lines:['Marque']},
+  {title:'Teodor Marr',pic:{mono:'TM'},lines:['Danish · b. 1956']},
+];
+const shows=[
+  {title:'Edges of the Estuary',pic:{g:'g2'},lines:['12 Nov – 31 Jan 2027','Mayfair gallery']},
+  {title:'Paper Weather: New Prints',pic:{g:'g5'},lines:['Until 10 Jan 2027','Project room']},
+  {title:'In Conversation: Hanna Lindqvist',pic:{g:'g1'},lines:['Opens Fri 18 Dec','Event · Mayfair gallery']},
+  {title:'Small Monuments',pic:{g:'g6'},lines:['15 Jan – 28 Mar 2027','Mayfair gallery']},
+  {title:'Studio Film: Okoro',pic:{g:'g3'},lines:['From 22 Jan 2027','Film · Online']},
+  {title:'Lines of Descent',pic:{label:'No image'},lines:['5 Feb – 2 Apr 2027','Project room']},
+];
+const showsUpcoming=shows.slice(2).concat([shows[0]]).map((s,i)=>i===3?{...s,lines:['5 Mar – 30 Apr 2027','Mayfair gallery']}:s);
+const mediums=[
+  {title:'Paintings',pic:{g:'g1',mat:true}},{title:'Works on paper',pic:{g:'g5',mat:true}},
+  {title:'Prints',pic:{g:'g2',mat:true}},{title:'Sculpture',pic:{g:'g6',mat:true}},
+  {title:'Photography',pic:{g:'g4',mat:true}},{title:'Ceramics',pic:{g:'g3',mat:true}},
+];
+const categories=[
+  {title:'Screenprints',pic:{g:'g2'}},{title:'Giclée prints',pic:{g:'g1'}},{title:'Etchings',pic:{g:'g5',mat:true}},
+  {title:'Photographic editions',pic:{g:'g4'}},{title:'Sculptural editions',pic:{g:'g6',mat:true}},{title:'Books and folios',pic:{label:'No image'}},
+];
+
+/* ---------- groups ---------- */
+let out='';
+out+=group('bid-auctions','lax bid · Auctions','Browse links stay on the left, unchanged (Live now and Ending soon show only while they have something). The sale row follows the order live now → coming up → recent results. The neutral Live badge sits on the text line, never over the picture. Departments are balanced: at most two per department in the coming-up fill.',
+  shot('','Live and coming up','1440 · light · the first tile hovered · final-hour clock ticking',frame({product:'bid',scheme:'light',width:1440,open:'Auctions',panel:`<div class="panel">${browse(AUCTION_LINKS_LIVE)}${row('Live and coming up','Auction calendar',liveMixed)}</div>`}))+
+  shot('','Coming up (nothing live)','1440 · dark · a sale with no cover and no lot picture gets the hatch',frame({product:'bid',scheme:'dark',width:1440,open:'Auctions',panel:`<div class="panel">${browse(AUCTION_LINKS)}${row('Coming up','Auction calendar',comingUp)}</div>`}))+
+  shot('','Recent results (nothing live or coming)','1024 · light · 4 tiles at this width',frame({product:'bid',scheme:'light',width:1024,open:'Auctions',panel:`<div class="panel">${browse(AUCTION_LINKS)}${row('Recent results','All results',results)}</div>`}))+
+  shot('','Live and coming up','1280 · dark · 5 tiles',frame({product:'bid',scheme:'dark',width:1280,open:'Auctions',panel:`<div class="panel">${browse(AUCTION_LINKS_LIVE)}${row('Live and coming up','Auction calendar',liveMixed)}</div>`}))
+);
+out+=group('bid-other','lax bid · Results, Artists, Sell','Results becomes a menu (HM6) with the top lot of each finished sale on the work mat. Artists is the approved, built design and the reference. Sell keeps its ten links in two columns and gains one promo tile from the Sell page cover.',
+  shot('','Results','1440 · light',frame({product:'bid',scheme:'light',width:1440,open:'Results',panel:`<div class="panel">${browse(['Sale results','Sold lots'])}${row('Latest results','All results',results)}</div>`}))+
+  shot('','Results','1024 · dark',frame({product:'bid',scheme:'dark',width:1024,open:'Results',panel:`<div class="panel">${browse(['Sale results','Sold lots'])}${row('Latest results','All results',results)}</div>`}))+
+  shot('','Artists (approved, unchanged)','1024 · dark',frame({product:'bid',scheme:'dark',width:1024,open:'Artists',panel:`<div class="panel">${browse(['Browse all artists','Featured artists','Living artists','Historical and deceased','Brands','Marques','Start a submission'])}${row('Featured artists','View all featured',artists)}</div>`}))+
+  shot('','Sell: links and one promo tile','1440 · light',frame({product:'bid',scheme:'light',width:1440,open:'Sell',panel:`<div class="panel">${browse(null,{columns:[{title:'Selling with us',links:['Consignment guide','What we accept','Start a submission','Private sales','Selling']},{title:'By department',links:['Watches &amp; clocks','Motor cars','Prints &amp; editions','Estate collections','Corporate collections']}]})}<div class="feat"><div class="headrow"><h3 class="colhead">Sell with us</h3></div><ul class="tiles">${tile({title:'Start a submission',pic:{g:'g2'},lines:['Free valuation from our specialists']})}</ul></div></div>`}))
+);
+const few=[liveMixed[1]];
+const longT=[{title:'The Collection of the Late Sir Anthony and Lady Margaret Whitcombe-Harrington, Removed from Larchfield House',pic:{g:'g5'},lines:['Sat 19 Dec, 11:00 GMT','Opens in 4 days 20 hours']},comingUp[1],{...comingUp[5]},comingUp[3]];
+const loading=comingUp.map(t=>({...t,pic:{loading:true}}));
+const focused=comingUp.map((t,i)=>i===1?{...t,focus:true}:t);
+out+=group('states','States (shown on lax bid Auctions; identical in every product)','One tile keeps its size and sits left. Long titles run to two lines, then an ellipsis. Missing pictures get the hatched placeholder. While pictures arrive the hatch shows, static, with no shimmer. Slower than 1.2 s, an error, or nothing to show: today’s plain list under the trigger, with no message. Keyboard: Down and Up go through the browse links, the view-all link, then the tiles. The focus ring goes round the whole tile.',
+  shot('','One item','1440 · light',frame({product:'bid',scheme:'light',width:1440,open:'Auctions',panel:`<div class="panel">${browse(AUCTION_LINKS_LIVE)}${row('Live now','View live auctions',few)}</div>`}))+
+  shot('','Long title and missing picture','1024 · light',frame({product:'bid',scheme:'light',width:1024,open:'Auctions',panel:`<div class="panel">${browse(AUCTION_LINKS)}${row('Coming up','Auction calendar',longT)}</div>`}))+
+  shot('','First open, pictures arriving','1440 · dark',frame({product:'bid',scheme:'dark',width:1440,open:'Auctions',panel:`<div class="panel">${browse(AUCTION_LINKS)}${row('Coming up','Auction calendar',loading)}</div>`}))+
+  shot('','Keyboard focus on a tile','1440 · light',frame({product:'bid',scheme:'light',width:1440,open:'Auctions',panel:`<div class="panel">${browse(AUCTION_LINKS)}${row('Coming up','Auction calendar',focused)}</div>`}))+
+  shot('','Slow (over 1.2 s), error or nothing to show','1440 · light · today’s plain list',frame({product:'bid',scheme:'light',width:1440,open:'Auctions',panel:plainList(AUCTION_LINKS,196)}),'Reduced motion: no zoom on hover, and the live dot stops pulsing. Screen readers hear each tile once: “Important Watches, link. Live. Closes in 2 hours.”')
+);
+out+=group('art','lax art','Same structure, size and states; ink in place of an accent; logo and bar unchanged. Exhibitions show current, then upcoming, then past. The lax.art Figma must confirm these tiles before build (Artists and Artworks replace the Figma 521:7889 pattern).',
+  shot('','Exhibitions: on now and coming up','1440 · light',frame({product:'art',scheme:'light',width:1440,open:'Exhibitions',panel:`<div class="panel">${browse(['Current','Upcoming','Past','Visit us'])}${row('On now and coming up','All exhibitions',shows)}</div>`}))+
+  shot('','Exhibitions: coming up (nothing on now)','1024 · dark',frame({product:'art',scheme:'dark',width:1024,open:'Exhibitions',panel:`<div class="panel">${browse(['Current','Upcoming','Past','Visit us'])}${row('Coming up','All exhibitions',showsUpcoming)}</div>`}))+
+  shot('','Artists','1440 · dark',frame({product:'art',scheme:'dark',width:1440,open:'Artists',panel:`<div class="panel">${browse(['All artists'])}${row('Featured artists','View all artists',artists.map((a,i)=>i===1?{title:'Ines Duarte',pic:{g:'g4'},lines:['Portuguese · b. 1984']}:i===4?{title:'Saul Okafor',pic:{g:'g2',mat:true},lines:['Nigerian · b. 1979']}:i===2?{title:'Mira Holt',pic:{g:'g6',mat:true},lines:['British · b. 1990']}:a))}</div>`}))+
+  shot('','Artworks: by medium','1280 · light',frame({product:'art',scheme:'light',width:1280,open:'Artworks',panel:`<div class="panel">${browse(['All artworks','Glass'])}${row('By medium','View all artworks',mediums)}</div>`}))
+);
+out+=group('shop','lax shop','Editions shows categories as tiles beside the browse links; Artists uses the same artist card as lax bid and lax art. The aubergine accent appears only in the LAX top bar.',
+  shot('','Editions','1440 · light',frame({product:'shop',scheme:'light',width:1440,open:'Editions',panel:`<div class="panel">${browse(['All editions','Available now','All categories'])}${row('Categories','View all editions',categories)}</div>`}))+
+  shot('','Artists','1024 · dark',frame({product:'shop',scheme:'dark',width:1024,open:'Artists',panel:`<div class="panel">${browse(['All artists'])}${row('Featured artists','View all artists',[{title:'Ines Duarte',pic:{g:'g4'},lines:['Portuguese · b. 1984']},{title:'Hanna Lindqvist',pic:{g:'g1'},lines:['Swedish · b. 1971']},{title:'Mira Holt',pic:{g:'g6',mat:true},lines:['British · b. 1990']},{title:'Teodor Marr',pic:{mono:'TM'},lines:['Danish · b. 1956']}])}</div>`}))
+);
+
+function drawer(product,scheme,secs,caption){
+  const p=PRODUCTS[product];
+  const body=secs.map(s=>s.open?`<div class="sec" style="border-bottom:0">${s.label}<span style="transform:rotate(180deg);display:inline-flex">${PLUS}</span></div><ul class="sub">${s.open.map(l=>`<li>${l}</li>`).join('')}</ul>`:`<div class="sec">${s.label}${s.link?'':PLUS}</div>`).join('');
+  return `<div class="shot"><h3>${caption}</h3><div class="phone frame" data-lax-scheme="${scheme}" data-product="${product}" style="background:#2a2622"><div class="scrim"></div><div class="sheet"><div class="top"><span class="lockup">LAX <small>${p.name}</small></span><span class="close">${X}</span></div><div class="prods"><span ${product==='bid'?'class="cur"':''}>lax bid</span><span ${product==='art'?'class="cur"':''}>lax art</span><span ${product==='shop'?'class="cur"':''}>lax shop</span><span>lax account</span></div>${body}</div></div></div>`;
+}
+out+=group('phone','Phone drawers (375)','Names only, no pictures, in every product: a picture strip would push Sell and the help links off the screen. lax art’s drawer gains Exhibitions and Artists groups so it matches lax bid and lax shop.',
+  `<div class="pair">`+
+  drawer('bid','light',[{label:'Auctions',open:['Live now','Ending soon','Upcoming auctions','Auction calendar','Auction alerts']},{label:'Results'},{label:'Artists'},{label:'Sell'}],'lax bid · light · Auctions open')+
+  drawer('art','dark',[{label:'Artists'},{label:'Artworks',link:true},{label:'Exhibitions',open:['Current','Upcoming','Past','Visit us']},{label:'Art Hub',link:true},{label:'Collecting',link:true}],'lax art · dark · Exhibitions open')+
+  drawer('shop','light',[{label:'Editions'},{label:'Artists',open:['Ines Duarte','Hanna Lindqvist','Mira Holt','Teodor Marr','All artists']},{label:'Merchandise',link:true}],'lax shop · light · Artists open')+
+  `</div>`
+);
+document.getElementById('root').innerHTML=out;
+</script>
+</body>
+</html>

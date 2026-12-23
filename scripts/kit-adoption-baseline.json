@@ -1,0 +1,409 @@
+{
+  "note": "Kit-adoption baseline: per file, per finding, the count that is allowed today. Counts only go down. Regenerate with `node scripts/check-kit-adoption.mjs --write-baseline`.",
+  "files": {
+    "apps/account/src/components/data-export-ready-actions.client.tsx": {
+      "olderImport": 1
+    },
+    "apps/account/src/lib/format-money.ts": {
+      "localFormat": 1
+    },
+    "apps/art/src/app/account/page.tsx": {
+      "olderImport": 2
+    },
+    "apps/art/src/components/artist-application/application-agreement-step.tsx": {
+      "olderImport": 1
+    },
+    "apps/art/src/components/artist-application/application-fields.tsx": {
+      "olderImport": 1
+    },
+    "apps/art/src/components/catalogue/artwork-catalogue-filter-body.tsx": {
+      "olderImport": 2
+    },
+    "apps/art/src/components/enquiry/art-enquiry-form.client.tsx": {
+      "olderImport": 1
+    },
+    "apps/art/src/components/enquiry/art-general-enquiry-body.client.tsx": {
+      "olderImport": 2
+    },
+    "apps/art/src/components/favorites/art-artist-follow-control.client.tsx": {
+      "roleAlert": 1
+    },
+    "apps/art/src/components/help/art-help-search-band.tsx": {
+      "buttonVariants": 1,
+      "olderImport": 1
+    },
+    "apps/art/src/components/search/art-search-form.tsx": {
+      "olderImport": 1
+    },
+    "apps/art/src/components/search/art-search-sort.client.tsx": {
+      "olderImport": 1
+    },
+    "apps/art/src/lib/seo/art-structured-data.ts": {
+      "localFormat": 1
+    },
+    "apps/shop-admin/src/components/artists/artist-create-dialog.client.tsx": {
+      "formNoSummary": 1
+    },
+    "apps/shop-admin/src/components/artworks/edition-framing-card.client.tsx": {
+      "localFormat": 1
+    },
+    "apps/shop-admin/src/components/artworks/edition-runs/proof-listing-dialog.client.tsx": {
+      "formNoSummary": 1
+    },
+    "apps/shop-admin/src/lib/admin-detail-format.ts": {
+      "localFormat": 2
+    },
+    "apps/shop-admin/src/lib/delivery-quotes.ts": {
+      "localFormat": 1
+    },
+    "apps/shop-admin/src/lib/delivery-regions.ts": {
+      "localFormat": 1
+    },
+    "apps/shop-admin/src/lib/framing-form.ts": {
+      "localFormat": 1
+    },
+    "apps/shop-admin/src/lib/merchandise-form.ts": {
+      "localFormat": 1
+    },
+    "apps/shop-admin/src/lib/offer-at-auction-form.ts": {
+      "localFormat": 1
+    },
+    "apps/shop-admin/src/lib/zoho-price.ts": {
+      "localFormat": 1
+    },
+    "apps/shop-admin/src/server/domain/release-alert-metrics.ts": {
+      "localFormat": 1
+    },
+    "apps/shop-admin/src/server/domain/release-alert-sends.vm.ts": {
+      "localFormat": 1
+    },
+    "apps/shop/src/components/artwork/basket-added-panel.client.tsx": {
+      "olderImport": 1
+    },
+    "apps/web/src/app/(marketing)/lot/[slug]/[id]/loading.tsx": {
+      "loadingRoute": 1
+    },
+    "apps/web/src/app/(task)/onboarding/identity/page.tsx": {
+      "handPill": 1
+    },
+    "apps/web/src/app/admin/(finance)/finance/loading.tsx": {
+      "loadingRoute": 1
+    },
+    "apps/web/src/app/admin/(finance)/loading.tsx": {
+      "loadingRoute": 1
+    },
+    "apps/web/src/app/admin/(platform)/(dashboard)/loading.tsx": {
+      "loadingRoute": 1
+    },
+    "apps/web/src/app/admin/(platform)/loading.tsx": {
+      "loadingRoute": 1
+    },
+    "apps/web/src/app/admin/(platform)/saleroom/[saleId]/loading.tsx": {
+      "loadingRoute": 1
+    },
+    "apps/web/src/app/admin/(platform)/saleroom/loading.tsx": {
+      "loadingRoute": 1
+    },
+    "apps/web/src/app/admin/(platform)/sales/[id]/(detail)/cover/loading.tsx": {
+      "loadingRoute": 1
+    },
+    "apps/web/src/app/admin/(shared)/collections/loading.tsx": {
+      "loadingRoute": 1
+    },
+    "apps/web/src/app/admin/(shared)/loading.tsx": {
+      "loadingRoute": 1
+    },
+    "apps/web/src/components/admin/admin-client-create-artist-profile-dialog.tsx": {
+      "formNoSummary": 1
+    },
+    "apps/web/src/components/admin/admin-form-wizard/wizard-draft-save-indicator.tsx": {
+      "spinner": 3
+    },
+    "apps/web/src/components/admin/expected-guests/use-expected-guest-actions.tsx": {
+      "formNoSummary": 1
+    },
+    "apps/web/src/components/admin/forms/staff-form-fields.tsx": {
+      "localFormat": 1
+    },
+    "apps/web/src/components/admin/qr-code/admin-qr-code-button.tsx": {
+      "whiteBlack": 2,
+      "rawColour": 2
+    },
+    "apps/web/src/components/admin/qr-code/admin-sale-lot-qr-print-button.tsx": {
+      "rawColour": 1
+    },
+    "apps/web/src/components/admin/sale-cover/cover-previews.tsx": {
+      "pxRadius": 1,
+      "whiteBlack": 1
+    },
+    "apps/web/src/components/admin/sale-cover/cover-slot-panel.tsx": {
+      "localFormat": 1
+    },
+    "apps/web/src/components/admin/sale-cover/focal-keep-editor.tsx": {
+      "whiteBlack": 1
+    },
+    "apps/web/src/components/admin/sale-cover/zoom-stepper.tsx": {
+      "localFormat": 3
+    },
+    "apps/web/src/components/admin/sale-detail/tabs/use-telephone-booking-actions.tsx": {
+      "formNoSummary": 1
+    },
+    "apps/web/src/components/admin/sale-lots-tab/emergency-add-lot-dialog.tsx": {
+      "localFormat": 1
+    },
+    "apps/web/src/components/charts/chart-renderer.tsx": {
+      "localFormat": 2
+    },
+    "apps/web/src/components/dashboard/auction-interests-settings-form.tsx": {
+      "whiteBlack": 2
+    },
+    "apps/web/src/components/dashboard/primitives/kpi-row.tsx": {
+      "olderImport": 2
+    },
+    "apps/web/src/components/dashboard/seller/consignment-agreement-panel.tsx": {
+      "olderImport": 1
+    },
+    "apps/web/src/components/dashboard/seller/consignment-messages/consignment-message-item.tsx": {
+      "pxRadius": 1
+    },
+    "apps/web/src/components/exports/export-confirm-sheet.tsx": {
+      "localFormat": 1,
+      "olderImport": 1
+    },
+    "apps/web/src/components/exports/export-job-row.tsx": {
+      "localFormat": 2
+    },
+    "apps/web/src/components/exports/export-manager-sheet.tsx": {
+      "olderImport": 1
+    },
+    "apps/web/src/components/forms/catalog-media/catalog-media-dropzone.tsx": {
+      "olderImport": 1
+    },
+    "apps/web/src/components/forms/category-picker.tsx": {
+      "olderImport": 1
+    },
+    "apps/web/src/components/forms/document-upload-field.tsx": {
+      "olderImport": 1
+    },
+    "apps/web/src/components/gallery/engine/lightbox-styles.ts": {
+      "rawColour": 1
+    },
+    "apps/web/src/components/gallery/parts/filmstrip.tsx": {
+      "whiteBlack": 1
+    },
+    "apps/web/src/components/gallery/parts/gallery-hero.tsx": {
+      "whiteBlack": 1
+    },
+    "apps/web/src/components/gallery/parts/thumb-pile-3-plus-n.tsx": {
+      "whiteBlack": 5
+    },
+    "apps/web/src/components/gallery/parts/view-all-sheet.tsx": {
+      "olderImport": 1
+    },
+    "apps/web/src/components/layout/account-menu/as-dropdown-item.tsx": {
+      "olderImport": 1
+    },
+    "apps/web/src/components/layout/account-switcher/account-switcher-list.tsx": {
+      "handPill": 1,
+      "spinner": 3,
+      "roleAlert": 1
+    },
+    "apps/web/src/components/layout/account-switcher/account-switcher.tsx": {
+      "spinner": 3
+    },
+    "apps/web/src/components/layout/account-switcher/account-tile.tsx": {
+      "pxRadius": 2
+    },
+    "apps/web/src/components/layout/account-switcher/switch-account-action.tsx": {
+      "spinner": 3
+    },
+    "apps/web/src/components/layout/auctions-menu-aside.tsx": {
+      "pxRadius": 1
+    },
+    "apps/web/src/components/layout/bid-header-account.tsx": {
+      "whiteBlack": 1,
+      "roleAlert": 1
+    },
+    "apps/web/src/components/lot-page/bid/bid-dialog.lazy.tsx": {
+      "roleAlert": 1
+    },
+    "apps/web/src/components/lot-page/lot-connection-notice.tsx": {
+      "spinner": 3
+    },
+    "apps/web/src/components/lot-page/lot-media/swipe-view.tsx": {
+      "whiteBlack": 2
+    },
+    "apps/web/src/components/lot-timer/lot-timer-pill.tsx": {
+      "pxRadius": 2,
+      "brandScale": 3,
+      "rawColour": 2
+    },
+    "apps/web/src/components/lot-timer/pill-surface.ts": {
+      "brandScale": 2,
+      "whiteBlack": 6
+    },
+    "apps/web/src/components/marketing/deferred-live-iframe.tsx": {
+      "whiteBlack": 7
+    },
+    "apps/web/src/components/marketing/lot-quick-look/lot-quick-look-dialog.tsx": {
+      "olderImport": 1
+    },
+    "apps/web/src/components/marketing/lot-quick-look/lot-quick-look-enrichment.ts": {
+      "localFormat": 2
+    },
+    "apps/web/src/components/marketing/lot-quick-look/quick-look-dialog-sections.tsx": {
+      "handPill": 1
+    },
+    "apps/web/src/components/marketing/sale-card-editorial.tsx": {
+      "whiteBlack": 4
+    },
+    "apps/web/src/components/marketing/sale-stream-preview.tsx": {
+      "whiteBlack": 1
+    },
+    "apps/web/src/components/organisation-team/organisation-limit-dialog.tsx": {
+      "localFormat": 1
+    },
+    "apps/web/src/components/sections/artwork/online/user-bids-history.tsx": {
+      "pxRadius": 1
+    },
+    "apps/web/src/components/sections/artwork/redesign/lot-more-from-rail.tsx": {
+      "brandScale": 1
+    },
+    "apps/web/src/components/sections/home/sections/home-selling-band.tsx": {
+      "buttonVariants": 1
+    },
+    "apps/web/src/components/sections/saleroom/day-gallery/day-gallery-overflow-tile.tsx": {
+      "whiteBlack": 3
+    },
+    "apps/web/src/components/sections/saleroom/day-gallery/day-gallery-view-all-sheet.tsx": {
+      "olderImport": 1
+    },
+    "apps/web/src/components/sections/saleroom/day-gallery/day-media-thumbnail.tsx": {
+      "whiteBlack": 2
+    },
+    "apps/web/src/components/sections/sales/card/sale-card-media.tsx": {
+      "whiteBlack": 1
+    },
+    "apps/web/src/components/sections/sales/featured-auction-card.tsx": {
+      "whiteBlack": 1
+    },
+    "apps/web/src/components/sections/sales/sales-calendar-grid-card.tsx": {
+      "whiteBlack": 1
+    },
+    "apps/web/src/components/workspace/workspace-tab-bar.tsx": {
+      "handPill": 1
+    },
+    "apps/web/src/features/saleroom/components/display/saleroom-display-bid-feed.tsx": {
+      "paletteColour": 2,
+      "whiteBlack": 7
+    },
+    "apps/web/src/features/saleroom/components/display/saleroom-display-board.tsx": {
+      "paletteColour": 9,
+      "whiteBlack": 22,
+      "spinner": 1
+    },
+    "apps/web/src/features/saleroom/components/display/saleroom-display-clock.tsx": {
+      "whiteBlack": 2
+    },
+    "apps/web/src/features/saleroom/components/display/saleroom-display-next-lot.tsx": {
+      "pxText": 1,
+      "paletteColour": 4,
+      "whiteBlack": 9
+    },
+    "apps/web/src/features/saleroom/components/display/saleroom-display-pairing.tsx": {
+      "paletteColour": 2,
+      "whiteBlack": 7
+    },
+    "apps/web/src/features/saleroom/components/display/saleroom-display-shell.tsx": {
+      "paletteColour": 1,
+      "whiteBlack": 1
+    },
+    "apps/web/src/features/saleroom/components/display/saleroom-display-standby.tsx": {
+      "paletteColour": 1,
+      "whiteBlack": 5
+    },
+    "apps/web/src/features/saleroom/hooks/use-clerk-bid-entry.ts": {
+      "localFormat": 1
+    },
+    "apps/web/src/features/saleroom/lib/display-bid-ticks.ts": {
+      "localFormat": 1
+    },
+    "apps/web/src/features/saleroom/lib/display-session-status-presentation.ts": {
+      "paletteColour": 9,
+      "whiteBlack": 7
+    },
+    "apps/web/src/lib/admin/audit/audit-event-detail.ts": {
+      "localFormat": 4
+    },
+    "apps/web/src/lib/admin/build-snapshot-kpi-tile.ts": {
+      "olderImport": 1
+    },
+    "apps/web/src/lib/admin/build-trend-kpi-tile.ts": {
+      "olderImport": 1
+    },
+    "apps/web/src/lib/admin/detail-board/types.ts": {
+      "olderImport": 1
+    },
+    "apps/web/src/lib/admin/kpi-row-tile.types.ts": {
+      "olderImport": 1
+    },
+    "apps/web/src/lib/admin/private-sales/private-sales.vm.ts": {
+      "localFormat": 1
+    },
+    "apps/web/src/lib/admin/sale-cover/cover-previews.ts": {
+      "localFormat": 1
+    },
+    "apps/web/src/lib/admin/submissions/accept-proposal-form.ts": {
+      "localFormat": 1
+    },
+    "apps/web/src/lib/admin/submissions/submission-header-badges.ts": {
+      "olderBadgeImport": 1,
+      "olderImport": 1
+    },
+    "apps/web/src/lib/buyer-agents/authorisation-draft.ts": {
+      "localFormat": 1
+    },
+    "apps/web/src/lib/buyer-agents/authorisation-presenter.ts": {
+      "localFormat": 2
+    },
+    "apps/web/src/lib/buying/account-buying-figures.ts": {
+      "localFormat": 1
+    },
+    "apps/web/src/lib/connect/use-connect-appearance.ts": {
+      "rawColour": 2
+    },
+    "apps/web/src/lib/dashboard/kpi-slot-conventions.ts": {
+      "olderImport": 1
+    },
+    "apps/web/src/lib/data/view-models/dashboard-portfolio.vm.ts": {
+      "localFormat": 1
+    },
+    "apps/web/src/lib/forms/error-copy.ts": {
+      "localFormat": 1
+    },
+    "apps/web/src/lib/forms/schemas/admin-lot-defaults.ts": {
+      "localFormat": 1
+    },
+    "apps/web/src/lib/hang/hang-money.ts": {
+      "localFormat": 2
+    },
+    "apps/web/src/lib/money/currency.ts": {
+      "localFormat": 3
+    },
+    "apps/web/src/lib/organisation-home/organisation-dashboard-view.ts": {
+      "localFormat": 2
+    },
+    "apps/web/src/lib/saleroom/open-lots-label.ts": {
+      "localFormat": 1
+    },
+    "apps/web/src/lib/seller/consignment-message-composer.ts": {
+      "localFormat": 1
+    },
+    "apps/web/src/lib/ui/format.ts": {
+      "localFormat": 11
+    },
+    "apps/web/src/lib/ui/overlay-tone-classes.ts": {
+      "pxRadius": 1
+    }
+  }
+}

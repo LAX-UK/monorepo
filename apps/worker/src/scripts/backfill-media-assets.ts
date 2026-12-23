@@ -1,0 +1,97 @@
+/**
+ * Backfill `media_asset` rows (width, height, LQIP) for catalogue images uploaded
+ * before the process-image worker job existed.
+ *
+ * Dry-run (default):
+ *   pnpm --filter @auction/worker backfill:media-assets
+ *
+ * Apply:
+ *   pnpm --filter @auction/worker backfill:media-assets -- --apply
+ *
+ * Optional:
+ *   --limit=100
+ *   --force   Re-process keys that already have a media_asset row
+ */
+import { createDb } from "@auction/db";
+import pino from "pino";
+import { loadWorkerEnv } from "../env.js";
+import { processImageJob } from "../jobs/process-image.js";
+import { listCatalogueImageKeys, normalizeCatalogueKey } from "../lib/catalogue-image-keys.js";
+import { SharpImageProcessor } from "../lib/sharp-image-processor.js";
+import { createUploadStorage } from "../lib/upload-storage.js";
+import { DrizzleMediaAssetProcessorRepository } from "../repositories/drizzle-media-asset-processor.repository.js";
+
+function parseArgs(argv: string[]) {
+  const apply = argv.includes("--apply");
+  const force = argv.includes("--force");
+  const limitArg = argv.find((arg) => arg.startsWith("--limit="));
+  const limit = limitArg ? Number.parseInt(limitArg.split("=")[1] ?? "", 10) : undefined;
+  if (limitArg && (!limit || Number.isNaN(limit) || limit <= 0)) {
+    throw new Error("--limit must be a positive integer");
+  }
+  return { apply, force, limit };
+}
+
+async function main() {
+  const { apply, force, limit } = parseArgs(process.argv.slice(2));
+  const env = loadWorkerEnv();
+  const db = createDb(env.DATABASE_URL_WORKER ?? env.DATABASE_URL);
+  const storage = createUploadStorage(env);
+  const mediaAssetProcessorRepo = new DrizzleMediaAssetProcessorRepository(db);
+  const processor = new SharpImageProcessor();
+  const log = pino({ level: "info" });
+
+  const publicBaseUrl =
+    env.STORAGE_DRIVER === "s3" && env.S3_BUCKET && env.S3_REGION
+      ? (env.S3_PUBLIC_BASE_URL ?? `https://${env.S3_BUCKET}.s3.${env.S3_REGION}.amazonaws.com`)
+      : undefined;
+
+  const rawKeys = await listCatalogueImageKeys(db, { force, ...(limit != null ? { limit } : {}) });
+  const keys = [
+    ...new Set(
+      rawKeys
+        .map((key) => normalizeCatalogueKey(key, publicBaseUrl))
+        .filter((key): key is string => Boolean(key)),
+    ),
+  ];
+
+  console.log(
+    JSON.stringify(
+      {
+        mode: apply ? "apply" : "dry-run",
+        force,
+        candidateCount: keys.length,
+        sample: keys.slice(0, 5),
+      },
+      null,
+      2,
+    ),
+  );
+
+  if (!apply) {
+    console.log("Dry-run complete. Re-run with --apply to process images.");
+    return;
+  }
+
+  let processed = 0;
+  let failed = 0;
+  for (const key of keys) {
+    try {
+      await processImageJob({ mediaAssetProcessorRepo, storage, processor, key, log });
+      processed += 1;
+      if (processed % 25 === 0) {
+        console.log(`processed ${processed}/${keys.length}...`);
+      }
+    } catch (err) {
+      failed += 1;
+      console.error({ key, err }, "backfill failed for key");
+    }
+  }
+
+  console.log(JSON.stringify({ processed, failed, total: keys.length }, null, 2));
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -1,0 +1,47 @@
+"use client";
+
+import type { BreadcrumbItem } from "@/components/dashboard/primitives/breadcrumbs";
+import type { MobileShellTitleModel } from "@/lib/navigation/mobile-shell-title";
+import { Button } from "@auction/ui/lax/button";
+import { cn } from "@auction/ui/lib/utils";
+import { ChevronLeft } from "lucide-react";
+import Link from "next/link";
+
+type Props = {
+  items: readonly BreadcrumbItem[];
+  model?: MobileShellTitleModel;
+  className?: string;
+};
+
+/** Route-aware mobile page title for AppShell (below lg). */
+export function MobileShellTitle({ items, model: modelOverride, className }: Props) {
+  const model = modelOverride ?? { title: items[items.length - 1]?.label ?? "Dashboard" };
+
+  return (
+    <div className={cn("flex min-w-0 flex-1 items-center gap-1", className)}>
+      {model.backHref ? (
+        <Button
+          variant="ghost"
+          size="icon-md"
+          asChild
+          className="shrink-0"
+          aria-label={model.backLabel ? `Back to ${model.backLabel}` : "Go back"}
+        >
+          <Link href={model.backHref}>
+            <ChevronLeft className="size-5" aria-hidden />
+          </Link>
+        </Button>
+      ) : null}
+      <div className="min-w-0 flex-1">
+        {model.eyebrow ? (
+          <p className="truncate font-label text-lax-2xs font-semibold text-on-surface-variant">
+            {model.eyebrow}
+          </p>
+        ) : null}
+        <h1 className="truncate font-headline text-base font-semibold leading-tight text-on-surface">
+          {model.title}
+        </h1>
+      </div>
+    </div>
+  );
+}
