@@ -205,4 +205,32 @@ describe("LotMoreFromRail", () => {
       if (density === "rich") expect(screen.getByText("Current bid")).toBeInTheDocument();
     },
   );
+
+  it("heads the ending soon rail with its own words, not under a 'More from' line", () => {
+    render(
+      <LotMoreFromRail
+        rail={{ ...rail, mode: "ending", heading: "Ending soon", viewAuctionHref: null }}
+        isAuthenticated
+        watchedLotIds={[]}
+        density="compact"
+      />,
+    );
+
+    expect(screen.getByRole("heading", { level: 2, name: "Ending soon" })).toBeInTheDocument();
+    expect(screen.queryByText("More from")).not.toBeInTheDocument();
+  });
+
+  it("heads the seller rail 'More from' this seller", () => {
+    render(
+      <LotMoreFromRail
+        rail={{ ...rail, mode: "seller", heading: "More from this seller", viewAuctionHref: null }}
+        isAuthenticated
+        watchedLotIds={[]}
+        density="compact"
+      />,
+    );
+
+    expect(screen.getByText("More from")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "this seller" })).toBeInTheDocument();
+  });
 });

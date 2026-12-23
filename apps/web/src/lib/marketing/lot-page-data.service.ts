@@ -35,6 +35,8 @@ export type LotPageShellData = {
   session: SessionUser | null;
   catalogArtist: Awaited<ReturnType<typeof fetchRegistryArtistById>> | null;
   relatedRaw: Lot[];
+  /** The open lots closing soonest, read only when the rail has no sale or seller lots. */
+  endingSoonRaw?: Lot[];
   watchlist: Awaited<
     ReturnType<Awaited<ReturnType<typeof getServerDataContainer>>["watchlist"]["listMine"]>
   >;

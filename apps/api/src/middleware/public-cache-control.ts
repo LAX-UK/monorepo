@@ -7,7 +7,7 @@ export type PublicCacheControlOptions = {
 
 /**
  * One lot or one sale and what hangs off it (`/lots/:id`, `/lots/:id/bids`, `/lots/:id/bid-history`,
- * `/lots/:id/watch-count`, `/lots/:id/documents`, `/sales/:id`, `/sales/:id/lots`,
+ * `/lots/:id/watch-count`, `/lots/:id/documents`, `/lots/:id/more-from-seller`, `/sales/:id`, `/sales/:id/lots`,
  * `/sales/:id/bidders`). The web app caches these behind the public sale and lot pages and drops
  * them by tag when the item changes, and the lot page reads the live bid state from the same
  * endpoints; a CDN copy would answer the read after a purge with what the purge dropped.

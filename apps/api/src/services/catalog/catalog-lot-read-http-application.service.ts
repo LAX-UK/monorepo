@@ -36,7 +36,10 @@ import {
   invoicedBuyersPremiumTerms,
 } from "../../lib/stored-checkout-pricing.js";
 import type { CachedCatalogueListService } from "../cached-catalogue-list.service.js";
-import type { ICatalogLotReadHttpApplicationService } from "../interfaces/catalog-routes/catalog-lot-read-http.js";
+import {
+  type ICatalogLotReadHttpApplicationService,
+  MORE_FROM_SELLER_LIMIT,
+} from "../interfaces/catalog-routes/catalog-lot-read-http.js";
 import type {
   CatalogHttpJson,
   CatalogViewerContext,
@@ -389,6 +392,54 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
       return { status: 404, body: { error: "Not found" } };
     }
     return { status: 200, body: { data: { count: result.count } } };
+  }
+
+  async listMoreFromSeller(input: { lotId: string }): Promise<CatalogHttpJson> {
+    const lot = await this.lotService.getById(input.lotId);
+    if (!lot) return { status: 404, body: { error: "Not found" } };
+    const sale = lot.saleId ? await this.saleService.getByIdForPublicCatalog(lot.saleId) : null;
+    // Only a lot the public can read says anything about its seller's other lots.
+    if (!isPublicCatalogueLot(lot, sale)) return { status: 404, body: { error: "Not found" } };
+    const sellerId = lot.sellerLegalEntityId;
+    if (!sellerId || isWithdrawnLot(lot)) return { status: 200, body: { data: [] } };
+
+    const key = this.cachedCatalogueListService.buildKey("lots", { moreFromSeller: lot.id });
+    const data = await this.cachedCatalogueListService.getOrLoad(key, async () => {
+      // The seller filter is the server's, not the reader's, so it is kept for this anonymous
+      // read (`memberAccountIds` is how the list lets a filter on an account through).
+      const read = async (status: "active" | "scheduled", limit: number) =>
+        (
+          await this.lotService.listLotsForPublicApi(
+            {
+              status,
+              sellerLegalEntityId: sellerId,
+              sort: "endingAsc",
+              limit: limit + 1,
+              offset: 0,
+              resolveImages: true,
+            },
+            undefined,
+            undefined,
+            new Set([sellerId]),
+          )
+        ).data
+          .filter((other) => other.id !== lot.id)
+          .slice(0, limit);
+      // Open lots first, then the ones still to open.
+      const open = await read("active", MORE_FROM_SELLER_LIMIT);
+      const upcoming =
+        open.length < MORE_FROM_SELLER_LIMIT
+          ? await read("scheduled", MORE_FROM_SELLER_LIMIT - open.length)
+          : [];
+      const rows = [...open, ...upcoming];
+      const withPricing = await lotsWithCheckoutPricing(
+        { saleService: this.saleService, invoicedSalePrices: this.invoicedSalePrices },
+        rows,
+      );
+      // `mapLotToSummary` lists the fields it carries, and none names a seller.
+      return withPricing.map(mapLotToSummary);
+    });
+    return { status: 200, body: { data } };
   }
 
   async listLotDocuments(input: { lotId: string }): Promise<CatalogHttpJson> {

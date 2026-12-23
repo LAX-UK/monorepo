@@ -64,6 +64,14 @@ export function attachLotDetailRoutes(r: LotHono, deps: LotReadRouteDeps): void 
     return respondCatalogHttpJson(c, response);
   });
 
+  // The same for every reader, so it reads no session: nothing here can differ by viewer, and it
+  // names no seller (only lots of the one seller, which the page never learns).
+  r.get("/:id/more-from-seller", zValidator("param", lotIdParamSchema), async (c) => {
+    const { id } = c.req.valid("param");
+    const response = await lotReadHttp.listMoreFromSeller({ lotId: id });
+    return respondCatalogHttpJson(c, response);
+  });
+
   r.get("/:id", optionalAuth, zValidator("param", lotIdParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const response = await lotReadHttp.getLotDetail({ lotId: id, viewer: viewerFromContext(c) });

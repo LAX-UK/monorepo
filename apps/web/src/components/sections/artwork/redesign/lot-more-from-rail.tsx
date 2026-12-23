@@ -95,12 +95,16 @@ export function LotMoreFromRail({
     <section className="mt-20 w-full border-t border-border-hairline pt-16">
       <div className="mb-10 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-base leading-4 text-on-surface-variant">More from</p>
-          <h2 className="mt-1 text-2xl font-semibold leading-6 text-on-surface">
-            {rail.heading.startsWith("More from ")
-              ? rail.heading.slice("More from ".length)
-              : rail.heading}
-          </h2>
+          {rail.heading.startsWith("More from ") ? (
+            <>
+              <p className="text-base leading-4 text-on-surface-variant">More from</p>
+              <h2 className="mt-1 text-2xl font-semibold leading-6 text-on-surface">
+                {rail.heading.slice("More from ".length)}
+              </h2>
+            </>
+          ) : (
+            <h2 className="text-2xl font-semibold leading-6 text-on-surface">{rail.heading}</h2>
+          )}
         </div>
         {rail.viewAuctionHref ? (
           <TextLink Link={Link} href={rail.viewAuctionHref} chevron>
