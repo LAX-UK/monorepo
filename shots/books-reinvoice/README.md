@@ -11,4 +11,5 @@ an "Already paid" row, no amount in the sentence), saving, error (a refusal kept
 done (no Claimable row once the sale is invoiced again), purchase (the buyer's page: the new
 invoice, and the cancelled one listed once as replaced, with its credit note).
 
-Retaken with the code of the second review fixes: done, confirm and confirm-paid.
+Retaken with the code of the second review fixes: done, confirm and confirm-paid. Confirm (no
+money) is retaken again with the third review's dialog sentence and reason example.
