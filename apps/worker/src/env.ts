@@ -341,8 +341,10 @@ export const envSchema = z
      * projector and sender are not built. Set: they run for products whose accounting switch aims
      * at Books, in rehearsal (dry run) and, for a mode with organisations bound in code, through the
      * real adapter. No setting here binds a mode: it writes only to organisations named in code.
-     * The organisation each writing mode may reach is named in code (`BOOKS_ORGANISATIONS`), not
-     * here; an organisation configured here that disagrees with it stops the worker at start-up.
+     * The organisation each writing mode may reach is named in code, not here: `BOOKS_ORGANISATIONS`
+     * (production, empty until the production step) and `BOOKS_TEST_DEPLOYMENT_ORGANISATIONS` (read
+     * only when APP_ENV=test; it binds all three products to 20121345788 under `test_org`). An
+     * organisation configured here that disagrees with the table in use stops the worker at start-up.
      */
     ZOHO_BOOKS_ORG_CONFIG: z.preprocess(emptyToUndefined, z.string().optional()),
     /**
