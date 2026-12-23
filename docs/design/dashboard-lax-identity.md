@@ -301,7 +301,8 @@ Order: Bid admin, LAX Admin, LAX Account, Bid client.
 ### States
 
 - **Empty:** DI4 is shown in the drawing sheet and in Bid admin's "No sales coming up" panel.
-- **Loading:** the skeletons are unchanged. The masthead date is server-drawn, so it is present on first paint, and the metric skeleton keeps its size at 24px.
+- **Loading:** the skeletons are unchanged, and the metric skeleton keeps its size at 24px. The page draws the date on the server, so it is present on first paint. A loading shell is not rendered per request, so it shows a date-height bar (`DashboardEyebrowSkeleton`, as tall as the date line) in its place, and the title does not move when the date arrives.
+- **Loading, Bid admin Home:** the shell always reserves the action row. Read-only staff have no primary action, so on a phone their page rises by 48px when it loads. This is accepted.
 - **Error:** the error states use the "askew" drawing, which gains the hatched canvas.
 - **No name on the account:** the greetings fall back as today ("Overview", "Welcome"), and the date still shows.
 - **Greeting widget off (Bid admin):** "Overview" with the date above it.

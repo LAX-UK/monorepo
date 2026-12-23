@@ -92,28 +92,26 @@ export function PersonalDashboard(props: PersonalDashboardProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <DashboardEyebrow date={props.now} />
-        <PageHeader
-          title={props.title}
-          description={props.description ?? DEFAULT_DESCRIPTION}
-          primaryAction={
-            <StaffButton asChild variant="primary">
-              <Link href={props.primaryAction.href}>{props.primaryAction.label}</Link>
-            </StaffButton>
-          }
-          secondaryActions={
-            <>
-              {props.quickLink ? (
-                <StaffButton asChild>
-                  <Link href={props.quickLink.href}>{props.quickLink.label}</Link>
-                </StaffButton>
-              ) : null}
-              <CustomisePanel widgets={props.widgets} staffRoles={props.staffRoles} />
-            </>
-          }
-        />
-      </div>
+      <PageHeader
+        eyebrow={<DashboardEyebrow date={props.now} />}
+        title={props.title}
+        description={props.description ?? DEFAULT_DESCRIPTION}
+        primaryAction={
+          <StaffButton asChild variant="primary">
+            <Link href={props.primaryAction.href}>{props.primaryAction.label}</Link>
+          </StaffButton>
+        }
+        secondaryActions={
+          <>
+            {props.quickLink ? (
+              <StaffButton asChild>
+                <Link href={props.quickLink.href}>{props.quickLink.label}</Link>
+              </StaffButton>
+            ) : null}
+            <CustomisePanel widgets={props.widgets} staffRoles={props.staffRoles} />
+          </>
+        }
+      />
 
       {props.loadWarning ? (
         <Notice tone="warning" title={`Some of ${props.pageName ?? "Home"} could not load`}>

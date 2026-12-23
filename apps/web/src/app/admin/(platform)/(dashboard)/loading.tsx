@@ -1,6 +1,6 @@
 "use client";
 
-import { PageHeader, Skeleton } from "@auction/staff-ui";
+import { DashboardEyebrowSkeleton, PageHeader, Skeleton } from "@auction/staff-ui";
 import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
 
 /**
@@ -12,14 +12,13 @@ export default function HomeLoading() {
   return (
     <PageSkeleton label="Loading Home">
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-1">
-          {/* The masthead date's height, so the page does not shift when the date arrives. */}
-          <Skeleton className="h-4 w-36" />
-          <PageHeader
-            title="Home"
-            description="The house at a glance, then the work waiting on you."
-          />
-        </div>
+        {/* The header as Home draws it: the date, the title, and the one primary action, which
+            stacks under the title on a phone. Home has no description line, so none is held. */}
+        <PageHeader
+          eyebrow={<DashboardEyebrowSkeleton />}
+          title="Home"
+          primaryAction={<Skeleton className="h-lax-control-md w-28" />}
+        />
         <section className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <Skeleton className="h-5 w-28" />

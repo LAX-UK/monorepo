@@ -65,13 +65,11 @@ export default async function OverviewPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <DashboardEyebrow date={now} />
-        <PageHeader
-          title={overviewTitle(identity)}
-          description="What needs attention across lax art and lax shop."
-        />
-      </div>
+      <PageHeader
+        eyebrow={<DashboardEyebrow date={now} />}
+        title={overviewTitle(identity)}
+        description="What needs attention across lax art and lax shop."
+      />
       {tiles.length > 0 ? (
         <AttentionList
           Link={NextLink}

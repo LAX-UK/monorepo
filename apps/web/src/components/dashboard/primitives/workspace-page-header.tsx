@@ -3,6 +3,12 @@ import { pageTitleClass } from "@auction/ui/lax/styles";
 import { cn } from "@auction/ui/lib/utils";
 import type { ReactNode } from "react";
 
+/**
+ * The description's type, shared with its loading placeholder so a line of either is the same
+ * height. This is the description's established type (leading-relaxed, 22.75px), unchanged.
+ */
+export const WORKSPACE_DESCRIPTION_CLASS = "font-body text-sm leading-relaxed";
+
 export type WorkspacePageHeaderProps = Omit<PageHeaderProps, "title"> & {
   title: ReactNode;
   meta?: ReactNode;
@@ -51,7 +57,12 @@ export function WorkspacePageHeader({
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 max-w-[640px] text-pretty font-body text-sm leading-relaxed text-lax-muted">
+          <p
+            className={cn(
+              "mt-2 max-w-[640px] text-pretty text-lax-muted",
+              WORKSPACE_DESCRIPTION_CLASS,
+            )}
+          >
             {description}
           </p>
         ) : descriptionSkeleton ? (

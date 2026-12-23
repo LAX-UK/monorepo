@@ -3,7 +3,7 @@ import { act } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DashboardEyebrow } from "./dashboard-eyebrow.js";
+import { DashboardEyebrow, DashboardEyebrowSkeleton } from "./dashboard-eyebrow.js";
 
 const WED = new Date("2026-12-09T10:00:00Z");
 
@@ -65,5 +65,14 @@ describe("DashboardEyebrow", () => {
   it("accepts a class name for placement", () => {
     render(<DashboardEyebrow date={WED} className="mb-1" />);
     expect(screen.getByText("Wednesday 9 December").closest("p")?.className).toContain("mb-1");
+  });
+});
+
+describe("DashboardEyebrowSkeleton", () => {
+  it("holds the date's place without drawing a date or being announced", () => {
+    const { container } = render(<DashboardEyebrowSkeleton />);
+    expect(container.textContent).toBe("");
+    expect(container.querySelector("time")).toBeNull();
+    expect(container.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
   });
 });
