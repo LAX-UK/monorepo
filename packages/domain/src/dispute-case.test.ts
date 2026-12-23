@@ -22,6 +22,7 @@ const invoice = (paymentId: string, amountPence: number, platformFeePence = 0) =
     status: "captured",
     stripeChargeId: null,
     transferReceivedPence: 0,
+    heldMoneyReceivedAt: null,
     buyerLegalEntityId: "buyer-1",
   }) satisfies DisputeInvoice & DisputeCandidate;
 

@@ -17,6 +17,7 @@ const payment: PaymentRecord = {
   stripePaymentIntentId: null,
   stripeChargeId: "ch_1",
   stripeRefundId: null,
+  heldMoneyReceivedAt: null,
   createdAt: new Date(),
 };
 

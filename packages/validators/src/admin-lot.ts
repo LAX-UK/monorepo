@@ -45,6 +45,13 @@ export const recordBuyerDefaultBodySchema = z.object({
 });
 export type RecordBuyerDefaultBody = z.infer<typeof recordBuyerDefaultBodySchema>;
 
+/** What the Buyer default dialog needs to know before staff confirm. */
+export const buyerDefaultFactsSchema = z.object({
+  /** The buyer's payment is held for checks with no money received: a default cancels it. */
+  cancelsHeldPayment: z.boolean(),
+});
+export type BuyerDefaultFacts = z.infer<typeof buyerDefaultFactsSchema>;
+
 /** Seller-facing explanation sent with a declined withdrawal request. */
 export const declineWithdrawalRequestBodySchema = z.object({
   reason: z.string().trim().min(1).max(1000),

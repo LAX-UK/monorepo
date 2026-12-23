@@ -151,6 +151,7 @@ const payment: PaymentRecord = {
   stripeChargeId: null,
   stripeRefundId: null,
   status: "pending",
+  heldMoneyReceivedAt: null,
   createdAt: new Date(),
 };
 

@@ -3,7 +3,9 @@ import "server-only";
 import type { LotReofferBundle } from "@/lib/admin/reoffer/reoffer-bundle";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 import {
+  type BuyerDefaultFacts,
   type ReofferPreview,
+  buyerDefaultFactsSchema,
   reofferPreviewSchema,
   staffBuyerDefaultSchema,
   staffReofferSchema,
@@ -27,6 +29,19 @@ export async function getLotReofferPreview(lotId: string): Promise<ReofferPrevie
     );
   } catch (error) {
     console.error("[getLotReofferPreview] Failed to load the next bidder:", error);
+    return null;
+  }
+}
+
+/** What the Buyer default dialog notes before staff confirm; `null` if it cannot be read. */
+export async function getBuyerDefaultFacts(lotId: string): Promise<BuyerDefaultFacts | null> {
+  try {
+    return await read(
+      `/admin/lots/${encodeURIComponent(lotId)}/buyer-default-facts`,
+      buyerDefaultFactsSchema,
+    );
+  } catch (error) {
+    console.error("[getBuyerDefaultFacts] Failed to load the default facts:", error);
     return null;
   }
 }

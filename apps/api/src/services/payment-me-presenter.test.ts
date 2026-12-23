@@ -26,6 +26,7 @@ describe("presentMyPayments", () => {
     stripeRefundId: null,
     status: "pending",
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    heldMoneyReceivedAt: null,
   };
 
   it("includes checkoutRail for pending card-tier amounts", async () => {

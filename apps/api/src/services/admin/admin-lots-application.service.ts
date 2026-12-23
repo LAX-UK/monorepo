@@ -25,6 +25,10 @@ export class AdminLotsApplicationService implements IAdminLotsApplicationService
     return this.buyerDefaults.record(actor, lotId, input);
   }
 
+  buyerDefaultFacts(actor: Parameters<BuyerDefaultService["factsForLot"]>[0], lotId: string) {
+    return this.buyerDefaults.factsForLot(actor, lotId);
+  }
+
   async approveWithdrawalRequest(
     adminUserId: string,
     adminRole: UserRole,

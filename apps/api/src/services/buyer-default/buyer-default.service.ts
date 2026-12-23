@@ -2,9 +2,12 @@ import {
   type BuyerDefaultBlock,
   type BuyerDefaultOutcome,
   buyerDefaultBlock,
+  buyerDefaultCancelsHeldPayment,
   pickUnderbidder,
 } from "@auction/domain";
+import type { IPaymentProviderCloser, ProviderMoneyState } from "@auction/finance-runtime";
 import type {
+  BuyerDefaultLotFacts,
   IBuyerDefaultReader,
   IBuyerDefaultRepository,
   ILegalEntityNotificationRecipientReader,
@@ -15,6 +18,7 @@ import { BuyerDefaultConflictError } from "@auction/persistence/interfaces";
 import type { IAdminUserSuspender } from "@auction/persistence/interfaces";
 import {
   BUYER_DEFAULT_ACCESS,
+  PAYMENT_MANUAL_REVIEW_WRITE_ACCESS,
   type StaffRoles,
   type UserRole,
   userHasAccessTo,
@@ -50,6 +54,13 @@ export type BuyerDefaultServiceDeps = {
   recipients: ILegalEntityNotificationRecipientReader | null;
   /** Closes the buyer's open checkout, so they cannot pay for a sale that was cancelled. */
   closeCheckout: ((paymentId: string) => Promise<void>) | null;
+  /**
+   * The payment provider's check of a held payment: closes its open checkouts, then reports its
+   * money. A held payment is cancelled only on `no_money`; `null` (Stripe not configured) refuses.
+   */
+  provider: IPaymentProviderCloser | null;
+  /** The checkout sessions recorded for a payment (the session ledger), to be closed and read. */
+  checkoutSessionIds: ((paymentId: string) => Promise<string[]>) | null;
   events: IDomainEventSink | null;
   jobScheduler: Pick<ILotJobScheduler, "cancelLotJobs"> | null;
 };
@@ -66,6 +77,24 @@ const BLOCK_STATUS: Record<BuyerDefaultBlock["code"], number> = {
 };
 
 /**
+ * A payment held for our own checks is the finance team's to settle, so cancelling one needs the
+ * same access as resolving a manual review, not only the buyer-default access.
+ */
+function heldPaymentAccessDenied(
+  actor: { role: UserRole; staffRoles: StaffRoles | undefined },
+  payment: BuyerDefaultLotFacts["payment"],
+): AuthzError | null {
+  if (payment?.status !== "requires_manual_review") return null;
+  if (userHasAccessTo(actor.role, actor.staffRoles, PAYMENT_MANUAL_REVIEW_WRITE_ACCESS)) {
+    return null;
+  }
+  return new AuthzError(
+    "This payment is held for review. You need finance access to cancel it with a buyer default.",
+    403,
+  );
+}
+
+/**
  * Staff mark a won lot as a buyer default: the unpaid invoice is cancelled (kept, not deleted), the
  * buyer and the seller are told, and the lot goes back to inventory or is offered on to the
  * next bidder. The rules live in the domain; this service orders the steps, keeps the writes in
@@ -73,6 +102,24 @@ const BLOCK_STATUS: Record<BuyerDefaultBlock["code"], number> = {
  */
 export class BuyerDefaultService {
   constructor(private readonly deps: BuyerDefaultServiceDeps) {}
+
+  /**
+   * What the Buyer default dialog says before staff confirm, from the same facts `record` decides
+   * on (the payment's status and whether money was received), not from the re-offer preview.
+   */
+  async factsForLot(
+    actor: { role: UserRole; staffRoles: StaffRoles | undefined },
+    lotId: string,
+  ): Promise<Result<{ cancelsHeldPayment: boolean }, LotError | AuthzError>> {
+    if (!userHasAccessTo(actor.role, actor.staffRoles, BUYER_DEFAULT_ACCESS)) {
+      return err(new AuthzError("You do not have permission to record a buyer default", 403));
+    }
+    const facts = await this.deps.reader.readFacts(lotId);
+    if (!facts) return err(new LotError("Lot not found", 404));
+    const denied = heldPaymentAccessDenied(actor, facts.payment);
+    if (denied) return err(denied);
+    return ok({ cancelsHeldPayment: buyerDefaultCancelsHeldPayment(facts.payment) });
+  }
 
   async record(
     actor: { userId: string; role: UserRole; staffRoles: StaffRoles | undefined },
@@ -87,6 +134,8 @@ export class BuyerDefaultService {
 
     const facts = await this.deps.reader.readFacts(lotId);
     if (!facts) return err(new LotError("Lot not found", 404));
+    const denied = heldPaymentAccessDenied(actor, facts.payment);
+    if (denied) return err(denied);
     const { lot } = facts;
 
     const underbidder =
@@ -97,7 +146,9 @@ export class BuyerDefaultService {
       {
         lotStatus: lot.status,
         winnerId: lot.winnerId,
-        payment: facts.payment ? { status: facts.payment.status } : null,
+        payment: facts.payment
+          ? { status: facts.payment.status, moneyReceived: facts.payment.moneyReceived }
+          : null,
         fulfilmentStatus: facts.fulfilmentStatus,
         hasOpenDispute: facts.hasOpenDispute,
         underbidder,
@@ -108,6 +159,8 @@ export class BuyerDefaultService {
     if (!lot.winnerId || !lot.buyerLegalEntityId || !lot.sellerLegalEntityId) {
       return err(new LotError("This lot has no buyer to mark as defaulted.", 409, "no_winner"));
     }
+    const unverified = await this.heldPaymentRefusal(facts.payment);
+    if (unverified) return err(unverified);
     const { winnerId: buyerId, buyerLegalEntityId, sellerLegalEntityId } = lot;
     const offered = input.outcome === "offered_to_underbidder" ? underbidder : null;
 
@@ -127,12 +180,24 @@ export class BuyerDefaultService {
           buyerRestricted: input.restrictBidding,
           actorUserId: actor.userId,
         });
+        if (facts.payment) {
+          // In the transaction, so a cancelled payment is never left without its event.
+          await this.deps.events?.withTx(tx).publish({
+            aggregateType: "payment",
+            aggregateId: facts.payment.id,
+            eventType: "payment.cancelled",
+            payload: { lotId, buyerUserId: buyerId, reason: "buyer_default" },
+            actorUserId: actor.userId,
+            actingLegalEntityId: buyerLegalEntityId,
+          });
+        }
         const recording = { id: lot.id, saleId: lot.saleId, sellerLegalEntityId };
         await this.deps.recorder.recordBuyerDefaulted(
           tx,
           recording,
           {
             paymentId: facts.payment?.id ?? null,
+            paymentStatusBefore: row.paymentStatusBefore ?? facts.payment?.status ?? null,
             buyerId,
             outcome: input.outcome,
             reason,
@@ -173,11 +238,62 @@ export class BuyerDefaultService {
     return ok({ id: recorded.id, outcome: input.outcome });
   }
 
+  /**
+   * A held payment that looks unpaid is cancelled only once the payment provider confirms no money
+   * was received: its open checkouts are closed, then the PaymentIntent and the checkout sessions
+   * are read. Money received or on its way is refused (409); a check that cannot be made, or a
+   * provider that is not configured, is refused too (503). Money is never assumed absent.
+   * A refusal after the provider call leaves the checkouts closed (same as the held-invoice sweep).
+   */
+  private async heldPaymentRefusal(
+    payment: BuyerDefaultLotFacts["payment"],
+  ): Promise<LotError | null> {
+    if (!payment || !buyerDefaultCancelsHeldPayment(payment)) return null;
+    const unverified = new LotError(
+      "We could not check with Stripe whether any money was received on this held payment, so the default was not recorded. Try again, or finish the review.",
+      503,
+      "held_payment_unverified",
+    );
+    if (!this.deps.provider || !this.deps.checkoutSessionIds) return unverified;
+    let state: ProviderMoneyState;
+    try {
+      state = await this.deps.provider.closeAndRead({
+        paymentId: payment.id,
+        paymentIntentId: payment.stripePaymentIntentId,
+        checkoutSessionIds: await this.deps.checkoutSessionIds(payment.id),
+      });
+    } catch (error) {
+      console.error("[BuyerDefaultService] checking the held payment with Stripe failed", error);
+      return unverified;
+    }
+    switch (state.kind) {
+      case "no_money":
+        return null;
+      case "paid":
+        return new LotError(
+          "Stripe shows money received on this held payment. Finish the review before marking a default.",
+          409,
+          "held_for_checks",
+        );
+      case "in_flight":
+        return new LotError(
+          "Money is on its way for this held payment (a payment still processing, or a bank transfer received in part). Wait for it to settle, then finish the review.",
+          409,
+          "payment_in_progress",
+        );
+      case "unknown":
+        console.error("[BuyerDefaultService] Stripe could not confirm no money", state.error);
+        return unverified;
+      default:
+        return unverified;
+    }
+  }
+
   /** Everything that can fail without undoing the default: checkout, restriction, notices. */
   private async afterRecorded(ctx: {
     actor: { userId: string };
     lotId: string;
-    facts: NonNullable<Awaited<ReturnType<IBuyerDefaultReader["readFacts"]>>>;
+    facts: BuyerDefaultLotFacts;
     input: BuyerDefaultInput;
     offered: { userId: string; legalEntityId: string; amount: string } | null;
     buyerId: string;
@@ -197,16 +313,6 @@ export class BuyerDefaultService {
 
     if (paymentId && this.deps.closeCheckout) {
       await attempt("closing checkout", () => this.deps.closeCheckout?.(paymentId));
-      await attempt("publishing payment.cancelled", () =>
-        this.deps.events?.publish({
-          aggregateType: "payment",
-          aggregateId: paymentId,
-          eventType: "payment.cancelled",
-          payload: { lotId: ctx.lotId, buyerUserId: ctx.buyerId, reason: "buyer_default" },
-          actorUserId: ctx.actor.userId,
-          actingLegalEntityId: ctx.buyerLegalEntityId,
-        }),
-      );
     }
     if (input.outcome === "returned_to_inventory") {
       await attempt("cancelling lot jobs", () => this.deps.jobScheduler?.cancelLotJobs(ctx.lotId));

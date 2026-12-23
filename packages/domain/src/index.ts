@@ -1422,6 +1422,7 @@ export * from "./email/email-block-rules.js";
 export {
   BUYER_DEFAULT_OUTCOMES,
   buyerDefaultBlock,
+  buyerDefaultCancelsHeldPayment,
   pickUnderbidder,
   type BuyerDefaultBlock,
   type BuyerDefaultBlockCode,

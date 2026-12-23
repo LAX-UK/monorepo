@@ -1,7 +1,9 @@
 import type { Database } from "@auction/db";
+import { StripeCheckoutCloser } from "@auction/finance-runtime";
 import {
   DrizzleBuyerDefaultReader,
   DrizzleBuyerDefaultRepository,
+  DrizzlePaymentCheckoutSessionRepository,
   DrizzlePaymentReminderStore,
   DrizzlePrivateSaleDealReminderStore,
   DrizzleRecipientZoneReader,
@@ -42,6 +44,7 @@ export function createBuyerDefaultServices(input: {
 }): ContainerBuyerDefaultServices {
   const { env, db, infra, repos, platform, catalog, payments } = input;
 
+  const checkoutSessions = new DrizzlePaymentCheckoutSessionRepository(db);
   const buyerDefaultService = new BuyerDefaultService({
     reader: new DrizzleBuyerDefaultReader(db),
     repository: new DrizzleBuyerDefaultRepository(db),
@@ -60,6 +63,10 @@ export function createBuyerDefaultServices(input: {
         { payments: repos.paymentRepo, stripePayments: payments.stripePaymentGateway },
         paymentId,
       ),
+    // Closes the payment's open checkouts, then reads its money (the payment's metadata and its
+    // session ledger). Where Stripe is not configured the default of a held payment is refused.
+    provider: new StripeCheckoutCloser(infra.stripeClientFactory, { stripeExpected: true }),
+    checkoutSessionIds: (paymentId) => checkoutSessions.listSessionIds(paymentId),
     events: platform.domainEventSink,
     jobScheduler: catalog.lotJobScheduler,
   });

@@ -98,6 +98,8 @@ export interface IAdminLotsApplicationService {
   returnToInventory: LotTransitionOrchestrator["returnToInventory"];
   /** Staff mark a won lot as a buyer default: void the invoice, then release or offer the lot. */
   recordBuyerDefault: BuyerDefaultService["record"];
+  /** What the Buyer default dialog says before staff confirm (a held payment it would cancel). */
+  buyerDefaultFacts: BuyerDefaultService["factsForLot"];
   getLifecycle(
     lotId: string,
     opts?: { limit?: number; includeSaleContext?: boolean },

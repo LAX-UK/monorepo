@@ -2,6 +2,7 @@
 
 import { adminRecordBuyerDefaultResultAction } from "@/lib/actions/admin";
 import {
+  adminLoadBuyerDefaultFactsAction,
   adminLoadReofferPreviewAction,
   adminStartReofferResultAction,
 } from "@/lib/actions/admin/admin-reoffers";
@@ -92,9 +93,13 @@ export type BuyerDefaultDialogViewProps = {
   busy: boolean;
   /** The API's refusal, kept in the dialog with what was typed. */
   failure: string | null;
+  /** The facts call was refused for lack of access: nothing can be confirmed from here. */
+  confirmBlocked: boolean;
   outcome: BuyerDefaultOutcomeChoice;
   restrict: boolean;
   nextBidder: NextBidderState;
+  /** The payment is held for checks with no money received, so a default cancels it. */
+  cancelsHeldPayment: boolean;
   onOutcomeChange: (outcome: BuyerDefaultOutcomeChoice) => void;
   onRestrictChange: (restrict: boolean) => void;
   onConfirm: (details: { reason: string }) => void;
@@ -115,6 +120,7 @@ export function BuyerDefaultDialog(props: BuyerDefaultDialogViewProps) {
       confirmLabel="Record buyer default"
       tone="danger"
       loading={busy}
+      confirmDisabled={props.confirmBlocked}
       onConfirm={props.onConfirm}
       reason={{
         label: "Reason",
@@ -123,6 +129,13 @@ export function BuyerDefaultDialog(props: BuyerDefaultDialogViewProps) {
         placeholder: "For example: no payment after two reminders and no reply from the buyer.",
       }}
     >
+      {props.cancelsHeldPayment ? (
+        <Notice tone="info" title="Payment held">
+          The payment is held for checks and no money is recorded on it. Before it is cancelled we
+          check with Stripe that none was received; if that check fails or money is found, the
+          default is not recorded.
+        </Notice>
+      ) : null}
       {props.failure ? (
         <Notice tone="danger" alert title="That did not go through">
           {props.failure}
@@ -191,25 +204,46 @@ export function useBuyerDefaultDialog() {
   const [outcome, setOutcome] = useState<BuyerDefaultOutcomeChoice>("returned_to_inventory");
   const [restrict, setRestrict] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  // Set when the facts call is refused with 403: the default cannot be recorded by this person.
+  const [accessDenied, setAccessDenied] = useState(false);
   // The next bidder is kept with the lot it was read for, and shown only for that lot: a slow
   // answer for a lot the dialog has since moved on from can never show under another lot.
   const [preview, setPreview] = useState<{ lotId: string; state: NextBidderState } | null>(null);
+  // Whether the default cancels a held payment is read from the default's own facts, apart from
+  // the next bidder, and kept with its lot in the same way.
+  const [heldFor, setHeldFor] = useState<{ lotId: string; cancels: boolean } | null>(null);
   const openFor = useRef<string | null>(null);
   const [busy, startTransition] = useTransition();
   const stepUp = useAdminStepUp();
   const nextBidder: NextBidderState =
     target && preview?.lotId === target.id ? preview.state : { status: "loading" };
 
+  const cancelsHeldPayment = target !== null && heldFor?.lotId === target.id && heldFor.cancels;
+
   const open = useCallback((next: Target) => {
     setOutcome("returned_to_inventory");
     setRestrict(false);
     setFailure(null);
+    setAccessDenied(false);
     setPreview(null);
+    setHeldFor(null);
     setTarget(next);
     openFor.current = next.id;
     const settle = (state: NextBidderState) => {
       if (openFor.current === next.id) setPreview({ lotId: next.id, state });
     };
+    adminLoadBuyerDefaultFactsAction(next.id).then(
+      (result) => {
+        if (openFor.current !== next.id) return;
+        if (result.ok && result.data) {
+          setHeldFor({ lotId: next.id, cancels: result.data.cancelsHeldPayment });
+        } else if (!result.ok && result.status === 403) {
+          setFailure(result.error);
+          setAccessDenied(true);
+        }
+      },
+      () => undefined,
+    );
     adminLoadReofferPreviewAction(next.id).then(
       (result) =>
         settle(
@@ -224,6 +258,7 @@ export function useBuyerDefaultDialog() {
   const close = () => {
     openFor.current = null;
     setFailure(null);
+    setAccessDenied(false);
     setTarget(null);
   };
 
@@ -292,9 +327,11 @@ export function useBuyerDefaultDialog() {
         lotTitle={target?.title ?? "this lot"}
         busy={busy}
         failure={failure}
+        confirmBlocked={accessDenied}
         outcome={outcome}
         restrict={restrict}
         nextBidder={nextBidder}
+        cancelsHeldPayment={cancelsHeldPayment}
         onOutcomeChange={setOutcome}
         onRestrictChange={setRestrict}
         onConfirm={confirm}

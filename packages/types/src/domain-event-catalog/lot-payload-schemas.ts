@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paymentStatuses } from "../payment.js";
 
 export const lotCreatedPayloadSchema = z.object({
   saleId: z.string().uuid().nullable(),
@@ -106,6 +107,8 @@ export const lotReturnedToInventoryPayloadSchema = z.object({
 export const lotBuyerDefaultedPayloadSchema = z.object({
   /** The voided invoice; null when none had been raised. */
   paymentId: z.string().uuid().nullable(),
+  /** The invoice's status just before the default cancelled it; absent on events before it was recorded. */
+  paymentStatusBefore: z.enum(paymentStatuses).nullable().optional(),
   buyerId: z.string(),
   outcome: z.enum(["returned_to_inventory", "offered_to_underbidder"]),
   reason: z.string(),

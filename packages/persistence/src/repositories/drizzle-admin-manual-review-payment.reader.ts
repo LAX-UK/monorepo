@@ -25,6 +25,7 @@ export class DrizzleAdminManualReviewPaymentReader implements IAdminManualReview
         amount: payment.amount,
         stripeChargeId: payment.stripeChargeId,
         transferReceivedPence: payment.transferReceivedPence,
+        heldMoneyReceivedAt: payment.heldMoneyReceivedAt,
         refundedPence: sql<string>`coalesce((select sum(${paymentRefund.amountPence}) from ${paymentRefund} where ${paymentRefund.paymentId} = ${payment.id} and ${paymentRefund.currency} = 'GBP'), 0)::text`,
         refundedOtherCurrency: sql<boolean>`exists (select 1 from ${paymentRefund} where ${paymentRefund.paymentId} = ${payment.id} and ${paymentRefund.currency} <> 'GBP')`,
         createdAt: payment.createdAt,
@@ -40,17 +41,27 @@ export class DrizzleAdminManualReviewPaymentReader implements IAdminManualReview
       ({
         stripeChargeId,
         transferReceivedPence,
+        heldMoneyReceivedAt,
         refundedPence,
         refundedOtherCurrency,
         ...row
       }) => ({
         ...row,
-        moneyHeld: invoiceHoldsMoney({ stripeChargeId, transferReceivedPence }),
+        moneyHeld: invoiceHoldsMoney({
+          stripeChargeId,
+          transferReceivedPence,
+          heldMoneyReceivedAt,
+        }),
         // Another currency on the record cannot be subtracted from pounds: nothing is offered.
         refundablePence: refundedOtherCurrency
           ? 0
           : paymentRefundLeftPence(
-              { status: "requires_manual_review", stripeChargeId, transferReceivedPence },
+              {
+                status: "requires_manual_review",
+                stripeChargeId,
+                transferReceivedPence,
+                heldMoneyReceivedAt,
+              },
               decimalToPence(String(row.amount)),
               Number(refundedPence),
             ),

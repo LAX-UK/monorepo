@@ -20,6 +20,10 @@ export type BuyerDefaultLotFacts = {
   payment: {
     id: string;
     status: PaymentStatus;
+    /** The PaymentIntent on the row, if any: a held payment's intent is checked with Stripe. */
+    stripePaymentIntentId: string | null;
+    /** A charge is recorded, or a bank transfer has delivered some of it. */
+    moneyReceived: boolean;
     amount: string;
     raisedAt: Date;
     /** The due date stored on the invoice; `null` for a payment with no stored invoice. */
@@ -63,9 +67,13 @@ export interface IBuyerDefaultRepository {
    * In the caller's transaction: voids the invoice (cancelled, kept), cancels the sale's
    * delivery record, takes the winner off the lot and records the default. Throws
    * `BuyerDefaultConflictError` when the lot is no longer won by the buyer or the invoice is no
-   * longer unpaid.
+   * longer unpaid. A payment held for checks is voided only while no money has been received on it,
+   * checked again under the row lock.
    */
-  record(tx: Database, input: RecordBuyerDefaultInput): Promise<{ id: string }>;
+  record(
+    tx: Database,
+    input: RecordBuyerDefaultInput,
+  ): Promise<{ id: string; paymentStatusBefore: PaymentStatus | null }>;
   /** Whether an invoice was voided by a buyer default (it must never be reinstated). */
   isVoided(paymentId: string): Promise<boolean>;
 }

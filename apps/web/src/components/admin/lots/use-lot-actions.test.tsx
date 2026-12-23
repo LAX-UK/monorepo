@@ -12,6 +12,7 @@ const returnAction = vi.fn();
 const buyerDefaultAction = vi.fn();
 const returnToLaxArtAction = vi.fn();
 const previewAction = vi.fn();
+const factsAction = vi.fn();
 const startAction = vi.fn();
 const notifyError = vi.fn();
 const notifySuccess = vi.fn();
@@ -29,6 +30,7 @@ vi.mock("@/lib/actions/admin", () => ({
   adminRecordBuyerDefaultResultAction: (...args: unknown[]) => buyerDefaultAction(...args),
 }));
 vi.mock("@/lib/actions/admin/admin-reoffers", () => ({
+  adminLoadBuyerDefaultFactsAction: (...args: unknown[]) => factsAction(...args),
   adminLoadReofferPreviewAction: (...args: unknown[]) => previewAction(...args),
   adminStartReofferResultAction: (...args: unknown[]) => startAction(...args),
 }));
@@ -137,11 +139,13 @@ describe("useLotActions", () => {
       notifySuccess,
       notifyError,
       previewAction,
+      factsAction,
       startAction,
     ]) {
       fn.mockReset();
     }
     previewAction.mockResolvedValue({ ok: true, data: NEXT_BIDDER });
+    factsAction.mockResolvedValue({ ok: true, data: { cancelsHeldPayment: false } });
     startAction.mockResolvedValue({ ok: true, data: { status: "awaiting_seller" } });
   });
 
@@ -292,6 +296,40 @@ describe("useLotActions", () => {
       expect(notifySuccess).toHaveBeenCalledWith("Re-offer started: the seller has been asked"),
     );
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it("tells staff a default cancels a payment held with no money, whatever the next bidder says", async () => {
+    const ended = { ...lot, status: "ended" as const, hasWinner: true };
+    const note = /The payment is held for checks and no money is recorded on it\./;
+    factsAction.mockResolvedValueOnce({ ok: true, data: { cancelsHeldPayment: true } });
+    // The next bidder cannot be read: the note does not depend on it.
+    previewAction.mockResolvedValueOnce({ ok: false, error: "no" });
+    const { unmount } = render(<Harness target={ended} />);
+    fireEvent.click(screen.getByRole("button", { name: "Buyer default…" }));
+    expect(await screen.findByText(note)).toBeInTheDocument();
+    expect(factsAction).toHaveBeenCalledWith("lot_1");
+    unmount();
+
+    render(<Harness target={ended} />);
+    fireEvent.click(screen.getByRole("button", { name: "Buyer default…" }));
+    await screen.findByRole("radio", { name: /Offer to the next bidder/ });
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+  });
+
+  it("shows the refusal and disables Confirm when the default's facts are refused for access", async () => {
+    const ended = { ...lot, status: "ended" as const, hasWinner: true };
+    factsAction.mockResolvedValueOnce({
+      ok: false,
+      error: "You do not have permission to record a buyer default",
+      status: 403,
+    });
+    render(<Harness target={ended} />);
+    fireEvent.click(screen.getByRole("button", { name: "Buyer default…" }));
+    expect(
+      await screen.findByText("You do not have permission to record a buyer default"),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "No payment" } });
+    expect(screen.getByRole("button", { name: "Record buyer default" })).toBeDisabled();
   });
 
   describe("offering to the next bidder", () => {
