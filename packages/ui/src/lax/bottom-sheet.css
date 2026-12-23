@@ -1,0 +1,135 @@
+/*
+ * The phone bottom sheet on the motion tokens (docs/design/motion-coverage.md, MC6), CSS only.
+ *
+ * `BottomSheet` (packages/ui/src/components/ui/bottom-sheet.tsx) is vaul, and every phone sheet in
+ * the products draws through it: Bid's quick look, gallery "View all", category picker, filter
+ * sheet, submission wizard and the combobox and date pickers on phones, and lax.art's side sheet
+ * and filter sheet. vaul opens and closes the sheet with its own CSS animation (`slideFromBottom`
+ * and `slideToBottom`, a fade for its scrim) timed at 500ms on `cubic-bezier(.32,.72,0,1)`, and
+ * keeps `will-change: transform` on the sheet for good. This file only changes the timing, the
+ * easing and the layer hint of those animations; the keyframes stay vaul's, so the sheet still
+ * moves by transform alone and the scrim by opacity alone.
+ *
+ * vaul writes its stylesheet into <head> when the script runs, after the kit's, so each rule here
+ * repeats attributes (and starts at `:root`) to outrank the vaul rule it replaces.
+ *
+ * Drag is not touched. While a finger holds the sheet vaul sets an inline `transition: none`, and
+ * on release an inline `transition: transform 0.5s` for the settle or the throw; inline styles
+ * beat this file, so a drag follows the finger and a release settles exactly as before.
+ *
+ * Open runs on the panel token and the emphasize ease, close on the panel exit token and the
+ * ease-in, like the kit dialog and sheet. `will-change` is on while the sheet is open only. Under
+ * reduced motion the public products fade over the fade token, with no movement; the staff tools
+ * and LAX Account show and hide the sheet at once (a closed layer with no animation unmounts at
+ * once). Bid's in-app switch is written beside the OS setting.
+ *
+ * Staff timings are not here yet. The staff token scope reaches a portalled layer only through
+ * the `[data-lax-motion]` selector in packages/staff-ui/src/theme.css, so until that selector
+ * also names the vaul sheet and scrim, a bottom sheet on a staff page runs the public timings.
+ */
+
+/* The sheet. */
+:root [data-vaul-drawer][data-vaul-drawer-direction="bottom"] {
+  animation-duration: var(--lax-motion-panel);
+  animation-timing-function: var(--lax-ease-emphasize);
+  will-change: auto;
+}
+
+:root [data-vaul-drawer][data-vaul-drawer-direction="bottom"][data-state="open"] {
+  will-change: transform;
+}
+
+:root [data-vaul-drawer][data-vaul-drawer-direction="bottom"][data-state="closed"] {
+  animation-duration: var(--lax-motion-panel-exit);
+  animation-timing-function: var(--lax-ease-in);
+  animation-fill-mode: forwards;
+  /* A closing sheet is still mounted for its exit; it must not take taps meanwhile. */
+  pointer-events: none;
+}
+
+/* Its scrim. */
+:root [data-vaul-overlay][data-vaul-snap-points="false"] {
+  animation-duration: var(--lax-motion-panel);
+  animation-timing-function: var(--lax-ease-out);
+}
+
+:root [data-vaul-overlay][data-vaul-snap-points="false"][data-state="closed"] {
+  animation-duration: var(--lax-motion-panel-exit);
+  animation-timing-function: var(--lax-ease-in);
+  animation-fill-mode: forwards;
+}
+
+/* Reduced motion: no movement. Public products fade over the fade token. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="force-allow"])
+    [data-vaul-drawer][data-vaul-drawer-direction="bottom"][data-vaul-snap-points="false"][data-state="open"] {
+    animation-name: lax-fade-in;
+    animation-duration: var(--lax-motion-fade);
+    animation-timing-function: linear;
+  }
+
+  :root:not([data-reduce-motion="force-allow"])
+    [data-vaul-drawer][data-vaul-drawer-direction="bottom"][data-vaul-snap-points="false"][data-state="closed"] {
+    animation-name: lax-fade-out;
+    animation-duration: var(--lax-motion-fade);
+    animation-timing-function: linear;
+  }
+
+  :root:not([data-reduce-motion="force-allow"])
+    [data-vaul-overlay][data-vaul-snap-points="false"]:is(
+      [data-state="open"],
+      [data-state="closed"]
+    ) {
+    animation-duration: var(--lax-motion-fade);
+    animation-timing-function: linear;
+  }
+
+  :root:not([data-reduce-motion="force-allow"]):has([data-lax-density="staff"])
+    :is(
+      [data-vaul-drawer][data-vaul-drawer-direction="bottom"],
+      [data-vaul-overlay]
+    )[data-vaul-snap-points="false"]:is([data-state="open"], [data-state="closed"]),
+  :root:not([data-reduce-motion="force-allow"])[data-lax-product="account"]
+    :is(
+      [data-vaul-drawer][data-vaul-drawer-direction="bottom"],
+      [data-vaul-overlay]
+    )[data-vaul-snap-points="false"]:is([data-state="open"], [data-state="closed"]) {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion="force-reduce"]
+  [data-vaul-drawer][data-vaul-drawer-direction="bottom"][data-vaul-snap-points="false"][data-state="open"] {
+  animation-name: lax-fade-in;
+  animation-duration: var(--lax-motion-fade);
+  animation-timing-function: linear;
+}
+
+:root[data-reduce-motion="force-reduce"]
+  [data-vaul-drawer][data-vaul-drawer-direction="bottom"][data-vaul-snap-points="false"][data-state="closed"] {
+  animation-name: lax-fade-out;
+  animation-duration: var(--lax-motion-fade);
+  animation-timing-function: linear;
+}
+
+:root[data-reduce-motion="force-reduce"]
+  [data-vaul-overlay][data-vaul-snap-points="false"]:is(
+    [data-state="open"],
+    [data-state="closed"]
+  ) {
+  animation-duration: var(--lax-motion-fade);
+  animation-timing-function: linear;
+}
+
+:root[data-reduce-motion="force-reduce"]:has([data-lax-density="staff"])
+  :is(
+    [data-vaul-drawer][data-vaul-drawer-direction="bottom"],
+    [data-vaul-overlay]
+  )[data-vaul-snap-points="false"]:is([data-state="open"], [data-state="closed"]),
+:root[data-reduce-motion="force-reduce"][data-lax-product="account"]
+  :is(
+    [data-vaul-drawer][data-vaul-drawer-direction="bottom"],
+    [data-vaul-overlay]
+  )[data-vaul-snap-points="false"]:is([data-state="open"], [data-state="closed"]) {
+  animation: none;
+}

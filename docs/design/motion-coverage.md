@@ -290,6 +290,7 @@ Every move:
   - Under reduced motion it gets a fade only, which vaul does not do today outside Bid.
   - `will-change` applies only while open.
   - Starts with a short spike: vaul's own 500ms JavaScript timers (`onAnimationEnd`, snap reset, background restore) still run after a shorter animation, so callers relying on `onAnimationEnd` are checked first.
+- **Built (PR 6):** `packages/ui/src/lax/bottom-sheet.css`, CSS only, no component or route change. It replaces only vaul's timing, easing and `will-change`; vaul's keyframes, drag and inline transitions are untouched. The spike found that no caller passes `onAnimationEnd`, snap points or `shouldScaleBackground`, so vaul's 500ms timers have nothing to wait for: they only restore body styles after the sheet is gone. Not in it: staff timings for the sheet (the staff token scope reaches a layer only through `[data-lax-motion]` in `packages/staff-ui/src/theme.css`, so a sheet on a staff page runs the public timings until that selector names the vaul sheet and scrim), and the drag release and swipe-dismiss settle, which stay on vaul's inline 500ms transition.
 - **Tokens:** `--lax-motion-panel`, `--lax-motion-panel-exit`, `--lax-ease-emphasize`, `--lax-motion-fade`.
 - **Per product:** lax bid (public, client workspace, kit pickers) and lax art.
 - **Risk:** medium. vaul also sets inline transitions while dragging, so the override must not fight the drag. A device test is needed.
