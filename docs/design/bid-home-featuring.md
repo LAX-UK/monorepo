@@ -63,7 +63,7 @@ Each number matches the section of the same number below.
 - `resolveHomeState` (`packages/domain/src/home-state.ts`) returns `liveSaleIds` by soonest close and `comingUpSaleIds` by soonest start, with sale id as the tie-break.
 - `lotPoolSaleIds` (`get-home-data.lot-pool.ts`) feeds "Bid now" `liveSaleIds.slice(0, 4)` and "Highlights" `comingUpSaleIds.slice(0, 4)`. `pickLotPool` then takes one lot from each sale in turn, in that order, with at most 3 per department while other departments still have lots, in whole rows of 4, at most 8.
 - **Pins play no part in either order.** They do only three things:
-  - They choose the lead among live sales (`pickLive`). When several live sales are pinned, the lead is the pinned sale that **closes soonest**, not pin 1.
+  - They choose the lead among live sales (`pickLive`). Since PR H, when several live sales are pinned, **pin 1 leads** (the first pinned live sale in pin order); with no pinned live sale, the sale that closes soonest leads.
   - They add slides to the cover (`coverSaleIds`: the lead, then pinned live sales, then pinned scheduled sales in pin order, up to 3).
   - Through the cover, they reach the pool only indirectly: lots the cover and wall claim are left out of it.
 - A pinned sale that is 5th or later by close or start time gives no lots to the pool at all. A pinned sale outside the 12 sales read is not seen by any section.
