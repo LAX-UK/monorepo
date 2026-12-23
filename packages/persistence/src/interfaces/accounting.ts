@@ -628,7 +628,15 @@ export interface IPartFundedTransfersReader {
  */
 export interface IAccountingDocumentBrowser {
   list(query: AccountingQueueQuery): Promise<AccountingQueuePage>;
-  findById(id: string): Promise<Result<StoredAccountingDocument | null, StoredDocumentCode>>;
+  /**
+   * One document by id, only if it belongs to one of `legalEntities` (null: any). The company is
+   * filtered in the query, before the stored row is parsed, so an id from another company is
+   * `null` whether or not its row could be read: no answer tells whether such an id exists.
+   */
+  findById(
+    id: string,
+    legalEntities: readonly LegalEntity[] | null,
+  ): Promise<Result<StoredAccountingDocument | null, StoredDocumentCode>>;
   /**
    * For each queued (`pending`) document, what it still waits for (`documentsAwaited`) that is not
    * issued for its target, by document id: the LAX reference and that document's state, or null

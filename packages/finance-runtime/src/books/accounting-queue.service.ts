@@ -242,7 +242,7 @@ export class AccountingQueueService implements IAccountingQueueService {
   }
 
   async tryAgain(request: AccountingTryAgainRequest): Promise<AccountingTryAgainResponse> {
-    const found = await this.deps.browser.findById(request.documentId);
+    const found = await this.deps.browser.findById(request.documentId, this.entities());
     if (!found.ok) {
       return { ok: false, refusal: "unreadable", message: "This document could not be read." };
     }
@@ -259,7 +259,7 @@ export class AccountingQueueService implements IAccountingQueueService {
     });
     if (!moved.ok) {
       // Someone else moved it first: if it is queued now, the request is already met.
-      const now = await this.deps.browser.findById(document.id);
+      const now = await this.deps.browser.findById(document.id, this.entities());
       if (now.ok && now.value && ALREADY_QUEUED.has(now.value.record.status)) {
         return this.alreadyQueued(now.value);
       }
@@ -288,7 +288,7 @@ export class AccountingQueueService implements IAccountingQueueService {
    * released while an invoice it pays was cancelled in Accounting (it could never be sent).
    */
   async release(request: AccountingReleaseRequest): Promise<AccountingReleaseResponse> {
-    const found = await this.deps.browser.findById(request.documentId);
+    const found = await this.deps.browser.findById(request.documentId, this.entities());
     if (!found.ok) {
       return { ok: false, refusal: "unreadable", message: "This document could not be read." };
     }
@@ -348,7 +348,7 @@ export class AccountingQueueService implements IAccountingQueueService {
       // The rows changed between the decision and the move (say the invoice was voided again).
       if (moved.refusal.code === "basis_changed")
         return unresolved(ACCOUNTING_RELEASE_CHANGED_TEXT);
-      const now = await this.deps.browser.findById(document.id);
+      const now = await this.deps.browser.findById(document.id, this.entities());
       if (now.ok && now.value && ALREADY_QUEUED.has(now.value.record.status)) {
         return { ok: true, value: released(now.value, "already_queued", false) };
       }

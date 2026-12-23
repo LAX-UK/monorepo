@@ -1,4 +1,5 @@
 import {
+  type LegalEntity,
   QUEUE_TABS,
   type QueueTab,
   type Result,
@@ -142,8 +143,16 @@ export class DrizzleAccountingDocumentBrowser implements IAccountingDocumentBrow
     return found;
   }
 
-  async findById(id: string): Promise<Result<StoredAccountingDocument | null, StoredDocumentCode>> {
-    const [row] = await this.db.select().from(d).where(eq(d.id, id)).limit(1);
+  async findById(
+    id: string,
+    legalEntities: readonly LegalEntity[] | null,
+  ): Promise<Result<StoredAccountingDocument | null, StoredDocumentCode>> {
+    const entity = legalEntities === null ? undefined : inArray(d.legalEntity, [...legalEntities]);
+    const [row] = await this.db
+      .select()
+      .from(d)
+      .where(and(eq(d.id, id), entity))
+      .limit(1);
     if (!row) return ok(null);
     return rowToStored(row, this.clock.now().getTime());
   }

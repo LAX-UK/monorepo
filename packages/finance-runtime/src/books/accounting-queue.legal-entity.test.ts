@@ -1,5 +1,6 @@
 import {
   type DocumentRecord,
+  type LegalEntity,
   type Result,
   buildInvoice,
   laxReference,
@@ -96,8 +97,17 @@ class BothCompanies implements IAccountingDocumentBrowser, IAccountingDocumentTr
     };
   }
 
-  async findById(id: string) {
-    return ok(this.all.find((d) => d.id === id) ?? null);
+  /** Unreadable rows: found by id, but parsing them fails (as the real reader's would). */
+  unparseable = new Set<string>();
+
+  /** Filters by company first, then parses, like the real reader's `WHERE id = ? AND legal_entity IN (...)`. */
+  async findById(id: string, legalEntities: readonly LegalEntity[] | null) {
+    const row = this.all.find(
+      (d) => d.id === id && (legalEntities === null || legalEntities.includes(d.legalEntity)),
+    );
+    if (!row) return ok(null);
+    if (this.unparseable.has(id)) return refuse("bad_stored_document", "row cannot be parsed");
+    return ok(row);
   }
 
   async awaitedOf() {
@@ -204,6 +214,34 @@ describe.each(CASES)("AccountingQueueService on $surface", ({ surface, own, othe
     expect(await service.release({ documentId: other.id, actorUserId: "staff-1" })).toEqual(
       await service.release({ documentId: missing, actorUserId: "staff-1" }),
     );
+  });
+
+  it("answers not found, not unreadable, for the other company's document whose row cannot be parsed", async () => {
+    const { store, service } = serve(surface);
+    store.unparseable.add(other.id);
+    expect(await service.tryAgain({ documentId: other.id, actorUserId: "staff-1" })).toEqual(
+      await service.tryAgain({
+        documentId: "00000000-0000-4000-8000-000000000999",
+        actorUserId: "staff-1",
+      }),
+    );
+    expect(await service.tryAgain({ documentId: other.id, actorUserId: "staff-1" })).toMatchObject({
+      ok: false,
+      refusal: "not_found",
+    });
+    expect(await service.release({ documentId: other.id, actorUserId: "staff-1" })).toMatchObject({
+      ok: false,
+      refusal: "not_found",
+    });
+  });
+
+  it("still says unreadable for its own company's document whose row cannot be parsed", async () => {
+    const { store, service } = serve(surface);
+    store.unparseable.add(own.id);
+    expect(await service.tryAgain({ documentId: own.id, actorUserId: "staff-1" })).toMatchObject({
+      ok: false,
+      refusal: "unreadable",
+    });
   });
 
   it("still tries its own company's document again", async () => {
