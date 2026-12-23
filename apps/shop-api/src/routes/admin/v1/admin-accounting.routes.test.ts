@@ -31,10 +31,8 @@ vi.mock("@auction/observability", async (original) => ({
 }));
 
 import { createShopApiApp } from "../../../app.js";
-import {
-  NO_BID_ACCOUNTING_FACTS,
-  booksStatusOf,
-} from "../../../application/accounting/lax-admin-accounting.js";
+import { booksStatusOf } from "../../../application/accounting/lax-admin-accounting.js";
+import { NO_BID_ACCOUNTING_FACTS } from "../../../infrastructure/accounting/lax-admin-accounting.js";
 import { createMinimalShopApiTestDeps } from "../../../test-app-deps.js";
 import { referenceOf } from "./admin-accounting.routes.js";
 

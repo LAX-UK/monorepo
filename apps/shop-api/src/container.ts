@@ -12,6 +12,7 @@ import {
   DrizzleCodeRegistryStore,
   DrizzleConsignorAgreementStore,
   DrizzleLotNumberReader,
+  DrizzleShopDeliveryReader,
   DrizzleSoldAttentionStore,
   DrizzleStockLocationStore,
   DrizzleUnappliedMoneyReader,
@@ -22,15 +23,13 @@ import {
   DrizzleZohoMirrorLedgerReader,
   DrizzleZohoOutboundQueueReader,
   DrizzleZohoSyncHealthStore,
+  createAccountingRepositories,
   createShopAlertRetentionStore,
   registerRowToEntry,
 } from "@auction/persistence/repositories";
 import { sql } from "drizzle-orm";
 import type { AdminRoutesDeps } from "./admin-route-deps.js";
-import {
-  createBooksStatusReader,
-  createLaxAdminAccountingQueue,
-} from "./application/accounting/lax-admin-accounting.js";
+
 import { MoveAgreementService } from "./application/admin/move-agreement.service.js";
 import { OriginalMoveService } from "./application/admin/original-move.service.js";
 import { ReopenArtListingService } from "./application/admin/reopen-art-listing.service.js";
@@ -116,6 +115,10 @@ import type {
   IdentityDeletionRouteDeps,
   IdentitySubjectExportRouteDeps,
 } from "./identity-route-deps.js";
+import {
+  createBooksStatusReader,
+  createLaxAdminAccountingQueue,
+} from "./infrastructure/accounting/lax-admin-accounting.js";
 import { createShopAlertRuntime } from "./infrastructure/alerts/create-shop-alert-runtime.js";
 import { ShopAlertSubscriberEraser } from "./infrastructure/alerts/drizzle-shop-alert-subscriber-erasure.js";
 import { createArtistApplicationServices } from "./infrastructure/artist-applications/create-artist-application-services.js";
@@ -912,7 +915,11 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
           }),
           settings: createDrizzleZohoLinkSettings(db),
         }),
-        accountingQueue: createLaxAdminAccountingQueue({ db, uow: shopUow }),
+        accountingQueue: createLaxAdminAccountingQueue({
+          repos: createAccountingRepositories(db, { now: () => new Date() }),
+          uow: shopUow,
+          shopDelivery: new DrizzleShopDeliveryReader(db),
+        }),
         accountingBooksStatus: createBooksStatusReader(db),
         stockLocations: createStockLocationService({
           uow: shopUow,
