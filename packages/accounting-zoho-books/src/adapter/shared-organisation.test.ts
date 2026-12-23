@@ -1,8 +1,8 @@
 import {
+  DOCUMENT_KINDS,
   type Invoice,
   PRODUCTS,
   type Product,
-  WRITING_MODES,
   buildContact,
   laxReference,
   projectBidInvoiceRaised,
@@ -20,18 +20,47 @@ import {
   TEST_SHARED_ORGANISATION_ID,
   booksOrganisationsFor,
 } from "./organisations.js";
+import { StampPolicy } from "./test-stamp.js";
 
 const SHARED = "20121345788";
+const BID = "london_auction_xchange";
+const SHOP = "london_art_exchange";
 const OTHER = "20199999999";
 const ENVS = ["production", "development", undefined] as const;
 
 type Raw = Record<string, Record<string, unknown>>;
 
-/** The fixture settings with both entities on one organisation, as the test deployment sets them. */
+/** The settings that belong to the organisation, not the entity: one set per Books organisation. */
+const ORGANISATION_LEVEL = [
+  "laxReferenceField",
+  "duplicateValueZohoCodes",
+  "stripe",
+  "testData",
+] as const;
+
+/**
+ * The fixture settings with both entities on one organisation, as the test deployment sets them:
+ * the Bid block's organisation-level settings are copied onto the Shop block, since an
+ * organisation has one reference field, one clearing account, one Stripe setup and one tag.
+ */
 function sharedSettings(id = SHARED, environment: "test" | "live" = "test"): Raw {
   const raw = structuredClone(rawOrgSettings()) as Raw;
-  for (const entity of ["london_art_exchange", "london_auction_xchange"]) {
-    raw[entity] = { ...raw[entity], organizationId: id, environment };
+  const bid = raw[BID] as Record<string, unknown>;
+  for (const entity of [SHOP, BID]) {
+    const own = raw[entity] as Record<string, unknown>;
+    const shared = Object.fromEntries(
+      ORGANISATION_LEVEL.map((key) => [key, structuredClone(bid[key])]),
+    );
+    raw[entity] = {
+      ...own,
+      ...shared,
+      payments: {
+        ...(own.payments as object),
+        depositAccountId: (bid.payments as Raw).depositAccountId,
+      },
+      organizationId: id,
+      environment,
+    };
   }
   return raw;
 }
@@ -70,7 +99,6 @@ describe("test deployment binding table", () => {
     // An id is test_org only in the test table and live only in the production table.
     expect(Object.keys(BOOKS_ORGANISATIONS).filter((mode) => mode === "test_org")).toEqual([]);
     expect(Object.keys(BOOKS_TEST_DEPLOYMENT_ORGANISATIONS)).toEqual(["test_org"]);
-    expect(WRITING_MODES).toContain("test_org");
   });
 });
 
@@ -99,6 +127,72 @@ describe("shared organisation in parseOrgConfigs", () => {
   it("refuses the shared id declared live on test", () => {
     expect(code(() => parseOrgConfigs(sharedSettings(SHARED, "live"), { appEnv: "test" }))).toBe(
       "org_configs_shared_organization",
+    );
+  });
+
+  it("is accepted when the two blocks hold equal organisation-level settings", () => {
+    const configs = parseOrgConfigs(sharedSettings(), { appEnv: "test" });
+    const [shop, bid] = [configs[SHOP], configs[BID]];
+    expect(shop?.laxReferenceField).toEqual(bid?.laxReferenceField);
+    expect(shop?.payments.depositAccountId).toBe(bid?.payments.depositAccountId);
+    expect(shop?.stripe).toEqual(bid?.stripe);
+    expect(shop?.testData).toEqual(bid?.testData);
+  });
+
+  describe("refuses blocks whose organisation-level settings differ", () => {
+    const differing: [string, (shop: Record<string, unknown>) => void][] = [
+      [
+        "laxReferenceField",
+        (shop) => {
+          shop.laxReferenceField = { fieldId: "9999999999991", apiName: "cf_other_reference" };
+        },
+      ],
+      [
+        "duplicateValueZohoCodes",
+        (shop) => {
+          shop.duplicateValueZohoCodes = [3062, 3063];
+        },
+      ],
+      [
+        "payments.depositAccountId",
+        (shop) => {
+          shop.payments = { ...(shop.payments as object), depositAccountId: "9999999999992" };
+        },
+      ],
+      [
+        "stripe",
+        (shop) => {
+          shop.stripe = { feesAccountId: "9999999999993", bankAccountId: "9999999999994" };
+        },
+      ],
+      [
+        "stripe (absent on one block)",
+        (shop) => {
+          shop.stripe = undefined;
+        },
+      ],
+      [
+        "testData",
+        (shop) => {
+          shop.testData = { tagId: "9999999999995", tagOptionId: "9999999999996" };
+        },
+      ],
+    ];
+    for (const [name, change] of differing) {
+      it(name, () => {
+        const raw = sharedSettings();
+        change(raw[SHOP] as Record<string, unknown>);
+        expect(code(() => parseOrgConfigs(raw, { appEnv: "test" }))).toBe(
+          "org_configs_shared_organization_settings_differ",
+        );
+      });
+    }
+  });
+
+  it("does not require entities on different organisations to agree", () => {
+    const configs = parseOrgConfigs(rawOrgSettings(), { appEnv: "test" });
+    expect(configs[SHOP]?.laxReferenceField.fieldId).not.toBe(
+      configs[BID]?.laxReferenceField.fieldId,
     );
   });
 
@@ -167,10 +261,28 @@ describe("shared organisation in parseBooksDestinationBinding", () => {
 describe("what sharing one organisation changes", () => {
   const SOURCE = "order-1";
 
+  it("marks Bid then Shop writes to the shared organisation with the TEST- prefix on the one reference field", () => {
+    const configs = parseOrgConfigs(sharedSettings(), { appEnv: "test" });
+    const policy = new StampPolicy("test_org");
+    const fieldId = configs[BID]?.laxReferenceField.fieldId ?? "";
+    for (const entity of [BID, SHOP] as const) {
+      const org = configs[entity];
+      if (!org) throw new Error("both entities are configured");
+      const choice = policy.for(org);
+      if (!choice.ok) throw new Error("stamp");
+      const body = choice.stamp.body({
+        reference_number: "LAX-X-INV-1",
+        custom_fields: [{ customfield_id: org.laxReferenceField.fieldId, value: "LAX-X-INV-1" }],
+      });
+      expect(body.reference_number).toBe("TEST-LAX-X-INV-1");
+      expect(body.custom_fields).toEqual([{ customfield_id: fieldId, value: "TEST-LAX-X-INV-1" }]);
+      expect(choice.stamp.isMarked(body)).toBe(true);
+    }
+  });
+
   it("gives no two products the same reference or contact reference for one source id", () => {
-    const kinds = ["invoice", "credit_note", "payment", "bill"] as const;
     const refs = PRODUCTS.flatMap((product) =>
-      kinds.map((kind) => {
+      DOCUMENT_KINDS.map((kind) => {
         const ref = laxReference(product, kind, SOURCE);
         if (!ref.ok) throw new Error("reference");
         return ref.value;

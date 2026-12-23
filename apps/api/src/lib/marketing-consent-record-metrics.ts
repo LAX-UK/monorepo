@@ -10,6 +10,7 @@ export type MarketingConsentRecordOutcome =
   | "recorded"
   | "revoked_restart"
   | "revoked_withdrawn"
+  | "pending_skipped"
   | "failed";
 
 /** `all` stands for a revoke that covers every kind of action at once. */

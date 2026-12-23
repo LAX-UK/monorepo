@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import {
   LEGAL_ENTITIES,
   LINE_ROLES,
@@ -34,6 +35,15 @@ export interface ZohoOrgConfig {
   readonly organizationId: string;
   /** A rehearsal organisation or the real books; the write gate binds each write mode to one. */
   readonly environment: ZohoOrgEnvironment;
+  /**
+   * The `Test data` reporting tag every record written to a test organisation carries (D7): the
+   * tag and the option, as ids Books gave them. Required for a `test` organisation before the
+   * adapter will write to it (`zoho_books_test_stamp_missing`); a `live` organisation is never marked and its block, if any, is ignored.
+   */
+  readonly testData?: {
+    readonly tagId: string;
+    readonly tagOptionId: string;
+  };
   /** The custom field that Books refuses to accept twice, carrying the LAX reference. */
   readonly laxReferenceField: {
     /** Id used when writing the value. */
@@ -182,6 +192,23 @@ function parseStripe(value: unknown, p: string): Pick<ZohoOrgConfig, "stripe"> {
   };
 }
 
+function parseTestData(
+  value: unknown,
+  environment: ZohoOrgEnvironment,
+  p: string,
+): Pick<ZohoOrgConfig, "testData"> {
+  if (value === undefined) return {};
+  // A live organisation is never marked, so its block (if one was left in) is not read.
+  if (environment !== "test") return {};
+  const raw = record(value, `${p}_test_data`);
+  return {
+    testData: {
+      tagId: id(raw.tagId, `${p}_test_data_tag`),
+      tagOptionId: id(raw.tagOptionId, `${p}_test_data_tag_option`),
+    },
+  };
+}
+
 function parseOrg(value: unknown, entity: LegalEntity): ZohoOrgConfig {
   const p = entity;
   const raw = record(value, p);
@@ -207,6 +234,7 @@ function parseOrg(value: unknown, entity: LegalEntity): ZohoOrgConfig {
   return {
     organizationId: id(raw.organizationId, `${p}_organization`),
     environment: raw.environment as ZohoOrgEnvironment,
+    ...parseTestData(raw.testData, raw.environment as ZohoOrgEnvironment, p),
     laxReferenceField: { fieldId: id(field.fieldId, `${p}_reference_field_id`), apiName },
     duplicateValueZohoCodes: parseCodes(raw.duplicateValueZohoCodes, `${p}_duplicate_codes`),
     vatRegistered,
@@ -259,6 +287,9 @@ function refuseProtectedOrganisation(
  * organisation, with one exception: in a test process (`protection.appEnv` is `test`) the two
  * entities may both hold `TEST_SHARED_ORGANISATION_ID`, and only as `environment: "test"`. Any
  * other sharing, and any sharing outside a test process, is refused (`shared_organization`).
+ * Entities that share an organisation must also hold identical organisation-level settings
+ * (`shared_organization_settings_differ`), since the organisation has only one reference field,
+ * one Stripe clearing account and one `Test data` tag.
  *
  * The Art organisation (`ART_LIVE_ORGANISATION_ID`, which holds live sales) is refused
  * (`protected_organization`) unless `protection.appEnv` is `production` and it is declared `live`;
@@ -283,6 +314,7 @@ export function parseOrgConfigs(
   if (new Set(orgs).size !== orgs.length && !onlyTestSharing(Object.values(out), protection)) {
     fail("configs", "shared_organization");
   }
+  refuseDivergingSharedSettings(Object.values(out));
   if (orgs.length === 0) fail("configs", "empty");
   return out;
 }
@@ -303,4 +335,34 @@ function onlyTestSharing(configs: readonly ZohoOrgConfig[], protection: ZohoProt
       (organizationId === TEST_SHARED_ORGANISATION_ID &&
         held.every((config) => config.environment === "test")),
   );
+}
+
+/**
+ * The settings that belong to the Books organisation itself rather than to a legal entity: its
+ * reference field, duplicate codes, Stripe clearing and fee/payout accounts, and `Test data` tag.
+ * Entities sharing an organisation must agree on every one, or a write would depend on which
+ * entity's block was read (and the stamp is cached once per organisation).
+ */
+function organisationLevelSettings(config: ZohoOrgConfig) {
+  return {
+    laxReferenceField: config.laxReferenceField,
+    duplicateValueZohoCodes: config.duplicateValueZohoCodes,
+    depositAccountId: config.payments.depositAccountId,
+    stripe: config.stripe,
+    testData: config.testData,
+  };
+}
+
+function refuseDivergingSharedSettings(configs: readonly ZohoOrgConfig[]): void {
+  const first = new Map<string, ZohoOrgConfig>();
+  for (const config of configs) {
+    const other = first.get(config.organizationId);
+    if (!other) {
+      first.set(config.organizationId, config);
+    } else if (
+      !isDeepStrictEqual(organisationLevelSettings(other), organisationLevelSettings(config))
+    ) {
+      fail("configs", "shared_organization_settings_differ");
+    }
+  }
 }

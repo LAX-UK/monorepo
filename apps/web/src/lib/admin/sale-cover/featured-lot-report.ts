@@ -77,7 +77,7 @@ export function featuredIssueLine(issue: FeaturedLotIssue): string {
 export function featuredSaleLineText(line: FeaturedSaleLine): string {
   switch (line.kind) {
     case "nothingFeatured":
-      return "No lots featured. The home page picks this sale's lots itself: the top lots by bid for the cover and the wall, catalogue order for Bid now and Highlights, the highest estimates for its Coming up card.";
+      return "No lots featured. The home page picks this sale's lots itself: the top lots by bid for the cover and the wall, catalogue order for Bid now and Highlights, the highest opening bid for its Coming up picture.";
     case "oneCanHang":
       return "Only 1 featured lot can hang. The wall uses the top lots by bid until 2 or more can.";
     case "catalogueNotPublic":

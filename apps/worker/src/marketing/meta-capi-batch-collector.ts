@@ -37,6 +37,7 @@ export class MetaCapiBatchCollector {
     private readonly flushMs = 1000,
     private readonly maxBuffer = 1000,
     private readonly breaker: ICircuitBreaker | null = null,
+    private readonly isClaimed: ((eventId: string) => Promise<boolean>) | null = null,
   ) {}
 
   async add(event: ResolvedMarketingEvent): Promise<void> {
@@ -76,13 +77,31 @@ export class MetaCapiBatchCollector {
     return this.flushing;
   }
 
+  /**
+   * A withdrawal marks a claimed row skipped while its event waits in the buffer. Such a row is
+   * dropped here, so nothing is sent for it and its state stays skipped.
+   */
+  private async stillClaimed(events: ResolvedMarketingEvent[]): Promise<ResolvedMarketingEvent[]> {
+    const check = this.isClaimed;
+    if (!check) return events;
+    const kept: ResolvedMarketingEvent[] = [];
+    for (const event of events) {
+      if (await check(event.eventId)) kept.push(event);
+    }
+    return kept;
+  }
+
   async flush(): Promise<void> {
     if (this.flushTimer) {
       clearTimeout(this.flushTimer);
       this.flushTimer = null;
     }
-    const batch = this.buffer.splice(0, this.maxBatch);
-    if (batch.length === 0) return;
+    const taken = this.buffer.splice(0, this.maxBatch);
+    const batch = await this.stillClaimed(taken);
+    if (batch.length === 0) {
+      if (this.buffer.length > 0) await this.flush();
+      return;
+    }
 
     marketingEventsCapiBatchSize.observe(batch.length);
 

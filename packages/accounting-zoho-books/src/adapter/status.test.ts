@@ -20,6 +20,14 @@ import {
   testOrgConfigs,
 } from "../testing/index.js";
 import { ZohoDocumentStatusReader } from "./status.js";
+import { StampPolicy } from "./test-stamp.js";
+
+/**
+ * These tests are about the mappers, the read-back and the write guard, not about marking test
+ * data, so they run against organisations that are never marked. Marking has its own tests
+ * (`test-stamp.test.ts`).
+ */
+const UNMARKED = { environment: "live" } as const;
 
 /** A share far larger than any test reads: the share is not what those tests are about. */
 const ROOMY = { maxCalls: 100, keepFree: 0 };
@@ -68,7 +76,7 @@ async function issued(h: Awaited<ReturnType<typeof createAdapterHarness>>, sourc
 
 describe("reading an issued document's state back from Books", () => {
   it("reads an invoice as open with its balance, and as paid once LAX's payment is recorded", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     const { invoice, identity } = await issued(h);
 
     const first = await h.settle(h.ports.statuses.withinShare(ROOMY).readStatus(invoice, identity));
@@ -111,7 +119,7 @@ describe("reading an issued document's state back from Books", () => {
   });
 
   it("sees a void and a payment staff recorded by hand, and never writes to read them", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     const { invoice, identity } = await issued(h);
     const cheque = h.books.recordPaymentByHand(identity.providerId, {
       amountPence: 4_000,
@@ -146,7 +154,7 @@ describe("reading an issued document's state back from Books", () => {
   });
 
   it("says not found once staff deleted the document in Books", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     const { invoice, identity } = await issued(h);
     h.books.deleteByHand("london_art_exchange", identity.providerId);
     expect(
@@ -157,7 +165,7 @@ describe("reading an issued document's state back from Books", () => {
   });
 
   it("refuses to believe a document that does not carry the LAX reference it was sent with", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     const { identity } = await issued(h, "inv-1");
     const other = invoiceFor("inv-2");
     expect(await h.settle(h.ports.statuses.withinShare(ROOMY).readStatus(other, identity))).toEqual(
@@ -169,7 +177,7 @@ describe("reading an issued document's state back from Books", () => {
   });
 
   it("sends nothing for an id that is not a Books id (a rehearsal id)", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     const before = h.books.requests.length;
     const out = await h.ports.statuses.withinShare(ROOMY).readStatus(invoiceFor("inv-1"), {
       number: "DRY-RUN",
@@ -249,7 +257,7 @@ describe("the status check's share of the daily Books budget", () => {
       orgs.london_art_exchange?.organizationId as string,
       TEST_REFRESH_TOKEN,
     );
-    const reader = new ZohoDocumentStatusReader(client, orgs, share);
+    const reader = new ZohoDocumentStatusReader(client, orgs, share, new StampPolicy("live"));
     const out = await clock.settle(
       reader.readStatus(invoiceFor("inv-1"), { number: "INV-1", providerId: "123", pdfRef: null }),
     );
@@ -259,7 +267,7 @@ describe("the status check's share of the daily Books budget", () => {
   });
 
   it("a reader stops after its own share; each read is counted once in the day's budget; a new share reads again", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     const { invoice, identity } = await issued(h);
     const org = h.orgs.london_art_exchange?.organizationId as string;
     const reader = h.ports.statuses.withinShare({ maxCalls: 1, keepFree: 0 });
@@ -280,7 +288,7 @@ describe("the status check's share of the daily Books budget", () => {
   });
 
   it("a reader sends nothing once the day's count would leave too little for sending", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     const { invoice, identity } = await issued(h);
     const sent = h.books.requests.length;
     const reader = h.ports.statuses.withinShare({ maxCalls: 100, keepFree: 1_000 });

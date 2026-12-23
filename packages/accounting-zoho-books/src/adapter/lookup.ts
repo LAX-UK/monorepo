@@ -8,6 +8,7 @@ import { toLookupFailure } from "../outcome.js";
 import { type ZohoApi, orgFor } from "./api.js";
 import { KIND_SPECS, asRecord, readProviderDocument, storedReference } from "./kinds.js";
 import type { ZohoOrgConfig, ZohoOrgConfigs } from "./org-config.js";
+import type { StampPolicy } from "./test-stamp.js";
 
 export type BooksRecord = Readonly<Record<string, unknown>>;
 
@@ -33,6 +34,7 @@ export class ZohoDocumentLookup {
   constructor(
     private readonly api: ZohoApi,
     private readonly orgs: ZohoOrgConfigs,
+    private readonly stamps: StampPolicy,
   ) {}
 
   async findByReference(
@@ -49,6 +51,8 @@ export class ZohoDocumentLookup {
    * Search one organisation, already chosen for the document being written (see `orgFor`), so a
    * dependency is always looked for in the same organisation the document goes to. `storedValue`
    * is what the reference field holds when it is not the reference itself (a vendor contact).
+   * In a test organisation the field holds the stamped value (`TEST-…`), so the search, and the
+   * check that what came back is ours, use that value: a resend finds what the first send made.
    */
   async findIn(
     org: ZohoOrgConfig,
@@ -61,12 +65,15 @@ export class ZohoDocumentLookup {
     if (!parsed.ok || parsed.value.product !== product || parsed.value.kind !== kind) {
       return miss({ status: "unavailable", reason: "zoho_books_bad_reference" });
     }
+    const marked = this.stamps.for(org);
+    if (!marked.ok) return miss({ status: "unavailable", reason: marked.reason });
     const spec = KIND_SPECS[kind];
     const { apiName } = org.laxReferenceField;
+    const held = marked.stamp.value(storedValue);
 
     // Two rows are enough to tell one from many.
     const list = await this.api.get(org.organizationId, spec.path, {
-      [apiName]: storedValue,
+      [apiName]: held,
       per_page: 2,
     });
     if (!list.ok) return miss(toLookupFailure(list.error));
@@ -84,7 +91,7 @@ export class ZohoDocumentLookup {
     const detail = await this.api.get(org.organizationId, `${spec.path}/${id}`);
     if (!detail.ok) return miss(toLookupFailure(detail.error));
     const item = asRecord(asRecord(detail.value.body)?.[spec.itemKey]);
-    if (!item || storedReference(item, apiName) !== storedValue) {
+    if (!item || storedReference(item, apiName) !== held) {
       return miss({ status: "unavailable", reason: "zoho_books_reference_not_confirmed" });
     }
     const doc = readProviderDocument(spec, item);

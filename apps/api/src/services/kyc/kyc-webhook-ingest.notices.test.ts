@@ -89,6 +89,22 @@ describe("applying an identity decision", () => {
     });
   });
 
+  it("queues the staged sign-up conversion after the commit and keeps it from the caller", async () => {
+    claim.tryClaimProcessedWebhookEvent.mockResolvedValue({ claimed: true });
+    const { service, order } = setup({
+      applied: {
+        conversionAfterCommit: async () => {
+          order.push("conversion enqueued");
+        },
+      },
+    });
+
+    const result = await service.handleDecisionWebhook(body, "sig", "client");
+
+    expect(order).toEqual(["queued", "committed", "conversion enqueued"]);
+    expect(result).not.toHaveProperty("conversionAfterCommit");
+  });
+
   it("tells nobody again when the same decision is delivered again", async () => {
     claim.tryClaimProcessedWebhookEvent.mockResolvedValue({ claimed: false });
     const { service, notices, apply } = setup();

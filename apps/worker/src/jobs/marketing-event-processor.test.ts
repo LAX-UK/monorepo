@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { WorkerEnv } from "../env.js";
 import {
   type MarketingEventProcessorDeps,
+  applyMarketingPublishOutcome,
   processMarketingEventJob,
 } from "./marketing-event-processor.js";
 
@@ -24,6 +25,7 @@ function makeEvent(consent: unknown): MarketingEvent {
 function setup() {
   const outbox = {
     claimSingle: vi.fn().mockResolvedValue(true),
+    isClaimed: vi.fn().mockResolvedValue(true),
     claimStuckBatch: vi.fn(),
     applyPublishOutcome: vi.fn().mockResolvedValue(null),
     purgeStaleTerminal: vi.fn(),
@@ -98,5 +100,45 @@ describe("processMarketingEventJob consent", () => {
     await processMarketingEventJob(deps, event);
 
     expect(identityResolver.resolve).toHaveBeenCalledWith(event.userIdOrAnon, undefined);
+  });
+});
+
+describe("processMarketingEventJob withdrawal while claimed", () => {
+  it("drops the event before any send when a withdrawal skipped the claimed row", async () => {
+    const { deps, outbox, sgtmPublisher, enqueueCapiBatch } = setup();
+    outbox.isClaimed.mockResolvedValue(false);
+    const event = makeEvent({
+      marketing: true,
+      analytics: false,
+      basis: "consent",
+      source: "carried",
+      capturedAt: Math.floor(Date.now() / 1000),
+    });
+
+    await processMarketingEventJob(deps, event);
+
+    expect(sgtmPublisher.publish).not.toHaveBeenCalled();
+    expect(enqueueCapiBatch).not.toHaveBeenCalled();
+    expect(outbox.applyPublishOutcome).not.toHaveBeenCalled();
+  });
+
+  it("logs the event name only, never the event id", async () => {
+    const { deps } = setup();
+    const event = {
+      ...makeEvent({ marketing: true, analytics: true, basis: "consent" }),
+      eventId: "payment_captured_user-secret",
+    } as MarketingEvent;
+    await processMarketingEventJob(deps, event);
+    const log = deps.log as unknown as Record<string, ReturnType<typeof vi.fn>>;
+    await applyMarketingPublishOutcome({
+      marketingEventOutboxWorker: deps.marketingEventOutboxWorker,
+      env: deps.env,
+      log: deps.log,
+      event,
+      outcome: { status: "sent", vendor: "sgtm" } as never,
+    });
+    expect(JSON.stringify([log.info?.mock.calls, log.debug?.mock.calls])).not.toContain(
+      "user-secret",
+    );
   });
 });

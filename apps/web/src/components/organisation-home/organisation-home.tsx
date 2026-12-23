@@ -5,6 +5,7 @@ import { OrganisationRecoveryPanel } from "@/components/organisations/organisati
 import { OrganisationStateBanner } from "@/components/organisations/organisation-state-banner";
 import type { LoadedOrganisationHome } from "@/lib/organisation-home/load-organisation-home.server";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { DashboardEyebrow } from "@auction/ui/lax/dashboard-eyebrow";
 import { Info, Plus } from "lucide-react";
 import Link from "next/link";
 import { HomeActivity } from "./home-activity";
@@ -25,9 +26,11 @@ import { WelcomeCard } from "./welcome-card";
  * An organisation's Home, the same frame for every member, each section shown only when the role
  * has something in it. First steps or "Needs you" come first (from the one reader), then the
  * figures at a glance, then two pairs on desktop: upcoming sales beside recent activity, and works
- * by stage beside shortcuts. One column on phones. There are no charts or trends.
+ * by stage beside shortcuts. One column on phones. There are no charts or trends. The title has
+ * today's London date above it; `now` is taken once per request by the page (never in this file)
+ * so the server and the browser cannot disagree about the day.
  */
-export function OrganisationHome({ home }: { home: LoadedOrganisationHome }) {
+export function OrganisationHome({ home, now }: { home: LoadedOrganisationHome; now: Date }) {
   const { view } = home;
   const notices = home.listLimitNotice
     ? [...view.notices, { key: "list-limit", text: home.listLimitNotice, href: null }]
@@ -58,6 +61,7 @@ export function OrganisationHome({ home }: { home: LoadedOrganisationHome }) {
     <DashboardPage className="space-y-0 md:space-y-0">
       <SetMobileShellTitle title="Home" />
       <DashboardPageHeader
+        eyebrow={<DashboardEyebrow date={now} />}
         title="Home"
         description={home.description}
         className="mb-6 lg:mb-8"

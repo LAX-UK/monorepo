@@ -12,6 +12,7 @@ import type { ImageCleanupService } from "../services/image-cleanup.service.js";
 import type { IKycService } from "../services/interfaces/kyc-service.js";
 import type { IMarketingConsentRecorder } from "../services/interfaces/marketing-consent-recorder.js";
 import type { IMarketingEventService } from "../services/interfaces/marketing-event-service.js";
+import type { IServerConversions } from "../services/interfaces/server-conversions.js";
 import type { IUploadService } from "../services/interfaces/upload-service.js";
 import type { MediaAssetEnricher } from "../services/media-asset-enricher.js";
 import type { MediaUrlResolver } from "../services/media-url-resolver.js";
@@ -32,6 +33,7 @@ export type ContainerComplianceMedia = {
   attributionStore: IAttributionStore;
   marketingAttributionEnabled: boolean;
   marketingConsentRecorder: IMarketingConsentRecorder;
+  serverConversions: IServerConversions;
   kycService: IKycService;
   amlService: AmlService;
   amlScreeningReader: IWatchlistScreeningReader;
@@ -70,6 +72,7 @@ export function createComplianceMedia(input: CreateComplianceMediaInput): Contai
     repos,
     platform,
     invoiceTerms,
+    serverConversions: marketing.serverConversions,
   });
   const uploadExportMedia = createComplianceUploadExportMedia({
     env,

@@ -11,6 +11,12 @@ export const ZOHO_BOOKS_REJECTIONS = {
   entityMismatch: "zoho_books_entity_mismatch",
   /** The adapter is in dry-run (the default) or the organisation is not on the write allow-list. */
   writesDisabled: "zoho_books_writes_disabled",
+  /**
+   * A write to a test organisation that would go without the `TEST` prefix and the `Test data`
+   * tag: the organisation's settings have no `testData` block, or the body does not carry both.
+   * Nothing is sent, and a document is never sent to a test organisation unmarked.
+   */
+  testStampMissing: "zoho_books_test_stamp_missing",
   /** A line carries VAT, or claims standard rate, for an organisation that is not VAT registered. */
   vatOnUnregisteredEntity: "zoho_books_mapping_vat_on_unregistered_entity",
   /** A line carries VAT but the organisation has no tax id for its treatment. */
