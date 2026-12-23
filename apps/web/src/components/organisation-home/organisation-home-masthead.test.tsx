@@ -43,4 +43,20 @@ describe("Home masthead", () => {
       "mb-1",
     );
   });
+
+  it("reserves the description's place while loading, and gives way to a real description", () => {
+    const { container, rerender } = render(
+      <WorkspacePageHeader title="Home" descriptionSkeleton={<span data-testid="ph" />} />,
+    );
+    expect(screen.getByTestId("ph")).toBeTruthy();
+    rerender(
+      <WorkspacePageHeader
+        title="Home"
+        description="What needs you."
+        descriptionSkeleton={<span data-testid="ph" />}
+      />,
+    );
+    expect(screen.queryByTestId("ph")).toBeNull();
+    expect(container.textContent).toContain("What needs you.");
+  });
 });

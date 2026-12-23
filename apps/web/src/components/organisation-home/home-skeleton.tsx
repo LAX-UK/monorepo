@@ -36,6 +36,23 @@ function SaleCardSkeleton({ className }: { className?: string }) {
 }
 
 /**
+ * The line under the title, at the description's line height (22.75px): two lines on a phone, where
+ * the description wraps, one from `sm`.
+ */
+function DescriptionSkeleton() {
+  return (
+    <>
+      <div className="flex h-[22.75px] items-center">
+        <Skeleton className="h-3.5 w-full max-w-md" />
+      </div>
+      <div className="flex h-[22.75px] items-center sm:hidden">
+        <Skeleton className="h-3.5 w-2/3" />
+      </div>
+    </>
+  );
+}
+
+/**
  * Home while it loads, in Home's own shape: "Needs you" rows, the figures as cells of one card,
  * then the two pairs of sections. The title shows at once; heights are reserved so nothing jumps when the
  * data lands.
@@ -45,6 +62,7 @@ export function HomeSkeleton() {
     <DashboardPage className="space-y-0 md:space-y-0">
       <DashboardPageHeader
         eyebrow={<DashboardEyebrowSkeleton />}
+        descriptionSkeleton={<DescriptionSkeleton />}
         title="Home"
         className="mb-6 lg:mb-8"
       />
