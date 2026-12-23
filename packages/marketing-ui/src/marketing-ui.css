@@ -542,8 +542,8 @@ svg[class~="transition-[transform,color]"],
 /* The read-more chevron. */
   button[aria-expanded][aria-controls]
   > svg[class~="motion-safe:transition-transform"],
-/* The list toolbar's scrolled shadow and the sub-nav bar's show and hide. */
-  [data-scrolled][class~="motion-safe:transition-shadow"],
+/* The list toolbar (the only part with `data-scrolled`) and the sub-nav bar's show and hide. */
+  [data-scrolled],
 nav[class~="motion-safe:transition-[opacity,transform,visibility]"] {
   --tw-duration: var(--lax-motion-enter);
 }
