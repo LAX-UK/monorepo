@@ -15,7 +15,7 @@ const PAGE_SIZE = 50;
  * Every list draws its loading screen as an in-page `Suspense` boundary keyed by its query
  * (`ListBoundary`), because a boundary that stays on screen across a query-only navigation can lose
  * its retry on the React build in Next 15.5 and never commit. This spec clicks Next and Previous
- * on the artists list and requires the rows to change each time, and the loading screen to leave.
+ * on the artists list (a cursor list: Previous reads "First page") and requires the rows to change each time, and the loading screen to leave.
  * `src/lib/query-navigation-routes.test.ts` keeps the page shape this depends on.
  */
 test.describe("list paging @e2e", () => {
@@ -37,7 +37,7 @@ test.describe("list paging @e2e", () => {
       totpSecret: credentials.totpSecret,
     });
 
-    const listUrl = `${session.baseUrl}/api/admin/artists?limit=100&status=all`;
+    const listUrl = `${session.baseUrl}/api/admin/artists?limit=100`;
     const countArtists = async () => {
       const response = await request.get(listUrl, { headers: { cookie: session.cookieHeader } });
       expect(response.ok()).toBe(true);
@@ -64,7 +64,7 @@ test.describe("list paging @e2e", () => {
       expect(have).toBeGreaterThan(PAGE_SIZE);
     }
 
-    // The default view is Active, which holds every row this spec added.
+    // The default view is Active, which holds every row this spec adds and counts above.
     await page.goto("/artists", { waitUntil: "networkidle" });
     const firstRow = page.locator("main tbody tr a").first();
     await expect(firstRow).toBeVisible({ timeout: 30_000 });
@@ -87,7 +87,7 @@ test.describe("list paging @e2e", () => {
     // And back: the first page again, from the same list, not stuck on the second.
     await page
       .getByRole("navigation", { name: "Pagination" })
-      .getByRole("link", { name: "Previous" })
+      .getByRole("link", { name: /^(Previous|First page)$/ })
       .click();
     await expect(page).not.toHaveURL(/[?&]cursor=/);
     await expect(page.locator("main tbody tr a").first()).toHaveAttribute(
