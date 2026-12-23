@@ -103,6 +103,7 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     null,
     recorder,
   );
+  const chargeRefunds = new FakeChargeRefunds();
   const webhook = new PaymentIntentSucceededHandler({
     transactionRunner: runner,
     payments,
@@ -110,11 +111,11 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     paymentCapture: capture,
     domainEventSink: events,
     unappliedMoney: recorder,
+    chargeRefunds,
     paymentEligibility: null,
   } as unknown as StripePaymentWebhookDeps);
   const refundLedger = new DrizzlePaymentRefundRepository(db);
   const payouts = new DrizzlePayoutRepository(db);
-  const chargeRefunds = new FakeChargeRefunds();
   const payoutAdjustments = new PayoutAdjustmentService(
     runner,
     payouts,
