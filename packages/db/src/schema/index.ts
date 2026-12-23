@@ -125,6 +125,7 @@ export * from "./legal-entity-documents.js";
 export * from "./legal-entity-onboarding-progress.js";
 export * from "./payouts.js";
 export * from "./payout-records.js";
+export * from "./direct-bank-refund.js";
 export * from "./payment-refund-reconcile.js";
 export * from "./payment-refund.js";
 export * from "./stripe-refund-reversal.js";

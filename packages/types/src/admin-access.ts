@@ -261,6 +261,16 @@ export const BUYER_DEFAULT_ACCESS: CapabilityRequirement = {
  */
 export const REINVOICE_ACCESS: CapabilityRequirement = "finance.platform.write";
 
+/**
+ * Ask for, approve and record a bank refund, and record the account a payment came from. These are
+ * existing finance capabilities, not a new one: refunding a payment already needs the platform-wide
+ * finance write. A second person is required by the rule (requester and approver differ), not by
+ * a second capability.
+ */
+export const DIRECT_BANK_REFUND_ACCESS: CapabilityRequirement = "finance.platform.write";
+/** See the bank refunds and their trail. */
+export const DIRECT_BANK_REFUND_READ_ACCESS: CapabilityRequirement = "finance.read";
+
 /** Finance shell: payments, disputes, payouts, integrations. */
 export const FINANCE_ACCESS: CapabilityRequirement = "finance.read";
 

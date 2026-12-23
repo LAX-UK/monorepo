@@ -1,0 +1,145 @@
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  check,
+  date,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { accountingDocument } from "./accounting.js";
+import { user } from "./auth.js";
+import { payment } from "./payments.js";
+
+/**
+ * The known sending (source) account of a bank payment (migration 0447). The full account number
+ * is held here and nowhere else; api_app alone reads it, and no log or response carries it.
+ */
+export const paymentBankSource = pgTable(
+  "payment_bank_source",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    paymentId: uuid("payment_id")
+      .notNull()
+      .references(() => payment.id, { onDelete: "restrict" }),
+    sortCode: text("sort_code").notNull(),
+    accountNumber: text("account_number").notNull(),
+    accountLast4: text("account_last4")
+      .notNull()
+      .generatedAlwaysAs(sql`right("account_number", 4)`),
+    recordedBy: text("recorded_by")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("payment_bank_source_payment_uq").on(table.paymentId),
+    unique("payment_bank_source_destination_uq").on(table.id, table.sortCode, table.accountLast4),
+    check("payment_bank_source_sort_code_check", sql`${table.sortCode} ~ '^[0-9]{6}$'`),
+    check("payment_bank_source_account_number_check", sql`${table.accountNumber} ~ '^[0-9]{8}$'`),
+  ],
+);
+
+/**
+ * A refund paid outside Stripe to the account the money came from (migration 0447): requested by
+ * one staff member, approved by a different one, then recorded against the cancelling credit note.
+ * The destination is the source row's sort code and last four digits, held by a composite foreign
+ * key, so it cannot name another account.
+ */
+export const directBankRefund = pgTable(
+  "direct_bank_refund",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    paymentId: uuid("payment_id")
+      .notNull()
+      .references(() => payment.id, { onDelete: "restrict" }),
+    bankSourceId: uuid("bank_source_id").notNull(),
+    sortCode: text("sort_code").notNull(),
+    accountLast4: text("account_last4").notNull(),
+    creditNoteDocumentId: uuid("credit_note_document_id")
+      .notNull()
+      .references(() => accountingDocument.id, { onDelete: "restrict" }),
+    creditNoteReference: text("credit_note_reference").notNull(),
+    amountPence: integer("amount_pence").notNull(),
+    reason: text("reason").notNull(),
+    status: text("status")
+      .$type<"requested" | "approved" | "recorded">()
+      .notNull()
+      .default("requested"),
+    requestedBy: text("requested_by")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+    approvedBy: text("approved_by").references(() => user.id, { onDelete: "restrict" }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    paidOn: date("paid_on", { mode: "string" }),
+    recordedBy: text("recorded_by").references(() => user.id, { onDelete: "restrict" }),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }),
+    booksOutcome: text("books_outcome").$type<"refunded" | "already_refunded" | "rejected">(),
+    booksSettledAt: timestamp("books_settled_at", { withTimezone: true }),
+    booksReason: text("books_reason"),
+    booksRehearsal: boolean("books_rehearsal"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("direct_bank_refund_idempotency_key_uq").on(table.idempotencyKey),
+    foreignKey({
+      name: "direct_bank_refund_destination_fk",
+      columns: [table.bankSourceId, table.sortCode, table.accountLast4],
+      foreignColumns: [
+        paymentBankSource.id,
+        paymentBankSource.sortCode,
+        paymentBankSource.accountLast4,
+      ],
+    }).onDelete("restrict"),
+    uniqueIndex("direct_bank_refund_credit_note_uidx").on(table.creditNoteDocumentId),
+    index("direct_bank_refund_status_idx").on(table.status, table.requestedAt),
+    index("direct_bank_refund_payment_idx").on(table.paymentId),
+    check("direct_bank_refund_amount_check", sql`${table.amountPence} > 0`),
+    check(
+      "direct_bank_refund_reason_check",
+      sql`char_length(btrim(${table.reason})) between 10 and 1000`,
+    ),
+    check(
+      "direct_bank_refund_status_check",
+      sql`${table.status} in ('requested', 'approved', 'recorded')`,
+    ),
+    check(
+      "direct_bank_refund_two_people_check",
+      sql`${table.approvedBy} is null or ${table.approvedBy} <> ${table.requestedBy}`,
+    ),
+  ],
+);
+
+/** Append-only history of a direct bank refund, refusals included. Masked data only. */
+export const directBankRefundAudit = pgTable(
+  "direct_bank_refund_audit",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    refundId: uuid("refund_id").references(() => directBankRefund.id, { onDelete: "restrict" }),
+    idempotencyKey: text("idempotency_key"),
+    action: text("action")
+      .$type<
+        | "requested"
+        | "approved"
+        | "refused"
+        | "recorded_in_books"
+        | "books_refunded"
+        | "books_rejected"
+      >()
+      .notNull(),
+    actorId: text("actor_id").references(() => user.id, { onDelete: "restrict" }),
+    detail: jsonb("detail").$type<Record<string, unknown>>().notNull().default({}),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("direct_bank_refund_audit_refund_idx").on(table.refundId, table.id)],
+);

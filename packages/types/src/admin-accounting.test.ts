@@ -159,4 +159,10 @@ describe("held credit notes (review #1375)", () => {
     expect(refused).toMatch(/Refund it by hand in Books/);
     for (const text of [reversed, refused]) expect(text).not.toMatch(/accounting_/);
   });
+
+  it("tells a person a refused bank refund is recorded by hand, never the raw code", () => {
+    const text = accountingProblemText("accounting_direct_bank_refund_refused");
+    expect(text).toMatch(/record the refund by hand in Books/);
+    expect(text).not.toMatch(/accounting_/);
+  });
 });

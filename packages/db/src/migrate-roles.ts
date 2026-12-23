@@ -344,6 +344,40 @@ export const API_PAYOUT_RECORD_TABLES = [
 ] as const;
 export const API_PAYOUT_FREE_UPDATE_TABLES = ["payout_seller_preference"] as const;
 /**
+ * Refunds paid outside Stripe back to the account the money came from (migration 0447): the known
+ * sending account of a bank payment, each refund's request, approval and recording, and its
+ * append-only audit trail. api_app adds and reads them and never deletes one; it updates a refund
+ * only in the columns below (the approval and the recording), so who asked, how much and where it
+ * goes are never rewritten. worker_app reads the refunds and their audit, adds audit rows and
+ * records the books' answer in its own columns; it has no access to the sending account (the only
+ * place a full account number is held). No other role has access.
+ */
+export const API_DIRECT_BANK_REFUND_TABLES = [
+  "payment_bank_source",
+  "direct_bank_refund",
+  "direct_bank_refund_audit",
+] as const;
+export const API_DIRECT_BANK_REFUND_UPDATE_COLUMNS = [
+  "status",
+  "approved_by",
+  "approved_at",
+  "paid_on",
+  "recorded_by",
+  "recorded_at",
+  "updated_at",
+] as const;
+export const WORKER_DIRECT_BANK_REFUND_READ_TABLES = [
+  "direct_bank_refund",
+  "direct_bank_refund_audit",
+] as const;
+export const WORKER_DIRECT_BANK_REFUND_UPDATE_COLUMNS = [
+  "books_outcome",
+  "books_settled_at",
+  "books_reason",
+  "books_rehearsal",
+  "updated_at",
+] as const;
+/**
  * The worker finishes a send that stopped and settles transfers nobody answered, so it writes the
  * Stripe transfers of a payout: it adds one (before Stripe is asked) and records Stripe's answer.
  * Only the columns an answer changes may be updated; what was paid, to whom and for how much are
@@ -950,6 +984,8 @@ export const WORKER_DENY_TABLES = [
   ...API_DELIVERY_REFUND_TABLES,
   /** The paddle ledger is the API's alone (migration 0424). */
   ...API_SALE_PADDLE_TABLES,
+  /** The sending account of a bank payment, with its full number, is the API's alone (migration 0447). */
+  "payment_bank_source",
 ] as const;
 export const WORKER_READ_TABLES = [
   /** Identity lifecycle outbox relay reads pending rows before inserting into domain_events. */
@@ -2122,6 +2158,19 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
             }
             continue;
           }
+          if ((API_DIRECT_BANK_REFUND_TABLES as readonly string[]).includes(tableName)) {
+            await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
+            await revokeIfExists(client, "api_app", tableName, "UPDATE, DELETE, TRUNCATE");
+            if (tableName === "direct_bank_refund") {
+              await grantColumnUpdateIfExists(
+                client,
+                "api_app",
+                tableName,
+                API_DIRECT_BANK_REFUND_UPDATE_COLUMNS,
+              );
+            }
+            continue;
+          }
           if ((API_PAYOUT_STATEMENT_TABLES as readonly string[]).includes(tableName)) {
             await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
             await revokeIfExists(client, "api_app", tableName, "UPDATE, DELETE, TRUNCATE");
@@ -2593,6 +2642,16 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
           "worker_app",
           WORKER_PAYOUT_DISBURSEMENT_TABLE,
           WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS,
+        );
+        for (const tableName of WORKER_DIRECT_BANK_REFUND_READ_TABLES) {
+          await grantIfExists(client, "worker_app", tableName, "SELECT");
+        }
+        await grantIfExists(client, "worker_app", "direct_bank_refund_audit", "INSERT");
+        await grantColumnUpdateIfExists(
+          client,
+          "worker_app",
+          "direct_bank_refund",
+          WORKER_DIRECT_BANK_REFUND_UPDATE_COLUMNS,
         );
         await grantColumnUpdateIfExists(
           client,

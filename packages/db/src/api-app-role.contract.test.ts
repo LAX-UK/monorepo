@@ -6,6 +6,8 @@ import {
   API_ACCOUNTING_REQUEUE_COLUMNS,
   API_ACCOUNTING_SETTING_TABLES,
   API_DENY_TABLES,
+  API_DIRECT_BANK_REFUND_TABLES,
+  API_DIRECT_BANK_REFUND_UPDATE_COLUMNS,
   API_PAYOUT_COLUMN_UPDATE_TABLES,
   API_PAYOUT_FREE_UPDATE_TABLES,
   API_PAYOUT_RECORD_TABLES,
@@ -965,6 +967,30 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
       }
       const statements = await readTablePrivileges(client, API_PAYOUT_STATEMENT_TABLES, privileges);
       expectTablePrivileges(statements, (row) => ["SELECT", "INSERT"].includes(row.privilege));
+    });
+  });
+
+  it("adds and reads direct bank refunds, updates only their approval and recording columns, and never deletes", async () => {
+    await withApiClient(async (client) => {
+      const rows = await readTablePrivileges(client, API_DIRECT_BANK_REFUND_TABLES, [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+      ]);
+      expectTablePrivileges(rows, (row) => ["SELECT", "INSERT"].includes(row.privilege));
+      const columns = await client.query<{ column_name: string; allowed: boolean }>(
+        `select column_name,
+                has_column_privilege(current_user, 'public.direct_bank_refund', column_name, 'UPDATE') as allowed
+           from information_schema.columns
+          where table_schema = 'public' and table_name = 'direct_bank_refund'`,
+      );
+      for (const column of columns.rows) {
+        expect(column.allowed, column.column_name).toBe(
+          (API_DIRECT_BANK_REFUND_UPDATE_COLUMNS as readonly string[]).includes(column.column_name),
+        );
+      }
     });
   });
 
