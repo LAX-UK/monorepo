@@ -6,6 +6,13 @@ import type { ReactNode } from "react";
 export type WorkspacePageHeaderProps = Omit<PageHeaderProps, "title"> & {
   title: ReactNode;
   meta?: ReactNode;
+  /** The masthead line above the title (the date on Home). Quiet, and not a heading. */
+  eyebrow?: ReactNode;
+  /**
+   * While loading: stands where the description will be, at its line height, so the content below
+   * does not move when the description arrives. Ignored once there is a description.
+   */
+  descriptionSkeleton?: ReactNode;
   listHeadingId?: string;
 };
 
@@ -15,6 +22,8 @@ export type WorkspacePageHeaderProps = Omit<PageHeaderProps, "title"> & {
  */
 export function WorkspacePageHeader({
   meta,
+  eyebrow,
+  descriptionSkeleton,
   title,
   listHeadingId,
   className,
@@ -37,6 +46,7 @@ export function WorkspacePageHeader({
           </div>
         ) : null}
         {meta ? <div className="mb-2 text-lax-muted">{meta}</div> : null}
+        {eyebrow ? <div className="mb-1">{eyebrow}</div> : null}
         <h1 id={listHeadingId} className={pageTitleClass} data-page-title="">
           {title}
         </h1>
@@ -44,6 +54,8 @@ export function WorkspacePageHeader({
           <p className="mt-2 max-w-[640px] text-pretty font-body text-sm leading-relaxed text-lax-muted">
             {description}
           </p>
+        ) : descriptionSkeleton ? (
+          <div className="mt-2 max-w-[640px]">{descriptionSkeleton}</div>
         ) : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}

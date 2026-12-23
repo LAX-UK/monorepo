@@ -19,10 +19,12 @@ type PageProps = {
  * query string is kept on the redirect because callers attach toast and analytics parameters.
  */
 export default async function AccountHomePage({ searchParams }: PageProps) {
+  // Once per request: the masthead date is the London day, drawn on the server.
+  const now = new Date();
   const user = await requireAuthenticatedUser({ shell: "client", loginNext: CLIENT_ROUTES.home });
   const organisation = await resolveActiveOrganisation(user);
   if (organisation) {
-    return <OrganisationHome home={await loadOrganisationHome(user, organisation)} />;
+    return <OrganisationHome home={await loadOrganisationHome(user, organisation)} now={now} />;
   }
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(await searchParams)) {
