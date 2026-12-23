@@ -16,6 +16,7 @@ import {
   bidIdentityDirectory,
   bidInvoice,
   bidUserProfile,
+  buyerDefault,
   deliveryQuote,
   domainEvent,
   legalEntity,
@@ -766,6 +767,20 @@ describe.skipIf(!HAS_DB)(
           .update(lot)
           .set({ winnerId: null, buyerLegalEntityId: null })
           .where(eq(lot.id, raised.payment.lotId));
+        // The default itself, as the buyer default service records it: re-invoicing follows the
+        // invoice of the lot's latest default only.
+        await owner.insert(buyerDefault).values({
+          lotId: raised.payment.lotId,
+          paymentId: raised.payment.id,
+          buyerId: buyer.buyerId,
+          buyerLegalEntityId: buyer.buyerEntityId,
+          sellerLegalEntityId: buyer.sellerEntityId,
+          hammerPrice: "200.00",
+          wonAt: RAISED_AT,
+          reason: "No payment",
+          outcome: "returned_to_inventory",
+          actorUserId: buyer.buyerId,
+        });
         await projection().project(event);
         const noteRef = ref("credit_note", `dft-${raised.invoice.id}`);
         await sendAll("test_org", books);
