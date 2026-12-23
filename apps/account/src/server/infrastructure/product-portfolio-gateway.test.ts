@@ -266,7 +266,7 @@ describe("createProductPortfolioGateway", () => {
     });
 
     it("reports unavailable after one send when the fresh exchange throws", async () => {
-      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
       const tokenFor = vi.fn(
         async (_handle: SessionHandle, resource: string, options?: { fresh?: boolean }) => {
           if (options?.fresh) throw new SessionEndedError();
@@ -286,6 +286,10 @@ describe("createProductPortfolioGateway", () => {
       expect(results.bid).toEqual({ status: "unavailable" });
       expect(fetchImpl.mock.calls.filter(([url]) => String(url).includes("bid-api"))).toHaveLength(
         1,
+      );
+      expect(warn).toHaveBeenCalledWith(
+        "account_portfolio_source_failed",
+        expect.objectContaining({ source: "bid", replayed: true }),
       );
     });
 

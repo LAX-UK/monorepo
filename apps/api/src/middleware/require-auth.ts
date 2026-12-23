@@ -1,4 +1,5 @@
 import { SESSION_REQUIRED_CODE } from "@auction/identity-contracts";
+import { betterAuthCookieSource } from "@auction/identity-contracts/cookie-names";
 import type { StaffRoles } from "@auction/types";
 import { createMiddleware } from "hono/factory";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
@@ -16,6 +17,13 @@ export type RequireAuthOptions = {
   acceptedScopes?: readonly string[];
 };
 
+/** True when the request carries an Authorization header or the session cookie. */
+function presentsCredential(headers: Headers): boolean {
+  if (headers.get("authorization")) return true;
+  const sessionCookie = new RegExp(`(?:^|;\\s*)${betterAuthCookieSource("session_token")}=`);
+  return sessionCookie.test(headers.get("cookie") ?? "");
+}
+
 export function createRequireAuth(authenticator: IAuthenticator, opts?: RequireAuthOptions) {
   return createMiddleware<{
     Variables: {
@@ -32,11 +40,15 @@ export function createRequireAuth(authenticator: IAuthenticator, opts?: RequireA
       // Which check refused the request, for the log alone: a closed-set reason and whether the
       // token carried a `sid`. Never the token, a user id, or an email.
       const refusal = authenticator.refusalBranch?.(c.req.raw.headers) ?? null;
-      console.warn("auth_rejected", {
-        reason: reason ?? refusal?.branch ?? SESSION_REQUIRED_CODE,
-        ...(refusal ? { hasSessionId: refusal.hasSessionId } : {}),
-        method: c.req.method,
-      });
+      // A request with no credential and no specific refusal is anonymous traffic on a public
+      // route; it is skipped (not sampled) so scanners cannot add a production log line each.
+      if (reason || refusal || presentsCredential(c.req.raw.headers)) {
+        console.warn("auth_rejected", {
+          reason: reason ?? refusal?.branch ?? SESSION_REQUIRED_CODE,
+          ...(refusal ? { hasSessionId: refusal.hasSessionId } : {}),
+          method: c.req.method,
+        });
+      }
       return c.json({ error: "Unauthorized", code: reason ?? SESSION_REQUIRED_CODE }, 401);
     }
     const granted = user.scopes ?? [];

@@ -71,9 +71,10 @@ export function createProductPortfolioGateway(deps: {
       console.warn("account_portfolio_source_unconfigured", { source });
       return { status: "unavailable" };
     }
+    // Outside the deadline callback so the catch below can say whether the fresh exchange ran.
+    let replayed = false;
     try {
       return await withDeadline(timeoutMs, async (signal) => {
-        let replayed = false;
         // The cached token can outlive its signing key or expiry. The product says so with a
         // dedicated 401 code, and that rejection comes before any handler runs, so one read with
         // a freshly exchanged token is safe. Every other failure is not retried.
@@ -113,6 +114,7 @@ export function createProductPortfolioGateway(deps: {
       console.warn("account_portfolio_source_failed", {
         source,
         reason: error instanceof Error ? error.message : "unknown",
+        replayed,
       });
       return { status: "unavailable" };
     }

@@ -154,3 +154,46 @@ describe("require-auth rejection log", () => {
     },
   );
 });
+
+describe("require-auth rejection logging", () => {
+  function appRejecting(extra: Partial<IAuthenticator> = {}) {
+    const authenticator: IAuthenticator = { getSessionUser: async () => null, ...extra };
+    const app = new Hono();
+    app.use("/protected", createRequireAuth(authenticator));
+    app.get("/protected", (c) => c.json({ ok: true }));
+    return app;
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("logs nothing for an anonymous 401", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const res = await appRejecting().request("/protected");
+    expect(res.status).toBe(401);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("logs one line with the closed-set reason for a credentialed refusal", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const app = appRejecting({
+      refusalBranch: () => ({ branch: "no_bid_profile", hasSessionId: true }),
+    });
+    const res = await app.request("/protected", { headers: { authorization: "Bearer secret" } });
+    expect(res.status).toBe(401);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith("auth_rejected", {
+      reason: "no_bid_profile",
+      hasSessionId: true,
+      method: "GET",
+    });
+  });
+
+  it("logs a credentialed 401 with no specific refusal as session_required", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await appRejecting().request("/protected", { headers: { authorization: "Bearer x" } });
+    expect(warn).toHaveBeenCalledWith("auth_rejected", {
+      reason: "session_required",
+      method: "GET",
+    });
+  });
+});

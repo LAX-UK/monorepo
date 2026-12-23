@@ -48,11 +48,7 @@ export class BidContextEnrichedAuthenticator implements IAuthenticator {
     return (await this.identity.diagnoseRejection?.(headers)) ?? null;
   }
 
-  /**
-   * One request reaches this several times (the auth gate, the pending-deletion guard), so the
-   * answer is remembered against that request's own `Headers` object. It is dropped with the
-   * request: nothing is shared between requests, and a failed lookup is not remembered.
-   */
+  /** Why this request was refused, keyed by its own `Headers`, for the log only. */
   private readonly refusals = new WeakMap<
     Headers,
     { branch: AuthRefusalBranch; hasSessionId: boolean }
@@ -62,6 +58,11 @@ export class BidContextEnrichedAuthenticator implements IAuthenticator {
     return this.refusals.get(headers) ?? null;
   }
 
+  /**
+   * One request reaches this several times (the auth gate, the pending-deletion guard), so the
+   * answer is remembered against that request's own `Headers` object. It is dropped with the
+   * request: nothing is shared between requests, and a failed lookup is not remembered.
+   */
   private readonly perRequest = new WeakMap<Headers, Promise<AuthenticatedUser | null>>();
 
   getSessionUser(headers: Headers): Promise<AuthenticatedUser | null> {
