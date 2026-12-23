@@ -74,6 +74,8 @@ describe.skipIf(!HAS_DB)("pinned sales list (integration)", () => {
         // The status filter still applies to a pinned sale.
         expect(await listed(["active"])).toEqual([id(2), id(3)]);
         expect(await listed(["ended"])).toEqual([]);
+        // An empty status list matches nothing.
+        expect(await sales.list({ statuses: [], limit: 3, offset: 0 })).toEqual([]);
         throw rollback;
       });
     } catch (err) {

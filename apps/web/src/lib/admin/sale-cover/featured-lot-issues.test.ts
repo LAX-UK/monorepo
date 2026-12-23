@@ -17,8 +17,8 @@ const live = hangSale({ id: "s", status: "active" });
 const lot = (id: string, over: Partial<Lot> = {}) =>
   hangLot({ id, saleId: "s", images: [`/${id}.jpg`], ...over });
 
-const issuesOf = (sale: Sale, lots: Lot[], featured: string[], options = {}) =>
-  featuredLotIssues(sale, lots, featured, options).lots.map((check) => check.issues);
+const issuesOf = (sale: Sale, lots: Lot[], featured: string[]) =>
+  featuredLotIssues(sale, lots, featured).lots.map((check) => check.issues);
 
 describe("featuredLotIssues", () => {
   it("reports nothing for lots that can show", () => {
@@ -46,15 +46,6 @@ describe("featuredLotIssues", () => {
   it("lists two issues of one lot in the order of the table", () => {
     const both = lot("x", { status: "draft", images: [] });
     expect(issuesOf(live, [both], ["x"])).toEqual([["notPublished", "noPhoto"]]);
-  });
-
-  it("flags a lot the home page does not read only when told which lots those are", () => {
-    const lots = [lot("a"), lot("b")];
-    expect(issuesOf(live, lots, ["a", "b"])).toEqual([[], []]);
-    expect(issuesOf(live, lots, ["a", "b"], { unreadLotIds: new Set(["b"]) })).toEqual([
-      [],
-      ["notRead"],
-    ]);
   });
 
   it("treats every lot of a sale that is not public as not published", () => {
@@ -220,9 +211,6 @@ describe("featuredLotIssues", () => {
       "Closed. Only the cover and the wall can still show it.",
     );
     expect(featuredIssueLine("notPublished")).toBe("Not published yet. It will show once it is.");
-    expect(featuredIssueLine("notRead")).toBe(
-      "Too far down the catalogue for the home page to reach.",
-    );
     expect(featuredSaleLineText({ kind: "lotsCannotShow", count: 3 })).toBe(
       "3 featured lots cannot show on the home page. They stay on your list; the page skips them.",
     );

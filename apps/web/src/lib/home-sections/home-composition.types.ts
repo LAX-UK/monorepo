@@ -47,8 +47,8 @@ export type HomeCompositionReads = {
   poolSaleIds: readonly string[];
   /** Sales pinned to the home page, in pin order. */
   pinnedSaleIds: readonly string[];
-  /** Most lots read for one sale: a featured lot further down the catalogue is never seen. */
-  lotsReadPerSale: number;
+  /** Sales whose featured lots could not be read by id: their featured lots are unchecked. */
+  featuredReadFailed: ReadonlySet<string>;
 };
 
 /** Why each lot on the page is there. Staff read it; the public page never does. */

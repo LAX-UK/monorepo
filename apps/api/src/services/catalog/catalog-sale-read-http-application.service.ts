@@ -26,8 +26,6 @@ import type { SaleBiddersService } from "../sale-bidders.service.js";
 import type { SaleListReadService } from "../sale-list-read.service.js";
 import type { ISaleResultsSummaryService } from "../sale-results-summary.service.js";
 
-/** The home page pins at most 3 sales (a database check), so a pinned list never needs more. */
-
 export class CatalogSaleReadHttpApplicationService
   implements ICatalogSaleReadHttpApplicationService
 {

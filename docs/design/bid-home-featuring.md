@@ -1,6 +1,6 @@
 # LAX Bid home page: choosing what it features (design for approval)
 
-LAX Bid (London Auction Xchange LTD). Bid admin only, plus two subtitle lines on the public home page. Design only; nothing here is built yet. Written against `main` on 9 Dec 2026.
+LAX Bid (London Auction Xchange LTD). Bid admin only, plus two subtitle lines on the public home page. Rows A to I are built. Written against `main` on 9 Dec 2026.
 
 Direction already set: **featuring stays per sale.** There is no global "featured across all sales" list. It would be a second source of truth, it would go stale when sales end, and it would undo the department balance the home page keeps. Everything below works through each sale's own featured lots (`sale.featured_lot_ids`, at most 12, ordered) and the home pins (`sale.home_pin_order`, at most 3).
 
@@ -126,7 +126,7 @@ Below the header, one block per part of the page, in page order: the cover, then
 - "Featured #7 was not reached: this section holds at most 8 lots";
 - "Winter Evening is 5th in turn order; only the first 4 sales give lots." (the sale joins the block, with its link, but takes no turn);
 
-Each fact is said once on the page: a lot that cannot show, or sits on the cover, is named in the first block that lists it, and the sale's warnings leave out the lots a block already names. Under a block with several sales the lines sit under each sale's title. A featured lot the public page does not return reads "cannot show: not on the public page (removed or not published)": the preview reads only what the public page reads, so it cannot tell a removed lot from an unpublished one, and the Cover tab (which reads every lot) says which.
+Each fact is said once on the page: a lot that cannot show, or sits on the cover, is named in the first block that lists it, and the sale's warnings leave out the lots a block already names. Under a block with several sales the lines sit under each sale's title. A featured lot the public page does not return reads "cannot show: not on the public browse read (removed, not published, or closed)": the preview reads only what the public page reads, so it cannot tell a removed lot from an unpublished one, and the Cover tab (which reads every lot) says which.
 
 **Sale link.** The link reads "Edit featured lots" for staff with `SALES_ACCESS`, and "View featured lots" for read-only staff. It goes to `/admin/sales/{id}/cover#featured-lots`. This design adds the `featured-lots` anchor to the Cover tab's "Featured lots" section.
 
@@ -491,7 +491,6 @@ One pure function, `featuredLotIssues(sale, lots, featuredLotIds)`, in `lib/home
 | `closed` | `lot.status === "ended"` while the sale is live or coming up | "Closed. Only the cover and the wall can still show it." (`hangLotPhoto` admits ended lots; `isPreviewableLot` and the strip do not.) |
 | `notPublished` | `!isPublicCatalogLot(lot, sale)` | "Not published yet. It will show once it is." (every surface) |
 | `noPhoto` | no `images[0]`, so it fails `isPreviewableLot`, `hangLotPhoto` and the strip filter | "No photo. Add one so it can show." (every surface) |
-| `notRead` | the lot falls outside the 100 lots the home page reads for the sale (see Q3) | "Too far down the catalogue for the home page to reach." |
 
 **Sale-level lines.** They show as a quiet `Notice` (tone info) above the featured list. At most one shows, first match wins:
 
@@ -542,7 +541,8 @@ Nothing deletes a staff pick automatically. A stale id stays stored until a pers
 
 - No API change. The Cover tab already has the sale's lots (`CoverLotOption`). The tab's loader adds `status` and the public-visibility fields the predicates need.
 - `featuredLotIssues` takes the `Lot` fields `isPreviewableLot` and `hangLotPhoto` read, so the Cover tab passes those fields only.
-- The `notRead` check needs the lot's place in the home read order. It runs in the preview only, from `buildHomeComposition`'s reads. In the Cover tab it runs only after Q3's fix, when it can no longer happen. Until then the Cover tab shows no line for it.
+- There is no `notRead` check: since PR G the home reads every featured lot of an open sale by id, so a lot cannot fall outside the read. A featured lot the read does not return is `notInSale` ("not on the public browse read (removed, not published, or closed)" in the preview). When the by-id read itself fails, the preview shows "could not be checked; Refresh" for that sale's featured lots instead.
+- The home reads them through a new public filter, `GET /lots?ids=` (at most 100 UUIDs, with the public visibility rules applied, so a draft sale's, withdrawn or deleted lot is never returned to an anonymous reader).
 
 ### Files
 
@@ -592,7 +592,7 @@ Small PRs, each with the screenshots and tests above and an independent review a
 | D | **Warnings in the Cover tab.** `featuredLotIssues`, the Notice and row lines, "Remove lots no longer in this sale", and the public skip tests. | none | A, B, C |
 | E | **Feature from lists and the lot page.** `useFeatureOnHome`, the lots list and sale Lots tab menus and badge, the lot page item and header badge, the `featuredRank` list field. | A | F |
 | F | **Preview.** `explainHomePage`, `getHomePagePreview`, the settings section, its states and the `#featured-lots` anchor. | B, C, D | E |
-| G (after Q3) | **Featured lots always read.** The home reads a sale's featured ids alongside its first 100 lots; the `notRead` line is removed. | C | E, F |
+| G (after Q3) | **Featured lots always read.** The home reads the featured ids of the open sales with more than 100 lots, by id and in one request (`GET /lots?ids=`), alongside their first 100 lots; the `notRead` line is removed. **Built.** | C | E, F |
 | H (after Q1) | **Lead among pinned live sales by pin order** in `pickLive`. **Built.** | none | any |
 | I (after Q6) | **Pinned sales always read.** `GET /sales?pinned=1` (public, at most 3, pin order) and one extra server read merged into the home sales read. **Built.** | B | any |
 
@@ -602,9 +602,9 @@ Order: A, B and D start together. C starts once B has merged. Then E (after A) a
 
 1. **When two live sales are pinned, which leads the hero?** Before PR H it was the pinned sale closing soonest, not pin 1. **Decided:** pin 1, so pin order means the same thing in the hero and the lot mix (PR H, built).
 2. **Public subtitles.** Change "closing soonest first" and "opening soonest first" as in decision 11? **Default:** yes, always. Keep no conditional wording.
-3. **Featured lots past the first 100 lots read.** The home reads 100 lots per sale, newest catalogued first, so in a large sale an older featured lot is never considered. The sale page already reads every lot when staff have featured some (`saleroom-page-data.service.ts`). **Default:** do the same kind of thing on the home page, but cheaper: read the featured ids by id, at most 12 more rows per sale (PR G). Until then, show the `notRead` line in the preview.
+3. **Featured lots past the first 100 lots read.** The home reads 100 lots per sale, newest catalogued first, so in a large sale an older featured lot is never considered. The sale page already reads every lot when staff have featured some (`saleroom-page-data.service.ts`). **Default:** do the same kind of thing on the home page, but cheaper: read the featured ids by id, at most 12 more rows per sale (PR G). Built in PR G as one batched read by id for all the open sales that may lose a featured lot, so the preview has no `notRead` line.
 4. **Featuring a lot in a draft sale from the lists.** **Default:** allowed, as in the Cover tab. It lets staff prepare before the sale is published. The badge shows.
 5. **A bulk "Feature on home" for selected rows.** **Default:** not now. Order matters, and the Cover tab is the place to order. Revisit if staff ask.
-6. **A pinned sale outside the 12 scheduled or live sales read.** Before PR I, pins were found only on the sales already read (`homePinnedSaleIds(allSales)`), so a pinned sale outside those 12 was not seen. **Decided:** add a read of the pinned sales (at most 3) to the home page's sales read. That needs a small public list filter, such as `pinned=1` on `GET /sales`. It is a separate PR, I, after B. It mattered only with more than 12 scheduled or live sales. (PR I, built)
+6. **A pinned sale outside the 12 scheduled or live sales read.** Before PR I, pins were found only on the sales already read (`homePinnedSaleIds(allSales)`), so a pinned sale outside those 12 was not seen. **Decided:** add a read of the pinned sales (at most 3) to the home page's sales read, through a small public list filter, `pinned=1` on `GET /sales` (PR I, built). It mattered only with more than 12 scheduled or live sales.
 7. **Preview freshness.** **Default:** use the same 60-second cache as the public page, with "Built at" and Refresh. Saves on the Cover tab and the new actions already clear that cache.
 8. **"Featured #n" after the sale ends.** **Default:** hidden once the sale has ended or been cancelled. Staff can still see the list on the Cover tab.

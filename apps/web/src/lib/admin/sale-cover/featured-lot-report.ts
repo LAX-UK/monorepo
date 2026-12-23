@@ -6,13 +6,7 @@ import type { SaleStatus } from "@auction/types";
 // the shared validators chunk that the public routes also load.
 
 /** Why a featured lot cannot show on the home page now. */
-export type FeaturedLotIssue =
-  | "notInSale"
-  | "withdrawn"
-  | "closed"
-  | "notPublished"
-  | "noPhoto"
-  | "notRead";
+export type FeaturedLotIssue = "notInSale" | "withdrawn" | "closed" | "notPublished" | "noPhoto";
 
 /** What the home sections' own predicates say about one lot of the sale. */
 export type LotShowFacts = {
@@ -56,7 +50,6 @@ export const FEATURED_LOT_ISSUE_ORDER: readonly FeaturedLotIssue[] = [
   "closed",
   "notPublished",
   "noPhoto",
-  "notRead",
 ];
 
 const ISSUE_LINES: Record<FeaturedLotIssue, string> = {
@@ -65,7 +58,6 @@ const ISSUE_LINES: Record<FeaturedLotIssue, string> = {
   closed: "Closed. Only the cover and the wall can still show it.",
   notPublished: "Not published yet. It will show once it is.",
   noPhoto: "No photo. Add one so it can show.",
-  notRead: "Too far down the catalogue for the home page to reach.",
 };
 
 /** The line shown under a featured lot's label for one issue. */
