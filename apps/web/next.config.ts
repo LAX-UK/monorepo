@@ -269,10 +269,15 @@ const hasSentry = Boolean(process.env.SENTRY_DSN_WEB || process.env.NEXT_PUBLIC_
 const sentryBuildOptions = {
   org: resolveSentryOrg(),
   project: process.env.SENTRY_PROJECT ?? "lax-dev-web",
-  silent: !process.env.CI,
+  // Show the plugin's upload log whenever a token is present (the image build sets no CI flag), so
+  // a skipped or failed source map upload is visible in the build log instead of silent.
+  silent: !process.env.CI && !process.env.SENTRY_AUTH_TOKEN,
   widenClientFileUpload: true,
   tunnelRoute: "/sentry-tunnel",
   automaticVercelMonitors: false,
+  // Upload the browser source maps, then delete them: they must never reach `.next/static`, which
+  // the image serves.
+  sourcemaps: { deleteSourcemapsAfterUpload: true },
   webpack: {
     // Strip the SDK's debug logging from every bundle (`__SENTRY_DEBUG__ = false`); it only
     // prints with `debug: true`, which no build sets. Tracing code stays: the account and staff

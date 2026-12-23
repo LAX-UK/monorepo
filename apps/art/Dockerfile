@@ -27,7 +27,8 @@ ENV NEXT_PUBLIC_LAX_ACCOUNT_ORIGIN=$NEXT_PUBLIC_LAX_ACCOUNT_ORIGIN
 ENV NEXT_PUBLIC_COOKIE_NAME_PREFIX=$NEXT_PUBLIC_COOKIE_NAME_PREFIX
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY apps/art ./apps/art
-RUN pnpm turbo run build --filter=@auction/art
+RUN pnpm turbo run build --filter=@auction/art \
+    && find apps/art/.next/static -name "*.map" -delete
 
 FROM node:22-alpine AS runner
 WORKDIR /app

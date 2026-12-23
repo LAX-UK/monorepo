@@ -168,7 +168,10 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
+      "passThroughEnv": ["SENTRY_AUTH_TOKEN", "SENTRY_ORG", "SENTRY_URL"],
       "env": [
+        "SENTRY_PROJECT",
+        "SENTRY_RELEASE",
         "NEXT_PUBLIC_API_URL",
         "NEXT_PUBLIC_AUTH_URL",
         "NEXT_PUBLIC_SITE_URL",

@@ -84,7 +84,7 @@ COPY apps/web ./apps/web
 # SENTRY_AUTH_TOKEN via BuildKit secret — never baked into image layers or cache.
 RUN --mount=type=secret,id=sentry_auth_token \
     --mount=type=cache,target=/app/apps/web/.next/cache \
-    sh -c 'set -e; if [ -f /run/secrets/sentry_auth_token ] && [ -s /run/secrets/sentry_auth_token ]; then export SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)"; fi; export NODE_OPTIONS="${NODE_OPTIONS}" TURBO_CONCURRENCY="${TURBO_CONCURRENCY}"; pnpm turbo run build --filter=@auction/web'
+    sh -c 'set -e; if [ -f /run/secrets/sentry_auth_token ] && [ -s /run/secrets/sentry_auth_token ]; then export SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)"; fi; export NODE_OPTIONS="${NODE_OPTIONS}" TURBO_CONCURRENCY="${TURBO_CONCURRENCY}"; pnpm turbo run build --filter=@auction/web; find apps/web/.next/static -name "*.map" -delete'
 # The standalone trace leaves out sharp's musl addon and libvips, so OG JPEG cards would fall back to
 # PNG. Copy the lockfile-pinned sharp into the output and fail the build if it cannot load.
 RUN sh scripts/docker/install-sharp-runtime.sh apps/web
