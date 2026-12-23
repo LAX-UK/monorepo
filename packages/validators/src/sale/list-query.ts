@@ -63,6 +63,8 @@ export const listSalesQuerySchema = z.object({
     ),
   /** Draft sales missing lots, schedule, or onsite venue (admin setup lens). */
   needsSetup: z.enum(["1"]).optional(),
+  /** Only the sales pinned to the home page, in pin order (at most 3). Public like the rest of the list. */
+  pinned: z.enum(["1"]).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
   offset: z.coerce.number().int().min(0).optional().default(0),
 });

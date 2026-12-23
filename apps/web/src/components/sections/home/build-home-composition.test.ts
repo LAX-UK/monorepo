@@ -7,11 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const fetchHomeSales = vi.fn<(q: { status?: string }) => Promise<SaleListRow[]>>();
-const fetchHomeLots = vi.fn<(q: { saleId?: string }) => Promise<Lot[]>>();
+type SalesQuery = { status?: string; pinned?: boolean };
+const fetchHomeSales = vi.fn<(q: SalesQuery) => Promise<SaleListRow[]>>();
+const fetchHomeLots = vi.fn<(q: { saleId?: string; ids?: string[] }) => Promise<Lot[]>>();
 vi.mock("@/components/sections/home/home-fetchers", () => ({
-  fetchHomeSales: (q: { status?: string }) => fetchHomeSales(q),
-  fetchHomeLots: (q: { saleId?: string }) => fetchHomeLots(q),
+  fetchHomeSales: (q: SalesQuery) => fetchHomeSales(q),
+  fetchHomeLots: (q: { saleId?: string; ids?: string[] }) => fetchHomeLots(q),
   fetchHomeSellingStaffImage: async () => null,
 }));
 let categories: Category[] = [];
@@ -380,8 +381,10 @@ const EXPECTED_LOT_IDS: Record<string, ReturnType<typeof lotIdsBySection>> = {
   },
 };
 
-function serve({ rows, lots }: Fixture, ended: SaleListRow[] = []) {
-  fetchHomeSales.mockReset().mockImplementation(async (q) => (q.status === "ended" ? ended : rows));
+function serve({ rows, lots }: Fixture, ended: SaleListRow[] = [], pinned: SaleListRow[] = []) {
+  fetchHomeSales
+    .mockReset()
+    .mockImplementation(async (q) => (q.pinned ? pinned : q.status === "ended" ? ended : rows));
   fetchHomeLots.mockReset().mockImplementation(async (q) => lots[q.saleId ?? ""] ?? []);
   coverLots = (rows[0] ? (lots[rows[0].sale.id] ?? []) : []).slice(0, 1);
 }
@@ -464,6 +467,67 @@ describe("buildHomeComposition", () => {
       ]);
       const { trace } = await buildHomeComposition(NOW);
       expect(trace.pool?.taken.size ?? 0).toBe(0);
+    });
+
+    describe("pinned sales outside the sales read", () => {
+      const fixture = (): Fixture => {
+        const rows = [liveRow("a", "2026-11-26T12:00:00.000Z", 20)];
+        return { rows, lots: { a: openLots("a", 20), z: openLots("z", 20) } };
+      };
+      const pinnedZ = () => liveRow("z", "2026-11-29T12:00:00.000Z", 20, { homePinOrder: 1 });
+
+      it("reads a pinned sale the 12 sales read missed, once", async () => {
+        serve(fixture(), [], [pinnedZ()]);
+        const { homeState, trace } = await buildHomeComposition(NOW);
+        expect(homeState.liveSaleIds.filter((id) => id === "z")).toHaveLength(1);
+        expect(homeState.liveSaleIds).toContain("z");
+        // The pinned sale takes the first turn of the lots section.
+        const rail = [...(trace.pool?.taken.keys() ?? [])];
+        expect(trace.pool?.taken.get(rail[0] as string)?.saleId).toBe("z");
+      });
+
+      it("does not double a pinned sale the sales read already holds", async () => {
+        const pinnedA = liveRow("a", "2026-11-26T12:00:00.000Z", 20, { homePinOrder: 1 });
+        const { rows, lots } = fixture();
+        serve({ rows: [pinnedA, ...rows.slice(1)], lots }, [], [pinnedA]);
+        const { homeState } = await buildHomeComposition(NOW);
+        expect(homeState.liveSaleIds.filter((id) => id === "a")).toHaveLength(1);
+      });
+
+      it("asks for the pinned sales once, scheduled or live only", async () => {
+        serve(fixture(), [], []);
+        await buildHomeComposition(NOW);
+        const asks = fetchHomeSales.mock.calls.filter(([q]) => q.pinned);
+        expect(asks).toHaveLength(1);
+        expect(asks[0]?.[0]).toMatchObject({ statuses: ["scheduled", "active"], limit: 3 });
+      });
+
+      it("still builds the page when the pinned read fails", async () => {
+        serve(fixture());
+        fetchHomeSales.mockImplementation(async (q) => {
+          if (q.pinned) throw new Error("down");
+          return q.status === "ended" ? [] : fixture().rows;
+        });
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const composition = await buildHomeComposition(NOW);
+        expect(composition.salesLoaded).toBe(true);
+        expect(composition.homeState.liveSaleIds).toEqual(["a"]);
+        error.mockRestore();
+      });
+
+      it("does not read or show pinned sales when the sales read failed", async () => {
+        fetchHomeLots.mockReset().mockResolvedValue([]);
+        fetchHomeSales.mockReset().mockImplementation(async (q) => {
+          if (q.pinned) return fixture().rows;
+          throw new Error("down");
+        });
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const composition = await buildHomeComposition(NOW);
+        expect(composition.salesLoaded).toBe(false);
+        expect(composition.homeState.liveSaleIds).toEqual([]);
+        expect(fetchHomeSales.mock.calls.some(([q]) => q.pinned)).toBe(false);
+        error.mockRestore();
+      });
     });
 
     it("reports a failed sales read, and shows no sale", async () => {

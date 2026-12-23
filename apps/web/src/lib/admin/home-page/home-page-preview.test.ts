@@ -6,10 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const fetchHomeSales = vi.fn<(q: { status?: string }) => Promise<SaleListRow[]>>();
+type SalesQuery = { status?: string; pinned?: boolean };
+const fetchHomeSales = vi.fn<(q: SalesQuery) => Promise<SaleListRow[]>>();
 const fetchHomeLots = vi.fn<(q: { saleId?: string; ids?: string[] }) => Promise<Lot[]>>();
 vi.mock("@/components/sections/home/home-fetchers", () => ({
-  fetchHomeSales: (q: { status?: string }) => fetchHomeSales(q),
+  fetchHomeSales: (q: SalesQuery) => fetchHomeSales(q),
   fetchHomeLots: (q: { saleId?: string; ids?: string[] }) => fetchHomeLots(q),
   fetchHomeSellingStaffImage: async () => null,
 }));
@@ -99,8 +100,10 @@ const openLots = (saleId: string, count: number, slugs: string[] = MIXED): Lot[]
 
 type Fixture = { rows: SaleListRow[]; lots: Record<string, Lot[]> };
 
-function serve({ rows, lots }: Fixture, ended: SaleListRow[] = []) {
-  fetchHomeSales.mockReset().mockImplementation(async (q) => (q.status === "ended" ? ended : rows));
+function serve({ rows, lots }: Fixture, ended: SaleListRow[] = [], pinned: SaleListRow[] = []) {
+  fetchHomeSales
+    .mockReset()
+    .mockImplementation(async (q) => (q.pinned ? pinned : q.status === "ended" ? ended : rows));
   fetchHomeLots.mockReset().mockImplementation(async (q) => lots[q.saleId ?? ""] ?? []);
   const lead = rows.find((row) => row.sale.homePinOrder != null) ?? rows[0];
   coverLots = (lead ? (lots[lead.sale.id] ?? []) : []).slice(0, 1);
@@ -225,6 +228,18 @@ describe("explainHomePage", () => {
       ["Sale a", 2, undefined],
       ["Sale b", 3, undefined],
     ]);
+  });
+
+  it("shows a pinned sale the 12 sales read missed, first in the turns", async () => {
+    const fixture = fixtures["three live sales with featured lots and a pin"]?.() as Fixture;
+    // The pin is read on its own, as when the sale sits past the 12 sales read.
+    const pinnedRow = fixture.rows.find((row) => row.sale.homePinOrder != null) as SaleListRow;
+    const rows = fixture.rows.filter((row) => row !== pinnedRow);
+    serve({ ...fixture, rows }, [], [pinnedRow]);
+    const { blocks } = explainHomePage(await buildHomeComposition(NOW), NOW);
+    const turns = block(blocks, "bidNow").sales.map((sale) => [sale.title, sale.pinned]);
+    expect(turns[0]).toEqual(["Sale c", 1]);
+    expect(turns.filter(([title]) => title === "Sale c")).toHaveLength(1);
   });
 
   it("reads pin order in the hero and the lots turn order when pin 2 closes sooner", async () => {

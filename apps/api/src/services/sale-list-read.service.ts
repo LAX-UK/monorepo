@@ -102,6 +102,8 @@ export class SaleListReadService implements ISaleListReadService {
       statuses: filter.statuses,
       viewerCanSeeNonPublic: canPreview,
     });
+    // No status can be shown to this viewer: read nothing rather than every status.
+    if (resolved.statuses?.length === 0) return { data: [] };
     const queryFilter = {
       ...filter,
       ...(resolved.statuses !== undefined
