@@ -69,4 +69,16 @@ describe("OrganisationOnlyOffer", () => {
     expect(screen.getByTestId("no-access-switch")).toHaveTextContent("Switch account");
     expect(screen.queryByRole("link", { name: /^Switch to/ })).toBeNull();
   });
+
+  it("says plainly the person is in no organisation, with one action", () => {
+    renderOffer([]);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "You're not in an organisation" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Register an organisation" })).toHaveAttribute(
+      "href",
+      "/organisations",
+    );
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
 });

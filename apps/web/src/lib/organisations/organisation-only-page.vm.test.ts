@@ -28,14 +28,19 @@ describe("organisationOnlyView", () => {
     expect(view.action).toEqual({ kind: "choose" });
   });
 
-  it("points to Your organisations when there is none", () => {
+  it("points to Register an organisation when there is none", () => {
     const view = organisationOnlyView(ORGANISATION_ONLY_PAGES.organisation, []);
-    expect(view.title).toBe("Organisation settings belong to an organisation");
+    expect(view.title).toBe("You're not in an organisation");
     expect(view.action).toEqual({
       kind: "organisations",
-      label: "Your organisations",
+      label: "Register an organisation",
       href: "/organisations",
     });
+    // One action only: no way back beside it.
+    expect(view.back).toBeNull();
+    expect(organisationOnlyView(ORGANISATION_ONLY_PAGES.team, []).title).toBe(
+      "You're not in an organisation",
+    );
   });
 
   it("opens the organisation page itself in the organisation", () => {

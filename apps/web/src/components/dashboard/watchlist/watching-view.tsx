@@ -208,7 +208,7 @@ export function WatchingView({
                     }))}
                   />
                   {ended.length > 0 ? (
-                    <Button variant="ghost" loading={busy} onClick={clearEnded}>
+                    <Button variant="secondary" size="md" loading={busy} onClick={clearEnded}>
                       Clear ended
                     </Button>
                   ) : null}
@@ -332,56 +332,68 @@ function LotsList({
   }
   const rows = watchedLotsInView(lots, query, sort);
   if (rows.length === 0) return <ListNoResults query={query} onClear={onClear} />;
+  // Ended lots keep their own group after the open ones, whichever way the list is ordered.
+  const open = rows.filter((lot) => !lot.ended);
+  const ended = rows.filter((lot) => lot.ended);
+  const renderRow = (lot: WatchedLotRowVm) => (
+    <RecordRow
+      key={lot.lotId}
+      aria-label={`${lot.title}, ${lot.standing.label}`}
+      href={lot.href}
+      linkAs={Link}
+      leading={<WatchedLotThumb lot={lot} />}
+      title={lot.title}
+      meta={[lot.lotLabel, lot.saleTitle, lot.moment, reminderRowLabel(lot.reminder)]}
+      figures={[lot.figure]}
+      aligned
+      status={
+        <StatusBadge tone={lot.standing.tone} shape={lot.standing.shape}>
+          {lot.standing.label}
+        </StatusBadge>
+      }
+      menu={
+        <InlineActionMenu
+          label={`More for ${lot.title}`}
+          items={[
+            {
+              type: "item",
+              label: "View lot",
+              onSelect: () => window.location.assign(lot.href),
+            },
+            ...(lot.ended
+              ? []
+              : [
+                  {
+                    type: "item" as const,
+                    label: lot.reminder ? "Change reminder or note" : "Set reminder or note",
+                    onSelect: () => onRemind(lot),
+                  },
+                ]),
+            { type: "separator" },
+            {
+              type: "item",
+              label: "Stop watching",
+              destructive: true,
+              onSelect: () => onStop(lot),
+            },
+          ]}
+        />
+      }
+    />
+  );
   return (
     <>
-      <RecordList aria-label="Watched lots">
-        {rows.map((lot) => (
-          <RecordRow
-            key={lot.lotId}
-            aria-label={`${lot.title}, ${lot.standing.label}`}
-            href={lot.href}
-            linkAs={Link}
-            leading={<WatchedLotThumb lot={lot} />}
-            title={lot.title}
-            meta={[lot.lotLabel, lot.saleTitle, lot.moment, reminderRowLabel(lot.reminder)]}
-            figures={[lot.figure]}
-            aligned
-            status={
-              <StatusBadge tone={lot.standing.tone} shape={lot.standing.shape}>
-                {lot.standing.label}
-              </StatusBadge>
-            }
-            menu={
-              <InlineActionMenu
-                label={`More for ${lot.title}`}
-                items={[
-                  {
-                    type: "item",
-                    label: "View lot",
-                    onSelect: () => window.location.assign(lot.href),
-                  },
-                  ...(lot.ended
-                    ? []
-                    : [
-                        {
-                          type: "item" as const,
-                          label: lot.reminder ? "Change reminder or note" : "Set reminder or note",
-                          onSelect: () => onRemind(lot),
-                        },
-                      ]),
-                  { type: "separator" },
-                  {
-                    type: "item",
-                    label: "Stop watching",
-                    destructive: true,
-                    onSelect: () => onStop(lot),
-                  },
-                ]}
-              />
-            }
-          />
-        ))}
-      </RecordList>
+      {open.length > 0 ? (
+        <RecordList aria-label="Watched lots">{open.map(renderRow)}</RecordList>
+      ) : null}
+      {ended.length > 0 ? (
+        <section aria-labelledby="watching-ended" className="flex flex-col gap-2">
+          <h2 id="watching-ended" className="text-lax-14 font-semibold text-lax-fg">
+            Ended
+          </h2>
+          <RecordList aria-label="Ended lots">{ended.map(renderRow)}</RecordList>
+        </section>
+      ) : null}
       <ShowingCount shown={rows.length} total={rows.length} />
     </>
   );
