@@ -1,7 +1,12 @@
+import { STRIPE_SOURCE_ACCOUNT_UNKNOWN_COPY } from "@auction/accounting-domain";
 import Stripe from "stripe";
 import { PaymentProviderError } from "../../lib/errors.js";
+import { RefundSourceAccountUnknownError } from "../stripe/refund-source-guard.js";
 
 export function paymentProviderErrorFromUnknown(e: unknown): PaymentProviderError {
+  if (e instanceof RefundSourceAccountUnknownError) {
+    return new PaymentProviderError(STRIPE_SOURCE_ACCOUNT_UNKNOWN_COPY, 409, e.code);
+  }
   if (e instanceof Stripe.errors.StripeError) {
     const status =
       e.type === "StripeInvalidRequestError" || e.type === "StripeCardError" ? 400 : 502;

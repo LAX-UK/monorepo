@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { RefundSourceAccountUnknownError } from "../stripe/refund-source-guard.js";
 import {
   InMemoryDealPayments,
   fakeScope,
@@ -21,6 +22,7 @@ function setup(
     stripe?: boolean;
     /** The status Stripe gives the refund it creates. */
     refundStatus?: string;
+    refundThrows?: unknown;
   } = {},
 ) {
   const looks = [...(over.payoutLooks ?? [])];
@@ -42,12 +44,15 @@ function setup(
     transitions: { transition: vi.fn() },
     claims: { claim: async () => true },
   });
-  const createRefund = vi.fn(async (input: { sequence?: number; amount?: number }) => ({
-    kind: "created" as const,
-    refundId: "re_1",
-    status: over.refundStatus ?? "succeeded",
-    amountPence: input.amount ?? 0,
-  }));
+  const createRefund = vi.fn(async (input: { sequence?: number; amount?: number }) => {
+    if (over.refundThrows) throw over.refundThrows;
+    return {
+      kind: "created" as const,
+      refundId: "re_1",
+      status: over.refundStatus ?? "succeeded",
+      amountPence: input.amount ?? 0,
+    };
+  });
   const watch = vi.fn(async () => undefined);
   const expireCheckout = vi.fn(async () => undefined);
   const transition = vi.fn(async () => ({ kind: "ok" as const, deal }));
@@ -221,6 +226,18 @@ describe("DealReversalService.refund", () => {
       expect(watch).not.toHaveBeenCalled();
     },
   );
+
+  it("records nothing and says the source account is unknown when Stripe cannot name where a bank transfer came from", async () => {
+    const { service, payments, watch } = setup({
+      refundThrows: new RefundSourceAccountUnknownError(),
+    });
+    expect(await service.refund({ dealId: "deal-1", actorUserId: "u-fin" })).toEqual({
+      ok: false,
+      error: "source_account_unknown",
+    });
+    expect(payments.rows[0]).toMatchObject({ status: "paid", refundedMinor: 0 });
+    expect(watch).not.toHaveBeenCalled();
+  });
 
   it("reports when the payment provider is not available", async () => {
     const { service } = setup({ stripe: false });
