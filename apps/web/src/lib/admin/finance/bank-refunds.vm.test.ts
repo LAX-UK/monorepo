@@ -4,6 +4,7 @@ import {
   activeBankRefundStatus,
   approveFacts,
   bankRefundTabs,
+  bankRefundTimeline,
   destinationLabel,
   ownRequestNotice,
 } from "./bank-refunds.vm";
@@ -34,5 +35,34 @@ describe("bank refunds view model", () => {
     expect(ownRequestNotice(OWN_REQUEST)).toMatch(/different member of staff/);
     expect(ownRequestNotice(WAITING)).toBeNull();
     expect(ownRequestNotice(APPROVED)).toBeNull();
+  });
+});
+
+describe("bankRefundTimeline", () => {
+  it("lists the audit trail with a refusal's sentence, marked as a problem", () => {
+    const events = bankRefundTimeline({
+      ...WAITING,
+      audit: [
+        {
+          id: 1,
+          action: "requested",
+          actor: { id: "u1", name: "Asha Patel" },
+          message: null,
+          occurredAt: "2026-12-01T10:00:00.000Z",
+        },
+        {
+          id: 2,
+          action: "refused",
+          actor: { id: "u1", name: "Asha Patel" },
+          message: "A different member of staff must approve it.",
+          occurredAt: "2026-12-01T10:05:00.000Z",
+        },
+      ],
+    });
+    expect(events.map((e) => e.title)).toEqual(["Refund requested", "Refused"]);
+    expect(events[1]).toMatchObject({
+      detail: "A different member of staff must approve it.",
+      tone: "danger",
+    });
   });
 });
