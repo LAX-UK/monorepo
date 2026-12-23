@@ -12,6 +12,7 @@ import { registerPublicCatalogueCaching } from "./plugins/cache-control.js";
 import { registerErrorHandler } from "./plugins/error-handler.js";
 import { registerShopAdminScope } from "./plugins/shop-admin-auth.js";
 import { registerShopAuthPlugin } from "./plugins/shop-auth.js";
+import { registerAdminAccountingRoutes } from "./routes/admin/v1/admin-accounting.routes.js";
 import { registerAdminArtistApplicationRoutes } from "./routes/admin/v1/admin-artist-applications.routes.js";
 import { registerAdminArtistIdentityRoutes } from "./routes/admin/v1/admin-artist-identity.routes.js";
 import { registerAdminArtistRoutes } from "./routes/admin/v1/admin-artists.routes.js";
@@ -251,6 +252,7 @@ export function createShopApiApp(options: CreateShopApiAppOptions) {
         void registerAdminCatalogueChangeRoutes(adminScope, options.deps.admin);
         void registerAdminZohoLinkRoutes(adminScope, options.deps.admin);
         void registerAdminStockLocationRoutes(adminScope, options.deps.admin);
+        void registerAdminAccountingRoutes(adminScope, options.deps.admin);
         void registerAdminCodeRegistryRoutes(adminScope, options.deps.admin);
         void registerAdminConsignorAgreementRoutes(adminScope, options.deps.admin);
         void registerAdminArtworkConsignorRoutes(adminScope, options.deps.admin);

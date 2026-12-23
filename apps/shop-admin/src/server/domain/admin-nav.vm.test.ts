@@ -216,9 +216,29 @@ describe("buildAdminNavGroups", () => {
       ],
       ["Sales", ["Original sales", "Third-party sales", "Sale limit requests"]],
       ["Clients", ["Clients", "Leads"]],
-      ["Finance", ["Payouts", "Disputes"]],
+      ["Finance", ["Payouts", "Disputes", "Accounting"]],
       ["Admin", ["Staff", "Audit log", "Settings"]],
     ]);
+  });
+
+  it("shows Accounting after Disputes to those who hold accounting.read, and to no one else", () => {
+    for (const role of ["finance", "shop_admin", "read_only"] as const) {
+      const hrefs = navHrefsFor(role);
+      expect(hrefs).toContain("/accounting");
+    }
+    const finance = flattenAdminNav(
+      buildAdminNavGroups({ capabilities: capabilitiesForRole("finance"), features: ALL_FEATURES }),
+    ).map((item) => item.href);
+    expect(finance.indexOf("/accounting")).toBe(finance.indexOf("/disputes") + 1);
+    for (const role of [
+      "account_manager",
+      "broker",
+      "operations",
+      "catalogue_editor",
+      "editor",
+    ] as const) {
+      expect(navHrefsFor(role)).not.toContain("/accounting");
+    }
   });
 
   it("hides groups that have no visible links", () => {

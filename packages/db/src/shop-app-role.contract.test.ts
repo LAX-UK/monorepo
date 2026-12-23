@@ -2,8 +2,10 @@ import pg from "pg";
 import { describe, expect, it } from "vitest";
 import {
   API_ACCOUNTING_COPY_READ_TABLES,
-  API_ACCOUNTING_READ_TABLES,
   API_ACCOUNTING_SETTING_TABLES,
+  SHOP_ACCOUNTING_QUEUE_HISTORY_TABLES,
+  SHOP_ACCOUNTING_QUEUE_READ_TABLES,
+  SHOP_ACCOUNTING_QUEUE_UPDATE_COLUMNS,
   SHOP_ACCOUNTING_READ_COLUMNS,
   SHOP_ARTWORK_CONSIGNOR_LINK_TABLES,
   SHOP_ARTWORK_LOCATION_MOVE_TABLES,
@@ -19,6 +21,7 @@ import {
   SHOP_SOLD_ATTENTION_UPDATE_COLUMNS,
   SHOP_SSF_RECEIVER_TABLES,
   SHOP_SUBJECT_EXPORT_READ_TABLES,
+  SHOP_ZOHO_BOOKS_SELECT_COLUMNS,
 } from "./migrate-roles.js";
 import {
   expectTablePrivileges,
@@ -43,9 +46,20 @@ async function withShopClient<T>(fn: (client: pg.Client) => Promise<T>): Promise
 }
 
 describe.skipIf(!SHOP_URL)("shop_app role contract", { timeout: 60_000 }, () => {
-  it("has no privilege at all on the sealed Zoho Books tokens", async () => {
+  it("reads only the five non-secret Zoho Books connection columns, never a sealed token", async () => {
     await withShopClient(async (client) => {
-      await expectZohoBooksConnectionGrants(client);
+      await expectZohoBooksConnectionGrants(client, {
+        select: SHOP_ZOHO_BOOKS_SELECT_COLUMNS,
+        insert: [],
+        update: [],
+      });
+      for (const token of [
+        "refresh_token_sealed",
+        "access_token_sealed",
+        "access_token_expires_at",
+      ]) {
+        expect(SHOP_ZOHO_BOOKS_SELECT_COLUMNS as readonly string[]).not.toContain(token);
+      }
     });
   });
 
@@ -409,7 +423,7 @@ describe.skipIf(!SHOP_URL)("shop_app role contract", { timeout: 60_000 }, () => 
     });
   });
 
-  it("reads only the accounting columns a buyer's invoice card needs, and changes nothing", async () => {
+  it("reads the invoice copy and source switch by column only, and changes neither", async () => {
     await withShopClient(async (client) => {
       for (const [table, columns] of SHOP_ACCOUNTING_READ_COLUMNS) {
         const all = await client.query<{ column_name: string; allowed: boolean }>(
@@ -422,29 +436,59 @@ describe.skipIf(!SHOP_URL)("shop_app role contract", { timeout: 60_000 }, () => 
         const allowed = all.rows.filter((row) => row.allowed).map((row) => row.column_name);
         expect(allowed.sort(), table).toEqual([...columns].sort());
       }
-      // Never a document's payload (names, lines), its totals, or the email columns of a copy.
-      for (const [table, column] of [
-        ["accounting_document", "payload"],
-        ["accounting_document", "gross_pence"],
-        ["accounting_document", "needs_review_reason"],
-        ["accounting_document_copy", "email_outbox_id"],
-      ] as const) {
-        const result = await client.query<{ allowed: boolean }>(
-          "select has_column_privilege(current_user, 'public.' || $1, $2, 'SELECT') as allowed",
-          [table, column],
-        );
-        expect(result.rows[0]?.allowed, `${table}.${column}`).toBe(false);
-      }
+      // Never the email columns of a copy.
+      const result = await client.query<{ allowed: boolean }>(
+        "select has_column_privilege(current_user, 'public.accounting_document_copy', 'email_outbox_id', 'SELECT') as allowed",
+      );
+      expect(result.rows[0]?.allowed).toBe(false);
       const rows = await readTablePrivileges(
         client,
-        [
-          ...API_ACCOUNTING_READ_TABLES,
-          ...API_ACCOUNTING_SETTING_TABLES,
-          ...API_ACCOUNTING_COPY_READ_TABLES,
-        ],
+        [...API_ACCOUNTING_SETTING_TABLES, ...API_ACCOUNTING_COPY_READ_TABLES],
         ["SELECT", "INSERT", "UPDATE", "DELETE"],
       );
       expectTablePrivileges(rows, () => false);
+    });
+  });
+
+  it("reads, requeues and releases accounting documents like the Bid API, and deletes nothing", async () => {
+    await withShopClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        [...SHOP_ACCOUNTING_QUEUE_READ_TABLES],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      // History: adding a row is its only write; the document has none at table level (its
+      // UPDATE is by column, below).
+      const history = new Set<string>(SHOP_ACCOUNTING_QUEUE_HISTORY_TABLES);
+      expectTablePrivileges(
+        rows,
+        (row) =>
+          row.privilege === "SELECT" || (row.privilege === "INSERT" && history.has(row.table_name)),
+      );
+      // The document: UPDATE on the requeue and release columns and no other.
+      const columns = await client.query<{ column_name: string; allowed: boolean }>(
+        `select column_name,
+                has_column_privilege(current_user, 'public.accounting_document', column_name, 'UPDATE') as allowed
+           from information_schema.columns
+          where table_schema = 'public' and table_name = 'accounting_document'`,
+      );
+      expect(
+        columns.rows
+          .filter((row) => row.allowed)
+          .map((row) => row.column_name)
+          .sort(),
+      ).toEqual([...SHOP_ACCOUNTING_QUEUE_UPDATE_COLUMNS].sort());
+      const insert = await client.query<{ allowed: boolean }>(
+        `select bool_or(has_column_privilege(current_user, 'public.accounting_document', column_name, 'INSERT')) as allowed
+           from information_schema.columns
+          where table_schema = 'public' and table_name = 'accounting_document'`,
+      );
+      expect(insert.rows[0]?.allowed).toBe(false);
+      // The release is read and held through the definer function, as the Bid API does.
+      const execute = await client.query<{ allowed: boolean }>(
+        "select has_function_privilege(current_user, 'accounting_release_shop_order_basis(uuid)', 'EXECUTE') as allowed",
+      );
+      expect(execute.rows[0]?.allowed).toBe(true);
     });
   });
 });

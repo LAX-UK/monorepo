@@ -36,6 +36,21 @@ describe("mapAdminMutationErrorBody", () => {
     });
   });
 
+  it("reads the text of an `{ error, code }` body, as the accounting routes answer", () => {
+    expect(
+      mapAdminMutationErrorBody(
+        409,
+        { error: "This document cannot be tried again.", code: "not_allowed" },
+        "fallback",
+      ),
+    ).toEqual({
+      ok: false,
+      kind: "conflict",
+      message: "This document cannot be tried again.",
+      code: "not_allowed",
+    });
+  });
+
   it("carries the current version of a row that someone else saved first", () => {
     expect(
       mapAdminMutationErrorBody(

@@ -27,6 +27,10 @@ import {
 } from "@auction/persistence/repositories";
 import { sql } from "drizzle-orm";
 import type { AdminRoutesDeps } from "./admin-route-deps.js";
+import {
+  createBooksStatusReader,
+  createLaxAdminAccountingQueue,
+} from "./application/accounting/lax-admin-accounting.js";
 import { MoveAgreementService } from "./application/admin/move-agreement.service.js";
 import { OriginalMoveService } from "./application/admin/original-move.service.js";
 import { ReopenArtListingService } from "./application/admin/reopen-art-listing.service.js";
@@ -908,6 +912,8 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
           }),
           settings: createDrizzleZohoLinkSettings(db),
         }),
+        accountingQueue: createLaxAdminAccountingQueue({ db, uow: shopUow }),
+        accountingBooksStatus: createBooksStatusReader(db),
         stockLocations: createStockLocationService({
           uow: shopUow,
           reads: createDrizzleStockLocationReads(db, stockLocationStoreOn),

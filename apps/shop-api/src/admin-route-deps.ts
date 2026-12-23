@@ -1,4 +1,6 @@
+import type { IAccountingQueueService } from "@auction/finance-runtime";
 import type { AdminFramingDueList } from "@auction/shop-contracts";
+import type { AccountingBooksStatusReader } from "./application/accounting/lax-admin-accounting.js";
 import type { OriginalMoveService } from "./application/admin/original-move.service.js";
 import type {
   ReleaseAlertSendLogReader,
@@ -133,6 +135,10 @@ export type AdminRoutesDeps = {
     | "settings"
     | "updateSettings"
   >;
+  /** Finance › Accounting: London Art Exchange Ltd's Books documents, on the `lax_admin` surface. */
+  accountingQueue: IAccountingQueueService;
+  /** London Art Exchange Ltd's Books connection, read only (never a token). */
+  accountingBooksStatus: AccountingBooksStatusReader;
   /** Stock location: the list of places an original can be, and moving artworks between them. */
   stockLocations: StockLocationService;
   /** LAX's artist, collection and maker code registries: read, and add (Administrator). */

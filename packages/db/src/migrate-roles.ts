@@ -771,30 +771,43 @@ export const WORKER_SHOP_INVOICE_READ_COLUMNS = [
 ] as const;
 
 /**
- * What the Shop app reads to show a buyer their invoice card and serve LAX's stored copy of it
- * (Shop invoices, plan v2): a document's state, number and target, its copy's key, and the moment
- * it was issued. Column by column and read only: the document's payload (names, lines), its totals
- * and every write stay denied to shop_app, and the Shop never changes a document.
+ * What the Shop app reads to serve LAX's stored copy of a buyer's invoice (Shop invoices, plan v2)
+ * and to know which Books each product's documents go to: a copy's key and when it was stored, and
+ * the per-product source switch. Column by column and read only. The documents themselves and
+ * their history are read whole (`SHOP_ACCOUNTING_QUEUE_READ_TABLES`), which is what the buyer's
+ * invoice card also needs of them.
  */
 export const SHOP_ACCOUNTING_READ_COLUMNS = [
-  [
-    "accounting_document",
-    [
-      "id",
-      "product",
-      "legal_entity",
-      "kind",
-      "lax_reference",
-      "target_provider",
-      "target_mode",
-      "state",
-      "provider_number",
-      "created_at",
-    ],
-  ],
   ["accounting_document_copy", ["document_id", "storage_key", "rehearsal", "stored_at"]],
-  ["accounting_document_event", ["document_id", "to_state", "occurred_at"]],
   ["accounting_source_setting", ["product", "xero_mode", "books_mode"]],
+] as const;
+/**
+ * LAX Admin's Finance › Accounting (shop-api, London Art Exchange Ltd's documents): reads the
+ * accounting documents and their history, puts a refused one back in the queue or releases a
+ * parked one, and adds the history row naming who asked. The same grants as the Bid API's
+ * (`API_ACCOUNTING_*`), and the same triggers hold it to the same moves (migration 0448 extends
+ * 0379's and 0382's rules to shop_app). Nothing is deleted, and no document is created or rewritten
+ * beyond a requeue and a release.
+ */
+export const SHOP_ACCOUNTING_QUEUE_READ_TABLES = API_ACCOUNTING_READ_TABLES;
+export const SHOP_ACCOUNTING_QUEUE_UPDATE_TABLES = API_ACCOUNTING_REQUEUE_TABLES;
+export const SHOP_ACCOUNTING_QUEUE_UPDATE_COLUMNS = [
+  ...API_ACCOUNTING_REQUEUE_COLUMNS,
+  ...API_ACCOUNTING_RELEASE_COLUMNS,
+] as const;
+export const SHOP_ACCOUNTING_QUEUE_HISTORY_TABLES = API_ACCOUNTING_HISTORY_TABLES;
+/**
+ * LAX Admin shows London Art Exchange Ltd's Books connection read only: which company, whether it
+ * needs reconnecting, and when it was made and last renewed. Never a sealed token, its expiry, who
+ * connected it or the Books organisation; no write of any kind.
+ */
+export const SHOP_ZOHO_BOOKS_TABLES = ["zoho_books_connection"] as const;
+export const SHOP_ZOHO_BOOKS_SELECT_COLUMNS = [
+  "legal_entity",
+  "connection_status",
+  "connected_at",
+  "last_refreshed_at",
+  "last_refresh_error_code",
 ] as const;
 /**
  * What a seller is paid for each sale, fixed when the buyer's invoice is raised (migration 0372).
@@ -1230,7 +1243,7 @@ export const LIFT_ZOHO_CAMPAIGNS_OPT_OUT_ROLES = ["api_app", "worker_app"] as co
  */
 export const ACCOUNTING_RELEASE_SHOP_ORDER_BASIS_FUNCTION =
   "accounting_release_shop_order_basis(uuid)";
-export const ACCOUNTING_RELEASE_SHOP_ORDER_BASIS_ROLES = ["api_app"] as const;
+export const ACCOUNTING_RELEASE_SHOP_ORDER_BASIS_ROLES = ["api_app", "shop_app"] as const;
 /** Migration 0344's top-up of the buyer refund record from the payout ledger. */
 export const PAYMENT_REFUND_BACKFILL_FUNCTION = "payment_refund_backfill_from_payout_lines(uuid)";
 /** Roles that may call it: the API (refund webhooks, staff refunds) and the worker. Not shop_app. */
@@ -2455,6 +2468,29 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         }
         for (const [tableName, columns] of SHOP_ACCOUNTING_READ_COLUMNS) {
           await grantColumnSelectIfExists(client, "shop_app", tableName, columns);
+        }
+        for (const tableName of SHOP_ACCOUNTING_QUEUE_READ_TABLES) {
+          await grantIfExists(client, "shop_app", tableName, "SELECT");
+        }
+        for (const tableName of SHOP_ACCOUNTING_QUEUE_UPDATE_TABLES) {
+          await grantColumnUpdateIfExists(
+            client,
+            "shop_app",
+            tableName,
+            SHOP_ACCOUNTING_QUEUE_UPDATE_COLUMNS,
+          );
+        }
+        for (const tableName of SHOP_ACCOUNTING_QUEUE_HISTORY_TABLES) {
+          await grantIfExists(client, "shop_app", tableName, "INSERT");
+        }
+        for (const tableName of SHOP_ZOHO_BOOKS_TABLES) {
+          await grantColumnPrivilegeIfExists(
+            client,
+            "shop_app",
+            tableName,
+            "select",
+            SHOP_ZOHO_BOOKS_SELECT_COLUMNS,
+          );
         }
         for (const tableName of WORKER_STRIPE_ACCOUNT_READ_TABLES) {
           await grantIfExists(client, "worker_app", tableName, "SELECT");
