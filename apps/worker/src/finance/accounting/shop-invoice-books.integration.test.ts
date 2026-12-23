@@ -15,7 +15,7 @@ import {
   domainEvent,
   emailOutbox,
 } from "@auction/db/schema";
-import { AccountingQueueService } from "@auction/finance-runtime";
+import { AccountingQueueService, SurfaceLegalEntityAccessPolicy } from "@auction/finance-runtime";
 import type { IAccountingDocumentTransitions } from "@auction/persistence/interfaces";
 import {
   DrizzleBidAccountingFactsReader,
@@ -271,11 +271,13 @@ describe.skipIf(!HAS_DB)("Shop invoices to Books (integration)", { timeout: 60_0
     return { service, enqueue, putObject };
   }
 
-  /** Finance › Accounting as the Bid API runs it (api_app): Try again and Release. */
+  /** Finance › Accounting for the Shop's company (api_app): Try again and Release. */
   function releaser(shopOutsideUkBooking?: LineBooking | null) {
     const apiRepos = createAccountingRepositories(api, { now: () => new Date() });
     const audits: unknown[] = [];
     const service = new AccountingQueueService({
+      access: new SurfaceLegalEntityAccessPolicy(),
+      surface: "lax_admin",
       browser: apiRepos.browser,
       partFunded: apiRepos.partFunded,
       transitions: apiRepos.transitions,

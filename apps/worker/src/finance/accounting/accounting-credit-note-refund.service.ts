@@ -138,6 +138,7 @@ export class AccountingCreditNoteRefund {
     if (ran === "refund_reversed") {
       const details = {
         documentId: creditNote.id,
+        legalEntity: creditNote.legalEntity,
         reference: creditNote.reference,
         mode,
         providerNumber:
@@ -157,6 +158,7 @@ export class AccountingCreditNoteRefund {
       // Held for a person in the same transaction: refund it by hand in Books (see the runbook).
       const details = {
         documentId: creditNote.id,
+        legalEntity: creditNote.legalEntity,
         reference: creditNote.reference,
         mode,
         reason: record.reason ?? null,

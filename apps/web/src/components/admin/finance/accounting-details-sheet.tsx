@@ -85,7 +85,6 @@ export function AccountingDetailsSheet({
           ) : null}
           <KeyValueList
             items={[
-              { label: "Company", value: row.company },
               { label: "Amount", value: row.amount, numeric: true },
               { label: "Attempts", value: row.attempts, numeric: true },
               {

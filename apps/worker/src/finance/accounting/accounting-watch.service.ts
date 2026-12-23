@@ -2,6 +2,7 @@ import {
   INVOICE_DELAYED_AFTER_MS,
   type TargetMode,
   booksTargetMode,
+  legalEntityFor,
 } from "@auction/accounting-domain";
 import {
   LONDON_WORKING_CALENDAR,
@@ -140,23 +141,29 @@ export class AccountingWatch {
     const bidInvoiceDelayed = delayed.count > 0 && delayed.oldestSince !== null;
     if (bidInvoiceDelayed) {
       this.deps.alerts.raise(ACCOUNTING_ALERTS.bidInvoiceDelayed, {
+        legalEntity: legalEntityFor("bid"),
         count: delayed.count,
         oldestSince: delayed.oldestSince?.toISOString(),
         modes,
         page: "/admin/finance/accounting",
       });
     }
-    // A payment held by its invoice for hours: the same delayed-accounting alert, for payments.
+    // A payment held by its invoice for hours: the same delayed-accounting alert, for payments,
+    // raised for each company that has any (Bid's are London Auction Xchange's, Shop's London Art
+    // Exchange's).
     const waiting = await this.deps.attention.waitingPayments(
       modes,
       new Date(now.getTime() - PAYMENT_WAITING_AFTER_MS),
     );
-    const paymentWaiting = waiting.count > 0 && waiting.oldestSince !== null;
-    if (paymentWaiting) {
+    let paymentWaiting = false;
+    for (const company of waiting) {
+      if (company.count === 0 || company.oldestSince === null) continue;
+      paymentWaiting = true;
       this.deps.alerts.raise(ACCOUNTING_ALERTS.bidInvoiceDelayed, {
+        legalEntity: company.legalEntity,
         documentType: "payment",
-        count: waiting.count,
-        oldestSince: waiting.oldestSince?.toISOString(),
+        count: company.count,
+        oldestSince: company.oldestSince.toISOString(),
         modes,
         page: "/admin/finance/accounting?tab=waiting",
       });
@@ -169,6 +176,7 @@ export class AccountingWatch {
     const remainderDelayed = unsettled.count > 0 && unsettled.oldestSince !== null;
     if (remainderDelayed) {
       this.deps.alerts.raise(ACCOUNTING_ALERTS.shopRemainderDelayed, {
+        legalEntity: legalEntityFor("shop"),
         documentType: "invoice",
         count: unsettled.count,
         oldestSince: unsettled.oldestSince?.toISOString(),

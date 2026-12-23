@@ -13,7 +13,6 @@ const counts = { needs_person: 1, failed: 120, waiting: 0, issued: 3 };
 function page(overrides: object = {}) {
   return {
     tab: "failed",
-    organisation: null,
     reference: null,
     rows: [accountingRow()],
     total: 120,
@@ -34,7 +33,7 @@ describe("loadAdminAccountingPage", () => {
     getPage.mockReset();
   });
 
-  it("reads the tab, company and page from the URL and pages through a long list", async () => {
+  it("reads the tab and page from the URL, and ignores a retired company filter in it and pages through a long list", async () => {
     getPage.mockResolvedValue(page({ offset: 50, rows: Array(50).fill(accountingRow()) }));
     const loaded = await loadAdminAccountingPage({
       tab: "failed",
@@ -43,14 +42,13 @@ describe("loadAdminAccountingPage", () => {
     });
     expect(getPage).toHaveBeenCalledWith({
       tab: "failed",
-      organisation: "london_art_exchange",
       reference: null,
       limit: 50,
       offset: 50,
     });
     expect(loaded).toMatchObject({
       tab: "failed",
-      filtered: true,
+      filtered: false,
       canAct: true,
       loadError: null,
       issuedToday: 2,
@@ -58,8 +56,8 @@ describe("loadAdminAccountingPage", () => {
     });
     expect(loaded.pagination).toEqual({
       summary: "51–100 of 120 documents",
-      prevHref: "/admin/finance/accounting?tab=failed&organisation=london_art_exchange&offset=0",
-      nextHref: "/admin/finance/accounting?tab=failed&organisation=london_art_exchange&offset=100",
+      prevHref: "/admin/finance/accounting?tab=failed&offset=0",
+      nextHref: "/admin/finance/accounting?tab=failed&offset=100",
     });
   });
 
@@ -87,9 +85,7 @@ describe("loadAdminAccountingPage", () => {
   it("has no pagination for an empty tab, and passes view-only access through", async () => {
     getPage.mockResolvedValue(page({ rows: [], total: 0, canAct: false }));
     const loaded = await loadAdminAccountingPage({});
-    expect(getPage).toHaveBeenCalledWith(
-      expect.objectContaining({ tab: "needs_person", organisation: null }),
-    );
+    expect(getPage).toHaveBeenCalledWith(expect.objectContaining({ tab: "needs_person" }));
     expect(loaded).toMatchObject({ rows: [], pagination: null, canAct: false, filtered: false });
   });
 

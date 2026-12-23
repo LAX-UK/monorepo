@@ -8,6 +8,7 @@ import {
   ARTIST_REVIEW_ACCESS,
   ARTIST_WRITE_ACCESS,
   AUDIT_DOMAIN_EVENTS_ACCESS,
+  BOOKS_CONNECTION_MANAGE_ACCESS,
   BUYER_DEFAULT_ACCESS,
   CATEGORIES_ACCESS,
   CATEGORIES_READ_ACCESS,
@@ -206,6 +207,8 @@ export const requirePaymentManualReviewWrite = createRequireAccess(
 export const requireDisputeAllocationWrite = createRequireAccess(DISPUTE_ALLOCATION_WRITE_ACCESS);
 /** Try a refused accounting document again (Finance › Accounting). */
 export const requireAccountingQueueWrite = createRequireAccess(ACCOUNTING_QUEUE_WRITE_ACCESS);
+/** Connect or disconnect either company's Zoho Books organisation (Finance › Integrations). */
+export const requireBooksConnectionManage = createRequireAccess(BOOKS_CONNECTION_MANAGE_ACCESS);
 
 export const requirePlatformAdminFull = createRequireAccess(PLATFORM_ADMIN_ACCESS);
 /** A sold lot's seller proceeds: whoever can open the lot, and finance. */

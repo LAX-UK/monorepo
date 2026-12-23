@@ -60,10 +60,11 @@ function invoice(product: Product, sourceId: string, unitNetPence = 10_000): Acc
   );
 }
 
-/** A Bid payment applied to the given invoices, each by its whole total. */
+/** A payment (Bid's unless told) applied to the given invoices, each by its whole total. */
 function paymentFor(
   invoices: readonly AccountingDocument[],
   sourceId = newId(),
+  product: Product = "bid",
 ): AccountingDocument {
   const allocations = invoices.map((i) => ({
     invoiceReference: i.reference,
@@ -71,9 +72,9 @@ function paymentFor(
   }));
   return must(
     buildPayment({
-      product: "bid",
+      product,
       sourceId,
-      contactReference: must(laxReference("bid", "contact", sourceId)),
+      contactReference: must(laxReference(product, "contact", sourceId)),
       receivedOn: "2031-03-02",
       amountPence: allocations.reduce((sum, a) => sum + a.amountPence, 0),
       allocations,
@@ -1506,15 +1507,15 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
       );
     }
 
-    async function idsIn(tab: "needs_person" | "failed" | "waiting" | "issued", entity = null) {
-      const page = await staff.browser.list({ tab, legalEntity: entity, limit: 500, offset: 0 });
+    async function idsIn(tab: "needs_person" | "failed" | "waiting" | "issued") {
+      const page = await staff.browser.list({ tab, legalEntities: null, limit: 500, offset: 0 });
       return page.documents.map((d) => d.id);
     }
 
     it("lists each document in its tab, a locked period with the documents that need a person", async () => {
       const before = await staff.browser.list({
         tab: "failed",
-        legalEntity: null,
+        legalEntities: null,
         limit: 1,
         offset: 0,
       });
@@ -1525,7 +1526,7 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
       expect(await idsIn("needs_person")).toContain(locked.id);
       const after = await staff.browser.list({
         tab: "failed",
-        legalEntity: null,
+        legalEntities: null,
         limit: 1,
         offset: 0,
       });
@@ -1540,7 +1541,7 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
       const art = (
         await staff.browser.list({
           tab: "failed",
-          legalEntity: "london_art_exchange",
+          legalEntities: ["london_art_exchange"],
           limit: 500,
           offset: 0,
         })
@@ -1549,11 +1550,45 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
       expect(art.every((d) => d.legalEntity === "london_art_exchange")).toBe(true);
       const bid = await staff.browser.list({
         tab: "failed",
-        legalEntity: "london_auction_xchange",
+        legalEntities: ["london_auction_xchange"],
         limit: 500,
         offset: 0,
       });
       expect(bid.documents.map((d) => d.id)).not.toContain(shop.id);
+    });
+
+    it("scopes the counts, issued today and last sent to the companies asked for, in both directions", async () => {
+      const bidDone = await issued("INV-SCOPE-BID");
+      const shopDone = await issued("INV-SCOPE-SHOP", "shop");
+      const read = (legalEntities: Parameters<typeof staff.browser.list>[0]["legalEntities"]) =>
+        staff.browser.list({ tab: "issued", legalEntities, limit: 500, offset: 0 });
+      const bid = await read(["london_auction_xchange"]);
+      const art = await read(["london_art_exchange"]);
+      const all = await read(null);
+      expect(bid.documents.map((d) => d.id)).toContain(bidDone.id);
+      expect(bid.documents.map((d) => d.id)).not.toContain(shopDone.id);
+      expect(art.documents.map((d) => d.id)).toContain(shopDone.id);
+      expect(art.documents.map((d) => d.id)).not.toContain(bidDone.id);
+      // Each company's counts are its own: together they are the whole.
+      expect(bid.counts.issued + art.counts.issued).toBe(all.counts.issued);
+      expect(bid.issuedToday + art.issuedToday).toBe(all.issuedToday);
+      expect(bid.total).toBe(bid.counts.issued);
+      expect(art.total).toBe(art.counts.issued);
+      // A reference of the other company's finds nothing.
+      const crossed = await staff.browser.list({
+        tab: "issued",
+        legalEntities: ["london_auction_xchange"],
+        reference: shopDone.reference,
+        limit: 50,
+        offset: 0,
+      });
+      expect(crossed.documents).toEqual([]);
+      expect(crossed.total).toBe(0);
+      // No company at all reads nothing, rather than everything.
+      const none = await read([]);
+      expect(none.documents).toEqual([]);
+      expect(none.counts).toEqual({ needs_person: 0, failed: 0, waiting: 0, issued: 0 });
+      expect(none.lastSent).toBeNull();
     });
 
     async function issued(number: string, product: Product = "bid") {
@@ -1585,7 +1620,7 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
       const done = await issued("INV-TODAY");
       const page = await staff.browser.list({
         tab: "issued",
-        legalEntity: null,
+        legalEntities: null,
         limit: 500,
         offset: 0,
       });
@@ -1596,7 +1631,7 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
 
       const byRef = await staff.browser.list({
         tab: "issued",
-        legalEntity: null,
+        legalEntities: null,
         reference: done.reference,
         limit: 50,
         offset: 0,
@@ -1606,7 +1641,7 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
 
       const none = await staff.browser.list({
         tab: "issued",
-        legalEntity: null,
+        legalEntities: null,
         reference: "LAX-BID-INV-does-not-exist",
         limit: 50,
         offset: 0,
@@ -1638,8 +1673,15 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
         sql`select count(*)::int as n from accounting_document where lax_reference = ${failed.reference}`,
       );
       expect(count.rows[0]?.n).toBe(1);
-      expect(must(await staff.browser.findById(failed.id))?.record.status).toBe("pending");
-      expect(must(await staff.browser.findById(randomUUID()))).toBeNull();
+      expect(must(await staff.browser.findById(failed.id, null))?.record.status).toBe("pending");
+      expect(must(await staff.browser.findById(randomUUID(), null))).toBeNull();
+    });
+
+    it("finds a document by id only within the companies asked for", async () => {
+      const shop = await refused("zoho_books_validation_invalid_request", "shop");
+      const found = must(await staff.browser.findById(shop.id, ["london_art_exchange"]));
+      expect(found?.record.status).toBe("failed");
+      expect(must(await staff.browser.findById(shop.id, ["london_auction_xchange"]))).toBeNull();
     });
 
     it("reports how long work has waited for a person and for the sender", async () => {
@@ -1666,16 +1708,32 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
          where id = ${failedInvoice.stored.id}`);
       expect((await staff.attention.read(["dry_run"])).pending.count).toBe(0);
       const later = new Date(T0 + 7 * 60 * 60_000);
-      const waiting = await staff.attention.waitingPayments(["dry_run"], later);
-      expect(waiting.count).toBeGreaterThanOrEqual(1);
-      expect(waiting.oldestSince).toBeInstanceOf(Date);
-      expect((await staff.attention.waitingPayments(["dry_run"], new Date(T0 - 1))).count).toBe(0);
+      const waiting = (await staff.attention.waitingPayments(["dry_run"], later)).find(
+        (w) => w.legalEntity === "london_auction_xchange",
+      );
+      expect(waiting?.count).toBeGreaterThanOrEqual(1);
+      expect(waiting?.oldestSince).toBeInstanceOf(Date);
+      expect(await staff.attention.waitingPayments(["dry_run"], new Date(T0 - 1))).toEqual([]);
       const listed = await staff.browser.awaitedOf([
-        must(await staff.browser.findById(payment.stored.id)) as never,
+        must(await staff.browser.findById(payment.stored.id, null)) as never,
       ]);
       expect(listed.get(payment.stored.id)).toEqual([
         { reference: held.reference, state: "failed" },
       ]);
+    });
+
+    it("counts a Shop payment held by its goods invoice, under London Art Exchange", async () => {
+      await drain();
+      const goods = invoice("shop", newId());
+      nowMs = T0;
+      await register(paymentFor([goods], newId(), "shop"));
+      // Its goods invoice is not issued: the payment waits, and is counted for Shop's company.
+      const later = new Date(T0 + 7 * 60 * 60_000);
+      const byCompany = await staff.attention.waitingPayments(["dry_run"], later);
+      const shop = byCompany.find((w) => w.legalEntity === "london_art_exchange");
+      expect(shop?.count).toBeGreaterThanOrEqual(1);
+      expect(shop?.oldestSince).toBeInstanceOf(Date);
+      expect(await staff.attention.waitingPayments([], later)).toEqual([]);
     });
   });
 

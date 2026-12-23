@@ -23,13 +23,19 @@ describe("staff role clean-up plan", () => {
       "auction_manager",
       "catalogue_manager",
       "specialist",
-      "finance_ops",
       "operations_fulfilment",
     ] as const) {
       const change = planStaffMemberCleanup(member([role]));
       expect(change.rolesAfter).toEqual(STAFF_ROLE_SUCCESSORS[role]);
       expect(change.gained).toEqual([]);
     }
+  });
+
+  it("renames Finance and reports Books connection management, which used to ride on finance write", () => {
+    const change = planStaffMemberCleanup(member(["finance_ops"]));
+    expect(change.rolesAfter).toEqual(STAFF_ROLE_SUCCESSORS.finance_ops);
+    expect(change.gained).toEqual(["books_connection.manage"]);
+    expect(change.lost).toEqual([]);
   });
 
   it("renames the compliance officer and adds the data requests permission it now holds", () => {
@@ -41,6 +47,7 @@ describe("staff role clean-up plan", () => {
   it("gives the administrator the permissions added since the old roles", () => {
     expect(planStaffMemberCleanup(member(["super_admin"])).gained).toEqual([
       "admin.read",
+      "books_connection.manage",
       "data_requests.manage",
       "saleroom.operate",
     ]);
@@ -117,13 +124,15 @@ describe("staff role clean-up plan", () => {
         { kind: "membership", organisation: "Gallery", person: "s@lax.test", role: "specialist" },
       ],
     });
-    expect(report).toContain("- People who gain permissions: 1");
+    expect(report).toContain("- People who gain permissions: 2");
     expect(report).toContain("- People who lose permissions: 0");
     expect(report).toContain("| membership | Gallery | s@lax.test | specialist |");
     expect(report).toContain(
       "| Person b, b@lax.test | Operations | Sales manager, Cataloguer, Client services, Fulfilment | **Gains:** `artist.delete`",
     );
-    expect(report).toContain("| Person f, f@lax.test | Finance | Finance | None | None |");
+    expect(report).toContain(
+      "| Person f, f@lax.test | Finance | Finance | **Gains:** `books_connection.manage`",
+    );
     expect(report).toContain(
       "| new@lax.test | Operations | Sales manager | An invitation carries one role: add Cataloguer, Client services, Fulfilment after acceptance. |",
     );

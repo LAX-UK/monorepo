@@ -1,5 +1,4 @@
 import { buildListHref } from "@/lib/admin/admin-list-params";
-import { legalEntityFor } from "@auction/branding";
 import {
   type DataView as StaffDataView,
   type StatusPresentation,
@@ -17,7 +16,6 @@ import {
   ACCOUNTING_QUEUE_TABS,
   ACCOUNTING_QUEUE_TAB_LABELS,
   type AccountingDocumentState,
-  type AccountingOrganisation,
   type AccountingParkReason,
   type AccountingPartFundedTransfer,
   type AccountingQueueRow,
@@ -25,26 +23,8 @@ import {
   type AccountingReleaseOutcome,
   type AccountingTryAgainOutcome,
   type AccountingUnattributedRefund,
-  isAccountingOrganisation,
   isAccountingQueueTab,
 } from "@auction/types";
-
-/** Which company runs the accounting for each organisation, so its filed name can be read. */
-const ORGANISATION_PRODUCT: Readonly<Record<AccountingOrganisation, "bid" | "shop">> = {
-  london_auction_xchange: "bid",
-  london_art_exchange: "shop",
-};
-
-/** The company's registered name, with its legal suffix ("London Auction Xchange LTD"). */
-export function legalNameForOrganisation(organisation: AccountingOrganisation): string {
-  return legalEntityFor(ORGANISATION_PRODUCT[organisation]).name;
-}
-
-/** The company names the current filter covers, joined for the header: one company, or both. */
-export function legalNamesForFilter(organisation: AccountingOrganisation | null): string {
-  if (organisation) return legalNameForOrganisation(organisation);
-  return `${legalNameForOrganisation("london_auction_xchange")} and ${legalNameForOrganisation("london_art_exchange")}`;
-}
 
 export const ACCOUNTING_PATH = "/admin/finance/accounting";
 
@@ -62,23 +42,10 @@ export function activeAccountingTab(search: AccountingSearch): AccountingQueueTa
   return isAccountingQueueTab(tab) ? tab : DEFAULT_ACCOUNTING_TAB;
 }
 
-/** One company's books, or null for both. */
-export function activeOrganisation(search: AccountingSearch): AccountingOrganisation | null {
-  const organisation = first(search.organisation);
-  return isAccountingOrganisation(organisation) ? organisation : null;
-}
-
 /** A reference typed into the toolbar search, trimmed; empty when there is none. */
 export function activeReference(search: AccountingSearch): string {
   return first(search.reference).trim();
 }
-
-/** The three-way organisation filter as a segmented control: both companies, or one. */
-export const ORGANISATION_SEGMENTS: readonly { value: string; label: string }[] = [
-  { value: "", label: "Both" },
-  { value: "london_auction_xchange", label: "Auction Xchange" },
-  { value: "london_art_exchange", label: "Art Exchange" },
-];
 
 /** A link to the page with some of its URL state changed; paging restarts unless it is changed. */
 export function accountingHref(
@@ -86,7 +53,8 @@ export function accountingHref(
   patch: Record<string, string | number | null | undefined>,
 ): string {
   const base: AccountingSearch = { ...search };
-  for (const key of ["error", "success", "books"]) delete base[key];
+  // `organisation` is a retired filter: an old bookmark must not carry it into new links.
+  for (const key of ["error", "success", "books", "organisation"]) delete base[key];
   return buildListHref(ACCOUNTING_PATH, base, {
     ...("offset" in patch ? {} : { offset: null }),
     ...patch,
@@ -171,7 +139,6 @@ export type AccountingStaffRow = {
   /** "Invoice · Bid" under the reference. */
   kind: string;
   documentType: string;
-  company: string;
   amount: string;
   grossPence: number;
   attempts: number;
@@ -215,7 +182,6 @@ export function toAccountingStaffRows(rows: readonly AccountingQueueRow[]): Acco
       reference: row.reference,
       kind: row.label,
       documentType,
-      company: legalNameForOrganisation(row.organisation),
       amount: formatStaffMoney(row.grossPence, "GBP"),
       grossPence: row.grossPence,
       attempts: row.attempts,
@@ -389,7 +355,7 @@ export function accountingRangeSummary(offset: number, shown: number, total: num
 }
 
 export const ACCOUNTING_DESCRIPTION =
-  "Invoices, payments, credit notes and bills sent to Zoho Books for both companies.";
+  "Invoices, payments, credit notes and bills sent to Zoho Books.";
 
 /** Shown while Books is rehearsing: nothing on the page has reached a real Books organisation. */
 export const ACCOUNTING_REHEARSAL_NOTICE =

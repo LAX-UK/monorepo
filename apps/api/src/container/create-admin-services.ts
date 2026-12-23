@@ -278,6 +278,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     disputeAllocationQueueReader,
     disputeDesk: createAdminDisputeDesk({ db, allocator: payments.disputeAllocationService }),
     accountingQueue: accounting.accountingQueue,
+    accountingScope: accounting.scope,
     booksConnection: createBooksConnection({
       db,
       redis,
@@ -414,7 +415,10 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
             deliveries: new DrizzleDomainEventDeliveryRepository(db),
             webhooks: integrationDeadLetterRepository,
           }),
-          new AccountingDocumentsSource({ browser: accounting.accountingBrowser }),
+          new AccountingDocumentsSource({
+            browser: accounting.accountingBrowser,
+            ...accounting.scope,
+          }),
         ],
         audit: new DomainEventFailedJobAuditTrail(domainEventSink, adminDomainEventReader),
         actionsEnabled: env.FAILED_JOB_ACTIONS_ENABLED,

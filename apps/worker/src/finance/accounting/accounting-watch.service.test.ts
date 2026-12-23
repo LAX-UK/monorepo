@@ -4,6 +4,7 @@ import type {
   IAccountingSourceSettingReader,
   QueueAge,
   StuckRefundReversal,
+  WaitingPayments,
 } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import { ACCOUNTING_ALERTS, type AccountingAlertSink } from "./accounting-alerts.js";
@@ -32,7 +33,7 @@ function setUp(
   now: string,
   mode: "off" | "dry_run" = "dry_run",
   delayed: QueueAge = none,
-  waiting: QueueAge = none,
+  waiting: readonly WaitingPayments[] = [],
   unsettled: QueueAge = none,
   unrefunded: QueueAge = none,
   stuck: () => readonly StuckRefundReversal[] = () => [],
@@ -137,7 +138,7 @@ describe("AccountingWatch", () => {
       attention: {
         read,
         delayedBidInvoices: vi.fn(async () => none),
-        waitingPayments: vi.fn(async () => none),
+        waitingPayments: vi.fn(async () => []),
         unsettledRemainders: vi.fn(async () => none),
         unrefundedCreditNotes: vi.fn(async () => none),
         stuckRefundReversals: vi.fn(async () => []),
@@ -168,6 +169,7 @@ describe("AccountingWatch", () => {
       [
         ACCOUNTING_ALERTS.bidInvoiceDelayed.message,
         {
+          legalEntity: "london_auction_xchange",
           count: 2,
           oldestSince: oldest.toISOString(),
           modes: ["dry_run"],
@@ -180,10 +182,9 @@ describe("AccountingWatch", () => {
   it("raises the delayed-accounting alert for payments still waiting for their invoice after six hours", async () => {
     const now = new Date("2026-11-13T18:00:00Z");
     const oldest = new Date(now.getTime() - PAYMENT_WAITING_AFTER_MS - 60_000);
-    const { watch, raised, waitingPayments } = setUp({}, now.toISOString(), "dry_run", none, {
-      count: 1,
-      oldestSince: oldest,
-    });
+    const { watch, raised, waitingPayments } = setUp({}, now.toISOString(), "dry_run", none, [
+      { legalEntity: "london_auction_xchange", count: 1, oldestSince: oldest },
+    ]);
     expect((await watch.check()).paymentWaiting).toBe(true);
     expect(waitingPayments).toHaveBeenCalledWith(
       ["dry_run"],
@@ -193,6 +194,7 @@ describe("AccountingWatch", () => {
       [
         ACCOUNTING_ALERTS.bidInvoiceDelayed.message,
         {
+          legalEntity: "london_auction_xchange",
           documentType: "payment",
           count: 1,
           oldestSince: oldest.toISOString(),
@@ -200,6 +202,33 @@ describe("AccountingWatch", () => {
           page: "/admin/finance/accounting?tab=waiting",
         },
       ],
+    ]);
+  });
+
+  it("raises the delayed-accounting alert for each company whose payments wait, Shop's under London Art Exchange", async () => {
+    const now = new Date("2026-11-13T18:00:00Z");
+    const bidOldest = new Date(now.getTime() - PAYMENT_WAITING_AFTER_MS - 60_000);
+    const shopOldest = new Date(now.getTime() - PAYMENT_WAITING_AFTER_MS - 120_000);
+    const { watch, raised } = setUp({}, now.toISOString(), "dry_run", none, [
+      { legalEntity: "london_auction_xchange", count: 1, oldestSince: bidOldest },
+      { legalEntity: "london_art_exchange", count: 2, oldestSince: shopOldest },
+    ]);
+    expect((await watch.check()).paymentWaiting).toBe(true);
+    const tags = raised.map(([, details]) => [details.legalEntity, details.count]);
+    expect(tags).toEqual([
+      ["london_auction_xchange", 1],
+      ["london_art_exchange", 2],
+    ]);
+    expect(raised[1]).toEqual([
+      ACCOUNTING_ALERTS.bidInvoiceDelayed.message,
+      {
+        legalEntity: "london_art_exchange",
+        documentType: "payment",
+        count: 2,
+        oldestSince: shopOldest.toISOString(),
+        modes: ["dry_run"],
+        page: "/admin/finance/accounting?tab=waiting",
+      },
     ]);
   });
 
@@ -211,7 +240,7 @@ describe("AccountingWatch", () => {
       now.toISOString(),
       "dry_run",
       none,
-      none,
+      [],
       { count: 1, oldestSince: oldest },
     );
     expect((await watch.check()).remainderDelayed).toBe(true);
@@ -223,6 +252,7 @@ describe("AccountingWatch", () => {
       [
         ACCOUNTING_ALERTS.shopRemainderDelayed.message,
         {
+          legalEntity: "london_art_exchange",
           documentType: "invoice",
           count: 1,
           oldestSince: oldest.toISOString(),
@@ -250,7 +280,7 @@ describe("AccountingWatch", () => {
         NOW.toISOString(),
         "dry_run",
         none,
-        none,
+        [],
         none,
         none,
         () => stuck,
@@ -293,7 +323,7 @@ describe("AccountingWatch", () => {
         NOW.toISOString(),
         "dry_run",
         none,
-        none,
+        [],
         none,
         none,
         () => stuck,
@@ -325,7 +355,7 @@ describe("AccountingWatch", () => {
         NOW.toISOString(),
         "dry_run",
         none,
-        none,
+        [],
         none,
         none,
         () => stuck,
@@ -354,7 +384,7 @@ describe("AccountingWatch", () => {
         attention: {
           read: async () => ({ needsPerson: none, pending: none }),
           delayedBidInvoices: async () => none,
-          waitingPayments: async () => none,
+          waitingPayments: async () => [],
           unsettledRemainders: async () => none,
           unrefundedCreditNotes: async () => none,
           stuckRefundReversals: async () => [],
@@ -441,7 +471,7 @@ describe("AccountingWatch", () => {
       "2031-01-01T12:00:00Z",
       "dry_run",
       none,
-      none,
+      [],
       none,
       { count: 2, oldestSince: since },
     );

@@ -1,4 +1,9 @@
-import type { ZohoConnectionRegistry, ZohoConnectionSummary } from "@auction/finance-runtime";
+import {
+  type StaffSurface,
+  SurfaceLegalEntityAccessPolicy,
+  type ZohoConnectionRegistry,
+  type ZohoConnectionSummary,
+} from "@auction/finance-runtime";
 import { describe, expect, it, vi } from "vitest";
 import { AdminBooksConnectionApplicationService } from "./admin-books-connection-application.service.js";
 
@@ -17,6 +22,7 @@ const row = (overrides: Partial<ZohoConnectionSummary> = {}): ZohoConnectionSumm
 function build(
   rows: ZohoConnectionSummary[],
   users: Record<string, string> = { "staff-1": "Fran" },
+  surface: StaffSurface = "bid_admin",
 ) {
   const registry: ZohoConnectionRegistry = {
     connect: async () => ({ replacedOrganizationIds: [] }),
@@ -28,6 +34,8 @@ function build(
     registry,
     { findById: async (id: string) => (users[id] ? ({ id, name: users[id] } as never) : null) },
     { connected: async () => {}, disconnected: async () => {} },
+    new SurfaceLegalEntityAccessPolicy(),
+    surface,
   );
 }
 
@@ -84,6 +92,8 @@ describe("AdminBooksConnectionApplicationService status", () => {
       },
       { findById: async () => null },
       { connected: async () => {}, disconnected: async (e) => void disconnected.push(e) },
+      new SurfaceLegalEntityAccessPolicy(),
+      "bid_admin",
       undefined,
       log,
     );
@@ -108,6 +118,8 @@ describe("AdminBooksConnectionApplicationService status", () => {
       },
       { findById: async () => null },
       { connected: async () => {}, disconnected: async () => {} },
+      new SurfaceLegalEntityAccessPolicy(),
+      "bid_admin",
       undefined,
       log,
     );
@@ -138,6 +150,8 @@ describe("AdminBooksConnectionApplicationService status", () => {
           throw new Error("audit down");
         },
       },
+      new SurfaceLegalEntityAccessPolicy(),
+      "bid_admin",
       (event, organizationId) => failures.push([event, organizationId]),
     );
     expect(await service.disconnect({ organizationId: "9", actorUserId: "u" })).toEqual({
@@ -152,12 +166,43 @@ describe("AdminBooksConnectionApplicationService status", () => {
       row({ organizationId: "20000000002", legalEntity: "london_art_exchange" }),
       row({ organizationId: "20000000003", legalEntity: null }),
       row({ organizationId: "20000000004", legalEntity: "london_art_exchange" }),
-    ]).getStatus();
+    ]).getManagement();
     expect(status.connections.map((c) => [c.organizationId, c.orphan])).toEqual([
       ["20000000001", false],
       ["20000000002", true],
       ["20000000003", true],
       ["20000000004", true],
     ]);
+  });
+
+  describe("what each read shows", () => {
+    const both = [
+      row({ organizationId: "20000000001" }),
+      row({ organizationId: "20000000002", legalEntity: "london_art_exchange" }),
+      row({ organizationId: "20000000003", legalEntity: null }),
+    ];
+
+    it("shows the Accounting page one company's row and no orphan: Bid admin, London Auction Xchange", async () => {
+      const status = await build(both).getStatus();
+      expect(status.connections.map((c) => [c.organizationId, c.legalEntity])).toEqual([
+        ["20000000001", "london_auction_xchange"],
+      ]);
+    });
+
+    it("shows the other surface only its own company, so neither sees the other's row", async () => {
+      const status = await build(both, undefined, "lax_admin").getStatus();
+      expect(status.connections.map((c) => [c.organizationId, c.legalEntity])).toEqual([
+        ["20000000002", "london_art_exchange"],
+      ]);
+    });
+
+    it("shows the management page both companies and the connection that belongs to none", async () => {
+      const status = await build(both).getManagement();
+      expect(status.connections.map((c) => c.organizationId)).toEqual([
+        "20000000001",
+        "20000000002",
+        "20000000003",
+      ]);
+    });
   });
 });

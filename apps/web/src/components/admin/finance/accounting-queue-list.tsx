@@ -13,10 +13,8 @@ import {
   type AccountingSearch,
   type AccountingStaffRow,
   type AccountingUnattributedRow,
-  ORGANISATION_SEGMENTS,
   accountingHref,
   accountingTabs,
-  legalNamesForFilter,
   lockedPeriodTitle,
   releaseCopy,
   releaseToast,
@@ -34,7 +32,6 @@ import {
   Notice,
   PrimaryCell,
   RelativeTime,
-  SegmentedControl,
   StaffCheckbox,
   StaffDate,
   StatusBadge,
@@ -44,7 +41,6 @@ import {
   ACCOUNTING_LOCKED_PERIOD_ACKNOWLEDGEMENT,
   ACCOUNTING_LOCKED_PERIOD_TEXT,
   type AccountingLastSent,
-  type AccountingOrganisation,
   type AccountingQueueTab,
 } from "@auction/types";
 import { useRouter } from "next/navigation";
@@ -67,16 +63,15 @@ export type AccountingQueueListProps = {
   counts: Record<AccountingQueueTab, number>;
   /** How many documents reached Books today (London); the Issued tab's count. */
   issuedToday: number;
-  /** The latest document issued (or rehearsed) for the company filter; null when none. */
+  /** The latest document issued (or rehearsed) for the company; null when none. */
   lastSent: AccountingLastSent | null;
-  /** The company filter in force, or null for both. */
-  organisation: AccountingOrganisation | null;
   /** The toolbar reference search, as typed. */
   reference: string;
   /** The search holds something that is not a LAX reference. */
   referenceError: string | null;
   pageSize: number;
   pagination: { summary: string; prevHref: string | null; nextHref: string | null } | null;
+  /** A reference search is in force. */
   filtered: boolean;
   loadError: string | null;
   /** The person holds the finance write permission; without it the page is view only. */
@@ -94,8 +89,8 @@ export type AccountingQueueListProps = {
 };
 
 /**
- * Finance › Accounting on the staff list template: what LAX sends to Zoho Books for both
- * companies, one tab per stage (needs a person, failed, waiting, in Books). "Try again" sends the
+ * Finance › Accounting on the staff list template: what LAX sends to Zoho Books for London
+ * Auction Xchange, one tab per stage (needs a person, failed, waiting, in Books). "Try again" sends the
  * same document under the same LAX reference, after a confirm; "Release" queues a parked one once
  * its reason is settled (the API checks that against the stored rows). Both are offered only to
  * people with the finance write permission and only where the document's state allows it. The header names the
@@ -103,7 +98,7 @@ export type AccountingQueueListProps = {
  * is a visible button as well as an entry in its … menu.
  */
 export function AccountingQueueList(props: AccountingQueueListProps) {
-  const { search, rows, tab, canAct, organisation } = props;
+  const { search, rows, tab, canAct } = props;
   const router = useRouter();
   const { pending, navigate, Link: ListLink } = useStaffListNavigation();
   const [confirming, setConfirming] = useState<{
@@ -165,15 +160,6 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
         truncate: false,
         mobile: "detail",
         cell: (row) => <ProblemCell row={row} issued={tab === "issued"} />,
-      },
-      {
-        id: "company",
-        header: "Company",
-        width: "140px",
-        hideBelow: "lg",
-        mobile: "hidden",
-        truncate: false, // the legal name wraps to a second line rather than being cut
-        cell: (row) => <span className="line-clamp-2 whitespace-normal">{row.company}</span>,
       },
       {
         id: "amount",
@@ -333,7 +319,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
     <>
       <ListPage<AccountingStaffRow>
         title="Accounting"
-        description={<SourceLine lastSent={props.lastSent} organisation={organisation} />}
+        description={<SourceLine lastSent={props.lastSent} />}
         Link={ListLink}
         listKey="bid-admin.accounting"
         access={canAct ? "full" : "read-only"}
@@ -352,17 +338,6 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
             placeholder="Search by LAX reference"
             fullWidth
             onSearch={(q) => navigate(accountingHref(search, { reference: q || null }))}
-          />
-        }
-        filters={
-          <SegmentedControl
-            label="Company"
-            className="max-sm:w-full max-sm:*:flex-1"
-            value={organisation ?? ""}
-            options={ORGANISATION_SEGMENTS}
-            onValueChange={(value) =>
-              navigate(accountingHref(search, { organisation: value || null }))
-            }
           />
         }
         loading={pending}
@@ -454,13 +429,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
 }
 
 /** The one line under the title: the source and when it last reached Books, or the rehearsal note. */
-function SourceLine({
-  lastSent,
-  organisation,
-}: {
-  lastSent: AccountingLastSent | null;
-  organisation: AccountingOrganisation | null;
-}) {
+function SourceLine({ lastSent }: { lastSent: AccountingLastSent | null }) {
   if (!lastSent) {
     return <>{ACCOUNTING_DESCRIPTION}</>;
   }
@@ -473,8 +442,7 @@ function SourceLine({
   }
   return (
     <>
-      Zoho Books · {legalNamesForFilter(organisation)} · last sent{" "}
-      <RelativeTime value={lastSent.at} />
+      Zoho Books · last sent <RelativeTime value={lastSent.at} />
     </>
   );
 }

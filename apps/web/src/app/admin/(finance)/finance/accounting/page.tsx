@@ -1,18 +1,15 @@
 import { AccountingQueueList } from "@/components/admin/finance/accounting-queue-list";
 import { BooksConnectionCard } from "@/components/admin/finance/books-connection-card";
 import {
-  connectBooksAction,
-  disconnectBooksAction,
-} from "@/lib/actions/admin/admin-books-connection";
-import {
   ACCOUNTING_DESCRIPTION,
   type AccountingSearch,
 } from "@/lib/admin/finance/accounting-queue.vm";
-import { booksCallbackNotice } from "@/lib/admin/finance/books-callback-error";
 import { loadAdminAccountingPage } from "@/lib/admin/finance/load-accounting-page";
-import { loadBooksCardModel } from "@/lib/admin/finance/load-books-connection";
+import { loadAccountingBooksCardModel } from "@/lib/admin/finance/load-books-connection";
+import { getServerSessionUser } from "@/lib/data/http/session.server";
+import { BOOKS_CONNECTION_MANAGE_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
-import { Notice } from "@auction/staff-ui";
+import { type UserRole, userHasAccessTo } from "@auction/types";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate("Accounting", ACCOUNTING_DESCRIPTION);
@@ -24,8 +21,11 @@ export default async function AdminAccountingPage({
 }) {
   const sp = await searchParams;
   const page = await loadAdminAccountingPage(sp);
-  const booksModel = await loadBooksCardModel(page.canAct);
-  const notice = booksCallbackNotice(typeof sp.books === "string" ? sp.books : undefined);
+  const user = await getServerSessionUser();
+  const mayManageBooks =
+    user !== null &&
+    userHasAccessTo(user.role as UserRole, user.staffRoles, BOOKS_CONNECTION_MANAGE_ACCESS);
+  const booksModel = await loadAccountingBooksCardModel(mayManageBooks);
   return (
     <AccountingQueueList
       search={page.search}
@@ -34,7 +34,6 @@ export default async function AdminAccountingPage({
       counts={page.counts}
       issuedToday={page.issuedToday}
       lastSent={page.lastSent}
-      organisation={page.organisation}
       reference={page.reference}
       referenceError={page.referenceError}
       pageSize={page.pageSize}
@@ -46,18 +45,7 @@ export default async function AdminAccountingPage({
       unreadable={page.unreadable}
       partFunded={page.partFunded}
       unattributed={page.unattributed}
-      booksConnection={
-        <>
-          {notice ? (
-            <Notice tone={notice.tone === "success" ? "success" : "danger"} title={notice.text} />
-          ) : null}
-          <BooksConnectionCard
-            model={booksModel}
-            connectAction={connectBooksAction}
-            disconnectAction={disconnectBooksAction}
-          />
-        </>
-      }
+      booksConnection={<BooksConnectionCard model={booksModel} />}
     />
   );
 }

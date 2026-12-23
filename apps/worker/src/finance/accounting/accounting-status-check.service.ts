@@ -315,6 +315,7 @@ export class AccountingStatusCheck {
       // or released again.
       this.deps.alerts.raise(ACCOUNTING_ALERTS.booksPaymentHeldBackTooLong, {
         documentId: stored.id,
+        legalEntity: stored.legalEntity,
         reference: stored.reference,
         booksPaymentId: payment.providerPaymentId,
         heldSince: new Date(heldSince).toISOString(),

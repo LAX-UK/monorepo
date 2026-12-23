@@ -37,10 +37,11 @@ const rows = toAccountingStaffRows([
   accountingRow(),
   accountingRow({
     id: "doc-2",
-    reference: "LAX-ART-CN-7",
+    reference: "LAX-BID-CN-7",
+    label: "Credit note · Bid",
     documentType: "credit_note",
-    product: "lax_art",
-    organisation: "london_art_exchange",
+    product: "bid",
+    organisation: "london_auction_xchange",
     lockedPeriod: true,
     problem: "The document's date is in a period that is locked in Books.",
   }),
@@ -55,7 +56,6 @@ function renderList(patch: Partial<AccountingQueueListProps> = {}) {
     counts,
     issuedToday: 0,
     lastSent: null,
-    organisation: null,
     reference: "",
     referenceError: null,
     pageSize: 50,
@@ -90,12 +90,12 @@ describe("AccountingQueueList", () => {
     navigate.mockReset();
   });
 
-  it("lists each document with its reference, type, company, amount and problem", () => {
+  it("lists each document with its reference, type, amount and problem", () => {
     renderList();
     for (const text of [
       "LAX-BID-INV-01hx3",
       "Invoice · Bid",
-      "Credit note · lax.art",
+      "Credit note · Bid",
       "£150.00",
       "Failed",
       "Locked period",
@@ -162,19 +162,16 @@ describe("AccountingQueueList", () => {
     }
   });
 
-  it("lets the company control take a full row on a phone so Display is not cut off", () => {
-    renderList();
-    expect(screen.getByRole("group", { name: "Company" })).toHaveClass("max-sm:w-full");
+  it("has no Company control and no Company column, and never names Art Exchange", () => {
+    const { container } = renderList();
+    expect(screen.queryByRole("group", { name: "Company" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Company" })).not.toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/Art Exchange/);
   });
 
   it("names the source and when it last reached Books", () => {
-    renderList({
-      lastSent: { at: "2026-11-11T09:00:00.000Z", rehearsal: false },
-      organisation: "london_art_exchange",
-    });
-    expect(
-      screen.getByText(/Zoho Books · London Art Exchange Ltd · last sent/),
-    ).toBeInTheDocument();
+    renderList({ lastSent: { at: "2026-11-11T09:00:00.000Z", rehearsal: false } });
+    expect(screen.getByText(/Zoho Books · last sent/)).toBeInTheDocument();
   });
 
   it("says when the last document was only rehearsed", () => {
@@ -213,7 +210,7 @@ describe("AccountingQueueList", () => {
 
   it("requires an acknowledgement before trying a locked period again", async () => {
     renderList();
-    const menu = await openActions("LAX-ART-CN-7");
+    const menu = await openActions("LAX-BID-CN-7");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Try again" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/accountant has closed/)).toBeInTheDocument();
@@ -313,16 +310,6 @@ describe("AccountingQueueList", () => {
   it("explains an empty tab as good news", () => {
     renderList({ tab: "needs_person", rows: [], pagination: null });
     expect(screen.getByText("Nothing needs a person")).toBeInTheDocument();
-  });
-
-  it("shows the company filter as a segmented control", () => {
-    renderList({
-      organisation: "london_art_exchange",
-      search: { organisation: "london_art_exchange" },
-    });
-    const active = screen.getByRole("radio", { name: "Art Exchange" });
-    expect(active).toHaveAttribute("data-state", "on");
-    expect(screen.getByRole("radio", { name: "Both" })).toHaveAttribute("data-state", "off");
   });
 
   it("shows a failure in place of the rows, with a way to try loading again", () => {

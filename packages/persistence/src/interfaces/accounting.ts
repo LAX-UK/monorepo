@@ -561,8 +561,8 @@ export interface IShopInvoiceEmailFactsReader {
 
 export interface AccountingQueueQuery {
   readonly tab: QueueTab;
-  /** One company's books, or both when null. */
-  readonly legalEntity: LegalEntity | null;
+  /** The companies' books to read; null for every company (never from a staff request). */
+  readonly legalEntities: readonly LegalEntity[] | null;
   /** A single document by its exact LAX reference, within the tab and company; null for all. */
   readonly reference?: string | null;
   readonly limit: number;
@@ -628,7 +628,15 @@ export interface IPartFundedTransfersReader {
  */
 export interface IAccountingDocumentBrowser {
   list(query: AccountingQueueQuery): Promise<AccountingQueuePage>;
-  findById(id: string): Promise<Result<StoredAccountingDocument | null, StoredDocumentCode>>;
+  /**
+   * One document by id, only if it belongs to one of `legalEntities` (null: any). The company is
+   * filtered in the query, before the stored row is parsed, so an id from another company is
+   * `null` whether or not its row could be read: no answer tells whether such an id exists.
+   */
+  findById(
+    id: string,
+    legalEntities: readonly LegalEntity[] | null,
+  ): Promise<Result<StoredAccountingDocument | null, StoredDocumentCode>>;
   /**
    * For each queued (`pending`) document, what it still waits for (`documentsAwaited`) that is not
    * issued for its target, by document id: the LAX reference and that document's state, or null
@@ -652,6 +660,11 @@ export interface QueueAge {
   readonly oldestSince: Date | null;
 }
 
+/** The payments of one company waiting for their invoice. */
+export interface WaitingPayments extends QueueAge {
+  readonly legalEntity: LegalEntity;
+}
+
 export interface AccountingAttention {
   /** Documents a person must look at (the Needs a person tab). */
   readonly needsPerson: QueueAge;
@@ -673,10 +686,14 @@ export interface IAccountingAttentionReader {
   delayedBidInvoices(modes: readonly TargetMode[], queuedBefore: Date): Promise<QueueAge>;
   /**
    * Payments queued for Books in one of `modes` since before `queuedBefore` that still wait for
-   * an invoice (`documentsAwaited`): nobody sends them until that invoice is in Books.
-   * `oldestSince` is when the oldest was queued.
+   * an invoice (`documentsAwaited`): nobody sends them until that invoice is in Books. One entry
+   * per company with any (Bid's payments are London Auction Xchange's, Shop's London Art
+   * Exchange's), oldest-first within it: `oldestSince` is when the oldest was queued.
    */
-  waitingPayments(modes: readonly TargetMode[], queuedBefore: Date): Promise<QueueAge>;
+  waitingPayments(
+    modes: readonly TargetMode[],
+    queuedBefore: Date,
+  ): Promise<readonly WaitingPayments[]>;
   /**
    * Shop outside-UK delivery invoices in one of `modes`, issued before `issuedBefore`, whose order
    * payment's rest has not been applied to them yet (no `apply_remainder`): the buyer's credit is

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BOOKS_INTEGRATION_LABEL,
   BOOKS_NO_PERMISSION_COPY,
   type BooksCardModel,
   type BooksEntityRow,
@@ -19,6 +20,7 @@ import {
   StaffButton,
   StatusBadge,
   TextInput,
+  TextLink,
   ViewOnlyBadge,
   formatStaffDateTime,
 } from "@auction/staff-ui";
@@ -27,9 +29,12 @@ import { useId, useRef, useState, useTransition } from "react";
 
 type Props = {
   model: BooksCardModel;
-  connectAction: (formData: FormData) => Promise<void>;
-  disconnectAction: (formData: FormData) => Promise<void>;
+  /** Only where connections can be changed (a card that reports status needs neither). */
+  connectAction?: ((formData: FormData) => Promise<void>) | undefined;
+  disconnectAction?: ((formData: FormData) => Promise<void>) | undefined;
 };
+
+const noAction = async () => {};
 
 const when = (iso: string | null) => (iso ? formatStaffDateTime(iso) : null);
 
@@ -112,8 +117,8 @@ function EntityRow({
   row,
   canManage,
   configured,
-  connectAction,
-  disconnectAction,
+  connectAction = noAction,
+  disconnectAction = noAction,
 }: { row: BooksEntityRow; canManage: boolean; configured: boolean } & Omit<Props, "model">) {
   const disconnectForm = useRef<HTMLFormElement>(null);
   const [confirming, setConfirming] = useState(false);
@@ -187,7 +192,7 @@ function EntityRow({
 function OrphanRowView({
   orphan,
   canManage,
-  disconnectAction,
+  disconnectAction = noAction,
 }: { orphan: BooksOrphanRow; canManage: boolean } & Pick<Props, "disconnectAction">) {
   const disconnectForm = useRef<HTMLFormElement>(null);
   const [confirming, setConfirming] = useState(false);
@@ -252,10 +257,27 @@ function OrphanRowView({
   );
 }
 
+/** Where connections are changed, said on a card that only reports status. */
+function ManagedElsewhere({ href }: { href: string | null }) {
+  return (
+    <p className="pt-4 text-staff-sm text-staff-muted">
+      {href ? (
+        <>
+          Connections are managed in <TextLink href={href}>{BOOKS_INTEGRATION_LABEL}</TextLink>.
+        </>
+      ) : (
+        `Connections are managed in ${BOOKS_INTEGRATION_LABEL}, by staff who can manage Books connections.`
+      )}
+    </p>
+  );
+}
+
 /**
- * Finance › Accounting: which Books organisation each legal entity sends to, who connected it,
- * and whether renewing its access still works. Four states: not connected, connected, refresh
- * failing, and no permission (read only, no actions).
+ * Which Books organisation each company sends to, who connected it, and whether renewing its
+ * access still works. Four states: not connected, connected, refresh failing, and no permission
+ * (read only, no actions). On Finance › Accounting it lists the company this staff app serves and
+ * reports status; Finance › Zoho Books lists both companies and the connections that belong
+ * to none, and is where they are connected and disconnected.
  */
 export function BooksConnectionCard({ model, connectAction, disconnectAction }: Props) {
   if (model.kind === "unavailable") {
@@ -276,17 +298,18 @@ export function BooksConnectionCard({ model, connectAction, disconnectAction }: 
       </Section>
     );
   }
+  const reportsOnly = model.managedElsewhere !== null;
   return (
     <Section
       title="Books connection"
-      status={model.canManage ? undefined : <ViewOnlyBadge />}
-      description="Which Zoho Books organisation each company sends to. Renewing access happens by itself."
+      status={model.canManage || reportsOnly ? undefined : <ViewOnlyBadge />}
+      description={model.description}
       bodyClassName="divide-y divide-staff-line-subtle"
     >
-      {model.canManage ? null : (
+      {model.canManage || reportsOnly ? null : (
         <p className="pb-4 text-staff-sm text-staff-muted">{BOOKS_NO_PERMISSION_COPY}</p>
       )}
-      {model.configured ? null : (
+      {model.configured || reportsOnly ? null : (
         <div className="pb-4">
           <Notice tone="info" title="Books sign-in is not set up here">
             Ask your platform administrator to configure it for this environment.
@@ -311,6 +334,7 @@ export function BooksConnectionCard({ model, connectAction, disconnectAction }: 
           disconnectAction={disconnectAction}
         />
       ))}
+      {model.managedElsewhere ? <ManagedElsewhere href={model.managedElsewhere.href} /> : null}
     </Section>
   );
 }
