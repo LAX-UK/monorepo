@@ -98,15 +98,16 @@ function revalidateAfterFeaturedChange(saleId: string) {
   revalidatePath("/");
 }
 
-async function changeFeaturedLot(
+async function changeFeaturedLot<T>(
   name: string,
   saleId: string,
   lotId: string,
   change: (
     cover: ReturnType<typeof getWriteContainer>["adminSaleCover"],
     ids: { saleId: string; lotId: string },
-  ) => Promise<ServiceResult<unknown>>,
-): Promise<ActionResult<void>> {
+  ) => Promise<ServiceResult<T>>,
+  outcome: (data: T) => FeaturedLotOutcome,
+): Promise<ActionResult<FeaturedLotOutcome>> {
   return instrumentServerAction(name, async () => {
     const denied = await denyUnlessAdminCapability(SALES_ACCESS);
     if (denied) return denied;
@@ -125,17 +126,24 @@ async function changeFeaturedLot(
     revalidateAfterFeaturedChange(parsed.data.saleId);
     revalidatePath("/admin/lots");
     revalidatePath(`/admin/lots/${parsed.data.lotId}`);
-    return actionSuccess();
+    return actionSuccess(outcome(result.data));
   });
 }
+
+/** What a single-lot change tells the screen: the lot's place in the list, when it has one. */
+export type FeaturedLotOutcome = { rank: number | null };
 
 /** Features one lot on the home page, last in the order; the same right as the Cover tab. */
 export async function adminFeatureLotAction(
   saleId: string,
   lotId: string,
-): Promise<ActionResult<void>> {
-  return changeFeaturedLot("adminFeatureLotAction", saleId, lotId, (cover, ids) =>
-    cover.featureLot(ids.saleId, ids.lotId),
+): Promise<ActionResult<FeaturedLotOutcome>> {
+  return changeFeaturedLot(
+    "adminFeatureLotAction",
+    saleId,
+    lotId,
+    (cover, ids) => cover.featureLot(ids.saleId, ids.lotId),
+    (data) => ({ rank: data.rank }),
   );
 }
 
@@ -143,8 +151,12 @@ export async function adminFeatureLotAction(
 export async function adminUnfeatureLotAction(
   saleId: string,
   lotId: string,
-): Promise<ActionResult<void>> {
-  return changeFeaturedLot("adminUnfeatureLotAction", saleId, lotId, (cover, ids) =>
-    cover.unfeatureLot(ids.saleId, ids.lotId),
+): Promise<ActionResult<FeaturedLotOutcome>> {
+  return changeFeaturedLot(
+    "adminUnfeatureLotAction",
+    saleId,
+    lotId,
+    (cover, ids) => cover.unfeatureLot(ids.saleId, ids.lotId),
+    () => ({ rank: null }),
   );
 }

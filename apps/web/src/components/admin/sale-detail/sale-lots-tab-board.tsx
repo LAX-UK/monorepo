@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  type FeatureOnHomeTarget,
+  FeaturedOnHomeBadge,
+  useFeatureOnHome,
+} from "@/components/admin/lots/use-feature-on-home";
 import { useLotActions } from "@/components/admin/lots/use-lot-actions";
 import { RelatedRecordsSection } from "@/components/admin/people/related-records-section";
 import { AdminSaleLotQrPrintButton } from "@/components/admin/qr-code/admin-sale-lot-qr-print-button";
@@ -13,6 +18,7 @@ import {
   adminSetLotStatusResultAction,
 } from "@/lib/admin/catalog-lifecycle/admin-catalog-lifecycle-mutations";
 import { saleSetupHref } from "@/lib/admin/sale-setup";
+import { type SaleLotRow, toRow, wholePounds } from "@/lib/admin/sales/sale-lot-rows";
 import { lotChargesOwnPremium } from "@/lib/admin/sales/sale-premium-overview";
 import { staffStatus } from "@/lib/admin/staff-kit-status";
 import {
@@ -35,7 +41,6 @@ import {
   StaffMoney,
   StatusBadge,
   TableSearch,
-  formatStaffMoney,
   rowActionsColumn,
   staffButtonVariants,
 } from "@auction/staff-ui";
@@ -48,7 +53,10 @@ import { useMemo, useState } from "react";
 type Props = {
   saleId: string;
   sale: {
+    title: string;
     status: SaleStatus;
+    /** The lots staff chose to feature on the home page, in order. */
+    featuredLotIds?: readonly string[];
     deliveryMode: SaleDeliveryMode;
     startTime: Date;
     endTime: Date;
@@ -65,53 +73,6 @@ type Props = {
   /** Each lot's artist name by artist ID. */
   artistNameById?: Readonly<Record<string, string>>;
 };
-
-type SaleLotRow = {
-  id: string;
-  lot: Lot;
-  lotNumber: number | null;
-  title: string;
-  thumbnailUrl: string | null;
-  endsAt: Date;
-  /** Major-unit prices converted to pence, null when there is none. */
-  estimate: { low: number; high: number } | null;
-  reserve: number | null;
-  /** The bid to date, or the hammer once sold; null when bidding has not started or never will. */
-  current: number | null;
-  unsold: boolean;
-};
-
-/** "£4,000", as the lists show estimates: whole pounds when there are no pence. */
-function wholePounds(pence: number): string {
-  return formatStaffMoney(pence).replace(/\.00$/, "");
-}
-
-function minor(major: string | null | undefined): number | null {
-  if (major === null || major === undefined || major === "") return null;
-  const value = Number.parseFloat(major);
-  return Number.isNaN(value) ? null : Math.round(value * 100);
-}
-
-function toRow(lot: Lot): SaleLotRow {
-  const estimate = lot.marketingDetails?.estimate;
-  const low = minor(estimate?.low);
-  const high = minor(estimate?.high);
-  const sold = lot.status === "ended" && lotWasSold(lot);
-  const bidding = lot.status === "active" || sold;
-  const current = minor(lot.currentPrice);
-  return {
-    id: lot.id,
-    lot,
-    lotNumber: lot.lotNumber,
-    title: lot.title,
-    thumbnailUrl: lot.images[0] ?? null,
-    endsAt: lot.endTime,
-    estimate: low !== null && high !== null ? { low, high } : null,
-    reserve: minor(lot.reservePrice),
-    current: bidding && current !== null && current > 0 ? current : null,
-    unsold: lot.status === "ended" && !lotWasSold(lot),
-  };
-}
 
 /**
  * A sale's lots as one section: the lots with their estimate, reserve, bid and closing time, a
@@ -147,6 +108,20 @@ export function SaleLotsTabBoard({
   const canEditDraft = sale.status === "draft";
   const canAddLots =
     sale.status === "draft" || sale.status === "scheduled" || sale.status === "active";
+  const { itemFor, badgeFor } = useFeatureOnHome({ canManage: canManageAuction });
+  const featuredLotIds = sale.featuredLotIds ?? [];
+  const featureTarget = (lot: Lot): FeatureOnHomeTarget => {
+    const index = featuredLotIds.indexOf(lot.id);
+    return {
+      lotId: lot.id,
+      lotNumber: lot.lotNumber,
+      title: lot.title,
+      photos: lot.images.length,
+      sale: { id: saleId, title: sale.title, status: sale.status },
+      featuredRank: index < 0 ? null : index + 1,
+      saleFeaturedCount: featuredLotIds.length,
+    };
+  };
   const lotActions = useLotActions({
     canManageCatalog: canManageAuction,
     canManageAuction,
@@ -225,6 +200,11 @@ export function SaleLotsTabBoard({
   const artistOf = (row: SaleLotRow) =>
     row.lot.artistId ? (artistNameById[row.lot.artistId] ?? null) : null;
 
+  const featureItem = (lot: Lot) => {
+    const item = itemFor(featureTarget(lot));
+    return item ? [item] : [];
+  };
+
   const columns: DataColumn<SaleLotRow>[] = [
     {
       id: "number",
@@ -256,18 +236,35 @@ export function SaleLotsTabBoard({
     {
       id: "status",
       header: "Status",
-      width: "120px",
+      width: "208px",
       truncate: false,
       mobile: "badge",
       cell: (row) => {
         const status = staffStatus("lot", row.lot.status, {
           lot: { winnerId: row.lot.winnerId },
         });
+        const featured = badgeFor(featureTarget(row.lot));
         return (
-          <StatusBadge tone={status.tone} live={status.live ?? false}>
-            {status.label}
-          </StatusBadge>
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            <StatusBadge tone={status.tone} live={status.live ?? false}>
+              {status.label}
+            </StatusBadge>
+            {featured ? <FeaturedOnHomeBadge text={featured} className="max-md:hidden" /> : null}
+          </span>
         );
+      },
+    },
+    {
+      // On a phone a row carries one badge, so "Featured #2" is a line under the title.
+      id: "featured",
+      header: "Featured",
+      phoneOnly: true,
+      mobile: "detail",
+      cell: (row) => {
+        const featured = badgeFor(featureTarget(row.lot));
+        return featured ? (
+          <span className="block whitespace-normal text-staff-muted">{featured}</span>
+        ) : null;
       },
     },
     {
@@ -341,6 +338,7 @@ export function SaleLotsTabBoard({
           ...(canManageAuction
             ? [{ id: "edit", label: "Edit lot", href: `/admin/lots/${lot.id}/edit` }]
             : []),
+          ...featureItem(lot),
           ...(canEditDraft && canManageAuction
             ? [
                 {

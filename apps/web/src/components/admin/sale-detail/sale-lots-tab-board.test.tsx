@@ -28,6 +28,10 @@ vi.mock("@/lib/actions/admin-lots-browse", () => ({ searchAdminLotsBrowseAction:
 vi.mock("@/lib/actions/admin-legal-entities-browse", () => ({
   searchAdminLegalEntitiesBrowseAction: vi.fn(),
 }));
+vi.mock("@/lib/actions/admin-sale-cover", () => ({
+  adminFeatureLotAction: vi.fn(),
+  adminUnfeatureLotAction: vi.fn(),
+}));
 vi.mock("@/lib/actions/admin-sales", () => ({ adminAddLotToSaleResultAction: vi.fn() }));
 vi.mock("@/lib/admin/catalog-lifecycle/admin-catalog-lifecycle-mutations", () => ({
   adminAttachLotToSaleResultAction: vi.fn(),
@@ -78,6 +82,7 @@ function lot(overrides: Partial<Lot> & Pick<Lot, "id" | "title">): Lot {
 }
 
 const SALE = {
+  title: "Winter Evening",
   status: "draft" as const,
   deliveryMode: "online" as const,
   timeZone: "Europe/London",
@@ -206,5 +211,56 @@ describe("SaleLotsTabBoard", () => {
     ).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add lot" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Attach existing lot" })).toBeInTheDocument();
+  });
+
+  describe("featured on the home page", () => {
+    const FEATURED_SALE = { ...SALE, status: "scheduled" as const, featuredLotIds: ["x", "lot-2"] };
+
+    it("tags a featured lot with its place and offers to remove it", () => {
+      render(
+        <SaleLotsTabBoard saleId="sale-1" sale={FEATURED_SALE} lots={LOTS} canManageAuction />,
+      );
+      const rows = screen.getAllByRole("row").slice(1);
+      expect(within(rows[0] as HTMLElement).queryByText(/Featured #/)).toBeNull();
+      expect(within(rows[0] as HTMLElement).getByText("Feature on home")).toBeInTheDocument();
+      const featured = within(rows[1] as HTMLElement);
+      expect(featured.getByText("Featured #2")).toBeInTheDocument();
+      expect(featured.getByText("Remove from home")).toBeInTheDocument();
+    });
+
+    it("disables Feature on home when the sale already features 12", () => {
+      const full = {
+        ...FEATURED_SALE,
+        featuredLotIds: Array.from({ length: 12 }, (_, i) => `x${i}`),
+      };
+      render(<SaleLotsTabBoard saleId="sale-1" sale={full} lots={LOTS} canManageAuction />);
+      const rows = screen.getAllByRole("row").slice(1);
+      expect(
+        within(rows[0] as HTMLElement)
+          .getByText("Feature on home")
+          .closest("button"),
+      ).toBeDisabled();
+    });
+
+    it("shows the tag but no action to staff who may not change sales", () => {
+      render(<SaleLotsTabBoard saleId="sale-1" sale={FEATURED_SALE} lots={LOTS} />);
+      expect(screen.getAllByText("Featured #2").length).toBeGreaterThan(0);
+      expect(screen.queryByText("Feature on home")).toBeNull();
+      expect(screen.queryByText("Remove from home")).toBeNull();
+    });
+
+    it("shows neither once the sale has ended", () => {
+      render(
+        <SaleLotsTabBoard
+          saleId="sale-1"
+          sale={{ ...FEATURED_SALE, status: "ended" }}
+          lots={LOTS}
+          canManageAuction
+        />,
+      );
+      expect(screen.queryByText(/Featured #/)).toBeNull();
+      expect(screen.queryByText("Remove from home")).toBeNull();
+      expect(screen.queryByText("Feature on home")).toBeNull();
+    });
   });
 });
