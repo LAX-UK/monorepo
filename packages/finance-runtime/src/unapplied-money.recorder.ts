@@ -2,8 +2,10 @@ import type { Database } from "@auction/db";
 import {
   UNAPPLIED_MONEY_CLOSED_BY_CAPTURE,
   UNAPPLIED_MONEY_EVENT,
+  UNAPPLIED_MONEY_REFUND_SEEN_EVENT,
   UNAPPLIED_MONEY_RESOLVED_EVENT,
   type UnappliedMoney,
+  type UnappliedMoneyPayload,
   unappliedMoneyAggregate,
   unappliedMoneyPayload,
 } from "@auction/domain";
@@ -16,9 +18,30 @@ export interface IUnappliedMoneyRecorder {
    * Opens a finance task (with its alert) for money that could not be applied. Never refunds.
    * Reporting the same money again, from a webhook replay or a later cron run, does nothing.
    */
-  record(tx: Database, money: UnappliedMoney, actingLegalEntityId: string | null): Promise<void>;
+  record(
+    tx: Database,
+    money: UnappliedMoney,
+    actingLegalEntityId: string | null,
+    /**
+     * What the charge already shows of refunds, when the caller has the charge at hand: money
+     * refunded before this report (the refund's webhook came first) still opens its task, but with
+     * the refund marker beside it, so it is never taken for whole.
+     */
+    charge?: { amountRefundedPence: number } | null,
+  ): Promise<void>;
   /** A full refund of the charge closes its open tasks. */
   resolveRefundedCharge(tx: Database, chargeId: string): Promise<void>;
+  /**
+   * What the charge's refunds stand at (what went back, what is still pending) is written under
+   * each given open task's key, so a task that stays open is known to have been refunded at least
+   * in part. The latest report counts: one that shows nothing back and nothing pending (the refund
+   * failed) lifts an earlier one.
+   */
+  markRefundSeen(
+    tx: Database,
+    open: readonly UnappliedMoneyPayload[],
+    refund: { chargeId: string; refundedPence: number; unsettledPence: number },
+  ): Promise<void>;
   /**
    * The money has now been applied to its invoice (the capture the task asked for happened), so
    * a "paid, not recorded" task for the same intent or charge closes.
@@ -38,6 +61,9 @@ export const NO_UNAPPLIED_MONEY_RECORDER: IUnappliedMoneyRecorder = {
     throw new Error("unapplied_money_recorder_not_configured");
   },
   resolveRefundedCharge: async () => {
+    throw new Error("unapplied_money_recorder_not_configured");
+  },
+  markRefundSeen: async () => {
     throw new Error("unapplied_money_recorder_not_configured");
   },
   resolveApplied: async () => {
@@ -92,6 +118,7 @@ export class UnappliedMoneyRecorder implements IUnappliedMoneyRecorder {
     tx: Database,
     money: UnappliedMoney,
     actingLegalEntityId: string | null,
+    charge?: { amountRefundedPence: number } | null,
   ): Promise<void> {
     const payload = unappliedMoneyPayload(money);
     await this.reader.lockKey(tx, payload.dedupeKey);
@@ -143,6 +170,15 @@ export class UnappliedMoneyRecorder implements IUnappliedMoneyRecorder {
           actingLegalEntityId,
         });
       });
+      // A refund the charge already shows was reported (if at all) before this task existed, so
+      // no marker was written for it: write it now, beside the task, in the same transaction.
+      if (charge && charge.amountRefundedPence > 0 && money.stripeChargeId) {
+        await this.markRefundSeen(tx, [payload], {
+          chargeId: money.stripeChargeId,
+          refundedPence: charge.amountRefundedPence,
+          unsettledPence: 0,
+        });
+      }
     } catch (err) {
       if (!isUnappliedMoneyDedupeViolation(err)) throw err;
       this.metrics.record("unapplied_money_already_recorded");
@@ -153,8 +189,30 @@ export class UnappliedMoneyRecorder implements IUnappliedMoneyRecorder {
   }
 
   async resolveRefundedCharge(tx: Database, chargeId: string): Promise<void> {
-    const open = await this.reader.listOpenByChargeId(chargeId);
+    // Read in the caller's transaction, under the task locks it holds, so it sees what they protect.
+    const open = await this.reader.listOpen({ chargeId, limit: 10 }, tx);
     await this.resolve(tx, open, { via: "charge_refunded", chargeId });
+  }
+
+  async markRefundSeen(
+    tx: Database,
+    open: readonly UnappliedMoneyPayload[],
+    refund: { chargeId: string; refundedPence: number; unsettledPence: number },
+  ): Promise<void> {
+    for (const money of open) {
+      await this.events.withTx(tx).publish({
+        ...unappliedMoneyAggregate(money, money.dedupeKey),
+        eventType: UNAPPLIED_MONEY_REFUND_SEEN_EVENT,
+        payload: {
+          dedupeKey: money.dedupeKey,
+          stripeChargeId: refund.chargeId,
+          refundedPence: refund.refundedPence,
+          unsettledPence: refund.unsettledPence,
+        },
+        actorUserId: null,
+        actingLegalEntityId: null,
+      });
+    }
   }
 
   async resolveApplied(
@@ -162,12 +220,16 @@ export class UnappliedMoneyRecorder implements IUnappliedMoneyRecorder {
     money: { paymentIntentId: string | null; chargeId: string | null },
   ): Promise<void> {
     if (!money.paymentIntentId && !money.chargeId) return;
-    const open = await this.reader.listOpen({
-      paymentIntentId: money.paymentIntentId,
-      chargeId: money.chargeId,
-      reasons: UNAPPLIED_MONEY_CLOSED_BY_CAPTURE,
-      limit: 10,
-    });
+    // Read in the caller's transaction, so a task opened or closed under its locks is seen.
+    const open = await this.reader.listOpen(
+      {
+        paymentIntentId: money.paymentIntentId,
+        chargeId: money.chargeId,
+        reasons: UNAPPLIED_MONEY_CLOSED_BY_CAPTURE,
+        limit: 10,
+      },
+      tx,
+    );
     await this.resolve(tx, open, { via: "captured" });
   }
 

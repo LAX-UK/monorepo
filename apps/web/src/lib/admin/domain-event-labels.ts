@@ -163,6 +163,7 @@ const LABELS: Record<string, string> = {
   "lot.seller_settled_outside_lax": "ATG sale settled with the seller outside LAX",
 
   "invoice.raised": "Invoice raised",
+  "invoice.reinvoiced": "New invoice raised after a credit note",
 
   "page_cover.set": "Page picture set",
   "page_cover.cleared": "Page picture removed",
@@ -176,6 +177,7 @@ const LABELS: Record<string, string> = {
   "payment.bank_transfer_partially_funded": "Bank transfer partly received",
   "payment.capture_blocked_terminal_status": "Capture blocked on a closed payment",
   "payment.unapplied_money_received": "Money received that could not be applied",
+  "payment.unapplied_money_refund_seen": "Refund of unapplied money reported",
   "payment.unapplied_money_resolved": "Unapplied money refunded",
   "payment.checkout_failed": "Checkout failed",
   "payment.manual_review_required": "Manual review required",

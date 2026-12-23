@@ -1449,6 +1449,11 @@ export {
 export * from "./private-sale-deal/index.js";
 export {
   UNAPPLIED_MONEY_CLOSED_BY_CAPTURE,
+  UNAPPLIED_MONEY_LATE_AFTER_CANCEL,
+  UNAPPLIED_MONEY_REFUND_SEEN_EVENT,
+  type UnappliedRefundFigures,
+  type UnappliedRefundStanding,
+  unappliedRefundStanding,
   UNAPPLIED_MONEY_EVENT,
   UNAPPLIED_MONEY_HANDLED_ELSEWHERE,
   UNAPPLIED_MONEY_REASONS,

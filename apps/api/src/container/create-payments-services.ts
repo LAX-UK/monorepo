@@ -55,6 +55,7 @@ import { LateCaptureGate } from "../services/payment/late-capture-gate.js";
 import { LegalEntityBuyerPaymentAuthority } from "../services/payment/legal-entity-buyer-payment-authority.js";
 import { PaymentCaptureService } from "../services/payment/payment-capture.service.js";
 import {
+  type IPaymentCaptureGate,
   type IPaymentEligibilityGate,
   createPaymentEligibilityGate,
   paymentsAreLive,
@@ -73,7 +74,10 @@ import { StripePaymentWebhookService } from "../services/stripe-payment-webhook.
 import { StripeRefundReconcileService } from "../services/stripe-webhook/stripe-refund-reconcile.service.js";
 import { UnappliedMoneyRefundHandler } from "../services/stripe-webhook/unapplied-money-refund.handler.js";
 import { StripeCashBalanceGateway } from "../services/stripe/cash-balance-gateway.js";
-import { StripeChargeRefunds } from "../services/stripe/stripe-charge-refunds.js";
+import {
+  type IChargeRefundsReader,
+  StripeChargeRefunds,
+} from "../services/stripe/stripe-charge-refunds.js";
 import { CheckoutSessionLifecycle } from "../services/stripe/stripe-checkout-session-lifecycle.js";
 import { StripeCustomerGateway } from "../services/stripe/stripe-customer.gateway.js";
 import { StripePaymentGateway } from "../services/stripe/stripe-payment-gateway.js";
@@ -114,7 +118,7 @@ export type ContainerPaymentsServices = {
   /** Expires unpaid invoices only once Stripe confirms no money can still reach them. */
   stalePaymentMaintenance: IStalePaymentMaintenance;
   /** The account checks both ways of paying share (closed organisations, unverified buyers). */
-  paymentEligibility: IPaymentEligibilityGate;
+  paymentEligibility: IPaymentEligibilityGate & IPaymentCaptureGate;
   invoiceRecipients: IInvoiceRecipients;
   /** Finance closing an unapplied-money task by hand. */
   unappliedMoneyHandling: IUnappliedMoneyHandling;
@@ -125,6 +129,8 @@ export type ContainerPaymentsServices = {
   stripePaymentWebhookService: StripePaymentWebhookService | null;
   /** Re-reads refunds Stripe had not finished and settles them; null where Stripe is not set up. */
   stripeRefundReconcile: StripeRefundReconcileService | null;
+  /** Stripe's refunds for a charge, the one reader every refund path shares. */
+  chargeRefunds: IChargeRefundsReader;
   xeroOAuthService: XeroOAuthService | null;
   adminMetricsService: AdminMetricsService;
   /** "Pay several": one checkout for several invoices of an account. */
@@ -525,6 +531,7 @@ export function createPaymentsServices(
           new UnappliedMoneyRefundHandler({
             transactionRunner: platform.transactionRunner,
             reader: unappliedMoneyReader,
+            paymentRefunds: repos.paymentRefundRepository,
             recorder: unappliedMoney,
             chargeRefunds,
           }),
@@ -589,6 +596,7 @@ export function createPaymentsServices(
     lotInvoiceInitiationService,
     stripePaymentWebhookService,
     stripeRefundReconcile,
+    chargeRefunds,
     xeroOAuthService,
     adminMetricsService,
     paymentGroupCheckout: paymentGroups.checkout,

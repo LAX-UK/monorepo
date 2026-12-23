@@ -104,6 +104,16 @@ export interface IPaymentReadRepository {
   findBlockedCapture(paymentId: string): Promise<BlockedCapture | null>;
   /** Whether a buyer default voided this payment: the sale was cancelled, so it is never reinstated. */
   isVoidedByBuyerDefault(paymentId: string): Promise<boolean>;
+  /**
+   * Whether the money taken on this closed payment now pays something else: another payment row
+   * holds the charge (a re-invoice captured it). That money is never refunded from here. Asked on
+   * a transaction, so it is made under the payment's lock.
+   */
+  isBlockedMoneyAppliedInTransaction(
+    tx: Database,
+    paymentId: string,
+    stripeChargeId: string | null,
+  ): Promise<boolean>;
   findOpenByLotAndBuyer(lotId: string, buyerId: string): Promise<PaymentRecord | null>;
   findRefundedByLotAndBuyer(lotId: string, buyerId: string): Promise<PaymentRecord | null>;
   /**

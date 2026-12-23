@@ -162,6 +162,7 @@ describe("the buyer default read", () => {
     buyerRestricted: true,
     buyerUserId: "buyer",
     buyerAccountName: "Defaulting Ltd",
+    voidedInvoiceId: "7f3a0a52-0b8e-4a63-b7a9-3c2a4b1f0d11",
     voidedInvoiceNumber: "LAX-B-2026-0412",
     voidedInvoiceTotalPence: 11_440_000,
     voidedInvoiceDueAt: new Date("2026-11-05T23:59:00.000Z"),
@@ -172,6 +173,7 @@ describe("the buyer default read", () => {
     vi.mocked(staff.latestDefaultView).mockResolvedValueOnce(view);
     expect(await preview.buyerDefaultForLot("lot")).toMatchObject({
       originalHammerMinor: 8_800_000,
+      voidedInvoiceId: "7f3a0a52-0b8e-4a63-b7a9-3c2a4b1f0d11",
       voidedInvoiceNumber: "LAX-B-2026-0412",
       recordedAt: "2026-11-10T10:12:00.000Z",
     });

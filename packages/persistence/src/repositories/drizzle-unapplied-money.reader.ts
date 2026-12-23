@@ -2,8 +2,10 @@ import type { Database } from "@auction/db";
 import { domainEvent, payment } from "@auction/db/schema";
 import {
   UNAPPLIED_MONEY_EVENT,
+  UNAPPLIED_MONEY_REFUND_SEEN_EVENT,
   UNAPPLIED_MONEY_RESOLVED_EVENT,
   type UnappliedMoneyPayload,
+  type UnappliedRefundFigures,
 } from "@auction/domain";
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type {
@@ -94,20 +96,42 @@ export class DrizzleUnappliedMoneyReader implements IUnappliedMoneyReader {
     return Boolean(row);
   }
 
+  async latestRefundSeen(dedupeKey: string, tx?: Database): Promise<UnappliedRefundFigures | null> {
+    const [row] = await (tx ?? this.db)
+      .select({ payload: domainEvent.payload })
+      .from(domainEvent)
+      .where(
+        and(
+          eq(domainEvent.eventType, UNAPPLIED_MONEY_REFUND_SEEN_EVENT),
+          sql`${field("dedupeKey")} = ${dedupeKey}`,
+        ),
+      )
+      .orderBy(desc(domainEvent.id))
+      .limit(1);
+    if (!row) return null;
+    const figures = row.payload as { refundedPence?: unknown; unsettledPence?: unknown };
+    const pence = (value: unknown) =>
+      typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
+    return {
+      refundedPence: pence(figures.refundedPence),
+      unsettledPence: pence(figures.unsettledPence),
+    };
+  }
+
   async lockKey(tx: Database, dedupeKey: string): Promise<void> {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`unapplied:${dedupeKey}`}))`);
   }
 
-  async isChargeOfPaidInvoice(charge: {
-    chargeId: string;
-    paymentIntentId: string | null;
-  }): Promise<boolean> {
+  async isChargeOfPaidInvoice(
+    charge: { chargeId: string; paymentIntentId: string | null },
+    tx?: Database,
+  ): Promise<boolean> {
     // The same rule as the refund handler's invoice match: the invoice's recorded charge, or,
     // when it recorded no charge, its recorded payment intent. Only an invoice that was ever
     // captured counts (the rule the invoice path's money check uses): a cancelled invoice that a
     // blocked capture moved to `refunded` never held this money, so its refund must take the
     // unapplied path and close the finance task.
-    const [row] = await this.db
+    const [row] = await (tx ?? this.db)
       .select({ id: payment.id })
       .from(payment)
       .where(
@@ -172,6 +196,7 @@ export class DrizzleUnappliedMoneyReader implements IUnappliedMoneyReader {
               )})`
             : undefined,
           input.dedupeKey ? sql`${field("dedupeKey")} = ${input.dedupeKey}` : undefined,
+          input.paymentId ? sql`${field("paymentId")} = ${input.paymentId}` : undefined,
           input.stripeCustomerId
             ? sql`${field("stripeCustomerId")} = ${input.stripeCustomerId}`
             : undefined,

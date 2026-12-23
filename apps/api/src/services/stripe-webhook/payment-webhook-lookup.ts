@@ -73,7 +73,16 @@ export async function findPaymentRow(
 ): Promise<PaymentRowLookup | null> {
   if (opts.paymentId) {
     const byId = await deps.paymentWebhookLookup.findPaymentRow(eq(payment.id, opts.paymentId));
-    if (byId) return byId;
+    // A charge's metadata names the payment it was opened for. Money taken late on a cancelled
+    // payment is applied to a new invoice's payment, which holds the charge: that row is the
+    // charge's, not the one in the metadata.
+    if (byId && (!opts.chargeId || byId.stripeChargeId === opts.chargeId)) return byId;
+    if (byId && opts.chargeId) {
+      const byCharge = await deps.paymentWebhookLookup.findPaymentRow(
+        eq(payment.stripeChargeId, opts.chargeId),
+      );
+      return byCharge ?? byId;
+    }
   }
   if (opts.chargeId) {
     const byCharge = await deps.paymentWebhookLookup.findPaymentRow(

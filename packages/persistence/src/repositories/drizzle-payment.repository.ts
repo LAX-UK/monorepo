@@ -9,7 +9,20 @@ import {
   paymentExternalRef,
   sale,
 } from "@auction/db/schema";
-import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { InferSelectModel, SQL } from "drizzle-orm";
 import type {
   AdminPaymentTableRowDto,
@@ -154,6 +167,20 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
       .where(eq(buyerDefault.paymentId, paymentId))
       .limit(1);
     return row !== undefined;
+  }
+
+  async isBlockedMoneyAppliedInTransaction(
+    tx: Database,
+    paymentId: string,
+    stripeChargeId: string | null,
+  ): Promise<boolean> {
+    if (!stripeChargeId) return false;
+    const [holder] = await tx
+      .select({ id: payment.id })
+      .from(payment)
+      .where(and(eq(payment.stripeChargeId, stripeChargeId), ne(payment.id, paymentId)))
+      .limit(1);
+    return holder !== undefined;
   }
 
   findBlockedCapture(paymentId: string): Promise<BlockedCapture | null> {

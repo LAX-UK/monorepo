@@ -2,6 +2,8 @@ import type { Database } from "@auction/db";
 import { SellerTermsPolicy, commissionPercentToBps } from "@auction/domain";
 import {
   DrizzleArtworkRegisterRepository,
+  DrizzleBidReinvoiceReader,
+  DrizzleBidReinvoiceRepository,
   DrizzleCommissionVatSettingReader,
   DrizzleLotReawardRepository,
   DrizzleLotRegisterLinkReader,
@@ -12,7 +14,10 @@ import {
   DrizzleSellerConsentRepository,
   DrizzleSellerTermsFactsReader,
   DrizzleSoldAttentionStore,
+  createAccountingRepositories,
+  drizzleReinvoiceReaders,
 } from "@auction/persistence/repositories";
+import { BidReinvoiceService } from "../services/reinvoice/bid-reinvoice.service.js";
 import { RegisterArtworkPlaceGuard } from "../services/reoffer/register-artwork-place.guard.js";
 import { RegisterMoneyPauseGuard } from "../services/reoffer/register-money-pause.guard.js";
 import { ReofferConsentService } from "../services/reoffer/reoffer-consent.service.js";
@@ -40,13 +45,22 @@ export type ContainerReofferServices = {
   response: ReofferResponseService;
   reads: ReofferReadsService;
   preview: ReofferPreviewService;
+  /** A new invoice for a sale whose invoice a credit note cancelled (staff, finance only). */
+  reinvoice: BidReinvoiceService;
 };
 
 export function createReofferServices(input: {
   db: Database;
   platform: Pick<ContainerPlatformServices, "transactionRunner" | "lotLifecycleRecording">;
   repos: Pick<ContainerRepositories, "lotRepo">;
-  payments: Pick<ContainerPaymentsServices, "lotInvoiceInitiationService" | "invoiceRaiser">;
+  payments: Pick<
+    ContainerPaymentsServices,
+    | "lotInvoiceInitiationService"
+    | "invoiceRaiser"
+    | "paymentCaptureService"
+    | "paymentEligibility"
+    | "chargeRefunds"
+  >;
 }): ContainerReofferServices {
   const { db, platform, payments } = input;
   const sellerFacts = new DrizzleSellerTermsFactsReader(db);
@@ -117,6 +131,34 @@ export function createReofferServices(input: {
       staff: new DrizzleReofferStaffReader(),
       workflow,
       atg: links,
+    }),
+    reinvoice: new BidReinvoiceService({
+      reader: new DrizzleBidReinvoiceReader(db, drizzleReinvoiceReaders),
+      // Money the buyer paid after the default is captured for the new invoice through the same
+      // capture every payment takes, in the transaction that raises it.
+      repository: new DrizzleBidReinvoiceRepository(
+        db,
+        {
+          captureInTransaction: (late) =>
+            payments.paymentCaptureService.captureInTransaction({
+              tx: late.tx,
+              paymentId: late.paymentId,
+              via: "admin_manual",
+              stripePaymentIntentId: late.stripePaymentIntentId,
+              stripeChargeId: late.stripeChargeId,
+              actorUserId: late.actorUserId,
+              buyerReceipt: "each",
+            }),
+        },
+        drizzleReinvoiceReaders,
+      ),
+      settings: createAccountingRepositories(db, { now: () => new Date() }).settingReader,
+      atg: links,
+      place,
+      moneyPause,
+      // The same account, AML hold and sanctions check the webhook and every staff capture ask.
+      captureGate: payments.paymentEligibility,
+      chargeRefunds: payments.chargeRefunds,
     }),
   };
 }

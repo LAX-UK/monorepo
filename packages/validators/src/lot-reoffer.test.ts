@@ -328,3 +328,136 @@ describe("staff view", () => {
     ).toBe(false);
   });
 });
+
+describe("Re-invoice contracts", () => {
+  const invoiceId = "7f3a0a52-0b8e-4a63-b7a9-3c2a4b1f0d11";
+
+  it("asks for a reason and for a real invoice id", async () => {
+    const { reinvoiceBodySchema, invoiceIdParamSchema } = await import("./admin-lot.js");
+    expect(reinvoiceBodySchema.parse({ reason: "  Paid by transfer  " })).toEqual({
+      reason: "Paid by transfer",
+    });
+    expect(reinvoiceBodySchema.safeParse({ reason: "   " }).success).toBe(false);
+    expect(reinvoiceBodySchema.safeParse({ reason: "x".repeat(1001) }).success).toBe(false);
+    expect(invoiceIdParamSchema.safeParse({ invoiceId: "not-a-uuid" }).success).toBe(false);
+    expect(invoiceIdParamSchema.parse({ invoiceId })).toEqual({ invoiceId });
+  });
+
+  it("reads each state the card can be in", async () => {
+    const { reinvoiceStatusSchema } = await import("./admin-lot.js");
+    for (const status of [
+      {
+        state: "available",
+        canAct: true,
+        invoiceId,
+        creditedInvoiceNumber: null,
+        lotTitle: "Lot",
+        buyerAccountName: null,
+        totalMinor: 100,
+        lateMoneyMinor: 100,
+      },
+      { state: "not_available", canAct: true, invoiceId, code: "offer_open", reason: "Open." },
+      // The reduced answer for someone without finance access: the state, nothing else.
+      { state: "available", canAct: false, invoiceId },
+      { state: "not_available", canAct: false, invoiceId },
+      { state: "done", canAct: false, invoiceId, newInvoiceId: invoiceId, newInvoiceNumber: "N-1" },
+      {
+        state: "not_available",
+        canAct: true,
+        invoiceId,
+        code: "late_money_overpaid",
+        reason: "More than the invoice.",
+      },
+      {
+        state: "not_available",
+        canAct: true,
+        invoiceId,
+        code: "late_money_held",
+        reason: "This money is on hold. Clear the hold before re-invoicing.",
+      },
+      {
+        state: "not_available",
+        canAct: true,
+        invoiceId,
+        code: "late_money_refunded",
+        reason: "This money was refunded.",
+      },
+      ...(
+        [
+          "late_money_refund_pending",
+          "late_money_part_refunded",
+          "late_money_refund_open",
+          "late_money_account_blocked",
+        ] as const
+      ).map((code) => ({ state: "not_available", canAct: true, invoiceId, code, reason: "Why." })),
+      { state: "done", canAct: true, invoiceId, newInvoiceId: invoiceId, newInvoiceNumber: null },
+    ]) {
+      expect(reinvoiceStatusSchema.safeParse(status).success).toBe(true);
+    }
+    // Whatever a reduced answer is given beyond the state is dropped, not passed on.
+    expect(
+      reinvoiceStatusSchema.parse({
+        state: "available",
+        canAct: false,
+        invoiceId,
+        buyerAccountName: "Collector Ltd",
+        lateMoneyMinor: 100,
+        totalMinor: 100,
+        reason: "Why.",
+      }),
+    ).toEqual({ state: "available", canAct: false, invoiceId });
+    expect(
+      reinvoiceStatusSchema.parse({
+        state: "not_available",
+        canAct: false,
+        invoiceId,
+        code: "late_money_overpaid",
+        reason: "More than the invoice.",
+      }),
+    ).toEqual({ state: "not_available", canAct: false, invoiceId });
+    // An answer from before late money was read says nothing arrived.
+    expect(
+      reinvoiceStatusSchema.parse({
+        state: "available",
+        canAct: true,
+        invoiceId,
+        creditedInvoiceNumber: null,
+        lotTitle: "Lot",
+        buyerAccountName: null,
+        totalMinor: 100,
+      }),
+    ).toMatchObject({ lateMoneyMinor: null });
+    expect(
+      reinvoiceStatusSchema.safeParse({
+        state: "not_available",
+        canAct: true,
+        invoiceId,
+        code: "x",
+        reason: "",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("reads the cancelled invoice's id on the buyer default, and none from an older answer", async () => {
+    const { staffBuyerDefaultSchema } = await import("./lot-reoffer.js");
+    const base = {
+      id: "d1",
+      recordedAt: "2026-11-10T10:12:00.000Z",
+      recordedByName: null,
+      reason: "No payment",
+      outcome: "returned_to_inventory",
+      originalHammerMinor: 100,
+      wonAt: "2026-10-29T18:42:00.000Z",
+      buyerRestricted: false,
+      buyerUserId: "u1",
+      buyerAccountName: null,
+      voidedInvoiceNumber: null,
+      voidedInvoiceTotalMinor: null,
+      voidedInvoiceDueAt: null,
+    };
+    expect(
+      staffBuyerDefaultSchema.parse({ ...base, voidedInvoiceId: invoiceId }).voidedInvoiceId,
+    ).toBe(invoiceId);
+    expect(staffBuyerDefaultSchema.parse(base).voidedInvoiceId).toBeNull();
+  });
+});

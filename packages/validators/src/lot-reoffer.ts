@@ -302,6 +302,8 @@ export const staffBuyerDefaultSchema = z.object({
   buyerRestricted: z.boolean(),
   buyerUserId: z.string().min(1),
   buyerAccountName: z.string().nullable(),
+  /** The cancelled invoice's id, for the Re-invoice action on the card. */
+  voidedInvoiceId: z.string().uuid().nullable().default(null),
   voidedInvoiceNumber: z.string().nullable(),
   voidedInvoiceTotalMinor: pence.nullable(),
   voidedInvoiceDueAt: moment.nullable(),

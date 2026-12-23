@@ -184,6 +184,8 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
   a("accounting_sync", "payment.xero-sync", "POST", "/admin/payments/:id/xero-sync"),
   a("accounting_sync", "accounting.try-again", "POST", "/admin/finance/accounting/:id/try-again"),
   a("accounting_sync", "accounting.release", "POST", "/admin/finance/accounting/:id/release"),
+  // A new invoice for a sale whose invoice a credit note cancelled: it takes the sale up again
+  a("accounting_sync", "invoice.reinvoice", "POST", "/admin/invoices/:invoiceId/reinvoice"),
   // Connecting or cutting off the books: every later invoice and payment sync runs through it
   a("accounting_sync", "xero.oauth-complete", "POST", "/admin/integrations/xero/oauth/complete"),
   a("accounting_sync", "xero.disconnect", "POST", "/admin/integrations/xero/disconnect"),

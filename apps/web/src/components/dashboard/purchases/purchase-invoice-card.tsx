@@ -2,6 +2,7 @@ import type {
   InvoiceCardCredit,
   InvoiceCardLink,
   PurchaseInvoiceCardVm,
+  ReplacedInvoiceVm,
 } from "@/lib/purchases/purchase-invoice-card.vm";
 import { AlertTriangle, Download, FileText, FileX } from "lucide-react";
 
@@ -119,4 +120,25 @@ export function PurchaseInvoiceCard({ card }: { card: PurchaseInvoiceCardVm }) {
         </div>
       );
   }
+}
+
+/** The cancelled invoice a re-invoiced sale replaces: still listed, as cancelled and credited. */
+export function ReplacedInvoice({ replaced }: { replaced: ReplacedInvoiceVm }) {
+  return (
+    <div
+      className="mt-3 flex flex-col gap-1 border-t border-lax-line pt-3"
+      data-invoice-state="replaced"
+    >
+      <div className="flex items-start gap-3">
+        <span className={ICON_BOX}>
+          <FileX aria-hidden className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-lax-14 font-medium text-lax-fg">{replaced.title}</p>
+          <p className="text-lax-13 text-lax-muted">{replaced.detail}</p>
+        </div>
+      </div>
+      <CreditRows credits={replaced.credits} />
+    </div>
+  );
 }

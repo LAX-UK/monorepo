@@ -137,6 +137,8 @@ export function LotOverviewTab({
         <BuyerDefaultCard
           buyerDefault={readyReoffers.buyerDefault}
           latestOffer={readyReoffers.offers.at(-1) ?? null}
+          lot={{ id: lotId, title: auction.title }}
+          reinvoice={readyReoffers.reinvoice ?? null}
         />
       ) : null}
       <Section

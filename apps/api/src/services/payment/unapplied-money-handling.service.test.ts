@@ -77,6 +77,10 @@ describe("UnappliedMoneyHandlingService.markHandled", () => {
   it.each([
     ["paid_not_recorded", "pending"],
     ["invoice_cancelled", "cancelled"],
+    // Money of the wrong amount for an invoice closes by capture or refund like the other late
+    // money: while the payment is pending or cancelled finance cannot close it by hand.
+    ["amount_mismatch", "pending"],
+    ["amount_mismatch", "cancelled"],
   ] as const)("refuses to close %s money while its invoice is %s", async (reason, status) => {
     const { service, resolve } = build({ ...open, reason, dedupeKey: `${reason}:pi_2` }, status);
     const result = await service.markHandled({
@@ -114,6 +118,21 @@ describe("UnappliedMoneyHandlingService.markHandled", () => {
       });
       expect(result._unsafeUnwrapErr().status).toBe(409);
       expect(resolve).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["captured", "refunded"])(
+    "closes amount_mismatch money by hand once its invoice is %s",
+    async (status) => {
+      const reason = "amount_mismatch" as const;
+      const { service, resolve } = build({ ...open, reason, dedupeKey: `${reason}:pi_2` }, status);
+      const result = await service.markHandled({
+        ...finance,
+        dedupeKey: `${reason}:pi_2`,
+        reason: "Applied to invoice PAY-1234 by agreement with the buyer.",
+      });
+      expect(result.isOk()).toBe(true);
+      expect(resolve).toHaveBeenCalledTimes(1);
     },
   );
 

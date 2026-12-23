@@ -35,6 +35,7 @@ function reader(existing: string[] = []) {
     findOpen: vi.fn().mockResolvedValue(null),
     isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
     wasEverUnapplied: vi.fn().mockResolvedValue(false),
+    latestRefundSeen: vi.fn().mockResolvedValue(null),
     lockKey: vi.fn().mockResolvedValue(undefined),
   };
 }
@@ -137,7 +138,7 @@ describe("UnappliedMoneyRecorder", () => {
   it("a full refund of the charge closes each open task for it", async () => {
     const publish = vi.fn().mockResolvedValue(undefined);
     const r = reader();
-    r.listOpenByChargeId.mockResolvedValue([
+    r.listOpen.mockResolvedValue([
       { ...money, dedupeKey: "invoice_already_paid:pi_2", eventId: 7, receivedAt: new Date() },
     ]);
     await new UnappliedMoneyRecorder(r, mockDomainEventSink(publish)).resolveRefundedCharge(
@@ -154,6 +155,62 @@ describe("UnappliedMoneyRecorder", () => {
         },
       }),
     );
+  });
+
+  it("a refund seen writes a marker under each task's key", async () => {
+    const publish = vi.fn().mockResolvedValue(undefined);
+    await new UnappliedMoneyRecorder(reader(), mockDomainEventSink(publish)).markRefundSeen(
+      tx,
+      [{ ...money, dedupeKey: "invoice_cancelled:pi_2" }],
+      { chargeId: "ch_2", refundedPence: 5000, unsettledPence: 2000 },
+    );
+    expect(publish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: "payment.unapplied_money_refund_seen",
+        aggregateId: "pay-1",
+        payload: {
+          dedupeKey: "invoice_cancelled:pi_2",
+          stripeChargeId: "ch_2",
+          refundedPence: 5000,
+          unsettledPence: 2000,
+        },
+      }),
+    );
+  });
+
+  describe("a refund the charge already shows when its task is opened", () => {
+    const task = { ...money, reason: "invoice_cancelled" as const };
+    const opened = async (charge?: { amountRefundedPence: number } | null) => {
+      const publish = vi.fn().mockResolvedValue(undefined);
+      await new UnappliedMoneyRecorder(reader(), mockDomainEventSink(publish)).record(
+        tx,
+        task,
+        "ent-1",
+        charge,
+      );
+      return publish.mock.calls.map(([event]) => event as { eventType: string; payload: unknown });
+    };
+
+    it("writes the marker beside the task, so it is never taken for whole", async () => {
+      const events = await opened({ amountRefundedPence: 5000 });
+      expect(events.map((e) => e.eventType)).toEqual([
+        "payment.unapplied_money_received",
+        "payment.unapplied_money_refund_seen",
+      ]);
+      expect(events[1]?.payload).toMatchObject({
+        stripeChargeId: task.stripeChargeId,
+        refundedPence: 5000,
+        unsettledPence: 0,
+      });
+    });
+
+    it.each([
+      ["no charge data", undefined],
+      ["a charge with no refund", { amountRefundedPence: 0 }],
+    ])("writes no marker for %s", async (_name, charge) => {
+      const events = await opened(charge);
+      expect(events.map((e) => e.eventType)).toEqual(["payment.unapplied_money_received"]);
+    });
   });
 
   it("capture closes a paid-not-recorded task for the same intent or charge", async () => {
@@ -176,8 +233,9 @@ describe("UnappliedMoneyRecorder", () => {
       expect.objectContaining({
         paymentIntentId: "pi_2",
         chargeId: "ch_2",
-        reasons: ["paid_not_recorded", "invoice_cancelled"],
+        reasons: ["paid_not_recorded", "invoice_cancelled", "amount_mismatch"],
       }),
+      tx,
     );
     expect(publish).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -306,16 +364,27 @@ describe("UnappliedMoneyRefundHandler", () => {
   const charge = (refunded: number) =>
     ({ id: "ch_2", amount: 125000, amount_refunded: refunded }) as Stripe.Charge;
   const event = { id: "evt_refund" } as Stripe.Event;
+  /** The handler reads the charge's tasks again under its locks: by default the same ones. */
+  const withOpen = (
+    r: { listOpenByChargeId: ReturnType<typeof vi.fn> } & Record<string, unknown>,
+  ) =>
+    ({
+      ...r,
+      listOpen: vi.fn(async (...args: unknown[]) => r.listOpenByChargeId(...args)),
+    }) as never;
+  const locks = { lockPaymentInTransaction: vi.fn().mockResolvedValue(true) };
 
   it("leaves an invoice's own charge to the normal refund handling", async () => {
     const handler = new UnappliedMoneyRefundHandler({
       transactionRunner: runner,
-      reader: {
+      reader: withOpen({
         listOpenByChargeId: vi.fn().mockResolvedValue([]),
         isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
         wasEverUnapplied: vi.fn().mockResolvedValue(false),
-      },
-      recorder: { resolveRefundedCharge: vi.fn() },
+        lockKey: vi.fn().mockResolvedValue(undefined),
+      }),
+      paymentRefunds: locks,
+      recorder: { resolveRefundedCharge: vi.fn(), markRefundSeen: vi.fn() },
       chargeRefunds: succeededRefunds(125000),
     });
     await expect(handler.handle(event, charge(125000))).resolves.toBeNull();
@@ -325,12 +394,14 @@ describe("UnappliedMoneyRefundHandler", () => {
     const resolveRefundedCharge = vi.fn().mockResolvedValue(undefined);
     const handler = new UnappliedMoneyRefundHandler({
       transactionRunner: runner,
-      reader: {
+      reader: withOpen({
         listOpenByChargeId: vi.fn().mockResolvedValue([{ dedupeKey: "k" }]),
         isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
         wasEverUnapplied: vi.fn().mockResolvedValue(true),
-      },
-      recorder: { resolveRefundedCharge },
+        lockKey: vi.fn().mockResolvedValue(undefined),
+      }),
+      paymentRefunds: locks,
+      recorder: { resolveRefundedCharge, markRefundSeen: vi.fn() },
       chargeRefunds: succeededRefunds(125000),
     });
     await expect(handler.handle(event, charge(125000))).resolves.toEqual({
@@ -345,15 +416,181 @@ describe("UnappliedMoneyRefundHandler", () => {
     const resolveRefundedCharge = vi.fn();
     const handler = new UnappliedMoneyRefundHandler({
       transactionRunner: runner,
-      reader: {
+      reader: withOpen({
         listOpenByChargeId: vi.fn().mockResolvedValue([{ dedupeKey: "k" }]),
         isChargeOfPaidInvoice: vi.fn().mockResolvedValue(true),
         wasEverUnapplied: vi.fn().mockResolvedValue(true),
-      },
-      recorder: { resolveRefundedCharge },
+        lockKey: vi.fn().mockResolvedValue(undefined),
+      }),
+      paymentRefunds: locks,
+      recorder: { resolveRefundedCharge, markRefundSeen: vi.fn() },
       chargeRefunds: succeededRefunds(125000),
     });
     await expect(handler.handle(event, charge(125000))).resolves.toBeNull();
+    expect(resolveRefundedCharge).not.toHaveBeenCalled();
+  });
+
+  it("locks the distinct payments sorted, then the task keys sorted, however many tasks the charge has", async () => {
+    const order: string[] = [];
+    const handler = new UnappliedMoneyRefundHandler({
+      transactionRunner: runner,
+      reader: withOpen({
+        listOpenByChargeId: vi.fn().mockResolvedValue([
+          { dedupeKey: "k-b", paymentId: "pay-2" },
+          { dedupeKey: "k-a", paymentId: "pay-1" },
+          { dedupeKey: "k-c", paymentId: "pay-2" },
+        ]),
+        isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
+        wasEverUnapplied: vi.fn().mockResolvedValue(true),
+        lockKey: vi.fn(async (_tx: unknown, key: string) => {
+          order.push(`key:${key}`);
+        }),
+      }),
+      paymentRefunds: {
+        lockPaymentInTransaction: vi.fn(async (_tx: unknown, id: string) => {
+          order.push(`payment:${id}`);
+          return true;
+        }),
+      },
+      recorder: { resolveRefundedCharge: vi.fn(), markRefundSeen: vi.fn() },
+      chargeRefunds: succeededRefunds(1000),
+    });
+    await handler.handle(event, charge(1000));
+    expect(order).toEqual(["payment:pay-1", "payment:pay-2", "key:k-a", "key:k-b", "key:k-c"]);
+  });
+
+  it.each([
+    ["a part refund", succeededRefunds(1000), "refunded_in_part", false],
+    ["a full refund", succeededRefunds(125000), "refunded_in_full", true],
+    [
+      "a full refund still pending",
+      { listChargeRefunds: vi.fn().mockResolvedValue([]) },
+      "refunded_in_part",
+      false,
+    ],
+  ])(
+    "%s is written under each task's key before anything closes",
+    async (_l, chargeRefunds, reason, closes) => {
+      const resolveRefundedCharge = vi.fn();
+      const markRefundSeen = vi.fn();
+      const open = [{ dedupeKey: "k", paymentId: "pay-1" }];
+      const handler = new UnappliedMoneyRefundHandler({
+        transactionRunner: runner,
+        reader: withOpen({
+          listOpenByChargeId: vi.fn().mockResolvedValue(open),
+          isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
+          wasEverUnapplied: vi.fn().mockResolvedValue(true),
+          lockKey: vi.fn().mockResolvedValue(undefined),
+        }),
+        paymentRefunds: locks,
+        recorder: { resolveRefundedCharge, markRefundSeen },
+        chargeRefunds: chargeRefunds as never,
+      });
+      await expect(handler.handle(event, charge(125000))).resolves.toMatchObject({ reason });
+      expect(markRefundSeen).toHaveBeenCalledWith(
+        tx,
+        open,
+        expect.objectContaining({ chargeId: "ch_2" }),
+      );
+      expect(resolveRefundedCharge).toHaveBeenCalledTimes(closes ? 1 : 0);
+    },
+  );
+
+  it("marks the tasks as they are under the locks, not as they were read before them", async () => {
+    const markRefundSeen = vi.fn();
+    const before = [{ dedupeKey: "k-old", paymentId: "pay-1" }];
+    // A task for the same charge was opened while the handler waited for its locks, and the one
+    // it first saw was closed by a capture.
+    const under = [{ dedupeKey: "k-new", paymentId: "pay-1" }];
+    const lockKey = vi.fn().mockResolvedValue(undefined);
+    const listOpen = vi.fn().mockResolvedValue(under);
+    const handler = new UnappliedMoneyRefundHandler({
+      transactionRunner: runner,
+      reader: {
+        listOpenByChargeId: vi.fn().mockResolvedValue(before),
+        listOpen,
+        isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
+        wasEverUnapplied: vi.fn().mockResolvedValue(true),
+        lockKey,
+      },
+      paymentRefunds: locks,
+      recorder: { resolveRefundedCharge: vi.fn(), markRefundSeen },
+      chargeRefunds: succeededRefunds(1000),
+    });
+    await handler.handle(event, charge(125000));
+    expect(listOpen).toHaveBeenCalledWith({ chargeId: "ch_2", limit: 10 }, tx);
+    expect(markRefundSeen).toHaveBeenCalledWith(tx, under, expect.anything());
+    // The key of the task found under the locks was not locked yet: it is, before it is marked.
+    expect(lockKey).toHaveBeenCalledWith(tx, "k-new");
+  });
+
+  it.each([
+    ["a part refund", [{ status: "succeeded", amountPence: 1000 }], 1000, 0],
+    ["a pending refund", [{ status: "pending", amountPence: 125000 }], 0, 125000],
+    ["a refund that failed", [{ status: "failed", amountPence: 125000 }], 0, 0],
+  ])(
+    "%s is written as what went back and what is pending",
+    async (_name, refunds, back, pending) => {
+      const markRefundSeen = vi.fn();
+      const handler = new UnappliedMoneyRefundHandler({
+        transactionRunner: runner,
+        reader: withOpen({
+          listOpenByChargeId: vi.fn().mockResolvedValue([{ dedupeKey: "k", paymentId: "pay-1" }]),
+          isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
+          wasEverUnapplied: vi.fn().mockResolvedValue(true),
+          lockKey: vi.fn().mockResolvedValue(undefined),
+        }),
+        paymentRefunds: locks,
+        recorder: { resolveRefundedCharge: vi.fn(), markRefundSeen },
+        chargeRefunds: { listChargeRefunds: vi.fn().mockResolvedValue(refunds) } as never,
+      });
+      await handler.handle(event, charge(125000));
+      expect(markRefundSeen).toHaveBeenCalledWith(tx, expect.anything(), {
+        chargeId: "ch_2",
+        refundedPence: back,
+        unsettledPence: pending,
+      });
+    },
+  );
+
+  it("takes the payment lock, then the task key, and asks again under them: money applied meanwhile is the invoice's", async () => {
+    const order: string[] = [];
+    const resolveRefundedCharge = vi.fn();
+    const isChargeOfPaidInvoice = vi
+      .fn()
+      .mockImplementationOnce(async () => {
+        order.push("check");
+        return false;
+      })
+      .mockImplementationOnce(async () => {
+        order.push("recheck");
+        return true;
+      });
+    const handler = new UnappliedMoneyRefundHandler({
+      transactionRunner: runner,
+      reader: withOpen({
+        listOpenByChargeId: vi.fn().mockResolvedValue([{ dedupeKey: "k", paymentId: "pay-old" }]),
+        isChargeOfPaidInvoice,
+        wasEverUnapplied: vi.fn().mockResolvedValue(true),
+        lockKey: vi.fn(async () => {
+          order.push("key");
+        }),
+      }),
+      paymentRefunds: {
+        lockPaymentInTransaction: vi.fn(async () => {
+          order.push("payment");
+          return true;
+        }),
+      },
+      recorder: { resolveRefundedCharge, markRefundSeen: vi.fn() },
+      chargeRefunds: succeededRefunds(125000),
+    });
+    await expect(handler.handle(event, charge(125000))).resolves.toBeNull();
+    expect(order).toEqual(["check", "payment", "key", "recheck"]);
+    expect(isChargeOfPaidInvoice).toHaveBeenLastCalledWith(
+      { chargeId: "ch_2", paymentIntentId: null },
+      tx,
+    );
     expect(resolveRefundedCharge).not.toHaveBeenCalled();
   });
 
@@ -361,12 +598,14 @@ describe("UnappliedMoneyRefundHandler", () => {
     const resolveRefundedCharge = vi.fn();
     const handler = new UnappliedMoneyRefundHandler({
       transactionRunner: runner,
-      reader: {
+      reader: withOpen({
         listOpenByChargeId: vi.fn().mockResolvedValue([]),
         isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
         wasEverUnapplied: vi.fn().mockResolvedValue(true),
-      },
-      recorder: { resolveRefundedCharge },
+        lockKey: vi.fn().mockResolvedValue(undefined),
+      }),
+      paymentRefunds: locks,
+      recorder: { resolveRefundedCharge, markRefundSeen: vi.fn() },
       chargeRefunds: succeededRefunds(125000),
     });
     await expect(handler.handle(event, charge(125000))).resolves.toMatchObject({
@@ -379,12 +618,14 @@ describe("UnappliedMoneyRefundHandler", () => {
     const resolveRefundedCharge = vi.fn();
     const handler = new UnappliedMoneyRefundHandler({
       transactionRunner: runner,
-      reader: {
+      reader: withOpen({
         listOpenByChargeId: vi.fn().mockResolvedValue([{ dedupeKey: "k" }]),
         isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
         wasEverUnapplied: vi.fn().mockResolvedValue(true),
-      },
-      recorder: { resolveRefundedCharge },
+        lockKey: vi.fn().mockResolvedValue(undefined),
+      }),
+      paymentRefunds: locks,
+      recorder: { resolveRefundedCharge, markRefundSeen: vi.fn() },
       chargeRefunds: succeededRefunds(1000),
     });
     await expect(handler.handle(event, charge(1000))).resolves.toMatchObject({
@@ -397,12 +638,14 @@ describe("UnappliedMoneyRefundHandler", () => {
     const wasEverUnapplied = vi.fn().mockResolvedValue(true);
     const handler = new UnappliedMoneyRefundHandler({
       transactionRunner: runner,
-      reader: {
+      reader: withOpen({
         listOpenByChargeId: vi.fn().mockResolvedValue([]),
         isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
         wasEverUnapplied,
-      },
-      recorder: { resolveRefundedCharge: vi.fn() },
+        lockKey: vi.fn().mockResolvedValue(undefined),
+      }),
+      paymentRefunds: locks,
+      recorder: { resolveRefundedCharge: vi.fn(), markRefundSeen: vi.fn() },
       chargeRefunds: succeededRefunds(125000),
     });
     const withIntent = { ...charge(125000), payment_intent: "pi_2" } as Stripe.Charge;
@@ -415,12 +658,14 @@ describe("UnappliedMoneyRefundHandler", () => {
     const wasEverUnapplied = vi.fn().mockResolvedValue(true);
     const handler = new UnappliedMoneyRefundHandler({
       transactionRunner: runner,
-      reader: {
+      reader: withOpen({
         listOpenByChargeId: vi.fn().mockResolvedValue([]),
         isChargeOfPaidInvoice,
         wasEverUnapplied,
-      },
-      recorder: { resolveRefundedCharge: vi.fn() },
+        lockKey: vi.fn().mockResolvedValue(undefined),
+      }),
+      paymentRefunds: locks,
+      recorder: { resolveRefundedCharge: vi.fn(), markRefundSeen: vi.fn() },
       chargeRefunds: succeededRefunds(125000),
     });
     const withIntent = { ...charge(125000), payment_intent: { id: "pi_2" } } as Stripe.Charge;

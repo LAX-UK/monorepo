@@ -10,6 +10,27 @@ import {
 } from "./index.js";
 
 describe("financial domain event contracts", () => {
+  it("parses invoice.reinvoiced: ids, the total, the key and the staff reason, and nothing else is consumed", () => {
+    const payload = {
+      creditedInvoiceId: "11111111-1111-4111-8111-111111111111",
+      newInvoiceId: "22222222-2222-4222-8222-222222222222",
+      lotId: "33333333-3333-4333-8333-333333333333",
+      buyerLegalEntityId: "44444444-4444-4444-8444-444444444444",
+      totalPence: 120_000,
+      key: "reinvoice:11111111-1111-4111-8111-111111111111",
+      reason: "The buyer paid the day after the default",
+    };
+    expect(parseDomainEventPayload("invoice.reinvoiced", 1, payload)).toMatchObject({ ok: true });
+    expect(
+      parseDomainEventPayload("invoice.reinvoiced", 1, { ...payload, reason: "" }),
+    ).toMatchObject({
+      ok: false,
+    });
+    expect(
+      parseDomainEventPayload("invoice.reinvoiced", 1, { ...payload, totalPence: 0 }),
+    ).toMatchObject({ ok: false });
+  });
+
   it("parses payment.captured producer fixture", () => {
     const payload = {
       paymentId: "11111111-1111-4111-8111-111111111111",

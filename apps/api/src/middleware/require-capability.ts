@@ -58,6 +58,7 @@ import {
   PURCHASE_PROBLEMS_ACCESS,
   QR_CODES_ACCESS,
   QR_CODES_READ_ACCESS,
+  REINVOICE_ACCESS,
   type RoleCapability,
   SALEROOM_ACCESS,
   SALES_ACCESS,
@@ -260,6 +261,8 @@ export const requireSaleroomOperate = createRequireAccess(SALEROOM_ACCESS);
  */
 export const requireLotsRead = createRequireAccess(LOTS_READ_ACCESS);
 export const requireBuyerDefault = createRequireAccess(BUYER_DEFAULT_ACCESS);
+/** Raise a new invoice after a credit note (finance write, as for releasing a credit note). */
+export const requireReinvoice = createRequireAccess(REINVOICE_ACCESS);
 export const requireLotWorkRead = createRequireAccess(LOT_WORK_READ_ACCESS);
 export const requireSubmissionsRead = createRequireAccess(SUBMISSIONS_READ_ACCESS);
 export const requireConsignmentInboxRead = createRequireAccess(CONSIGNMENT_INBOX_READ_ACCESS);

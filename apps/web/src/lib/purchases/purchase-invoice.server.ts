@@ -41,6 +41,26 @@ const invoiceCardSchema = z.object({
     .default([]),
   // Absent from an API that predates it: not known, so a refund says nothing of where it went.
   paidWith: z.enum(["card", "bank_transfer"]).nullable().default(null),
+  // Absent from an API that predates re-invoicing: no earlier invoice.
+  replaces: z
+    .object({
+      number: z.string().min(1).nullable(),
+      cancelledAt: isoInstant.nullable(),
+      creditNotes: z
+        .array(
+          z.object({
+            documentId: z.string().uuid(),
+            number: z.string().min(1),
+            grossPence: z.number().int().positive(),
+            issuedAt: isoInstant.nullable(),
+            kind: z.enum(["refund", "default"]),
+          }),
+        )
+        .max(100)
+        .default([]),
+    })
+    .nullable()
+    .default(null),
 }) satisfies z.ZodType<PurchaseInvoiceCard, z.ZodTypeDef, unknown>;
 
 /**

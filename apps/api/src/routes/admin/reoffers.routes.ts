@@ -1,7 +1,9 @@
 import { type UserRole, normalizeUserRoleOrClient } from "@auction/types";
 import {
+  invoiceIdParamSchema,
   lotIdOnlyParamSchema,
   recordSellerAnswerBodySchema,
+  reinvoiceBodySchema,
   reofferIdParamSchema,
   sendReofferBodySchema,
   startReofferBodySchema,
@@ -9,11 +11,13 @@ import {
 } from "@auction/validators";
 import type { Context } from "hono";
 import type { ContainerReofferSlice } from "../../container/container-slices.js";
+import { asHttpStatus } from "../../lib/http-status.js";
 import { zValidator } from "../../lib/z-validator.js";
 import {
   requireAuctionManage,
   requireBuyerDefault,
   requireLotsRead,
+  requireReinvoice,
 } from "../../middleware/require-capability.js";
 import type { ReofferStaffActor } from "../../services/reoffer/reoffer-actors.js";
 import { ReofferError } from "../../services/reoffer/reoffer-errors.js";
@@ -135,5 +139,58 @@ export function attachAdminReofferRoutes(
           reason: c.req.valid("json").note,
         }),
       ),
+  );
+
+  /**
+   * GET /admin/invoices/:invoiceId/reinvoice: whether a new invoice can be raised for a sale whose
+   * invoice a credit note cancelled, and if not, why. Everyone who can read lots may ask, because
+   * the lot page asks on every view; the service answers in full only for finance access (the
+   * buyer's account, the money that arrived, the reason) and gives everyone else the state, `canAct:
+   * false` and a done invoice's number.
+   */
+  platform.get(
+    "/invoices/:invoiceId/reinvoice",
+    requireLotsRead,
+    zValidator("param", invoiceIdParamSchema),
+    async (c) => {
+      const result = await reoffer.reinvoice.status(
+        {
+          role: normalizeUserRoleOrClient(c.get("userRole")) as UserRole,
+          staffRoles: c.get("userStaffRoles"),
+        },
+        c.req.valid("param").invoiceId,
+      );
+      return result.match(
+        (data) => c.json({ data }),
+        (e) =>
+          c.json({ error: e.message, ...(e.code ? { code: e.code } : {}) }, asHttpStatus(e.status)),
+      );
+    },
+  );
+
+  /**
+   * POST /admin/invoices/:invoiceId/reinvoice: raise the one new invoice that follows a credited
+   * invoice. Finance write, a recent sign-in (the step-up gate) and an Idempotency-Key.
+   */
+  platform.post(
+    "/invoices/:invoiceId/reinvoice",
+    requireReinvoice,
+    guards.idempotent("invoice.reinvoice"),
+    zValidator("param", invoiceIdParamSchema),
+    zValidator("json", reinvoiceBodySchema),
+    async (c) => {
+      const result = await reoffer.reinvoice.reinvoice(
+        staffActor(c),
+        c.req.valid("param").invoiceId,
+        {
+          reason: c.req.valid("json").reason,
+        },
+      );
+      return result.match(
+        (data) => c.json({ data }),
+        (e) =>
+          c.json({ error: e.message, ...(e.code ? { code: e.code } : {}) }, asHttpStatus(e.status)),
+      );
+    },
   );
 }

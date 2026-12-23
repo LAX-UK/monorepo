@@ -14,6 +14,10 @@ const LOT = "aaaaaaaa-0000-4000-8000-000000000002";
 const PAYMENT = "pay-2";
 const RAISED = new Date("2026-11-12T14:05:00Z");
 const INVOICE_DOC = "dddddddd-0000-4000-8000-000000000001";
+/** The cancelled invoice a re-invoiced sale replaces. */
+const REPLACED_INVOICE = "inv-1";
+const REPLACED_DOC = "dddddddd-0000-4000-8000-000000000002";
+const REPLACED_CREDIT = "c0c0c0c0-0000-4000-8000-000000000009";
 /** A document of another account's invoice: never this lot's to serve. */
 const FOREIGN_DOC = "dddddddd-0000-4000-8000-0000000000f0";
 
@@ -59,6 +63,12 @@ function setUp(opts: {
   unreadable?: boolean;
   paidWith?: "card" | "bank_transfer" | null;
   creditNotes?: BidInvoiceBooksDocument[];
+  /** The cancelled invoice this one follows (a sale re-invoiced after its credit note). */
+  follows?: {
+    lotId?: string;
+    invoices?: BidInvoiceBooksDocument[];
+    creditNotes?: BidInvoiceBooksDocument[];
+  };
 }) {
   const getObjectBytes = vi.fn(async () => Buffer.from("%PDF-1.4 stored"));
   const service = new PurchaseInvoiceBooksService({
@@ -77,7 +87,16 @@ function setUp(opts: {
     },
     invoices: {
       findByPaymentIds: async () =>
-        new Map([[PAYMENT, { ...INVOICE, voidedAt: opts.voidedAt ?? null }]]),
+        new Map([
+          [
+            PAYMENT,
+            {
+              ...INVOICE,
+              voidedAt: opts.voidedAt ?? null,
+              ...(opts.follows ? { followsInvoiceId: REPLACED_INVOICE, lotId: LOT } : {}),
+            },
+          ],
+        ]),
     },
     settings: {
       read: async () =>
@@ -90,6 +109,20 @@ function setUp(opts: {
     books: {
       read: async (invoiceId: string) => {
         if (opts.unreadable) return refuse("bad_stored_document", "broken");
+        if (opts.follows && invoiceId === REPLACED_INVOICE) {
+          return ok({
+            invoice: {
+              id: invoiceId,
+              lotId: opts.follows.lotId ?? LOT,
+              raisedAt: RAISED,
+              voidedAt: new Date("2026-11-16T09:00:00Z"),
+              totalPence: 150_000,
+            },
+            invoices: opts.follows.invoices ?? [],
+            creditNotes: opts.follows.creditNotes ?? [],
+            paidWith: null,
+          });
+        }
         // Another account's invoice holds its own issued, stored document.
         const foreign = invoiceId !== INVOICE.id;
         return ok({
@@ -420,5 +453,93 @@ describe("PurchaseInvoiceBooksService: credit notes", () => {
     // Without its stored live copy it is not listed either.
     const uncopied = { ...refused, copy: null };
     expect((await card({ invoices: [doc()], creditNotes: [uncopied] })).creditNotes).toEqual([]);
+  });
+});
+
+describe("an invoice raised after a credit note", () => {
+  const replacedInvoice = () =>
+    doc({
+      documentId: REPLACED_DOC,
+      reference: "LAX-BID-INV-inv-1",
+      record: { ...issued("INV-000100"), reference: "LAX-BID-INV-inv-1" },
+    });
+  const defaultCredit = () =>
+    credit({
+      documentId: REPLACED_CREDIT,
+      number: "CN-00007",
+      gross: 150_000,
+      reference: "LAX-BID-CN-dft-inv-1",
+    });
+
+  it("shows the new invoice, and keeps the cancelled one visible as credited", async () => {
+    const { service } = setUp({
+      invoices: [doc()],
+      follows: { invoices: [replacedInvoice()], creditNotes: [defaultCredit()] },
+    });
+    const card = (await service.card(payer, LOT))._unsafeUnwrap();
+    expect(card).toMatchObject({ state: "issued", invoiceNumber: "INV-000123", creditNotes: [] });
+    expect(card.replaces).toEqual({
+      number: "INV-000100",
+      cancelledAt: "2026-11-16T09:00:00.000Z",
+      creditNotes: [
+        {
+          documentId: REPLACED_CREDIT,
+          number: "CN-00007",
+          grossPence: 150_000,
+          issuedAt: "2026-11-20T09:30:00.000Z",
+          kind: "default",
+        },
+      ],
+    });
+  });
+
+  it("names no number and offers no download for what Books has not issued live, or only rehearsed", async () => {
+    const { service } = setUp({
+      mode: "live",
+      invoices: [doc()],
+      follows: {
+        invoices: [{ ...replacedInvoice(), copy: null }],
+        creditNotes: [{ ...defaultCredit(), targetMode: "test_org" }],
+      },
+    });
+    const card = (await service.card(payer, LOT))._unsafeUnwrap();
+    expect(card.replaces).toEqual({
+      number: null,
+      cancelledAt: "2026-11-16T09:00:00.000Z",
+      creditNotes: [],
+    });
+  });
+
+  it("shows nothing of an invoice that is not for this lot", async () => {
+    const { service } = setUp({
+      invoices: [doc()],
+      follows: {
+        lotId: "another-lot",
+        invoices: [replacedInvoice()],
+        creditNotes: [defaultCredit()],
+      },
+    });
+    expect((await service.card(payer, LOT))._unsafeUnwrap()).not.toHaveProperty("replaces");
+  });
+
+  it("is null on an invoice that follows nothing", async () => {
+    const { service } = setUp({ invoices: [doc()] });
+    expect((await service.card(payer, LOT))._unsafeUnwrap()).not.toHaveProperty("replaces");
+  });
+
+  it("serves the replaced invoice's credit note, and still not its cancelled invoice", async () => {
+    const { service } = setUp({
+      invoices: [doc()],
+      follows: { invoices: [replacedInvoice()], creditNotes: [defaultCredit()] },
+    });
+    const served = (await service.document(payer, LOT, REPLACED_CREDIT))._unsafeUnwrap();
+    expect(served.filename).toBe("credit-note-CN-00007.pdf");
+    expect((await service.document(payer, LOT, REPLACED_DOC))._unsafeUnwrapErr()).toMatchObject({
+      code: "invoice_not_ready",
+    });
+    // The new invoice's own copy is served as before.
+    expect((await service.document(payer, LOT, INVOICE_DOC))._unsafeUnwrap().filename).toBe(
+      "invoice-INV-000123.pdf",
+    );
   });
 });

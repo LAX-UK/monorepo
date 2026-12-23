@@ -66,6 +66,7 @@ function toRecord(row: InvoiceRow, lines: readonly LineRow[]): BidInvoiceRecord 
     number: row.number,
     source: row.source as InvoiceSource,
     voidedAt: row.voidedAt,
+    followsInvoiceId: row.followsInvoiceId,
     lines: [...lines].sort((a, b) => a.position - b.position).map(toLine),
   };
 }
@@ -233,22 +234,7 @@ export class DrizzleBidInvoiceRepository
           .returning();
         record = toRecord(inserted, lineRows);
         // In the same transaction as the invoice, so the books hear of exactly the invoices that exist.
-        await database.insert(domainEvent).values({
-          aggregateType: "bid_invoice",
-          aggregateId: inserted.id,
-          eventType: "invoice.raised",
-          producer: "packages/db",
-          payload: {
-            invoiceId: inserted.id,
-            lotId: inserted.lotId,
-            buyerLegalEntityId: inserted.buyerLegalEntityId,
-            totalPence: inserted.totalPence,
-            raisedAt: inserted.raisedAt.toISOString(),
-            // The frozen lines, by reference only, in their order.
-            lineIds: [...lineRows].sort((a, b) => a.position - b.position).map((line) => line.id),
-          },
-          schemaVersion: 1,
-        });
+        await insertInvoiceRaisedEvent(database, inserted, lineRows);
       } else {
         const existing = await findLive(database, invoice.lotId, invoice.buyerLegalEntityId);
         if (!existing) throw new Error("Invoice insert conflicted but no live invoice was found");
@@ -348,6 +334,32 @@ export class DrizzleBidInvoiceRepository
       .returning({ id: bidInvoice.id });
     return rows.length > 0;
   }
+}
+
+/**
+ * The `invoice.raised` event, written in the same transaction as the invoice it names so the books
+ * hear of exactly the invoices that exist. The frozen lines go by reference only, in their order.
+ */
+export async function insertInvoiceRaisedEvent(
+  database: Database,
+  invoice: InvoiceRow,
+  lineRows: readonly LineRow[],
+): Promise<void> {
+  await database.insert(domainEvent).values({
+    aggregateType: "bid_invoice",
+    aggregateId: invoice.id,
+    eventType: "invoice.raised",
+    producer: "packages/db",
+    payload: {
+      invoiceId: invoice.id,
+      lotId: invoice.lotId,
+      buyerLegalEntityId: invoice.buyerLegalEntityId,
+      totalPence: invoice.totalPence,
+      raisedAt: invoice.raisedAt.toISOString(),
+      lineIds: [...lineRows].sort((a, b) => a.position - b.position).map((line) => line.id),
+    },
+    schemaVersion: 1,
+  });
 }
 
 /**

@@ -108,6 +108,7 @@ describe.skipIf(!HAS_DB)(
         new UnappliedMoneyRefundHandler({
           transactionRunner: runner,
           reader,
+          paymentRefunds: refundRecords,
           recorder,
           chargeRefunds: stripe,
         }),

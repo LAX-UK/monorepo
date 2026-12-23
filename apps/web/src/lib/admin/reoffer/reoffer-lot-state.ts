@@ -20,6 +20,8 @@ export function showsReofferCard(
 ): bundle is ReadyBundle & { buyerDefault: StaffBuyerDefault } {
   if (!bundle.buyerDefault) return false;
   if (bundle.offers.length > 0) return true;
+  // A sale taken up again by a new invoice keeps its record: the card says it was done.
+  if (bundle.reinvoice?.state === "done") return true;
   return lot.status === "ended" && !lot.hasWinner;
 }
 

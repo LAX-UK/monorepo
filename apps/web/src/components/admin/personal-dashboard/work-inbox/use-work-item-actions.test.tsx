@@ -318,3 +318,26 @@ describe("work inbox idempotency keys", () => {
     expect(keysSent()[0]).toBeTruthy();
   });
 });
+
+describe("work inbox on money taken for a payment a buyer default cancelled", () => {
+  const blocked: AdminWorkItem = {
+    ...base,
+    id: "payment_capture_blocked:pay-1",
+    kind: "payment_capture_blocked",
+    domain: "finance",
+    title: "Payment taken on a closed payment",
+    href: "/admin/payments/pay-1",
+    actions: ["reinstate_payment", "refund"],
+    severity: "critical",
+  };
+
+  it("offers Re-invoice, which opens the lot's Buyer default card", () => {
+    render(<Harness item={{ ...blocked, reinvoiceHref: "/admin/lots/lot-1" }} />);
+    expect(screen.getByRole("button", { name: "Re-invoice" })).toBeInTheDocument();
+  });
+
+  it("offers nothing extra for a payment no default cancelled", () => {
+    render(<Harness item={blocked} />);
+    expect(screen.queryByRole("button", { name: "Re-invoice" })).not.toBeInTheDocument();
+  });
+});

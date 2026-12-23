@@ -85,6 +85,8 @@ export const adminWorkItemSchema = z.object({
   /** Something to read before acting, such as a payment the money may belong to. */
   hint: z.string().nullable().optional(),
   href: z.string(),
+  /** Where the sale is re-invoiced, for money taken on a payment a buyer default cancelled. */
+  reinvoiceHref: z.string().nullable().optional(),
   saleId: z.string().nullable(),
   createdAt: z.string(),
   sourceUpdatedAt: z.string(),

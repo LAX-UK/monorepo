@@ -9,6 +9,7 @@ import {
 } from "./artwork-register-payload-schemas.js";
 import {
   invoiceRaisedPayloadSchemaV1,
+  invoiceReinvoicedPayloadSchemaV1,
   paymentCapturedPayloadSchemaV1,
   paymentGroupDeliveryRefundedPayloadSchemaV1,
   paymentGroupSettledPayloadSchemaV1,
@@ -177,6 +178,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "dispute_case.needs_allocation",
   "export.requested",
   "invoice.raised",
+  "invoice.reinvoiced",
   "item_submission.restricted_entity_write",
   "kyc.verified",
   "legal_entity.approved",
@@ -293,6 +295,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "payment.refund_reversed",
   "payment.requires_manual_review",
   "payment.unapplied_money_received",
+  "payment.unapplied_money_refund_seen",
   "payment.unapplied_money_resolved",
   "payment_group.created",
   "payment_group.delivery_refund_requested",
@@ -732,6 +735,17 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     producers: ["packages/db"],
     consumers: ["accounting"],
     piiClassification: "none",
+  },
+  /**
+   * Staff raised a new invoice after a credit note; the audit trail's entry. The books are told by
+   * the `invoice.raised` written beside it, so nothing consumes this one. Operational, not
+   * "none": it carries the staff member's free-text reason.
+   */
+  "invoice.reinvoiced": {
+    schema: invoiceReinvoicedPayloadSchemaV1,
+    producers: ["packages/db"],
+    consumers: [],
+    piiClassification: "operational",
   },
   "payment.captured": {
     schema: paymentCapturedPayloadSchemaV1,

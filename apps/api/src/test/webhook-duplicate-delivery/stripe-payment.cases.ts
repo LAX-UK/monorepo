@@ -179,8 +179,11 @@ export const stripePaymentCases: DeliveryCase[] = [
           isChargeOfPaidInvoice: async () => false,
           wasEverUnapplied: async () => true,
           listOpenByChargeId: async () => [],
+          listOpen: async () => [],
+          lockKey: async () => undefined,
         },
-        recorder: { resolveRefundedCharge: resolve },
+        paymentRefunds: { lockPaymentInTransaction: async () => true },
+        recorder: { resolveRefundedCharge: resolve, markRefundSeen: vi.fn() },
         chargeRefunds: succeededRefunds(100),
       });
       const charge = { id: "ch_duplicate_delivery", amount: 100, amount_refunded: 100 };
