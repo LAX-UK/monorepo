@@ -79,7 +79,7 @@ export function organisationOnlyView(
     description: `${PERSONAL_NOTE} Register an organisation to use this page.`,
     action: {
       kind: "organisations",
-      label: "Your organisations",
+      label: "Register an organisation",
       href: CLIENT_ROUTES.organisations,
     },
     back: null,

@@ -75,7 +75,7 @@ describe("OrganisationOnlyOffer", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "You're not in an organisation" }),
     ).toBeVisible();
-    expect(screen.getByRole("link", { name: "Your organisations" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Register an organisation" })).toHaveAttribute(
       "href",
       "/organisations",
     );
