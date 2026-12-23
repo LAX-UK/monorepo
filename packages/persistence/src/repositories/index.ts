@@ -376,6 +376,10 @@ export {
   DrizzleLotReofferRepository,
   DrizzleSellerConsentRepository,
 } from "./drizzle-lot-reoffer.repository.js";
+export {
+  DrizzleBidReinvoiceReader,
+  DrizzleBidReinvoiceRepository,
+} from "./drizzle-bid-reinvoice.repository.js";
 export { DrizzleLotReawardRepository } from "./drizzle-lot-reaward.repository.js";
 export { DrizzlePaymentReminderStore } from "./drizzle-payment-reminder.store.js";
 export { DrizzlePrivateSaleDealRepository } from "./drizzle-private-sale-deal.repository.js";

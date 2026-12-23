@@ -52,6 +52,67 @@ export const buyerDefaultFactsSchema = z.object({
 });
 export type BuyerDefaultFacts = z.infer<typeof buyerDefaultFactsSchema>;
 
+/** A Bid invoice named in the path. */
+export const invoiceIdParamSchema = z.object({ invoiceId: z.string().uuid() });
+
+/** Staff raise a new invoice for a sale whose invoice a credit note cancelled. */
+export const reinvoiceBodySchema = z.object({
+  reason: z.string().trim().min(1).max(1000),
+});
+export type ReinvoiceBody = z.infer<typeof reinvoiceBodySchema>;
+
+export const REINVOICE_NOT_AVAILABLE_CODES = [
+  "not_cancelled",
+  "not_credited",
+  "partly_credited",
+  "lot_returned_to_inventory",
+  "offer_open",
+  "sold_again",
+  "sold_on_atg",
+  "artwork_offered_elsewhere",
+  "money_paused",
+] as const;
+
+/**
+ * Where the Re-invoice action stands for one credited invoice, for the buyer default card:
+ * available, not available (with the reason in plain words), or done (a new invoice follows it).
+ * `canAct` is whether the signed-in person holds the finance access the action needs.
+ */
+export const reinvoiceStatusSchema = z.discriminatedUnion("state", [
+  z.object({
+    state: z.literal("available"),
+    canAct: z.boolean(),
+    invoiceId: z.string().uuid(),
+    creditedInvoiceNumber: z.string().nullable(),
+    lotTitle: z.string(),
+    buyerAccountName: z.string().nullable(),
+    totalMinor: z.number().int().nonnegative(),
+  }),
+  z.object({
+    state: z.literal("not_available"),
+    canAct: z.boolean(),
+    invoiceId: z.string().uuid(),
+    code: z.enum(REINVOICE_NOT_AVAILABLE_CODES),
+    reason: z.string(),
+  }),
+  z.object({
+    state: z.literal("done"),
+    canAct: z.boolean(),
+    invoiceId: z.string().uuid(),
+    newInvoiceId: z.string().uuid(),
+    newInvoiceNumber: z.string().nullable(),
+  }),
+]);
+export type ReinvoiceStatus = z.infer<typeof reinvoiceStatusSchema>;
+
+/** What a successful Re-invoice answers with. */
+export const reinvoiceResultSchema = z.object({
+  newInvoiceId: z.string().uuid(),
+  lotId: z.string().uuid(),
+  totalMinor: z.number().int().positive(),
+});
+export type ReinvoiceResult = z.infer<typeof reinvoiceResultSchema>;
+
 /** Seller-facing explanation sent with a declined withdrawal request. */
 export const declineWithdrawalRequestBodySchema = z.object({
   reason: z.string().trim().min(1).max(1000),

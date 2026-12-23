@@ -328,3 +328,69 @@ describe("staff view", () => {
     ).toBe(false);
   });
 });
+
+describe("Re-invoice contracts", () => {
+  const invoiceId = "7f3a0a52-0b8e-4a63-b7a9-3c2a4b1f0d11";
+
+  it("asks for a reason and for a real invoice id", async () => {
+    const { reinvoiceBodySchema, invoiceIdParamSchema } = await import("./admin-lot.js");
+    expect(reinvoiceBodySchema.parse({ reason: "  Paid by transfer  " })).toEqual({
+      reason: "Paid by transfer",
+    });
+    expect(reinvoiceBodySchema.safeParse({ reason: "   " }).success).toBe(false);
+    expect(reinvoiceBodySchema.safeParse({ reason: "x".repeat(1001) }).success).toBe(false);
+    expect(invoiceIdParamSchema.safeParse({ invoiceId: "not-a-uuid" }).success).toBe(false);
+    expect(invoiceIdParamSchema.parse({ invoiceId })).toEqual({ invoiceId });
+  });
+
+  it("reads each state the card can be in", async () => {
+    const { reinvoiceStatusSchema } = await import("./admin-lot.js");
+    for (const status of [
+      {
+        state: "available",
+        canAct: true,
+        invoiceId,
+        creditedInvoiceNumber: null,
+        lotTitle: "Lot",
+        buyerAccountName: null,
+        totalMinor: 100,
+      },
+      { state: "not_available", canAct: false, invoiceId, code: "offer_open", reason: "Open." },
+      { state: "done", canAct: true, invoiceId, newInvoiceId: invoiceId, newInvoiceNumber: null },
+    ]) {
+      expect(reinvoiceStatusSchema.safeParse(status).success).toBe(true);
+    }
+    expect(
+      reinvoiceStatusSchema.safeParse({
+        state: "not_available",
+        canAct: true,
+        invoiceId,
+        code: "x",
+        reason: "",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("reads the cancelled invoice's id on the buyer default, and none from an older answer", async () => {
+    const { staffBuyerDefaultSchema } = await import("./lot-reoffer.js");
+    const base = {
+      id: "d1",
+      recordedAt: "2026-11-10T10:12:00.000Z",
+      recordedByName: null,
+      reason: "No payment",
+      outcome: "returned_to_inventory",
+      originalHammerMinor: 100,
+      wonAt: "2026-10-29T18:42:00.000Z",
+      buyerRestricted: false,
+      buyerUserId: "u1",
+      buyerAccountName: null,
+      voidedInvoiceNumber: null,
+      voidedInvoiceTotalMinor: null,
+      voidedInvoiceDueAt: null,
+    };
+    expect(
+      staffBuyerDefaultSchema.parse({ ...base, voidedInvoiceId: invoiceId }).voidedInvoiceId,
+    ).toBe(invoiceId);
+    expect(staffBuyerDefaultSchema.parse(base).voidedInvoiceId).toBeNull();
+  });
+});

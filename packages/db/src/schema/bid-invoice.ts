@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   check,
   index,
@@ -47,6 +48,13 @@ export const bidInvoice = pgTable(
     number: text("number"),
     source: text("source").notNull().default("raised"),
     voidedAt: timestamp("voided_at", { mode: "date", withTimezone: true }),
+    /**
+     * The cancelled, credited invoice this one replaces (a sale re-invoiced after its credit note).
+     * Null on every other invoice. At most one invoice follows a credited invoice.
+     */
+    followsInvoiceId: uuid("follows_invoice_id").references((): AnyPgColumn => bidInvoice.id, {
+      onDelete: "restrict",
+    }),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -58,6 +66,13 @@ export const bidInvoice = pgTable(
     index("bid_invoice_due_at_idx").on(table.dueAt).where(sql`${table.voidedAt} is null`),
     index("bid_invoice_raised_at_idx").on(table.raisedAt).where(sql`${table.voidedAt} is null`),
     uniqueIndex("bid_invoice_number_uidx").on(table.number).where(sql`${table.number} is not null`),
+    uniqueIndex("bid_invoice_follows_invoice_uidx")
+      .on(table.followsInvoiceId)
+      .where(sql`${table.followsInvoiceId} is not null`),
+    check(
+      "bid_invoice_follows_not_self_check",
+      sql`${table.followsInvoiceId} is null or ${table.followsInvoiceId} <> ${table.id}`,
+    ),
     check("bid_invoice_currency_check", sql`${table.currency} = 'GBP'`),
     check("bid_invoice_total_check", sql`${table.totalPence} > 0`),
     check("bid_invoice_source_check", sql`${table.source} in ('raised', 'legacy_backfill')`),

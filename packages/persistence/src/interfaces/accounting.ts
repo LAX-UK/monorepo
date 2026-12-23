@@ -973,6 +973,8 @@ export interface BidInvoiceBooksState {
     readonly raisedAt: Date;
     readonly voidedAt: Date | null;
     readonly totalPence: number;
+    /** The lot it was raised for (absent from a reader that predates it). */
+    readonly lotId?: string;
   };
   /** The invoice document per target mode (at most one each). */
   readonly invoices: readonly BidInvoiceBooksDocument[];

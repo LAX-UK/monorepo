@@ -34,6 +34,7 @@ import { AccountingQueueService, InvoiceRaiser } from "@auction/finance-runtime"
 import {
   DrizzleBidAccountingFactsReader,
   DrizzleBidInvoiceRepository,
+  DrizzleBidReinvoiceRepository,
   createAccountingRepositories,
 } from "@auction/persistence/repositories";
 import type { Lot } from "@auction/types";
@@ -751,6 +752,80 @@ describe.skipIf(!HAS_DB)(
         // No money went back: nothing to refund from clearing.
         await refunder("test_org", books).tick();
         expect(books.creditNoteRefundOf("bid", noteRef)).toBeNull();
+      });
+
+      it("a payment after the credit note lands on the new invoice, and the cancelled one stays credited", async () => {
+        const books = new InMemoryAccounting();
+        const { event, invoiceRef, raised, buyer } = await defaulted(books, true);
+        // As the default leaves the sale: the payment cancelled and the lot without a buyer.
+        await owner
+          .update(payment)
+          .set({ status: "cancelled" })
+          .where(eq(payment.id, raised.payment.id));
+        await owner
+          .update(lot)
+          .set({ winnerId: null, buyerLegalEntityId: null })
+          .where(eq(lot.id, raised.payment.lotId));
+        await projection().project(event);
+        const noteRef = ref("credit_note", `dft-${raised.invoice.id}`);
+        await sendAll("test_org", books);
+        expect(await rowOf(noteRef, "test_org")).toMatchObject({ state: "issued" });
+
+        // Staff re-invoice as api_app, so the role's grants are exercised.
+        const outcome = await new DrizzleBidReinvoiceRepository(api).reinvoice({
+          creditedInvoiceId: raised.invoice.id,
+          actorUserId: buyer.buyerId,
+          reason: "The buyer paid after the default",
+          booksMode: "test_org",
+          raisedAt: new Date("2031-12-02T10:00:00Z"),
+          dueAt: new Date("2031-12-09T23:59:59Z"),
+        });
+        expect(outcome.kind).toBe("raised");
+        if (outcome.kind !== "raised") return;
+
+        // The new invoice is booked under its own reference, for the same lines.
+        const [raisedEvent] = await owner
+          .select()
+          .from(domainEvent)
+          .where(
+            and(
+              eq(domainEvent.aggregateId, outcome.newInvoiceId),
+              eq(domainEvent.eventType, "invoice.raised"),
+            ),
+          );
+        if (!raisedEvent) throw new Error("no invoice.raised event");
+        await projection().project(raisedEvent);
+        const newRef = ref("invoice", outcome.newInvoiceId);
+        expect(newRef).not.toBe(invoiceRef);
+        await sendAll("test_org", books);
+        expect(await rowOf(newRef, "test_org")).toMatchObject({
+          state: "issued",
+          grossPence: 25_000,
+        });
+
+        // The late payment is captured for the new invoice and is booked against it, not parked.
+        await owner
+          .update(payment)
+          .set({ status: "captured" })
+          .where(eq(payment.id, outcome.paymentId));
+        const [newPayment] = await owner
+          .select()
+          .from(payment)
+          .where(eq(payment.id, outcome.paymentId));
+        await projection().project(
+          await capturedEvent({ payment: newPayment } as unknown as Raised),
+        );
+        await sendAll("test_org", books);
+        const paymentRow = await rowOf(ref("payment", outcome.paymentId), "test_org");
+        expect(paymentRow).toMatchObject({ state: "issued", grossPence: 25_000 });
+        expect(paymentRow.payload).toMatchObject({
+          allocations: [{ invoiceReference: newRef, amountPence: 25_000 }],
+        });
+
+        // The cancelled invoice keeps its one credit note, issued, and nothing was paid against it.
+        expect(await creditNotesOf(invoiceRef, "test_org")).toHaveLength(1);
+        expect(await rowOf(noteRef, "test_org")).toMatchObject({ state: "issued" });
+        expect(JSON.stringify(paymentRow.payload)).not.toContain(invoiceRef);
       });
 
       it("a credit note parked before the treatment was set is released by staff and sent", async () => {

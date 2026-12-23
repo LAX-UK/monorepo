@@ -254,6 +254,13 @@ export const BUYER_DEFAULT_ACCESS: CapabilityRequirement = {
   anyOf: ["auction.manage", "finance.platform.write"],
 };
 
+/**
+ * Raise a new invoice for a sale whose invoice a credit note cancelled (a buyer who paid after a
+ * default). It makes an invoice and takes the lot's sale up again, so it needs the platform-wide
+ * finance write that releases a credit note and refunds a payment, not the sales managers' access.
+ */
+export const REINVOICE_ACCESS: CapabilityRequirement = "finance.platform.write";
+
 /** Finance shell: payments, disputes, payouts, integrations. */
 export const FINANCE_ACCESS: CapabilityRequirement = "finance.read";
 

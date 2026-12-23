@@ -708,6 +708,14 @@ export type {
 } from "./lax-admin-roles.repository.js";
 export { LaxLastAdministratorRefused } from "./lax-admin-roles.repository.js";
 
+export type {
+  IBidReinvoiceReader,
+  IBidReinvoiceRepository,
+  ReinvoiceBooksMode,
+  ReinvoiceInput,
+  ReinvoiceOutcome,
+  ReinvoiceView,
+} from "./bid-reinvoice.js";
 export {
   BidInvoiceLotMovedError,
   BidInvoiceTotalMismatchError,

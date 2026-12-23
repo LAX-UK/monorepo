@@ -3067,6 +3067,13 @@
       "when": 1816689600000,
       "tag": "0445_payment_held_money_received_at",
       "breakpoints": true
+    },
+    {
+      "idx": 438,
+      "version": "7",
+      "when": 1816776000000,
+      "tag": "0446_bid_invoice_follows_invoice",
+      "breakpoints": true
     }
   ]
 }

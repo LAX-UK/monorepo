@@ -9,6 +9,7 @@ import {
 } from "./artwork-register-payload-schemas.js";
 import {
   invoiceRaisedPayloadSchemaV1,
+  invoiceReinvoicedPayloadSchemaV1,
   paymentCapturedPayloadSchemaV1,
   paymentGroupDeliveryRefundedPayloadSchemaV1,
   paymentGroupSettledPayloadSchemaV1,
@@ -177,6 +178,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "dispute_case.needs_allocation",
   "export.requested",
   "invoice.raised",
+  "invoice.reinvoiced",
   "item_submission.restricted_entity_write",
   "kyc.verified",
   "legal_entity.approved",
@@ -731,6 +733,16 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     schema: invoiceRaisedPayloadSchemaV1,
     producers: ["packages/db"],
     consumers: ["accounting"],
+    piiClassification: "none",
+  },
+  /**
+   * Staff raised a new invoice after a credit note; the audit trail's entry. The books are told by
+   * the `invoice.raised` written beside it, so nothing consumes this one.
+   */
+  "invoice.reinvoiced": {
+    schema: invoiceReinvoicedPayloadSchemaV1,
+    producers: ["packages/db"],
+    consumers: [],
     piiClassification: "none",
   },
   "payment.captured": {

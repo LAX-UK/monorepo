@@ -35,6 +35,7 @@ export class DrizzleBidInvoiceBooksReader implements IBidInvoiceBooksReader {
     const [invoice] = await this.db
       .select({
         id: bidInvoice.id,
+        lotId: bidInvoice.lotId,
         raisedAt: bidInvoice.raisedAt,
         voidedAt: bidInvoice.voidedAt,
         totalPence: bidInvoice.totalPence,

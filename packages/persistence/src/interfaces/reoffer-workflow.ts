@@ -171,7 +171,8 @@ export type StaffBuyerDefaultView = {
   buyerRestricted: boolean;
   buyerUserId: string;
   buyerAccountName: string | null;
-  /** The voided invoice's own number and due date, when one was raised. */
+  /** The voided invoice's id, number and due date, when one was raised. */
+  voidedInvoiceId: string | null;
   voidedInvoiceNumber: string | null;
   voidedInvoiceTotalPence: number | null;
   voidedInvoiceDueAt: Date | null;
