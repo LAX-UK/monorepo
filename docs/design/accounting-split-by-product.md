@@ -132,7 +132,7 @@ No Company control and no Company column.
 │ Disputes     ││ ┌ Books connection ─────────────────────────────────────┐ │
 │ Accounting ◀ ││ │ London Art Exchange Ltd              [Connected]      │ │
 │              ││ │ Connected 2 Dec · last renewed 09:00                  │ │
-│              ││ │ Managed in Bid admin › Finance › Zoho Books.        │   │
+│              ││ │ Managed in Bid admin › Finance › Zoho Books.          │ │
 │              ││ └───────────────────────────────────────────────────────┘ │
 │              ││ [Needs a person 1] [Failed 1] [Waiting 3] [Issued today 9]│
 │              ││ Search by LAX reference [__________]                      │
