@@ -72,6 +72,7 @@ export * from "./admin-audit.js";
 export * from "./admin-accounting.js";
 export * from "./admin-failed-jobs.js";
 export * from "./admin-lot.js";
+export * from "./direct-bank-refund.js";
 export * from "./admin-kpi.js";
 export * from "./admin-home-metrics.js";
 export * from "./admin-home-summary.js";

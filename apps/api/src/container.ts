@@ -56,6 +56,7 @@ import { createConsignmentMessageServices } from "./container/create-consignment
 import { createCronServices } from "./container/create-cron-services.js";
 import { createDealArtworkSearch } from "./container/create-deal-artwork-search.js";
 import { createDealLockLinks } from "./container/create-deal-lock-links.js";
+import { createDirectBankRefundServices } from "./container/create-direct-bank-refund-services.js";
 import { createFinanceRouteServices } from "./container/create-finance-route-services.js";
 import { createIdentityRouteServices } from "./container/create-identity-route-services.js";
 import { createInfra } from "./container/create-infra.js";
@@ -565,6 +566,7 @@ export function createContainer(env: Env): Container {
       createBaseLogger(env).warn(report, "payout totals differ from payout lines"),
   });
   const reoffer = createReofferServices({ db, platform, repos, payments });
+  const directBankRefund = createDirectBankRefundServices({ db, env, platform });
   const sellerProceeds = createSellerProceedsServices({
     db,
     platform,
@@ -1048,6 +1050,7 @@ export function createContainer(env: Env): Container {
     organisationBuying: organisationBuying.client,
     organisationSelling,
     reoffer,
+    directBankRefund,
     sellerProceeds,
     organisationAccess,
     organisationWorkspace,

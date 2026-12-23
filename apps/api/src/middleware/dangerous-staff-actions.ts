@@ -184,6 +184,12 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
   a("accounting_sync", "payment.xero-sync", "POST", "/admin/payments/:id/xero-sync"),
   a("accounting_sync", "accounting.try-again", "POST", "/admin/finance/accounting/:id/try-again"),
   a("accounting_sync", "accounting.release", "POST", "/admin/finance/accounting/:id/release"),
+  // Money paid back by bank outside Stripe: asking, approving (by a second person), recording,
+  // and naming the account a payment's money came from (the only account a refund may go to)
+  a("refund", "bank-refund.request", "POST", "/admin/finance/bank-refunds"),
+  a("refund", "bank-refund.approve", "POST", "/admin/finance/bank-refunds/:refundId/approve"),
+  a("refund", "bank-refund.record", "POST", "/admin/finance/bank-refunds/:refundId/record"),
+  a("refund", "payment.bank-source", "PUT", "/admin/payments/:paymentId/bank-source"),
   // A new invoice for a sale whose invoice a credit note cancelled: it takes the sale up again
   a("accounting_sync", "invoice.reinvoice", "POST", "/admin/invoices/:invoiceId/reinvoice"),
   // Connecting or cutting off the books: every later invoice and payment sync runs through it
