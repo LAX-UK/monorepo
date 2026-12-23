@@ -9,7 +9,7 @@ import {
   unappliedMoneyAggregate,
   unappliedMoneyPayload,
 } from "@auction/domain";
-import type { IUnappliedMoneyReader, OpenUnappliedMoney } from "@auction/persistence/interfaces";
+import type { IUnappliedMoneyReader } from "@auction/persistence/interfaces";
 import type { IDomainEventSinkPort } from "./domain-event-sink-port.js";
 import { type IMoneyPathMetrics, noMoneyPathMetrics } from "./money-path-metrics.js";
 
@@ -24,8 +24,9 @@ export interface IUnappliedMoneyRecorder {
     actingLegalEntityId: string | null,
     /**
      * What the charge already shows of refunds, when the caller has the charge at hand: money
-     * refunded before this report (the refund's webhook came first) still opens its task, but with
-     * the refund marker beside it, so it is never taken for whole.
+     * refunded before this report (the refund's webhook came first): a part refund still opens its
+     * task, with the refund marker beside it so it is never taken for whole; a refund of the whole
+     * money opens it and closes it at once as refunded.
      */
     charge?: { amountRefundedPence: number } | null,
   ): Promise<void>;
@@ -171,13 +172,23 @@ export class UnappliedMoneyRecorder implements IUnappliedMoneyRecorder {
         });
       });
       // A refund the charge already shows was reported (if at all) before this task existed, so
-      // no marker was written for it: write it now, beside the task, in the same transaction.
+      // nothing closed it and no marker was written for it: do it now, beside the task, in the same
+      // transaction. A refund of the whole money closes the task as refunded (with the resolved
+      // event every refund writes): no later webhook would, and the sale would stay stuck on
+      // "This money was refunded". A part refund leaves it open with the marker.
       if (charge && charge.amountRefundedPence > 0 && money.stripeChargeId) {
-        await this.markRefundSeen(tx, [payload], {
-          chargeId: money.stripeChargeId,
-          refundedPence: charge.amountRefundedPence,
-          unsettledPence: 0,
-        });
+        if (charge.amountRefundedPence >= payload.amountCents) {
+          await this.resolve(tx, [payload], {
+            via: "charge_refunded",
+            chargeId: money.stripeChargeId,
+          });
+        } else {
+          await this.markRefundSeen(tx, [payload], {
+            chargeId: money.stripeChargeId,
+            refundedPence: charge.amountRefundedPence,
+            unsettledPence: 0,
+          });
+        }
       }
     } catch (err) {
       if (!isUnappliedMoneyDedupeViolation(err)) throw err;
@@ -236,7 +247,7 @@ export class UnappliedMoneyRecorder implements IUnappliedMoneyRecorder {
   /** Closes the given tasks, saying how. Each task closes once: the reader lists only open ones. */
   async resolve(
     tx: Database,
-    open: readonly OpenUnappliedMoney[],
+    open: readonly UnappliedMoneyPayload[],
     resolution: UnappliedMoneyResolution,
   ): Promise<void> {
     for (const money of open) {

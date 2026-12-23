@@ -22,6 +22,8 @@ function setup(
     afterCommitFails?: boolean;
     captureApplied?: boolean;
     rows?: Record<string, unknown>[];
+    /** What Stripe shows as refunded on the intent's charge when it is retrieved. */
+    amountRefunded?: number;
   } = {},
 ) {
   const order: string[] = [];
@@ -34,7 +36,11 @@ function setup(
     order.push("capture");
     return opts.captureApplied === false ? { captured: false } : { captured: true, afterCommit };
   });
-  const record = vi.fn(async () => {});
+  const record = vi.fn(async (..._args: unknown[]) => {});
+  const retrieveCharge = vi.fn(async (id: string) => ({
+    id,
+    amount_refunded: opts.amountRefunded ?? 0,
+  }));
   const rows = [...(opts.rows ?? [])];
   const runInTransaction = vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
     const result = await fn({});
@@ -58,6 +64,8 @@ function setup(
     paymentCapture: { capture },
     paymentEligibility: null,
     errorReporter: { report },
+    chargeRefunds: { retrieveCharge },
+    domainEventSink: { withTx: () => ({ publish: vi.fn(async () => {}) }) },
   } as unknown as StripePaymentWebhookDeps;
   return {
     handler: new PaymentIntentSucceededHandler(deps),
@@ -66,6 +74,7 @@ function setup(
     capture,
     report,
     record,
+    retrieveCharge,
   };
 }
 
@@ -249,5 +258,52 @@ describe("PaymentIntentSucceededHandler for an invoice in manual review", () => 
     expect(applyHeldMoneyInTransaction).not.toHaveBeenCalled();
     expect(record).not.toHaveBeenCalled();
     expect(capture).not.toHaveBeenCalled();
+  });
+});
+
+describe("PaymentIntentSucceededHandler refund seen before the money was reported", () => {
+  const cancelled = { id: "pay-1", amount: "100.00", status: "cancelled" };
+
+  it("retrieves the charge when Stripe sent only its id, and passes what it shows refunded", async () => {
+    const { handler, record, retrieveCharge } = setup({ rows: [cancelled], amountRefunded: 4_000 });
+
+    await handler.handle(event, intent);
+
+    expect(retrieveCharge).toHaveBeenCalledWith("ch_1");
+    expect(record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ reason: "invoice_cancelled", stripeChargeId: "ch_1" }),
+      null,
+      { amountRefundedPence: 4_000 },
+    );
+  });
+
+  it("reads an expanded charge as sent, without asking Stripe", async () => {
+    const { handler, record, retrieveCharge } = setup({ rows: [cancelled] });
+    const expanded = {
+      ...intent,
+      latest_charge: { id: "ch_1", amount_refunded: 10_000 },
+    } as unknown as Stripe.PaymentIntent;
+
+    await handler.handle(event, expanded);
+
+    expect(retrieveCharge).not.toHaveBeenCalled();
+    expect(record).toHaveBeenCalledWith(expect.anything(), expect.anything(), null, {
+      amountRefundedPence: 10_000,
+    });
+  });
+
+  it("retrieves the charge outside the transaction, and never for a plain capture", async () => {
+    const plain = setup();
+    await plain.handler.handle(event, intent);
+    expect(plain.retrieveCharge).not.toHaveBeenCalled();
+
+    const { handler, order, retrieveCharge } = setup({ rows: [cancelled] });
+    retrieveCharge.mockImplementationOnce(async (id: string) => {
+      order.push("retrieve");
+      return { id, amount_refunded: 0 };
+    });
+    await handler.handle(event, intent);
+    expect(order[0]).toBe("retrieve");
   });
 });

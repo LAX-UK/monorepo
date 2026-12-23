@@ -43,6 +43,12 @@ export type ReinvoiceView = {
    */
   readonly latestDefault: boolean;
   /**
+   * Why the payment the invoice was paid with cannot be followed (it is not a cancelled payment,
+   * nor a blocked capture's refund that still stands), or null. The card and the action both read
+   * this, so what the card offers is what the action accepts.
+   */
+  readonly paymentRefusal: "payment_record_missing" | "payment_not_cancelled" | null;
+  /**
    * Late money already received for the cancelled payment, when the design lets it be applied to
    * the new invoice; null when none has arrived (the buyer pays the new invoice themselves).
    */

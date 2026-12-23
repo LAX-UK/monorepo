@@ -18,7 +18,7 @@ import {
   DrizzlePayoutRepository,
   DrizzleUnappliedMoneyReader,
 } from "@auction/persistence/repositories";
-import { and, eq, inArray, like } from "drizzle-orm";
+import { and, eq, inArray, like, sql } from "drizzle-orm";
 import type Stripe from "stripe";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeChargeRefunds } from "../../test/fake-charge-refunds.js";
@@ -410,6 +410,93 @@ describe.skipIf(!HAS_DB)("refunds of unapplied money (integration)", () => {
     expect(refund).toMatchObject({ processed: true, action: "unapplied_money_refunded" });
     expect((await payments.findById(paymentId))?.status).toBe("captured");
     expect(await refundLines()).toEqual([]);
+  });
+
+  describe("a refund that came before the money was reported (live webhooks send the charge as an id)", () => {
+    const resolvedEvents = (key: string) =>
+      db
+        .select({ payload: domainEvent.payload })
+        .from(domainEvent)
+        .where(
+          and(
+            eq(domainEvent.eventType, "payment.unapplied_money_resolved"),
+            sql`${domainEvent.payload}->>'dedupeKey' = ${key}`,
+          ),
+        );
+
+    it("a whole refund first: the task opens and closes as refunded, so the sale is not stuck", async () => {
+      await reset("cancelled");
+      const { pi, ch } = money();
+      // The refund's webhook came first: nothing was open to close.
+      stripeRefunds.show(ch, 10_000);
+      const refundFirst = await webhooks.handleChargeRefunded(
+        eventOf("charge.refunded", refunded(pi, ch)),
+        refunded(pi, ch),
+      );
+      expect(refundFirst).toMatchObject({ reason: "refund_of_money_not_applied" });
+      // Then the payment: `latest_charge` is a string id, as Stripe sends it live.
+      await webhooks.handlePaymentIntentSucceeded(
+        eventOf("payment_intent.succeeded", succeeded(pi, ch)),
+        succeeded(pi, ch),
+      );
+      expect(await reader.listOpen({ chargeId: ch, limit: 5 })).toEqual([]);
+      const [open] = await db
+        .select({ key: sql<string>`${domainEvent.payload}->>'dedupeKey'` })
+        .from(domainEvent)
+        .where(
+          and(
+            eq(domainEvent.eventType, "payment.unapplied_money_received"),
+            sql`${domainEvent.payload}->>'stripeChargeId' = ${ch}`,
+          ),
+        );
+      const resolved = await resolvedEvents(open?.key ?? "");
+      expect(resolved).toHaveLength(1);
+      expect(resolved[0]?.payload).toMatchObject({ via: "charge_refunded", stripeChargeId: ch });
+    });
+
+    it("a part refund first: the task stays open, marked as part refunded", async () => {
+      await reset("cancelled");
+      const { pi, ch } = money();
+      stripeRefunds.show(ch, 4_000);
+      await webhooks.handlePaymentIntentSucceeded(
+        eventOf("payment_intent.succeeded", succeeded(pi, ch)),
+        succeeded(pi, ch),
+      );
+      const [task] = await reader.listOpen({ chargeId: ch, limit: 5 });
+      expect(task).toBeDefined();
+      expect(await reader.latestRefundSeen(task?.dedupeKey ?? "")).toMatchObject({
+        refundedPence: 4_000,
+        unsettledPence: 0,
+      });
+    });
+
+    it("the payment first, then a whole refund: the task is closed by the refund", async () => {
+      await reset("cancelled");
+      const { pi, ch } = money();
+      await webhooks.handlePaymentIntentSucceeded(
+        eventOf("payment_intent.succeeded", succeeded(pi, ch)),
+        succeeded(pi, ch),
+      );
+      expect(await reader.listOpen({ chargeId: ch, limit: 5 })).toHaveLength(1);
+      stripeRefunds.show(ch, 10_000);
+      await webhooks.handleChargeRefunded(
+        eventOf("charge.refunded", refunded(pi, ch)),
+        refunded(pi, ch),
+      );
+      expect(await reader.listOpen({ chargeId: ch, limit: 5 })).toEqual([]);
+    });
+
+    it("no refund yet: the task opens whole, with no marker", async () => {
+      await reset("cancelled");
+      const { pi, ch } = money();
+      await webhooks.handlePaymentIntentSucceeded(
+        eventOf("payment_intent.succeeded", succeeded(pi, ch)),
+        succeeded(pi, ch),
+      );
+      const [task] = await reader.listOpen({ chargeId: ch, limit: 5 });
+      expect(task).toBeDefined();
+      expect(await reader.latestRefundSeen(task?.dedupeKey ?? "")).toBeNull();
+    });
   });
 
   it("concurrent partial refund events record the charge's total once, whichever is handled first", async () => {

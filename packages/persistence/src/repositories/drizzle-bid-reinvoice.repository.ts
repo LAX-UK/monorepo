@@ -248,17 +248,40 @@ async function lateMoneyOf(
 }
 
 /**
- * Whether finance's refund of the blocked capture was recorded for the payment (a `payment_refund`
- * row of that source, written in the same transaction that moved it cancelled -> refunded): the
- * money is back with the buyer and the payment never held a sale's money.
+ * Whether finance's refund of the blocked capture still stands for the payment: its
+ * `blocked_capture` rows (written in the same transaction that moved it cancelled -> refunded)
+ * net of any `refund_reversal` rows (negative pence, written when Stripe reports the refund failed
+ * or was reversed) leave money back with the buyer. A refund that was reversed returned nothing,
+ * so the payment is not one that never held a sale's money.
  */
 async function blockedCaptureRefunded(db: Database, paymentId: string): Promise<boolean> {
   const [row] = await db
-    .select({ id: paymentRefund.id })
+    .select({ netPence: sql<string>`coalesce(sum(${paymentRefund.amountPence}), 0)` })
     .from(paymentRefund)
-    .where(and(eq(paymentRefund.paymentId, paymentId), eq(paymentRefund.source, "blocked_capture")))
-    .limit(1);
-  return Boolean(row);
+    .where(
+      and(
+        eq(paymentRefund.paymentId, paymentId),
+        inArray(paymentRefund.source, ["blocked_capture", "refund_reversal"]),
+      ),
+    );
+  return Number.parseInt(row?.netPence ?? "0", 10) > 0;
+}
+
+/**
+ * Whether the payment the credited invoice was paid with is one a new invoice may follow: a
+ * cancelled one, or one finance's refund of the blocked capture moved cancelled -> refunded (its
+ * money is back with the buyer, so the new invoice is paid with nothing applied). Any other
+ * refunded payment held a sale's money and is never followed. The one rule the card and the
+ * action both read, so they cannot disagree.
+ */
+async function paymentRefusalOf(
+  db: Database,
+  paid: typeof payment.$inferSelect | null,
+): Promise<"payment_record_missing" | "payment_not_cancelled" | null> {
+  if (!paid) return "payment_record_missing";
+  if (paid.status === "cancelled") return null;
+  if (paid.status === "refunded" && (await blockedCaptureRefunded(db, paid.id))) return null;
+  return "payment_not_cancelled";
 }
 
 /**
@@ -371,6 +394,7 @@ async function snapshot(
       buyerAccountName: buyer?.name ?? null,
       creditedInvoiceNumber: invoice.number,
       latestDefault: await isLatestDefaultInvoice(db, invoice),
+      paymentRefusal: await paymentRefusalOf(db, paid ?? null),
       lateMoney: late.money,
       lateMoneyRefusal: late.refusal,
       followedBy: follower ? { invoiceId: follower.id, number: follower.number } : null,
@@ -462,13 +486,10 @@ export class DrizzleBidReinvoiceRepository implements IBidReinvoiceRepository {
       // The payment that was made for the credited invoice says who bought it and what the seller
       // was to be paid; the new invoice takes the same, unchanged.
       const paid = read.paid;
+      // The same check the card reads (`view.paymentRefusal`): a cancelled payment, or one finance's
+      // refund of the blocked capture moved cancelled -> refunded and that refund still stands.
+      if (read.view.paymentRefusal) return refuse(read.view.paymentRefusal);
       if (!paid) return refuse("payment_record_missing");
-      // A payment finance's refund of the blocked capture moved cancelled -> refunded is accepted
-      // too: its money is back with the buyer, so the new invoice is paid with nothing applied.
-      // Any other refunded payment held a sale's money and is never followed.
-      const refundedUnheld =
-        paid.status === "refunded" && (await blockedCaptureRefunded(database, paid.id));
-      if (paid.status !== "cancelled" && !refundedUnheld) return refuse("payment_not_cancelled");
       // Money that arrived late and cannot be applied to a new invoice stops the action: a new
       // invoice would ask the buyer to pay for the sale a second time. On a refunded payment,
       // money still open for it stops it too, until its refund has gone through.

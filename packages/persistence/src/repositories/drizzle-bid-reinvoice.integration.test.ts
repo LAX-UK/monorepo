@@ -920,6 +920,69 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
       });
     });
 
+    it("does not count a blocked-capture refund that was reversed or failed: nothing went back", async () => {
+      const s = await defaultedSale();
+      const late = await lateMoney(s);
+      await refundBlockedCapture(s.paymentId);
+      await closeByRefund(s.paymentId, late);
+      // Stripe then reports the refund failed: its row is netted off by a reversal row.
+      await db.insert(paymentRefund).values({
+        paymentId: s.paymentId,
+        idempotencyKey: `blocked_capture_reversal:${s.paymentId}`,
+        stripeRefundId: "re_blocked",
+        amountPence: -120_000,
+        currency: "GBP",
+        source: "refund_reversal",
+      });
+      expect((await reader.read(s.invoiceId, "dry_run"))?.paymentRefusal).toBe(
+        "payment_not_cancelled",
+      );
+      expect(await run(s.invoiceId)).toMatchObject({
+        kind: "refused",
+        code: "payment_not_cancelled",
+      });
+
+      // A refund that is only partly reversed still left money with the buyer.
+      const part = await defaultedSale();
+      const partLate = await lateMoney(part);
+      await refundBlockedCapture(part.paymentId);
+      await closeByRefund(part.paymentId, partLate);
+      await db.insert(paymentRefund).values({
+        paymentId: part.paymentId,
+        idempotencyKey: `blocked_capture_reversal:${part.paymentId}`,
+        stripeRefundId: "re_blocked",
+        amountPence: -20_000,
+        currency: "GBP",
+        source: "refund_reversal",
+      });
+      expect((await reader.read(part.invoiceId, "dry_run"))?.paymentRefusal).toBeNull();
+      expect((await run(part.invoiceId)).kind).toBe("raised");
+    });
+
+    it("the card and the action agree on the payment: what the reader offers is what the action accepts", async () => {
+      // Refunded with no blocked-capture refund recorded: refused by both, never "Available".
+      const unrecorded = await defaultedSale({ paymentStatus: "refunded" });
+      expect((await reader.read(unrecorded.invoiceId, "dry_run"))?.paymentRefusal).toBe(
+        "payment_not_cancelled",
+      );
+      expect(await run(unrecorded.invoiceId)).toMatchObject({ code: "payment_not_cancelled" });
+
+      const captured = await defaultedSale({ paymentStatus: "captured" });
+      expect((await reader.read(captured.invoiceId, "dry_run"))?.paymentRefusal).toBe(
+        "payment_not_cancelled",
+      );
+
+      // A cancelled payment, and a refunded one whose blocked-capture refund stands, are offered.
+      const cancelled = await defaultedSale();
+      expect((await reader.read(cancelled.invoiceId, "dry_run"))?.paymentRefusal).toBeNull();
+      const refundedBlocked = await defaultedSale();
+      const late = await lateMoney(refundedBlocked);
+      await refundBlockedCapture(refundedBlocked.paymentId);
+      await closeByRefund(refundedBlocked.paymentId, late);
+      expect((await reader.read(refundedBlocked.invoiceId, "dry_run"))?.paymentRefusal).toBeNull();
+      expect((await run(refundedBlocked.invoiceId)).kind).toBe("raised");
+    });
+
     it("reads what the buyer already paid, and applies it to the new invoice", async () => {
       const s = await defaultedSale();
       const late = await lateMoney(s);

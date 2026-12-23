@@ -108,6 +108,7 @@ function realReinvoiceService() {
       stripePaymentIntentId: "pi_late",
       stripeChargeId: "ch_late",
     },
+    paymentRefusal: null,
     lateMoneyRefusal: null,
     followedBy: null as { invoiceId: string; number: string | null } | null,
   };

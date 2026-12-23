@@ -1,4 +1,4 @@
-import type { ReinvoiceFacts } from "@auction/accounting-domain";
+import { type ReinvoiceFacts, reinvoiceRefusalMessage } from "@auction/accounting-domain";
 import type { ReinvoiceOutcome, ReinvoiceView } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import { ReofferError } from "../reoffer/reoffer-errors.js";
@@ -42,6 +42,7 @@ function view(
     creditedInvoiceNumber: "INV-0042",
     latestDefault: true,
     lateMoney: null,
+    paymentRefusal: null,
     lateMoneyRefusal: null,
     followedBy: null,
     ...over,
@@ -95,6 +96,17 @@ describe("BidReinvoiceService.status", () => {
     });
     // Credit notes are counted in the mode Bid is aimed at.
     expect(deps.reader.read).toHaveBeenCalledWith(INVOICE, "test_org");
+  });
+
+  it("shows the card as not available for a payment the action would refuse, with the same words", async () => {
+    // The card reads the same payment rule the action does (`view.paymentRefusal`): a refunded
+    // payment with no standing blocked-capture refund is never offered as Available.
+    const { service } = setup(view({ paymentRefusal: "payment_not_cancelled" }));
+    expect((await service.status(finance, INVOICE))._unsafeUnwrap()).toMatchObject({
+      state: "not_available",
+      code: "payment_not_cancelled",
+      reason: reinvoiceRefusalMessage("payment_not_cancelled"),
+    });
   });
 
   it("gives someone without finance access the state only: no buyer, no money, no reason", async () => {
@@ -179,7 +191,7 @@ describe("BidReinvoiceService.status", () => {
     expect((await service.status(finance, INVOICE))._unsafeUnwrap()).toMatchObject({
       state: "not_available",
       code: "late_money_account_blocked",
-      reason: "This buyer's account can't take payments. Refund the money from the payments page.",
+      reason: "This buyer's account cannot take payments. Refund the money from the payments page.",
     });
   });
 
@@ -207,7 +219,10 @@ describe("BidReinvoiceService.status", () => {
       "late_money_refund_pending",
       "A refund of this money is still pending. Wait until the refund has gone through.",
     ],
-    ["late_money_refunded", "This money was refunded."],
+    [
+      "late_money_refunded",
+      "This money was refunded. Re-invoice once the refund shows as complete.",
+    ],
     [
       "late_money_part_refunded",
       "Some of this money was refunded. Refund the rest from the payments page, then re-invoice.",

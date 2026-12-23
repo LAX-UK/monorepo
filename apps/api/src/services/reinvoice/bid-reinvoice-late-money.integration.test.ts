@@ -1103,7 +1103,7 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
       expect((await service.status(finance, sale.invoiceId))._unsafeUnwrap()).toMatchObject({
         code: "late_money_account_blocked",
         reason:
-          "This buyer's account can't take payments. Refund the money from the payments page.",
+          "This buyer's account cannot take payments. Refund the money from the payments page.",
       });
     } finally {
       captureBlock = null;

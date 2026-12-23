@@ -19,7 +19,7 @@ describe("reinvoiceRefusalMessage", () => {
       "This money is on hold. Clear the hold before re-invoicing.",
     );
     expect(reinvoiceRefusalMessage(lateMoneyBlockCode("account"))).toBe(
-      "This buyer's account can't take payments. Refund the money from the payments page.",
+      "This buyer's account cannot take payments. Refund the money from the payments page.",
     );
   });
 
@@ -27,7 +27,9 @@ describe("reinvoiceRefusalMessage", () => {
     expect(reinvoiceRefusalMessage("late_money_refund_pending")).toMatch(
       /Wait until the refund has gone through/,
     );
-    expect(reinvoiceRefusalMessage("late_money_refunded")).toBe("This money was refunded.");
+    expect(reinvoiceRefusalMessage("late_money_refunded")).toBe(
+      "This money was refunded. Re-invoice once the refund shows as complete.",
+    );
     const part = reinvoiceRefusalMessage("late_money_part_refunded");
     expect(part).toBe(
       "Some of this money was refunded. Refund the rest from the payments page, then re-invoice.",

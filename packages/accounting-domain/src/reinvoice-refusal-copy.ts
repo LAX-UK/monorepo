@@ -78,7 +78,7 @@ export const REINVOICE_STORED_REFUSAL_COPY: Readonly<Record<ReinvoiceStoredRefus
     "That payment is already recorded against the cancelled invoice. Handle it from the payments page.",
   late_money_booked:
     "The books already hold a payment against the cancelled invoice. Handle it from the Accounting page first.",
-  late_money_refunded: "This money was refunded.",
+  late_money_refunded: "This money was refunded. Re-invoice once the refund shows as complete.",
   late_money_refund_pending:
     "A refund of this money is still pending. Wait until the refund has gone through.",
   late_money_part_refunded:
@@ -87,7 +87,7 @@ export const REINVOICE_STORED_REFUSAL_COPY: Readonly<Record<ReinvoiceStoredRefus
     "The payment was refunded, but money for it is still open. Wait until the refund has gone through, then refund any other payment from the payments page.",
   late_money_held: "This money is on hold. Clear the hold before re-invoicing.",
   late_money_account_blocked:
-    "This buyer's account can't take payments. Refund the money from the payments page.",
+    "This buyer's account cannot take payments. Refund the money from the payments page.",
 };
 
 /**
