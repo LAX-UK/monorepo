@@ -10,4 +10,6 @@ Taken on a local stack (seeded local database, signed in as the seeded local adm
 - feature-toast: the real change, with the badge shown and the Undo toast
 - conflict: the action answered with the API's 409 (featured_lots_changed); the badge is put back and the toast offers Reload
 
-Sizes: 1440 light and dark, 375 light.
+Sizes: 1440 light and dark, 375 light. The lots list menu and the sale Lots tab also have 375 dark.
+
+At 375 the sale Lots tab shows "Featured #n" as a muted segment on the line under the title ("Carolina Price · Featured #3"), as the lots list does.
