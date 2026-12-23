@@ -106,10 +106,9 @@ export interface IPaymentReadRepository {
   isVoidedByBuyerDefault(paymentId: string): Promise<boolean>;
   /**
    * Whether the money taken on this closed payment now pays something else: another payment row
-   * holds the charge (a re-invoice captured it). That money is never refunded from here.
+   * holds the charge (a re-invoice captured it). That money is never refunded from here. Asked on
+   * a transaction, so it is made under the payment's lock.
    */
-  isBlockedMoneyApplied(paymentId: string, stripeChargeId: string | null): Promise<boolean>;
-  /** The same check on a transaction, so it can be made under the payment's lock. */
   isBlockedMoneyAppliedInTransaction(
     tx: Database,
     paymentId: string,

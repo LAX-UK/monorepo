@@ -81,6 +81,9 @@ describe("Re-invoice on the Buyer default card", () => {
       within(dialog).getByText("Raise a new invoice for The Winter Study?"),
     ).toBeInTheDocument();
     expect(within(dialog).getByText("LAX-B-2026-0412")).toBeInTheDocument();
+    // The total is read from its own row: the late-money copy can show the same figure elsewhere.
+    const totalRow = within(dialog).getByText("New invoice total").parentElement as HTMLElement;
+    expect(within(totalRow).getByText("£114,400.00")).toBeInTheDocument();
     expect(within(dialog).getByText("Defaulting Ltd")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Raise new invoice" })).toBeInTheDocument();
     expect(reinvoice).not.toHaveBeenCalled();

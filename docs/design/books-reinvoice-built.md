@@ -51,10 +51,35 @@ Refused, with the reason shown on the card, and left as they are for a refund (r
   for it inside the locked transaction, which is never done.
 
 After a re-invoice that applied late money, the charge belongs to the new payment: the "Payment
-taken on a closed payment" inbox item is dropped (the invoice has a follow-up, or another payment
-holds the charge), staff cannot refund it from there (409, "This money now pays the new invoice.
-Refund it from that invoice."), and a `charge.refunded` for that charge is matched to the payment
-that holds the charge, not to the cancelled one named in the charge's metadata.
+taken on a closed payment" inbox item is dropped, and a `charge.refunded` for that charge is
+matched to the payment that holds the charge, not to the cancelled one named in the charge's
+metadata.
+
+The money counts as applied by one rule only: **another payment row holds the blocked charge**. A
+follow-up invoice alone does not make it applied (a re-invoice that applied no money leaves the item
+in the inbox, and the closed payment can still be reinstated or refunded).
+
+Refunding the money from the closed payment therefore runs as: lock the closed payment, check the
+rule, release, call Stripe, lock the payment again, check the rule again, and only then record the
+refund on the closed payment. The check is made on the charge that is actually refunded
+(`blocked.stripeChargeId`, else the payment's own). If the first check finds the money applied, the
+action is refused (409, "This money now pays the new invoice. Check that the refund shows on that
+invoice."). If a re-invoice applied the money while Stripe was being called, nothing is recorded on
+the closed payment: the case is counted, logged (`blocked_capture_refund_after_reinvoice`) and sent
+to the error reporter, and the 409 tells finance to check that the refund shows on the new invoice.
+The refund itself reaches the new payment, with the seller's clawback, through the
+`charge.refunded` webhook; that arrives later, so the screen cannot promise it.
+
+The webhook takes the same locks. `UnappliedMoneyRefundHandler` used to read "is this charge an
+invoice's" and "was it ever unapplied" with no lock, so a `charge.refunded` that arrived while a
+re-invoice was still open (new payment not yet committed) claimed the event as a refund of
+unapplied money, and the refund was then recorded nowhere. Now, in its transaction, it takes the
+lock order the re-invoice uses (lot, invoice, payment, then the task keys: here the payment the
+money was taken on, then each open task's key), asks again whether the charge pays an invoice, and
+only then claims the event. If the re-invoice committed first, the charge now pays the new invoice,
+the handler steps aside, and the single-invoice refund path records the refund and the seller
+clawback on the new payment. Both sides take the locks in the same order, so neither waits on the
+other for the lock it holds.
 
 ## What the buyer is told
 

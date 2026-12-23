@@ -300,7 +300,7 @@ describe("refundBlockedCapture", () => {
     const result = await refundBlockedCapture(deps, "admin-1", "staff", "pay-1", FINANCE, "x");
     expect(result._unsafeUnwrapErr()).toMatchObject({
       status: 409,
-      message: "This money now pays the new invoice. Refund it from that invoice.",
+      message: "This money now pays the new invoice. Check that the refund shows on that invoice.",
     });
     expect(stripePayments.createRefund).not.toHaveBeenCalled();
   });

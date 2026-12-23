@@ -306,6 +306,7 @@ describe("UnappliedMoneyRefundHandler", () => {
   const charge = (refunded: number) =>
     ({ id: "ch_2", amount: 125000, amount_refunded: refunded }) as Stripe.Charge;
   const event = { id: "evt_refund" } as Stripe.Event;
+  const locks = { lockPaymentInTransaction: vi.fn().mockResolvedValue(true) };
 
   it("leaves an invoice's own charge to the normal refund handling", async () => {
     const handler = new UnappliedMoneyRefundHandler({
@@ -314,7 +315,9 @@ describe("UnappliedMoneyRefundHandler", () => {
         listOpenByChargeId: vi.fn().mockResolvedValue([]),
         isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
         wasEverUnapplied: vi.fn().mockResolvedValue(false),
+        lockKey: vi.fn().mockResolvedValue(undefined),
       },
+      paymentRefunds: locks,
       recorder: { resolveRefundedCharge: vi.fn() },
       chargeRefunds: succeededRefunds(125000),
     });
@@ -329,7 +332,9 @@ describe("UnappliedMoneyRefundHandler", () => {
         listOpenByChargeId: vi.fn().mockResolvedValue([{ dedupeKey: "k" }]),
         isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
         wasEverUnapplied: vi.fn().mockResolvedValue(true),
+        lockKey: vi.fn().mockResolvedValue(undefined),
       },
+      paymentRefunds: locks,
       recorder: { resolveRefundedCharge },
       chargeRefunds: succeededRefunds(125000),
     });
@@ -349,11 +354,54 @@ describe("UnappliedMoneyRefundHandler", () => {
         listOpenByChargeId: vi.fn().mockResolvedValue([{ dedupeKey: "k" }]),
         isChargeOfPaidInvoice: vi.fn().mockResolvedValue(true),
         wasEverUnapplied: vi.fn().mockResolvedValue(true),
+        lockKey: vi.fn().mockResolvedValue(undefined),
+      },
+      paymentRefunds: locks,
+      recorder: { resolveRefundedCharge },
+      chargeRefunds: succeededRefunds(125000),
+    });
+    await expect(handler.handle(event, charge(125000))).resolves.toBeNull();
+    expect(resolveRefundedCharge).not.toHaveBeenCalled();
+  });
+
+  it("takes the payment lock, then the task key, and asks again under them: money applied meanwhile is the invoice's", async () => {
+    const order: string[] = [];
+    const resolveRefundedCharge = vi.fn();
+    const isChargeOfPaidInvoice = vi
+      .fn()
+      .mockImplementationOnce(async () => {
+        order.push("check");
+        return false;
+      })
+      .mockImplementationOnce(async () => {
+        order.push("recheck");
+        return true;
+      });
+    const handler = new UnappliedMoneyRefundHandler({
+      transactionRunner: runner,
+      reader: {
+        listOpenByChargeId: vi.fn().mockResolvedValue([{ dedupeKey: "k", paymentId: "pay-old" }]),
+        isChargeOfPaidInvoice,
+        wasEverUnapplied: vi.fn().mockResolvedValue(true),
+        lockKey: vi.fn(async () => {
+          order.push("key");
+        }),
+      },
+      paymentRefunds: {
+        lockPaymentInTransaction: vi.fn(async () => {
+          order.push("payment");
+          return true;
+        }),
       },
       recorder: { resolveRefundedCharge },
       chargeRefunds: succeededRefunds(125000),
     });
     await expect(handler.handle(event, charge(125000))).resolves.toBeNull();
+    expect(order).toEqual(["check", "payment", "key", "recheck"]);
+    expect(isChargeOfPaidInvoice).toHaveBeenLastCalledWith(
+      { chargeId: "ch_2", paymentIntentId: null },
+      tx,
+    );
     expect(resolveRefundedCharge).not.toHaveBeenCalled();
   });
 
@@ -365,7 +413,9 @@ describe("UnappliedMoneyRefundHandler", () => {
         listOpenByChargeId: vi.fn().mockResolvedValue([]),
         isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
         wasEverUnapplied: vi.fn().mockResolvedValue(true),
+        lockKey: vi.fn().mockResolvedValue(undefined),
       },
+      paymentRefunds: locks,
       recorder: { resolveRefundedCharge },
       chargeRefunds: succeededRefunds(125000),
     });
@@ -383,7 +433,9 @@ describe("UnappliedMoneyRefundHandler", () => {
         listOpenByChargeId: vi.fn().mockResolvedValue([{ dedupeKey: "k" }]),
         isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
         wasEverUnapplied: vi.fn().mockResolvedValue(true),
+        lockKey: vi.fn().mockResolvedValue(undefined),
       },
+      paymentRefunds: locks,
       recorder: { resolveRefundedCharge },
       chargeRefunds: succeededRefunds(1000),
     });
@@ -401,7 +453,9 @@ describe("UnappliedMoneyRefundHandler", () => {
         listOpenByChargeId: vi.fn().mockResolvedValue([]),
         isChargeOfPaidInvoice: vi.fn().mockResolvedValue(false),
         wasEverUnapplied,
+        lockKey: vi.fn().mockResolvedValue(undefined),
       },
+      paymentRefunds: locks,
       recorder: { resolveRefundedCharge: vi.fn() },
       chargeRefunds: succeededRefunds(125000),
     });
@@ -419,7 +473,9 @@ describe("UnappliedMoneyRefundHandler", () => {
         listOpenByChargeId: vi.fn().mockResolvedValue([]),
         isChargeOfPaidInvoice,
         wasEverUnapplied,
+        lockKey: vi.fn().mockResolvedValue(undefined),
       },
+      paymentRefunds: locks,
       recorder: { resolveRefundedCharge: vi.fn() },
       chargeRefunds: succeededRefunds(125000),
     });

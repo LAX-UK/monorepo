@@ -87,6 +87,7 @@ describe.skipIf(!HAS_DB)("refunds of unapplied money (integration)", () => {
     new UnappliedMoneyRefundHandler({
       transactionRunner: runner,
       reader,
+      paymentRefunds: refundRecords,
       recorder,
       chargeRefunds: stripeRefunds,
     }),

@@ -525,6 +525,7 @@ export function createPaymentsServices(
           new UnappliedMoneyRefundHandler({
             transactionRunner: platform.transactionRunner,
             reader: unappliedMoneyReader,
+            paymentRefunds: repos.paymentRefundRepository,
             recorder: unappliedMoney,
             chargeRefunds,
           }),

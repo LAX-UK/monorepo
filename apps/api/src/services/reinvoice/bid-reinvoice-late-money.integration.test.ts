@@ -57,9 +57,11 @@ import { refundBlockedCapture } from "../payment/payment-blocked-capture-ops.js"
 import { PaymentCaptureService } from "../payment/payment-capture.service.js";
 import { UnappliedMoneyRecorder } from "../payment/unapplied-money.recorder.js";
 import { PayoutAdjustmentService } from "../payout/payout-adjustment.service.js";
+import { StripePaymentWebhookService } from "../stripe-payment-webhook.service.js";
 import { handleChargeRefunded } from "../stripe-webhook/checkout-refund-handlers.js";
 import { PaymentIntentSucceededHandler } from "../stripe-webhook/payment-intent-succeeded.handler.js";
 import type { StripePaymentWebhookDeps } from "../stripe-webhook/payment-webhook-lookup.js";
+import { UnappliedMoneyRefundHandler } from "../stripe-webhook/unapplied-money-refund.handler.js";
 import { BidReinvoiceService } from "./bid-reinvoice.service.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
@@ -112,17 +114,44 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
   const refundLedger = new DrizzlePaymentRefundRepository(db);
   const payouts = new DrizzlePayoutRepository(db);
   const chargeRefunds = new FakeChargeRefunds();
+  const payoutAdjustments = new PayoutAdjustmentService(
+    runner,
+    payouts,
+    (_root, tx) => new DrizzlePayoutRepository(tx),
+  );
+  // The route's service, with the refund handler for unapplied money in front of the invoice path.
+  const webhooks = new StripePaymentWebhookService(
+    runner,
+    new DrizzlePaymentWebhookLookupReader(db),
+    payments,
+    payouts,
+    payoutAdjustments,
+    capture,
+    events,
+    { record: vi.fn() },
+    null,
+    null,
+    recorder,
+    new UnappliedMoneyRefundHandler({
+      transactionRunner: runner,
+      reader: unapplied,
+      paymentRefunds: refundLedger,
+      recorder,
+      chargeRefunds,
+    }),
+    null,
+    refundLedger,
+    undefined,
+    null,
+    chargeRefunds,
+  );
   const refundWebhookDeps = {
     transactionRunner: runner,
     paymentWebhookLookup: new DrizzlePaymentWebhookLookupReader(db),
     payments,
     payoutRepository: payouts,
     paymentRefunds: refundLedger,
-    payoutAdjustments: new PayoutAdjustmentService(
-      runner,
-      payouts,
-      (_root, tx) => new DrizzlePayoutRepository(tx),
-    ),
+    payoutAdjustments,
     paymentCapture: capture,
     domainEventSink: events,
     unappliedMoney: recorder,
@@ -144,8 +173,14 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
   const service = new BidReinvoiceService({
     reader: new DrizzleBidReinvoiceReader(db),
     repository: new DrizzleBidReinvoiceRepository(db, {
-      captureInTransaction: (late) =>
-        capture.captureInTransaction({
+      captureInTransaction: async (late) => {
+        // A seam for the ordering case: the re-invoice holds every lock it took, with the new
+        // payment inserted and not committed, until the case lets it go.
+        if (gate) {
+          gate.reached();
+          await gate.proceed;
+        }
+        return capture.captureInTransaction({
           tx: late.tx,
           paymentId: late.paymentId,
           via: "admin_manual",
@@ -153,7 +188,8 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
           stripeChargeId: late.stripeChargeId,
           actorUserId: late.actorUserId,
           buyerReceipt: "each",
-        }),
+        });
+      },
     }),
     settings: accounting.settingReader,
     atg: { soldOnAtg: async () => false },
@@ -162,6 +198,7 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     now: () => new Date("2026-12-22T10:00:00Z"),
   });
 
+  let gate: { reached: () => void; proceed: Promise<void> } | null = null;
   const run = randomUUID().slice(0, 8);
   const staffId = `lm-staff-${run}`;
   const buyerId = `lm-buyer-${run}`;
@@ -173,6 +210,8 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
   const pi = `pi_late_${run}`;
   const charge = `ch_late_${run}`;
   let release: (() => Promise<void>) | undefined;
+  /** Lots of the extra sales the later cases seed. */
+  const extraLots: string[] = [];
   /** What the first case raised, for the buyer's page after it. */
   let reinvoiced: { newInvoiceId: string; newPaymentId: string } | null = null;
 
@@ -186,6 +225,151 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
       metadata: { paymentId: oldPaymentId },
       latest_charge: charge,
     }) as unknown as Stripe.PaymentIntent;
+
+  /** One defaulted sale: its lot, cancelled invoice and credit note, closed payment and default. */
+  let contactRegistered = false;
+  async function seedSale(lotId: string, tag: string) {
+    // The sale as a default leaves it: ended, no buyer, the invoice cancelled, the payment closed.
+    await db.insert(lot).values({
+      id: lotId,
+      title: "Harbour at dusk",
+      images: [],
+      auctionType: "english",
+      startingPrice: "100.00",
+      currentPrice: "1000.00",
+      minBidIncrement: "10.00",
+      startTime: new Date("2026-10-01T10:00:00Z"),
+      endTime: new Date("2026-10-10T10:00:00Z"),
+      status: "ended",
+      sellerLegalEntityId: sellerEntity,
+      winnerId: null,
+      buyerLegalEntityId: null,
+    });
+    await db
+      .insert(bid)
+      .values({ lotId, bidderId: buyerId, buyerLegalEntityId: buyerEntity, amount: "1000.00" });
+    const [invoice] = await db
+      .insert(bidInvoice)
+      .values({
+        lotId,
+        buyerLegalEntityId: buyerEntity,
+        sellerLegalEntityId: sellerEntity,
+        totalPence: 120_000,
+        raisedAt: new Date("2026-10-11T10:00:00Z"),
+        dueAt: new Date("2026-10-18T22:59:59Z"),
+        pricingPolicyId: "policy-1",
+        number: `INV-${tag}`,
+        voidedAt: new Date("2026-10-20T10:00:00Z"),
+      })
+      .returning();
+    const invoiceId = invoice?.id as string;
+    await db.insert(bidInvoiceLine).values([
+      { invoiceId, position: 1, kind: "hammer", label: "Hammer price", amountPence: 100_000 },
+      {
+        invoiceId,
+        position: 2,
+        kind: "buyers_premium",
+        label: "Buyer's premium",
+        ratePercent: "20",
+        amountPence: 20_000,
+      },
+    ]);
+    const [paid] = await db
+      .insert(payment)
+      .values({
+        lotId,
+        buyerId,
+        buyerLegalEntityId: buyerEntity,
+        sellerLegalEntityId: sellerEntity,
+        amount: "1200.00",
+        platformFee: "0.00",
+        status: "cancelled",
+        invoiceId,
+      })
+      .returning();
+    const oldPaymentId = paid?.id as string;
+    await db.insert(saleSellerTerms).values({
+      paymentId: oldPaymentId,
+      lotId,
+      sellerLegalEntityId: sellerEntity,
+      basis: "lax_owned",
+      hammerPence: 100_000,
+      premiumPence: 20_000,
+      ruleVersion: "test-1",
+    });
+    await db.insert(buyerDefault).values({
+      lotId,
+      paymentId: oldPaymentId,
+      buyerId,
+      buyerLegalEntityId: buyerEntity,
+      sellerLegalEntityId: sellerEntity,
+      hammerPrice: "1000.00",
+      wonAt: new Date("2026-10-10T10:00:00Z"),
+      reason: "No payment",
+      outcome: "returned_to_inventory",
+      actorUserId: staffId,
+    });
+    await db.insert(lotFulfilment).values({ lotId, paymentId: oldPaymentId, status: "cancelled" });
+
+    // The credit note that cancelled the invoice, issued in the books.
+    const contact = must(
+      buildContact({
+        product: "bid",
+        sourceId: buyerEntity.replaceAll("-", ""),
+        name: "Late payer",
+        email: null,
+      }),
+    );
+    const booked = must(
+      buildInvoice({
+        product: "bid",
+        sourceId: invoiceId.toLowerCase(),
+        contactReference: contact.reference,
+        issuedOn: "2026-10-11",
+        dueOn: "2026-10-18",
+        lines: [
+          {
+            description: "Hammer price",
+            quantity: 1,
+            unitNetPence: 120_000,
+            treatment: "margin_scheme",
+            role: "goods",
+          },
+        ],
+      }),
+    );
+    for (const document of contactRegistered ? [booked] : [contact, booked]) {
+      await accounting.registry.register({ document, sourceEventRef: `test:${randomUUID()}` });
+    }
+    contactRegistered = true;
+    const note = must(
+      buildCreditNoteFor(booked, {
+        sourceId: `dft-${invoiceId.toLowerCase()}`,
+        issuedOn: "2026-10-20",
+        buckets: {
+          paidGoodsPence: 120_000,
+          paidDeliveryPence: 0,
+          refundedGoodsPence: 0,
+          refundedDeliveryPence: 0,
+        },
+        request: { goodsPence: 120_000, deliveryPence: 0 },
+        priorCredits: [],
+      }),
+    );
+    const registered = must(
+      await accounting.registry.register({
+        document: note,
+        sourceEventRef: `test:${randomUUID()}`,
+      }),
+    );
+    await db.execute(sql`
+      update accounting_document
+         set state = 'issued', provider = 'books', attempts = 1,
+             lease_token = null, lease_expires_at = null,
+             provider_id = ${`books-${registered.stored.id}`}, provider_number = 'CN-TEST'
+       where id = ${registered.stored.id}`);
+    return { invoiceId, oldPaymentId };
+  }
 
   beforeAll(async () => {
     // The accounting integration files share the switch and the document queue: take turns.
@@ -239,180 +423,51 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
         status: "approved" as const,
       })),
     );
-    // The sale as a default leaves it: ended, no buyer, the invoice cancelled, the payment closed.
-    await db.insert(lot).values({
-      id: lotId,
-      title: "Harbour at dusk",
-      images: [],
-      auctionType: "english",
-      startingPrice: "100.00",
-      currentPrice: "1000.00",
-      minBidIncrement: "10.00",
-      startTime: new Date("2026-10-01T10:00:00Z"),
-      endTime: new Date("2026-10-10T10:00:00Z"),
-      status: "ended",
-      sellerLegalEntityId: sellerEntity,
-      winnerId: null,
-      buyerLegalEntityId: null,
-    });
-    await db
-      .insert(bid)
-      .values({ lotId, bidderId: buyerId, buyerLegalEntityId: buyerEntity, amount: "1000.00" });
-    const [invoice] = await db
-      .insert(bidInvoice)
-      .values({
-        lotId,
-        buyerLegalEntityId: buyerEntity,
-        sellerLegalEntityId: sellerEntity,
-        totalPence: 120_000,
-        raisedAt: new Date("2026-10-11T10:00:00Z"),
-        dueAt: new Date("2026-10-18T22:59:59Z"),
-        pricingPolicyId: "policy-1",
-        number: `INV-${run}`,
-        voidedAt: new Date("2026-10-20T10:00:00Z"),
-      })
-      .returning();
-    invoiceId = invoice?.id as string;
-    await db.insert(bidInvoiceLine).values([
-      { invoiceId, position: 1, kind: "hammer", label: "Hammer price", amountPence: 100_000 },
-      {
-        invoiceId,
-        position: 2,
-        kind: "buyers_premium",
-        label: "Buyer's premium",
-        ratePercent: "20",
-        amountPence: 20_000,
-      },
-    ]);
-    const [paid] = await db
-      .insert(payment)
-      .values({
-        lotId,
-        buyerId,
-        buyerLegalEntityId: buyerEntity,
-        sellerLegalEntityId: sellerEntity,
-        amount: "1200.00",
-        platformFee: "0.00",
-        status: "cancelled",
-        invoiceId,
-      })
-      .returning();
-    oldPaymentId = paid?.id as string;
-    await db.insert(saleSellerTerms).values({
-      paymentId: oldPaymentId,
-      lotId,
-      sellerLegalEntityId: sellerEntity,
-      basis: "lax_owned",
-      hammerPence: 100_000,
-      premiumPence: 20_000,
-      ruleVersion: "test-1",
-    });
-    await db.insert(buyerDefault).values({
-      lotId,
-      paymentId: oldPaymentId,
-      buyerId,
-      buyerLegalEntityId: buyerEntity,
-      sellerLegalEntityId: sellerEntity,
-      hammerPrice: "1000.00",
-      wonAt: new Date("2026-10-10T10:00:00Z"),
-      reason: "No payment",
-      outcome: "returned_to_inventory",
-      actorUserId: staffId,
-    });
-    await db.insert(lotFulfilment).values({ lotId, paymentId: oldPaymentId, status: "cancelled" });
-
-    // The credit note that cancelled the invoice, issued in the books.
-    const contact = must(
-      buildContact({
-        product: "bid",
-        sourceId: buyerEntity.replaceAll("-", ""),
-        name: "Late payer",
-        email: null,
-      }),
-    );
-    const booked = must(
-      buildInvoice({
-        product: "bid",
-        sourceId: invoiceId.toLowerCase(),
-        contactReference: contact.reference,
-        issuedOn: "2026-10-11",
-        dueOn: "2026-10-18",
-        lines: [
-          {
-            description: "Hammer price",
-            quantity: 1,
-            unitNetPence: 120_000,
-            treatment: "margin_scheme",
-            role: "goods",
-          },
-        ],
-      }),
-    );
-    for (const document of [contact, booked]) {
-      await accounting.registry.register({ document, sourceEventRef: `test:${randomUUID()}` });
-    }
-    const note = must(
-      buildCreditNoteFor(booked, {
-        sourceId: `dft-${invoiceId.toLowerCase()}`,
-        issuedOn: "2026-10-20",
-        buckets: {
-          paidGoodsPence: 120_000,
-          paidDeliveryPence: 0,
-          refundedGoodsPence: 0,
-          refundedDeliveryPence: 0,
-        },
-        request: { goodsPence: 120_000, deliveryPence: 0 },
-        priorCredits: [],
-      }),
-    );
-    const registered = must(
-      await accounting.registry.register({
-        document: note,
-        sourceEventRef: `test:${randomUUID()}`,
-      }),
-    );
-    await db.execute(sql`
-      update accounting_document
-         set state = 'issued', provider = 'books', attempts = 1,
-             lease_token = null, lease_expires_at = null,
-             provider_id = ${`books-${registered.stored.id}`}, provider_number = 'CN-TEST'
-       where id = ${registered.stored.id}`);
+    const first = await seedSale(lotId, run);
+    invoiceId = first.invoiceId;
+    oldPaymentId = first.oldPaymentId;
   });
 
   afterAll(async () => {
-    const ids = (
-      await db.select({ id: payment.id }).from(payment).where(eq(payment.lotId, lotId))
-    ).map((r) => r.id);
-    const invoices = (
-      await db.select({ id: bidInvoice.id }).from(bidInvoice).where(eq(bidInvoice.lotId, lotId))
-    ).map((r) => r.id);
-    const related = [...ids, ...invoices];
-    if (related.length > 0) {
-      await db.delete(domainEvent).where(inArray(domainEvent.aggregateId, related));
-    }
-    await db.delete(buyerDefault).where(eq(buyerDefault.lotId, lotId));
-    await db.delete(lotFulfilment).where(eq(lotFulfilment.lotId, lotId));
-    await db.delete(saleSellerTerms).where(eq(saleSellerTerms.lotId, lotId));
-    if (ids.length > 0) {
-      const payoutIds = (
+    for (const saleLotId of [lotId, ...extraLots]) {
+      const ids = (
+        await db.select({ id: payment.id }).from(payment).where(eq(payment.lotId, saleLotId))
+      ).map((r) => r.id);
+      const invoices = (
         await db
-          .select({ id: payoutLine.payoutId })
-          .from(payoutLine)
-          .where(inArray(payoutLine.paymentId, ids))
-      )
-        .map((r) => r.id)
-        .filter((id): id is string => id !== null);
-      await db.delete(payoutLine).where(inArray(payoutLine.paymentId, ids));
-      if (payoutIds.length > 0) await db.delete(payout).where(inArray(payout.id, payoutIds));
+          .select({ id: bidInvoice.id })
+          .from(bidInvoice)
+          .where(eq(bidInvoice.lotId, saleLotId))
+      ).map((r) => r.id);
+      const related = [...ids, ...invoices];
+      if (related.length > 0) {
+        await db.delete(domainEvent).where(inArray(domainEvent.aggregateId, related));
+      }
+      await db.delete(buyerDefault).where(eq(buyerDefault.lotId, saleLotId));
+      await db.delete(lotFulfilment).where(eq(lotFulfilment.lotId, saleLotId));
+      await db.delete(saleSellerTerms).where(eq(saleSellerTerms.lotId, saleLotId));
+      if (ids.length > 0) {
+        const payoutIds = (
+          await db
+            .select({ id: payoutLine.payoutId })
+            .from(payoutLine)
+            .where(inArray(payoutLine.paymentId, ids))
+        )
+          .map((r) => r.id)
+          .filter((id): id is string => id !== null);
+        await db.delete(payoutLine).where(inArray(payoutLine.paymentId, ids));
+        if (payoutIds.length > 0) await db.delete(payout).where(inArray(payout.id, payoutIds));
+      }
+      if (ids.length > 0)
+        await db.delete(paymentRefund).where(inArray(paymentRefund.paymentId, ids));
+      await db.delete(payment).where(eq(payment.lotId, saleLotId));
+      await db
+        .delete(bidInvoice)
+        .where(and(eq(bidInvoice.lotId, saleLotId), sql`follows_invoice_id is not null`));
+      await db.delete(bidInvoice).where(eq(bidInvoice.lotId, saleLotId));
+      await db.delete(bid).where(eq(bid.lotId, saleLotId));
+      await db.delete(lot).where(eq(lot.id, saleLotId));
     }
-    if (ids.length > 0) await db.delete(paymentRefund).where(inArray(paymentRefund.paymentId, ids));
-    await db.delete(payment).where(eq(payment.lotId, lotId));
-    await db
-      .delete(bidInvoice)
-      .where(and(eq(bidInvoice.lotId, lotId), sql`follows_invoice_id is not null`));
-    await db.delete(bidInvoice).where(eq(bidInvoice.lotId, lotId));
-    await db.delete(bid).where(eq(bid.lotId, lotId));
-    await db.delete(lot).where(eq(lot.id, lotId));
     await db
       .delete(processedStripeEvents)
       .where(like(processedStripeEvents.eventId, `evt_lm_${run}_%`));
@@ -564,7 +619,7 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     );
     expect(refund._unsafeUnwrapErr()).toMatchObject({
       status: 409,
-      message: "This money now pays the new invoice. Refund it from that invoice.",
+      message: "This money now pays the new invoice. Check that the refund shows on that invoice.",
     });
     expect(createRefund).not.toHaveBeenCalled();
     const [stillClosed] = await db.select().from(payment).where(eq(payment.id, oldPaymentId));
@@ -801,5 +856,195 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
         sourceEventId: refundEventId,
       },
     ]);
+  });
+
+  /** A defaulted sale whose late payment was taken on the closed payment: its money is an open task. */
+  async function lateSale() {
+    const tag = randomUUID().slice(0, 8);
+    const saleLotId = randomUUID();
+    extraLots.push(saleLotId);
+    const sale = await seedSale(saleLotId, tag);
+    const saleCharge = `ch_late_${tag}`;
+    const intent = {
+      id: `pi_late_${tag}`,
+      amount: 120_000,
+      amount_received: 120_000,
+      currency: "gbp",
+      metadata: { paymentId: sale.oldPaymentId },
+      latest_charge: saleCharge,
+    } as unknown as Stripe.PaymentIntent;
+    await webhook.handle(stripeEvent(), intent);
+    return { ...sale, lotId: saleLotId, intentId: intent.id, charge: saleCharge };
+  }
+
+  const refundedCharge = (sale: { charge: string; intentId: string; oldPaymentId: string }) =>
+    ({
+      id: sale.charge,
+      amount: 120_000,
+      amount_refunded: 120_000,
+      currency: "gbp",
+      payment_intent: sale.intentId,
+      // The charge was opened for the payment the default cancelled.
+      metadata: { paymentId: sale.oldPaymentId },
+    }) as unknown as Stripe.Charge;
+
+  /** What the refund left on the payments of one sale: the refund records and the seller's lines. */
+  async function refundsOf(paymentIds: string[]) {
+    return {
+      records: await db
+        .select({ paymentId: paymentRefund.paymentId, amount: paymentRefund.amountPence })
+        .from(paymentRefund)
+        .where(inArray(paymentRefund.paymentId, paymentIds)),
+      lines: await db
+        .select({
+          paymentId: payoutLine.paymentId,
+          amount: payoutLine.amount,
+          sourceEventId: payoutLine.sourceEventId,
+        })
+        .from(payoutLine)
+        .where(and(inArray(payoutLine.paymentId, paymentIds), eq(payoutLine.kind, "refund"))),
+    };
+  }
+
+  /** The seller was paid for a payment, so a refund of it has a payout to be charged back from. */
+  async function paySeller(paymentId: string) {
+    const [sellerPayout] = await db
+      .insert(payout)
+      .values({
+        legalEntityId: sellerEntity,
+        periodStart: new Date("2026-12-01T00:00:00Z"),
+        periodEnd: new Date("2026-12-02T00:00:00Z"),
+        grossAmount: "1200.00",
+        platformFee: "0.00",
+        stripeFee: "0.00",
+        netAmount: "1200.00",
+        currency: "GBP",
+        status: "paid",
+      })
+      .returning({ id: payout.id });
+    if (!sellerPayout) throw new Error("payout was not stored");
+    await db.insert(payoutLine).values({
+      payoutId: sellerPayout.id,
+      paymentId,
+      amount: "1200.00",
+      kind: "sale",
+      note: "Sale",
+      sourceEventId: `lm-sale-${paymentId}`,
+    });
+  }
+
+  it("charge.refunded through the webhook service after a re-invoice refunds the new payment and charges the seller back", async () => {
+    const sale = await lateSale();
+    const result = (
+      await service.reinvoice(finance, sale.invoiceId, { reason: "Paid the day after" })
+    )._unsafeUnwrap();
+    const [fresh] = await db
+      .select()
+      .from(payment)
+      .where(eq(payment.invoiceId, result.newInvoiceId));
+    const newPaymentId = fresh?.id as string;
+    await paySeller(newPaymentId);
+
+    chargeRefunds.show(sale.charge, 120_000);
+    const eventId = `evt_lm_${run}_${randomUUID()}`;
+    const handled = await webhooks.handleChargeRefunded(
+      { id: eventId } as unknown as Stripe.Event,
+      refundedCharge(sale),
+    );
+    // The invoice's refund, not finance returning unapplied money.
+    expect(handled).toMatchObject({ processed: true, action: "refund_received" });
+
+    const [after] = await db.select().from(payment).where(eq(payment.id, newPaymentId));
+    const [old] = await db.select().from(payment).where(eq(payment.id, sale.oldPaymentId));
+    expect(after?.status).toBe("refunded");
+    expect(old?.status).toBe("cancelled");
+    expect(await refundsOf([newPaymentId, sale.oldPaymentId])).toEqual({
+      records: [{ paymentId: newPaymentId, amount: 120_000 }],
+      lines: [{ paymentId: newPaymentId, amount: "-1200.00", sourceEventId: eventId }],
+    });
+  });
+
+  it("charge.refunded handled while the re-invoice holds its locks waits for it, then records the refund and clawback on the new payment", async () => {
+    const sale = await lateSale();
+    chargeRefunds.show(sale.charge, 120_000);
+    let reached: () => void = () => {};
+    let proceed: () => void = () => {};
+    const atGate = new Promise<void>((resolve) => {
+      reached = resolve;
+    });
+    gate = {
+      reached,
+      proceed: new Promise<void>((resolve) => {
+        proceed = resolve;
+      }),
+    };
+    // The seller is paid for the new payment as soon as it exists: the first thing the invoice's
+    // refund path does is read Stripe's refunds, which is after the re-invoice has committed.
+    const realList = chargeRefunds.listChargeRefunds.bind(chargeRefunds);
+    let reads = 0;
+    chargeRefunds.listChargeRefunds = async (chargeId) => {
+      reads += 1;
+      // The first read is the unapplied-money handler's, before it takes any lock.
+      if (reads === 2) {
+        const [captured] = await db
+          .select({ id: payment.id })
+          .from(payment)
+          .where(and(eq(payment.lotId, sale.lotId), eq(payment.status, "captured")));
+        if (!captured) throw new Error("the refund path ran before the re-invoice committed");
+        await paySeller(captured.id);
+      }
+      return realList(chargeId);
+    };
+    try {
+      // Re-invoice on its own connection: the old payment is locked, the new one inserted, and
+      // nothing is committed.
+      const raising = service.reinvoice(finance, sale.invoiceId, { reason: "Paid the day after" });
+      await atGate;
+      expect(
+        await unapplied.isChargeOfPaidInvoice({
+          chargeId: sale.charge,
+          paymentIntentId: sale.intentId,
+        }),
+      ).toBe(false);
+
+      const eventId = `evt_lm_${run}_${randomUUID()}`;
+      let settled = false;
+      const handling = webhooks
+        .handleChargeRefunded({ id: eventId } as unknown as Stripe.Event, refundedCharge(sale))
+        .finally(() => {
+          settled = true;
+        });
+      // The refund event must wait for the re-invoice's locks, not claim the money as unapplied.
+      await new Promise((resolve) => setTimeout(resolve, 750));
+      expect(settled).toBe(false);
+      const [claimed] = await db
+        .select({ id: processedStripeEvents.eventId })
+        .from(processedStripeEvents)
+        .where(eq(processedStripeEvents.eventId, eventId));
+      expect(claimed).toBeUndefined();
+
+      proceed();
+      const result = (await raising)._unsafeUnwrap();
+      const [fresh] = await db
+        .select()
+        .from(payment)
+        .where(eq(payment.invoiceId, result.newInvoiceId));
+      const newPaymentId = fresh?.id as string;
+      expect(fresh).toMatchObject({ status: "captured", stripeChargeId: sale.charge });
+
+      const handled = await handling;
+      expect(handled).toMatchObject({ processed: true, action: "refund_received" });
+      const [after] = await db.select().from(payment).where(eq(payment.id, newPaymentId));
+      expect(after?.status).toBe("refunded");
+      const refunds = await refundsOf([newPaymentId, sale.oldPaymentId]);
+      expect(refunds.records).toEqual([{ paymentId: newPaymentId, amount: 120_000 }]);
+      expect(refunds.lines).toEqual([
+        { paymentId: newPaymentId, amount: "-1200.00", sourceEventId: eventId },
+      ]);
+    } finally {
+      chargeRefunds.listChargeRefunds = realList;
+      proceed();
+      gate = null;
+    }
   });
 });

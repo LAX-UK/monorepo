@@ -179,7 +179,9 @@ export const stripePaymentCases: DeliveryCase[] = [
           isChargeOfPaidInvoice: async () => false,
           wasEverUnapplied: async () => true,
           listOpenByChargeId: async () => [],
+          lockKey: async () => undefined,
         },
+        paymentRefunds: { lockPaymentInTransaction: async () => true },
         recorder: { resolveRefundedCharge: resolve },
         chargeRefunds: succeededRefunds(100),
       });

@@ -169,10 +169,6 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
     return row !== undefined;
   }
 
-  isBlockedMoneyApplied(paymentId: string, stripeChargeId: string | null): Promise<boolean> {
-    return this.isBlockedMoneyAppliedInTransaction(this.db, paymentId, stripeChargeId);
-  }
-
   async isBlockedMoneyAppliedInTransaction(
     tx: Database,
     paymentId: string,

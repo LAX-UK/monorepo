@@ -70,9 +70,13 @@ function reinstateRefusal(block: PaymentCaptureBlock): AuthzError {
 }
 
 function moneyAppliedRefusal(): AuthzError {
-  return new AuthzError("This money now pays the new invoice. Refund it from that invoice.", 409, {
-    code: "blocked_capture_money_applied",
-  });
+  return new AuthzError(
+    "This money now pays the new invoice. Check that the refund shows on that invoice.",
+    409,
+    {
+      code: "blocked_capture_money_applied",
+    },
+  );
 }
 
 export async function reinstateBlockedCapture(
@@ -187,7 +191,7 @@ export async function refundBlockedCapture(
   // before Stripe is called.
   const appliedBeforeStripe = await transactionRunner.runInTransaction(async (tx) => {
     await paymentRefunds.lockPaymentInTransaction(tx, paymentId);
-    return deps.payments.isBlockedMoneyAppliedInTransaction(tx, paymentId, blocked.stripeChargeId);
+    return deps.payments.isBlockedMoneyAppliedInTransaction(tx, paymentId, chargeId);
   });
   if (appliedBeforeStripe) return err(moneyAppliedRefusal());
 
@@ -213,13 +217,7 @@ export async function refundBlockedCapture(
       // A re-invoice may have applied the money since the check above. Nothing is recorded on
       // this closed payment then: the charge.refunded webhook records the refund on the payment
       // that holds the charge.
-      if (
-        await deps.payments.isBlockedMoneyAppliedInTransaction(
-          tx,
-          paymentId,
-          blocked.stripeChargeId,
-        )
-      ) {
+      if (await deps.payments.isBlockedMoneyAppliedInTransaction(tx, paymentId, chargeId)) {
         appliedMeanwhile = true;
         return;
       }
@@ -273,9 +271,18 @@ export async function refundBlockedCapture(
   }
   if (appliedMeanwhile) {
     recordMoneyPathEvent("blocked_capture_refund_after_reinvoice");
+    console.error(
+      JSON.stringify({
+        msg: "blocked_capture_refund_after_reinvoice",
+        paymentId,
+        stripeRefundId,
+        chargeId,
+        amountPence: refundedPence,
+      }),
+    );
     deps.checkoutOrchestratorDeps?.errorReporter?.report({
       message:
-        "A refund of the money taken on a closed payment was sent to Stripe after a re-invoice applied that money to the new invoice. The refund is recorded on the new invoice by the charge.refunded webhook. Check that invoice.",
+        "A refund of the money taken on a closed payment was sent to Stripe after a re-invoice applied that money to the new invoice. The charge.refunded webhook records the refund on the new invoice, with the seller's clawback, once it is handled. Check that the refund shows on that invoice.",
       status: 409,
       code: "blocked_capture_refund_after_reinvoice",
       severity: "error",
@@ -285,7 +292,7 @@ export async function refundBlockedCapture(
     });
     return err(
       new PaymentProviderError(
-        "This money was applied to the new invoice while the refund was being sent, and Stripe has been asked to refund it. It is recorded on the new invoice. Check that invoice.",
+        "This money was applied to the new invoice while the refund was being sent, and Stripe has been asked to refund it. Check that the refund shows on the new invoice.",
         409,
       ),
     );

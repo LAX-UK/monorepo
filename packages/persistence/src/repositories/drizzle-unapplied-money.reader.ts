@@ -98,16 +98,16 @@ export class DrizzleUnappliedMoneyReader implements IUnappliedMoneyReader {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`unapplied:${dedupeKey}`}))`);
   }
 
-  async isChargeOfPaidInvoice(charge: {
-    chargeId: string;
-    paymentIntentId: string | null;
-  }): Promise<boolean> {
+  async isChargeOfPaidInvoice(
+    charge: { chargeId: string; paymentIntentId: string | null },
+    tx?: Database,
+  ): Promise<boolean> {
     // The same rule as the refund handler's invoice match: the invoice's recorded charge, or,
     // when it recorded no charge, its recorded payment intent. Only an invoice that was ever
     // captured counts (the rule the invoice path's money check uses): a cancelled invoice that a
     // blocked capture moved to `refunded` never held this money, so its refund must take the
     // unapplied path and close the finance task.
-    const [row] = await this.db
+    const [row] = await (tx ?? this.db)
       .select({ id: payment.id })
       .from(payment)
       .where(

@@ -827,7 +827,6 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
       // Only a payment holding the charge means the money was applied: a follow-up alone does not.
       expect(await inbox(s.paymentId)).toHaveLength(1);
       const repo = new DrizzlePaymentRepository(db);
-      expect(await repo.isBlockedMoneyApplied(s.paymentId, chargeId)).toBe(false);
       expect(
         await db.transaction((tx) =>
           repo.isBlockedMoneyAppliedInTransaction(tx, s.paymentId, chargeId),
@@ -851,7 +850,13 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
       });
       expect(await inbox(s.paymentId)).toEqual([]);
       expect(
-        await new DrizzlePaymentRepository(db).isBlockedMoneyApplied(s.paymentId, chargeId),
+        await db.transaction((tx) =>
+          new DrizzlePaymentRepository(db).isBlockedMoneyAppliedInTransaction(
+            tx,
+            s.paymentId,
+            chargeId,
+          ),
+        ),
       ).toBe(true);
     });
 

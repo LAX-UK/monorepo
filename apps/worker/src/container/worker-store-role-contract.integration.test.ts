@@ -216,11 +216,7 @@ const API_ONLY_METHODS: Record<string, readonly string[]> = {
     "softDeleteDraft",
     "purgeDeletedDrafts",
   ],
-  DrizzlePaymentRepository: [
-    "isVoidedByBuyerDefault",
-    "isBlockedMoneyApplied",
-    "isBlockedMoneyAppliedInTransaction",
-  ],
+  DrizzlePaymentRepository: ["isVoidedByBuyerDefault", "isBlockedMoneyAppliedInTransaction"],
   DrizzleUnsoldLotFollowUpRepository: ["completeByStaff", "settleOnReturn"],
   DrizzleLotRepository: ["create", "update"],
   DrizzleSaleRepository: ["create", "update"],
