@@ -40,14 +40,13 @@ describe("the server entry (@auction/staff-ui/server)", () => {
     // `@auction/ui/lax` entry, which re-exports client modules, or an icon library.
     expect([...new Set(outside)].sort()).toEqual([
       "@auction/ui/lax/skeleton",
-      "@auction/ui/lax/sparkline",
       "@auction/ui/lib/utils",
     ]);
   });
 
-  it("takes its two LAX kit files from files that import no client module and no icons", () => {
+  it("takes its LAX kit file from a file that import no client module and no icons", () => {
     const ui = path.resolve(here, "../../ui/src/lax");
-    for (const name of ["skeleton", "sparkline"]) {
+    for (const name of ["skeleton"]) {
       const file = path.join(ui, `${name}.tsx`);
       const reached = reach(file);
       for (const reachedFile of reached) {

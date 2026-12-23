@@ -775,10 +775,6 @@
       "types": "./dist/lax/skeleton.d.ts",
       "default": "./dist/lax/skeleton.js"
     },
-    "./lax/sparkline": {
-      "types": "./dist/lax/sparkline.d.ts",
-      "default": "./dist/lax/sparkline.js"
-    },
     "./lax/styles": {
       "types": "./dist/lax/styles.d.ts",
       "default": "./dist/lax/styles.js"
