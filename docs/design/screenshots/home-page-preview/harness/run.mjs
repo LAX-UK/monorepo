@@ -5,7 +5,7 @@
 //
 //   node docs/design/screenshots/home-page-preview/harness/run.mjs [state ...]
 //
-// It writes `{state}-{width}-{theme}.png` next to the README: 1440 light, 1440 dark, 375 light.
+// It writes `{state}-{width}-{theme}.png` next to the README: 1440 light, 1440 dark, 375 light, 375 dark.
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -79,6 +79,7 @@ const shots = [
   [1440, "light"],
   [1440, "dark"],
   [375, "light"],
+  [375, "dark"],
 ];
 const wanted = process.argv.slice(2);
 const states = wanted.length

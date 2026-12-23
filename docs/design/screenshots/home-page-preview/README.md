@@ -8,7 +8,7 @@ Shots for the PR "Bid admin: preview what the lax bid home page shows and why"
 `explainHomePage` and component over made-up fixtures (`harness/scenarios.ts`). Only the network,
 the router and `next/link` are stubbed. The Selling picture section below the preview is a plain
 stand-in, since this work does not change it. Files are `{state}-{width}-{theme}.png`: 1440 light,
-1440 dark, 375 light.
+1440 dark, 375 light, 375 dark.
 
 States: `live` (cover, Also live, Bid now with a pinned sale, Coming up picture sources, warnings,
 missing featured lots), `upcoming` (Highlights, department-balance pick), `between` (no lot

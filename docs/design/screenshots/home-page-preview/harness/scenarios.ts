@@ -122,7 +122,8 @@ function live(): Scenario {
         status: "active",
         startTime: at(-3),
         endTime: at(1.2),
-        featuredLotIds: ["watches-2"],
+        // "watches-99" is not on the public page (removed or not published).
+        featuredLotIds: ["watches-2", "watches-99"],
       }),
       [],
       18,
@@ -131,6 +132,26 @@ function live(): Scenario {
       sale("cars", "Motor Cars", { status: "active", startTime: at(-1), endTime: at(2.4) }),
       [],
       14,
+    ),
+    saleListRow(
+      sale("prints", "Contemporary Prints", {
+        status: "active",
+        startTime: at(-1),
+        endTime: at(3.1),
+        featuredLotIds: ["prints-2"],
+      }),
+      [],
+      12,
+    ),
+    saleListRow(
+      sale("ceramics", "Studio Ceramics", {
+        status: "active",
+        startTime: at(-1),
+        endTime: at(3.8),
+        featuredLotIds: ["ceramics-3"],
+      }),
+      [],
+      12,
     ),
     saleListRow(
       sale("spring", "Spring Modern British", {
@@ -161,6 +182,8 @@ function live(): Scenario {
       winter,
       watches: lots("watches", 18),
       cars: lots("cars", 14, "active", ["motor-cars", "paintings"]),
+      prints: lots("prints", 12, "active", ["paintings"]),
+      ceramics: lots("ceramics", 12, "active", ["jewellery", "paintings"]),
       spring: lots("spring", 9, "scheduled", ["paintings"]),
       masters: lots("masters", 12, "scheduled", ["paintings"]),
     }),
