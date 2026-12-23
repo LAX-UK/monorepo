@@ -415,9 +415,13 @@
 /* Tailwind declares its bare `transition-*` default on :root, so it resolves to the public 150ms and
    is inherited as that value. Re-declared here against the staff hover token, a bare `transition-*`
    inside the staff scope runs at the staff 100ms (TCM-20, MC9). Colour-class transitions only: the
-   staff scope has no press, lift or zoom. */
+   staff scope has no press, lift or zoom. The selector list is the staff token block's, so the
+   portalled layers (menus, tooltips, dialogs, toasts) and the admin view transition, which sit
+   outside the shell, hover at the staff 100ms too. */
 [data-staff-ui],
-[data-lax-density="staff"] {
+[data-lax-density="staff"],
+:root:has([data-lax-density="staff"]) :is([data-lax-motion], [data-sonner-toaster]),
+:root[data-view-transition="admin"] {
   --default-transition-duration: var(--lax-motion-hover);
 }
 

@@ -430,15 +430,23 @@ Kit first, then products, two at a time. Every PR carries the MO14 proof:
 
 The hover and enter timings are not named in the class strings. A bare `transition-*` already runs on `--lax-motion-hover` with `--lax-ease-out` (150ms public, 100ms in the staff scope), so the kit classes carry no `duration-*` or `ease-*` for a hover change, and the enter duration is the `duration-lax-enter` utility. The `motion-literals` and `motion-staff` tests flag `duration-[var(--lax-motion-hover)]` and `ease-[var(--lax-ease-out)]` as redundant, and `duration-[var(--lax-motion-enter)]` as needing `duration-lax-enter`.
 
-Class-string bytes on the 15 files this PR touches in marketing-ui and staff-ui (duration and ease classes, one separator each, before minification and gzip):
+Five literals are kept as `duration-200` because swapping them for `duration-lax-enter` grew route JS (the utility name is longer than `duration-200`, and MO14 allows no growth on any route):
 
-| | Duration and ease class bytes | Whole-file bytes |
-|---|---|---|
-| main (`duration-150`, `duration-200`, `ease-out`) | 335 | 111,376 |
-| first PR head (`duration-[var(--lax-motion-...)]`) | 745 (+410) | 111,786 (+410) |
-| this fix | 131 (-204) | 111,172 (-204) |
+- `header/header-chrome-tone.ts:80`
+- `marketing-footer-section.tsx:70`
+- `marketing-list-toolbar.tsx:76`
+- `marketing-read-more.tsx:73`
+- `marketing-sub-nav-anchor.tsx:230`
 
-`artwork-viewer/slides/image-slide.tsx` (not in the PR, already on the enter token on main) also moves to `duration-lax-enter`, 32 bytes less. Net against main: 236 bytes smaller before compression (204 in the 15 files, 32 in image-slide), so the route JS does not grow. Resting timing is unchanged: the same 150ms public and 100ms staff values apply through the default.
+They are allow-listed in `KNOWN_ENTER_LITERALS` (`motion-literals.test.ts`), which only shrinks. Everything else in the kit reads the tokens, and the net class-string change for the PR is a reduction, so route JS does not grow. Resting timing is unchanged: the same 150ms public and 100ms staff values apply through the default.
+
+The staff hover default (`--default-transition-duration`) is declared on the same selector list as the staff token block, so the portalled layers (menus, tooltips, dialogs, toasts) and the admin view transition also hover at 100ms.
+
+Follow-ups:
+
+- The five literals above move to `duration-lax-enter` in the bid public sweep (PR 7), or with a CSS rule instead of a class, so the bytes net out.
+- `marketing-bottom-tab-bar.tsx` fades its show/hide on the hover token for now; it moves to the fade/enter token in the product sweep.
+- The product door's press (`product-doors/marketing-product-door.tsx:66`, `active:opacity-80`) is left for the press pass.
 
 ## Appendix
 

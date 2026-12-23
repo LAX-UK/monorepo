@@ -56,8 +56,23 @@ describe("staff kit motion (docs/design/motion.md, MO11)", () => {
   });
 
   it("runs a bare transition-* in the staff scope at the staff hover token, 100ms (MC9)", () => {
-    expect(theme).toMatch(
-      /\[data-staff-ui\],\s*\[data-lax-density="staff"\] \{\s*--default-transition-duration: var\(--lax-motion-hover\);\s*\}/,
+    // The same selectors as the staff token block, so the portalled layers and the admin view
+    // transition (outside the shell) get the staff hover duration too, not the public 150ms.
+    const selectorsOf = (declaration: string) => {
+      const at = theme.indexOf(declaration);
+      expect(at).toBeGreaterThan(-1);
+      return theme
+        .slice(theme.lastIndexOf("}", at) + 1, theme.lastIndexOf("{", at))
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .trim();
+    };
+    const tokenSelectors = selectorsOf("--lax-motion-press: 0ms;");
+    expect(tokenSelectors).toContain(
+      ':root:has([data-lax-density="staff"]) :is([data-lax-motion], [data-sonner-toaster])',
+    );
+    expect(tokenSelectors).toContain(':root[data-view-transition="admin"]');
+    expect(selectorsOf("--default-transition-duration: var(--lax-motion-hover);")).toBe(
+      tokenSelectors,
     );
     expect(theme).toMatch(/--lax-motion-hover: 100ms;/);
   });
