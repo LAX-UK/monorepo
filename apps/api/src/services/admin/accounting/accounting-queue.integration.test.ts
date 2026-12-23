@@ -221,8 +221,8 @@ describe.skipIf(!HAS_DB)("Finance › Accounting API (integration)", { timeout: 
     ).toBe(true);
     expect(bid.data.total).toBe(bid.data.counts.failed);
     // The Art Exchange refusal changed no count: only the Auction Xchange one did.
-    expect(bid.data.counts.failed).toBe(before.counts.failed + 1);
-    expect(bid.data.counts.needs_person).toBe(before.counts.needs_person + 1);
+    expect(bid.data.counts.failed).toBe((before.counts.failed ?? 0) + 1);
+    expect(bid.data.counts.needs_person).toBe((before.counts.needs_person ?? 0) + 1);
     // A request cannot ask for the other company: the parameter is gone, and a reference search
     // for an Art Exchange document finds nothing.
     const asked = await read(
