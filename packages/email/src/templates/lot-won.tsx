@@ -30,7 +30,10 @@ export default function LotWonEmail({
       {...(manageUrl ? { manage: { href: manageUrl, label: "Manage email preferences" } } : {})}
     >
       <TextBlock>Hi {userName || "there"},</TextBlock>
-      <TextBlock>{bidLine} Complete payment from checkout when you are ready.</TextBlock>
+      <TextBlock>
+        {bidLine} Complete payment from checkout when you are ready. Your invoice follows by email,
+        with the date to pay by.
+      </TextBlock>
       <Button href={paymentUrl || lotUrl}>Go to checkout</Button>
     </Layout>
   );

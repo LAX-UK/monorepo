@@ -4,6 +4,7 @@ import {
   buildNotificationPreset,
 } from "@/lib/notifications/notification-preferences-registry";
 import {
+  EMAIL_NOT_SENT_PREFERENCES,
   LOCKED_NOTIFICATION_PREFERENCE_REASON,
   notificationPreferenceLocked,
 } from "@auction/domain";
@@ -141,6 +142,13 @@ export type AlertCell =
       disabledReason?: string;
     };
 
+/** No email is sent for this alert, so its Email cell is a dash; the stored preference is kept. */
+export function alertEmailNotSent(row: AlertRow): boolean {
+  return (
+    row.email !== null && (EMAIL_NOT_SENT_PREFERENCES as readonly string[]).includes(row.email)
+  );
+}
+
 export function alertCell(
   row: AlertRow,
   channel: AlertChannel,
@@ -164,6 +172,7 @@ export function alertCell(
       lockedReason: null,
     };
   }
+  if (channel === "email" && alertEmailNotSent(row)) return { kind: "none" };
   if (channel === "email" && row.emailAlways) {
     return { kind: "switch", checked: true, lockedReason: row.emailAlways };
   }

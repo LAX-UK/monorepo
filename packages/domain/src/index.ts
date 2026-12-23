@@ -415,6 +415,7 @@ export {
   notificationNeedsAction,
 } from "./notification-needs-action.js";
 export {
+  EMAIL_NOT_SENT_PREFERENCES,
   LOCKED_NOTIFICATION_PREFERENCES,
   LOCKED_NOTIFICATION_PREFERENCE_REASON,
   type LockedNotificationPreference,

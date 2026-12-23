@@ -1,6 +1,8 @@
+import { EMAIL_NOT_SENT_PREFERENCES } from "@auction/domain";
 import { describe, expect, it } from "vitest";
 import {
   emailPreferenceKey,
+  emailPreferenceKeysWithoutTemplate,
   inAppPreferenceKey,
   notificationTypeToTemplate,
   pushPreferenceKey,
@@ -316,5 +318,15 @@ describe("notification-preference-keys", () => {
     expect(inAppPreferenceKey("not_a_real_type")).toBeNull();
     expect(pushPreferenceKey("not_a_real_type")).toBeNull();
     expect(notificationTypeToTemplate("not_a_real_type")).toBeNull();
+  });
+});
+
+describe("email switches with no email behind them", () => {
+  it("are exactly the closing-soon and lost emails", () => {
+    expect(emailPreferenceKeysWithoutTemplate()).toEqual(["endingSoonEmail", "lostEmail"]);
+  });
+
+  it("match the list settings use to say Not sent by email", () => {
+    expect([...EMAIL_NOT_SENT_PREFERENCES].sort()).toEqual(emailPreferenceKeysWithoutTemplate());
   });
 });

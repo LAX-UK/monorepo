@@ -433,6 +433,20 @@ describe("renderEmail", () => {
     expect(rendered.html).not.toMatch(/unsubscribe/i);
   });
 
+  it("tells the winner the invoice follows by email with the pay-by date", async () => {
+    const rendered = await renderEmail("lot-won", {
+      userName: "Ada",
+      lotTitle: "Untitled",
+      lotUrl: "https://lax.bid/lot/lot",
+      paymentUrl: "https://lax.bid/purchases/checkout/lot",
+      manageUrl: "https://lax.bid/settings#alerts",
+    });
+    const sentence = "Your invoice follows by email, with the date to pay by.";
+    expect(rendered.html.replace(/\s+/g, " ")).toContain(sentence);
+    expect(rendered.text.replace(/\s+/g, " ")).toContain(sentence);
+    expect(rendered.text).not.toContain("Pay by");
+  });
+
   it("renders admin impersonation notice with dynamic subject", async () => {
     const rendered = await renderEmail("admin-impersonation-notice", {
       recipientFirstName: "Sam",
