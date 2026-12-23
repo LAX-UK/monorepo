@@ -181,6 +181,49 @@ describe("useFeatureOnHome: featuring", () => {
   });
 });
 
+describe("useFeatureOnHome: a change made while the page is still catching up", () => {
+  it("keeps a newer change when the refresh of an older one ends", async () => {
+    const refresh = deferred<void>();
+    router.refresh.mockReturnValueOnce(refresh.promise);
+    const hook = setup();
+    const lot = target();
+    await choose(hook, lot);
+    expect(hook.result.current.badgeFor(lot)).toBe("Featured #5");
+
+    // Undo before the page has re-read the sale.
+    const unfeature = deferred<unknown>();
+    unfeatureAction.mockReturnValue(unfeature.promise);
+    const { onUndo } = toastUndo.mock.calls[0]?.[0] as { onUndo: () => void };
+    await act(async () => onUndo());
+    expect(hook.result.current.badgeFor(lot)).toBeNull();
+
+    await act(async () => refresh.resolve());
+    expect(hook.result.current.badgeFor(lot)).toBeNull();
+    expect(hook.result.current.itemFor(lot)).toMatchObject({
+      label: "Feature on home",
+      disabled: true,
+    });
+
+    await act(async () => unfeature.resolve({ ok: true, data: { rank: null } }));
+    await waitFor(() => expect(hook.result.current.itemFor(lot)).not.toHaveProperty("disabled"));
+    expect(hook.result.current.badgeFor(lot)).toBeNull();
+  });
+
+  it("numbers an Undo from the page as it is now", async () => {
+    const hook = setup();
+    await choose(hook, target({ featuredRank: 2, saleFeaturedCount: 4 }));
+    const { onUndo } = toastUndo.mock.calls[0]?.[0] as { onUndo: () => void };
+    // The page re-read the sale: the lot is off the list and the sale features 5 others.
+    const fresh = target({ featuredRank: null, saleFeaturedCount: 5 });
+    hook.result.current.itemFor(fresh);
+    const refeature = deferred<unknown>();
+    featureAction.mockReturnValue(refeature.promise);
+    await act(async () => onUndo());
+    expect(hook.result.current.badgeFor(fresh)).toBe("Featured #6");
+    await act(async () => refeature.resolve({ ok: true, data: { rank: 6 } }));
+  });
+});
+
 describe("useFeatureOnHome: removing", () => {
   it("removes the badge at once and confirms with Undo", async () => {
     const server = deferred<unknown>();
@@ -252,6 +295,14 @@ describe("useFeatureOnHome: refusals put the badge back", () => {
     expect(notify.error.mock.calls[0]?.[0]).toBe(
       "Lot 12 was not featured: it is no longer in Winter Evening.",
     );
+    expect(notify.error.mock.calls[0]?.[1]).not.toHaveProperty("action");
+  });
+
+  it("keeps any other refusal in lowercase after the colon, with no Reload", async () => {
+    featureAction.mockResolvedValue(refused("Something went wrong.", "internal", 500));
+    const hook = setup();
+    await choose(hook, target());
+    expect(notify.error).toHaveBeenCalledWith("Lot 12 was not featured: something went wrong.", {});
   });
 
   it("when the role lost the right mid-session", async () => {

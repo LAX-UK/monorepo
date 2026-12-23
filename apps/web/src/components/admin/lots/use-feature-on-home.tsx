@@ -39,6 +39,8 @@ type Change = {
   /** How much this change moves its sale's featured count: +1, -1. */
   delta: number;
   busy: boolean;
+  /** Which change this is, so a late clean-up never clears a newer one for the same lot. */
+  token: number;
 };
 
 type Direction = "feature" | "unfeature";
@@ -51,12 +53,22 @@ function cannotShowNote(target: FeatureOnHomeTarget): string {
   return target.photos === 0 ? " It will not show on the home page until it has a photo." : "";
 }
 
+/** A server sentence read after a colon: "was not featured: the list is full". */
+function lowerFirst(text: string): string {
+  const [first = "", second = ""] = text;
+  if (first === "" || first !== first.toUpperCase() || first === first.toLowerCase()) return text;
+  // Keep an acronym or a name in capitals ("API error").
+  if (second !== "" && second === second.toUpperCase() && second !== second.toLowerCase()) {
+    return text;
+  }
+  return first.toLowerCase() + text.slice(1);
+}
+
 /** The refusal as a person reads it, after "Lot 12 was not featured:". */
 function refusalReason(
   result: Extract<ActionResult<unknown>, { ok: false }>,
   saleTitle: string,
 ): { reason: string; reload: boolean } {
-  if (result.status === 403) return { reason: "", reload: false };
   if (result.errorCode === "featured_lots_invalid") {
     return { reason: FEATURED_LOTS_FULL, reload: false };
   }
@@ -67,9 +79,9 @@ function refusalReason(
     };
   }
   if (result.errorCode === "lot_not_in_sale") {
-    return { reason: `it is no longer in ${saleTitle}.`, reload: true };
+    return { reason: `it is no longer in ${saleTitle}.`, reload: false };
   }
-  return { reason: result.error, reload: false };
+  return { reason: lowerFirst(result.error), reload: false };
 }
 
 /**
@@ -86,7 +98,10 @@ export function useFeatureOnHome({ canManage }: { canManage: boolean }) {
   const [changes, setChanges] = useState<Record<string, Change>>({});
   const changesRef = useRef(changes);
   changesRef.current = changes;
-  const [settled, setSettled] = useState<string[]>([]);
+  const [settled, setSettled] = useState<{ lotId: string; token: number }[]>([]);
+  const sequence = useRef(0);
+  // The newest target seen for each lot, so an Undo reads the page as it is now, not as it was.
+  const latestTargets = useRef<Record<string, FeatureOnHomeTarget>>({});
   const [refreshing, startRefresh] = useTransition();
 
   // Once the page has re-read the sale, what it shows is the stored list again.
@@ -94,7 +109,10 @@ export function useFeatureOnHome({ canManage }: { canManage: boolean }) {
     if (refreshing || settled.length === 0) return;
     setChanges((current) => {
       const next = { ...current };
-      for (const lotId of settled) delete next[lotId];
+      for (const { lotId, token } of settled) {
+        // A newer change for the same lot (or one still in flight) is not this one's to clear.
+        if (next[lotId]?.token === token && !next[lotId]?.busy) delete next[lotId];
+      }
       return next;
     });
     setSettled([]);
@@ -115,6 +133,8 @@ export function useFeatureOnHome({ canManage }: { canManage: boolean }) {
       if (!sale) return;
       const label = lotLabel(target);
       const count = saleCount(target);
+      const token = ++sequence.current;
+      const previous = changesRef.current[target.lotId];
       setChanges((current) => ({
         ...current,
         [target.lotId]: {
@@ -122,6 +142,7 @@ export function useFeatureOnHome({ canManage }: { canManage: boolean }) {
           rank: direction === "feature" ? count + 1 : null,
           delta: direction === "feature" ? 1 : -1,
           busy: true,
+          token,
         },
       }));
 
@@ -133,15 +154,19 @@ export function useFeatureOnHome({ canManage }: { canManage: boolean }) {
       if (!result.ok) {
         setChanges((current) => {
           const next = { ...current };
-          delete next[target.lotId];
+          if (next[target.lotId]?.token === token) {
+            // Back to what was on screen before: an earlier saved change still waiting on the page.
+            if (previous) next[target.lotId] = previous;
+            else delete next[target.lotId];
+          }
           return next;
         });
         const verb = direction === "feature" ? "featured" : "removed";
-        const { reason, reload } = refusalReason(result, sale.title);
         if (result.status === 403) {
           notify.error("Your role can't change featured lots.");
           return;
         }
+        const { reason, reload } = refusalReason(result, sale.title);
         notify.error(`${label} was not ${verb}: ${reason}`, {
           ...(reload ? { action: { label: "Reload", onClick: () => router.refresh() } } : {}),
         });
@@ -156,9 +181,10 @@ export function useFeatureOnHome({ canManage }: { canManage: boolean }) {
           rank: outcome.rank,
           delta: direction === "feature" ? 1 : -1,
           busy: false,
+          token,
         },
       }));
-      setSettled((current) => [...current, target.lotId]);
+      setSettled((current) => [...current, { lotId: target.lotId, token }]);
       startRefresh(() => router.refresh());
 
       const place = outcome.rank !== null ? ` (#${outcome.rank})` : "";
@@ -174,7 +200,9 @@ export function useFeatureOnHome({ canManage }: { canManage: boolean }) {
       toastUndo({
         title,
         onUndo: () => {
-          void run(target, direction === "feature" ? "unfeature" : "feature", true);
+          // Resolve the lot at undo time: the page may have re-read the sale since this toast.
+          const latest = latestTargets.current[target.lotId] ?? target;
+          void run(latest, direction === "feature" ? "unfeature" : "feature", true);
         },
       });
     },
@@ -185,6 +213,7 @@ export function useFeatureOnHome({ canManage }: { canManage: boolean }) {
   const itemFor = useCallback(
     (target: FeatureOnHomeTarget): OverflowAction | null => {
       const { sale } = target;
+      latestTargets.current[target.lotId] = target;
       if (!canManage || !sale || !FEATURABLE_SALE_STATUSES.includes(sale.status)) return null;
       const change = changes[target.lotId];
       const rank = change ? change.rank : target.featuredRank;
@@ -215,6 +244,7 @@ export function useFeatureOnHome({ canManage }: { canManage: boolean }) {
   const badgeFor = useCallback(
     (target: FeatureOnHomeTarget): string | null => {
       const { sale } = target;
+      latestTargets.current[target.lotId] = target;
       if (!sale || !FEATURABLE_SALE_STATUSES.includes(sale.status)) return null;
       const change = changes[target.lotId];
       const rank = change ? change.rank : target.featuredRank;

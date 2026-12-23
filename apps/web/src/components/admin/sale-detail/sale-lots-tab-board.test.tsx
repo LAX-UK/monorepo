@@ -228,6 +228,26 @@ describe("SaleLotsTabBoard", () => {
       expect(featured.getByText("Remove from home")).toBeInTheDocument();
     });
 
+    it("joins the line under the title when stacked, after the artist", () => {
+      render(
+        <SaleLotsTabBoard
+          saleId="sale-1"
+          sale={FEATURED_SALE}
+          lots={[{ ...LOTS[0], artistId: "artist-1" } as Lot, LOTS[1] as Lot]}
+          artistNameById={{ "artist-1": "Ada Lovelace" }}
+          canManageAuction
+        />,
+      );
+      const line = screen
+        .getAllByText("Featured #2")
+        .find((el) => el.parentElement?.textContent?.endsWith("Ada Lovelace · Featured #2"));
+      expect(line).toBeDefined();
+      // A plain muted segment, not a second badge.
+      expect(line?.closest("[class*='badge'], [data-slot='badge']")).toBeNull();
+      // The desktop badge still sits beside the status; the stacked row has no extra column.
+      expect(screen.queryByRole("columnheader", { name: "Featured" })).toBeNull();
+    });
+
     it("disables Feature on home when the sale already features 12", () => {
       const full = {
         ...FEATURED_SALE,
