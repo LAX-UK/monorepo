@@ -12,13 +12,18 @@ const base = {
   destination: { sortCode: "123456", accountLast4: "5678" },
   requestedBy: { id: "staff-asha", name: "Asha Patel" },
   requestedAt: "2026-12-22T10:15:00.000Z",
+  sourceRecordedBy: { id: "staff-carla", name: "Carla Nunez" },
+  sourceRecordedAt: "2026-12-20T09:00:00.000Z",
   approvedBy: null,
   approvedAt: null,
+  withdrawnBy: null,
+  withdrawnAt: null,
   paidOn: null,
   recordedAt: null,
   books: null,
   canApprove: true,
   canRecord: false,
+  canWithdraw: false,
   approveRefusal: null,
 } satisfies Omit<DirectBankRefundDto, "id" | "status">;
 
@@ -67,6 +72,8 @@ export const RECORDED: DirectBankRefundDto = {
 export const ELIGIBLE: EligibleBankRefundDto = {
   paymentId: base.paymentId,
   destination: base.destination,
+  sourceRecordedBy: base.sourceRecordedBy,
+  paymentRefundablePence: 4_500_00,
   creditNotes: [
     {
       documentId: base.creditNoteDocumentId,

@@ -33,6 +33,7 @@ const TAB_LABELS: Readonly<Record<DirectBankRefundStatusDto, string>> = {
   requested: "Waiting for approval",
   approved: "Approved, to pay",
   recorded: "Recorded in Books",
+  withdrawn: "Withdrawn",
 };
 
 export function activeBankRefundStatus(search: BankRefundsSearch): DirectBankRefundStatusDto {
@@ -63,6 +64,7 @@ const STATUS_PRESENTATION: Readonly<Record<DirectBankRefundStatusDto, StatusPres
   requested: { label: "Waiting for approval", tone: "warning" },
   approved: { label: "Approved, to pay", tone: "info" },
   recorded: { label: "Recorded", tone: "success" },
+  withdrawn: { label: "Withdrawn", tone: "neutral" },
 };
 
 export function bankRefundStatus(status: DirectBankRefundStatusDto): StatusPresentation {
@@ -93,6 +95,10 @@ export const BANK_REFUND_EMPTY_COPY: Readonly<
   recorded: {
     title: "No bank refunds have been recorded yet",
     description: "Refunds recorded in Books appear here with what Books answered.",
+  },
+  withdrawn: {
+    title: "No bank refunds have been withdrawn",
+    description: "A request taken back before it was paid appears here, with who withdrew it.",
   },
 };
 
@@ -161,6 +167,9 @@ const AUDIT_TITLES: Readonly<Record<DirectBankRefundDetailDto["audit"][number]["
   {
     requested: "Refund requested",
     approved: "Refund approved",
+    withdrawn: "Request withdrawn",
+    source_recorded: "Sending account recorded",
+    source_superseded: "Sending account corrected",
     refused: "Refused",
     recorded_in_books: "Marked paid and recorded",
     books_refunded: "Refunded in Books",
