@@ -1,6 +1,5 @@
 import type { ZohoOrgConfig } from "./org-config.js";
 import { ZOHO_BOOKS_REJECTIONS } from "./rejections.js";
-import type { ZohoWriteMode } from "./write-gate.js";
 
 /** Put before every LAX reference, reference number and LAX-numbered invoice number on test. */
 export const TEST_REFERENCE_PREFIX = "TEST-";
@@ -136,7 +135,7 @@ export type StampChoice =
 export class StampPolicy {
   private readonly stamps = new Map<string, DocumentStamp>();
 
-  constructor(private readonly mode: ZohoWriteMode["mode"]) {}
+  constructor(private readonly mode: "dry_run" | "test_org" | "live") {}
 
   for(org: Pick<ZohoOrgConfig, "organizationId" | "testData">): StampChoice {
     if (this.mode !== "test_org") return { ok: true, stamp: NO_STAMP };
