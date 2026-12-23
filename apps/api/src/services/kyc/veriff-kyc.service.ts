@@ -5,6 +5,7 @@ import type { Env } from "../../env.js";
 import type { VeriffClient } from "../../lib/veriff/veriff-client.js";
 import { VeriffWebhookSignatureError } from "../../lib/veriff/veriff-webhook-verifier.js";
 import type { IKycService } from "../interfaces/kyc-service.js";
+import type { IServerConversions } from "../interfaces/server-conversions.js";
 import { createKycServiceDeps } from "./kyc-context.js";
 import { KycGateService } from "./kyc-gate.service.js";
 import type { IKycNoticeQueue } from "./kyc-notice-queue.js";
@@ -30,14 +31,17 @@ export class VeriffKycService implements IKycService {
       invoiceTerms?: Pick<InvoiceDueDateExtender, "extendOpenInvoices">;
       /** Queues the emails and in-app notices a decision leads to, in its transaction. */
       notices?: IKycNoticeQueue;
+      /** Sends the sign-up conversion when the person agreed to it. */
+      serverConversions?: IServerConversions;
     } = {},
   ) {
-    const { veriffClient, invoiceTerms = null, notices } = options;
+    const { veriffClient, invoiceTerms = null, notices, serverConversions = null } = options;
     const deps = createKycServiceDeps({
       env,
       repo,
       transactionRunner,
       invoiceTerms,
+      serverConversions,
       ...(notices ? { notices } : {}),
       ...(veriffClient !== undefined ? { veriffClient } : {}),
     });

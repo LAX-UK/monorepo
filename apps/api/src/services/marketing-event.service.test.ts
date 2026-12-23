@@ -1,7 +1,7 @@
 import type { MarketingEvent } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import { EventMarketingConsentGate } from "../infrastructure/header-marketing-consent.gate.js";
-import type { AppLogger } from "../lib/logger.js";
+import { type AppLogger, createBaseLogger } from "../lib/logger.js";
 import { MarketingEventService } from "./marketing-event.service.js";
 
 const baseEvent: MarketingEvent = {
@@ -24,6 +24,7 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn().mockResolvedValue(undefined),
+      skipUnsentCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn() };
     const gate = { isAllowed: () => false };
@@ -41,6 +42,7 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn(),
+      skipUnsentCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
     const svc = new MarketingEventService(outbox, queue, new EventMarketingConsentGate());
@@ -56,10 +58,11 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn(),
+      skipUnsentCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn() };
     const svc = new MarketingEventService(outbox, queue, new EventMarketingConsentGate());
-    await svc.stage(baseEvent, mockTx);
+    await expect(svc.stage(baseEvent, mockTx)).resolves.toBe(true);
     expect(outbox.append).toHaveBeenCalledWith(baseEvent, mockTx);
     expect(queue.enqueue).not.toHaveBeenCalled();
   });
@@ -71,14 +74,53 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn().mockResolvedValue(undefined),
+      skipUnsentCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn() };
     const gate = { isAllowed: () => false };
     const svc = new MarketingEventService(outbox, queue, gate);
-    await svc.stage(baseEvent, mockTx);
+    await expect(svc.stage(baseEvent, mockTx)).resolves.toBe(false);
     expect(outbox.markSkipped).toHaveBeenCalledWith(baseEvent, "consent_denied", mockTx);
     expect(outbox.append).not.toHaveBeenCalled();
     expect(queue.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("stage returns false when the event id already has a row", async () => {
+    const outbox = {
+      append: vi.fn().mockResolvedValue(false),
+      claim: vi.fn(),
+      ack: vi.fn(),
+      fail: vi.fn(),
+      markSkipped: vi.fn(),
+      skipUnsentCarriedFor: vi.fn(),
+    };
+    const svc = new MarketingEventService(
+      outbox,
+      { enqueue: vi.fn() },
+      new EventMarketingConsentGate(),
+    );
+    await expect(svc.stage(baseEvent, mockTx)).resolves.toBe(false);
+  });
+
+  it("logs the event name, never the event id, when emit or enqueue fails", async () => {
+    const outbox = {
+      append: vi.fn().mockRejectedValue(new Error("db")),
+      claim: vi.fn(),
+      ack: vi.fn(),
+      fail: vi.fn(),
+      markSkipped: vi.fn(),
+      skipUnsentCarriedFor: vi.fn(),
+    };
+    const log = createBaseLogger({ LOG_LEVEL: "fatal", NODE_ENV: "test" });
+    const error = vi.spyOn(log, "error");
+    const queue = { enqueue: vi.fn().mockRejectedValue(new Error("redis")) };
+    const svc = new MarketingEventService(outbox, queue, new EventMarketingConsentGate(), log);
+    const event = { ...baseEvent, eventId: "payment_captured_user-secret-id" };
+    await svc.emit(event);
+    await svc.enqueue(event);
+    expect(error).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(error.mock.calls)).not.toContain("user-secret-id");
+    expect(error.mock.calls[0]?.[0]).toMatchObject({ name: event.name });
   });
 
   it("emit skips enqueue when append is duplicate", async () => {
@@ -88,6 +130,7 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn(),
+      skipUnsentCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn() };
     const svc = new MarketingEventService(outbox, queue, new EventMarketingConsentGate());
@@ -102,6 +145,7 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn(),
+      skipUnsentCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn() };
     const svc = new MarketingEventService(outbox, queue, new EventMarketingConsentGate());
@@ -121,6 +165,7 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn(),
+      skipUnsentCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn() };
     const log = { debug: vi.fn() };
@@ -142,6 +187,7 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn(),
+      skipUnsentCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
     const svc = new MarketingEventService(outbox, queue, new EventMarketingConsentGate());

@@ -1,4 +1,5 @@
 import type { KycVerification, UserKycStatus } from "@auction/types";
+import type { AfterCommit } from "../interfaces/server-conversions.js";
 import type { KycUserFeedback } from "./kyc-user-feedback.js";
 
 export type CreateKycSessionResult = {
@@ -40,6 +41,8 @@ export type KycResubmissionNotice = {
 export type KycDecisionApplyResult = KycWebhookHandleResult & {
   outcomeNotify?: KycOutcomeNotice;
   resubmissionNotify?: KycResubmissionNotice;
+  /** Enqueues the sign-up conversion staged in the transaction; run it after the commit. */
+  conversionAfterCommit?: AfterCommit;
 };
 
 export type KycStatusSummary = {

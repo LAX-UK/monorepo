@@ -35,12 +35,12 @@ export class MarketingEventService implements IMarketingEventService {
       });
   }
 
-  async stage(event: MarketingEvent, tx: Database): Promise<void> {
+  async stage(event: MarketingEvent, tx: Database): Promise<boolean> {
     if (!this.consentGate.isAllowed(event)) {
       await this.outbox.markSkipped(event, "consent_denied", tx);
-      return;
+      return false;
     }
-    await this.outbox.append(event, tx);
+    return this.outbox.append(event, tx);
   }
 
   async emit(event: MarketingEvent): Promise<void> {
@@ -54,10 +54,8 @@ export class MarketingEventService implements IMarketingEventService {
       await this.enqueue(event);
     } catch (err) {
       marketingEmitErrorTotal.inc({ name: event.name });
-      console.error(
-        `[marketing] emit failed for ${event.eventId} (${event.name}); business flow continues:`,
-        err,
-      );
+      // The event id can embed a user id, so only the event name is logged.
+      this.log.error({ name: event.name, err }, "marketing emit failed; business flow continues");
     }
   }
 
@@ -71,9 +69,9 @@ export class MarketingEventService implements IMarketingEventService {
       await this.queue.enqueue(event);
     } catch (err) {
       marketingEnqueueErrorTotal.inc({ name: event.name });
-      console.error(
-        `[marketing] BullMQ enqueue failed for ${event.eventId} (${event.name}); outbox poller will recover:`,
-        err,
+      this.log.error(
+        { name: event.name, err },
+        "marketing BullMQ enqueue failed; outbox poller will recover",
       );
     }
   }
