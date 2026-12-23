@@ -1,10 +1,8 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { DashboardEyebrowSkeleton } from "../dashboard/primitives/dashboard-eyebrow-skeleton";
 import { WorkspacePageHeader } from "../dashboard/primitives/workspace-page-header";
 import { HomeSkeleton } from "./home-skeleton";
-
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 describe("Home masthead", () => {
   it("puts the eyebrow above the one h1 inside the header's title column", () => {
