@@ -31,6 +31,24 @@ export type FeatureOnHomeTarget = {
   saleFeaturedCount: number;
 };
 
+/** A lot on a sale's own page, where the sale's featured list is at hand. */
+export function featureTargetInSale(
+  lot: { id: string; lotNumber: number | null; title: string; images: readonly string[] },
+  sale: NonNullable<FeatureOnHomeTarget["sale"]>,
+  featuredLotIds: readonly string[] = [],
+): FeatureOnHomeTarget {
+  const index = featuredLotIds.indexOf(lot.id);
+  return {
+    lotId: lot.id,
+    lotNumber: lot.lotNumber,
+    title: lot.title,
+    photos: lot.images.length,
+    sale,
+    featuredRank: index < 0 ? null : index + 1,
+    saleFeaturedCount: featuredLotIds.length,
+  };
+}
+
 /** One change in flight, or just saved and waiting for the page to catch up. */
 type Change = {
   saleId: string;

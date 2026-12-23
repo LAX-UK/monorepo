@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  type FeatureOnHomeTarget,
   FeaturedOnHomeBadge,
+  featureTargetInSale,
   useFeatureOnHome,
 } from "@/components/admin/lots/use-feature-on-home";
 import { useLotActions } from "@/components/admin/lots/use-lot-actions";
@@ -112,19 +112,12 @@ export function SaleLotsTabBoard({
   const canAddLots =
     sale.status === "draft" || sale.status === "scheduled" || sale.status === "active";
   const { itemFor, badgeFor } = useFeatureOnHome({ canManage: canManageAuction });
-  const featuredLotIds = sale.featuredLotIds ?? [];
-  const featureTarget = (lot: Lot): FeatureOnHomeTarget => {
-    const index = featuredLotIds.indexOf(lot.id);
-    return {
-      lotId: lot.id,
-      lotNumber: lot.lotNumber,
-      title: lot.title,
-      photos: lot.images.length,
-      sale: { id: saleId, title: sale.title, status: sale.status },
-      featuredRank: index < 0 ? null : index + 1,
-      saleFeaturedCount: featuredLotIds.length,
-    };
-  };
+  const featureTarget = (lot: Lot) =>
+    featureTargetInSale(
+      lot,
+      { id: saleId, title: sale.title, status: sale.status },
+      sale.featuredLotIds,
+    );
   const lotActions = useLotActions({
     canManageCatalog: canManageAuction,
     canManageAuction,
