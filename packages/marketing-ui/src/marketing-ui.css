@@ -536,11 +536,14 @@ html.lenis {
 /* The header mega-nav chevron (`headerMegaNavChevronClass`). */
 svg[class~="transition-[transform,color]"],
 /* The footer section chevron (`MarketingFooterSection`, the heading's button). */
-h3 > button[aria-expanded] > svg[class~="transition-transform"],
+  h3
+  > button[aria-expanded]
+  > svg[class~="transition-transform"],
 /* The read-more chevron. */
-button[aria-expanded][aria-controls] > svg[class~="motion-safe:transition-transform"],
+  button[aria-expanded][aria-controls]
+  > svg[class~="motion-safe:transition-transform"],
 /* The list toolbar's scrolled shadow and the sub-nav bar's show and hide. */
-[data-scrolled][class~="motion-safe:transition-shadow"],
+  [data-scrolled][class~="motion-safe:transition-shadow"],
 nav[class~="motion-safe:transition-[opacity,transform,visibility]"] {
   --tw-duration: var(--lax-motion-enter);
 }

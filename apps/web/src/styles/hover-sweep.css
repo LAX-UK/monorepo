@@ -23,7 +23,8 @@
  */
 @layer components {
   /* Colour of text. */
-  :where(:root:not(:has([data-lax-density="staff"]))) :is(
+  :where(:root:not(:has([data-lax-density="staff"])))
+    :is(
       [class~="hover:text-link"],
       [class~="hover:text-lax-fg"],
       [class~="hover:text-on-surface"],
@@ -50,9 +51,8 @@
   }
 
   /* Border of a card link. */
-  :where(:root:not(:has([data-lax-density="staff"]))) :is(
-      [class~="hover:border-lax-control-edge-hover"]
-    ) {
+  :where(:root:not(:has([data-lax-density="staff"])))
+    :is([class~="hover:border-lax-control-edge-hover"]) {
     transition-property: border-color;
     transition-duration: var(--lax-motion-hover);
     transition-timing-function: var(--lax-ease-out);
@@ -72,13 +72,15 @@
    * page's sticky follow bar shows and hides on the fade token. Each selector names the classes the
    * part already carries, so nothing else changes.
    */
-  :where(:root:not(:has([data-lax-density="staff"]))) :is(
+  :where(:root:not(:has([data-lax-density="staff"])))
+    :is(
       svg[class~="size-4"][class~="shrink-0"][class~="transition-transform"][class~="motion-reduce:transition-none"]
     ) {
     --tw-duration: var(--lax-motion-enter);
   }
 
-  :where(:root:not(:has([data-lax-density="staff"]))) :is(
+  :where(:root:not(:has([data-lax-density="staff"])))
+    :is(
       div[class~="transition-opacity"][class~="pointer-events-none"][class~="fixed"][class~="lg:hidden"]
     ) {
     --tw-duration: var(--lax-motion-fade);
