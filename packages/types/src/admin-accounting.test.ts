@@ -29,6 +29,13 @@ describe("accounting problems in plain English", () => {
     );
   });
 
+  it("words a missing test data tag the same under either spelling of the code", () => {
+    const text =
+      "This test company's Books settings have no test data tag, so nothing was sent. Ask engineering.";
+    expect(accountingProblemText("zoho_books_test_stamp_missing")).toBe(text);
+    expect(accountingProblemText("zoho_books_validation_test_stamp_missing")).toBe(text);
+  });
+
   it("words a client error by its kind, ending with the next step, never a raw code", () => {
     expect(accountingProblemText("zoho_books_auth_reauth_required")).toBe(
       "Books would not accept our sign-in. Ask engineering to reconnect Books.",

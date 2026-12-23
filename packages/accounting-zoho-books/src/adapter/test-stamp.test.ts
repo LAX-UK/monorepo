@@ -20,6 +20,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { ZohoBooksConfigError } from "../config.js";
 import { ZohoValidationError, zohoOk } from "../errors.js";
+import { toIssueFailure } from "../outcome.js";
 import {
   type AdapterHarness,
   SHOP_ORG_ID,
@@ -147,8 +148,9 @@ async function writeEveryKind(h: AdapterHarness) {
   );
   issued(await settle(ports.creditNotes.issueCreditNote(note)));
   const refund = must(planCreditNoteRefund(note));
-  await settle(ports.creditNoteRefunds.refundCreditNote(refund));
-  await settle(
+  const refunded = await settle(ports.creditNoteRefunds.refundCreditNote(refund));
+  expect(refunded.status, "credit note refund").toBe("refunded");
+  const remainder = await settle(
     ports.remainders.applyRemainder({
       product: SHOP,
       entity: legalEntityFor(SHOP),
@@ -158,6 +160,7 @@ async function writeEveryKind(h: AdapterHarness) {
       amountPence: b.totals.grossPence,
     }),
   );
+  expect(remainder.status, "remainder").toBe("applied");
   const bill = must(
     buildBill({
       product: SHOP,
@@ -207,6 +210,27 @@ async function writeEveryKind(h: AdapterHarness) {
   );
 }
 
+/** The id of the LAX reference custom field in the fixture organisations. */
+const LAX_FIELD_ID = testOrgConfigs().london_art_exchange?.laxReferenceField.fieldId as string;
+const OTHER_FIELD_ID = "9500000000099";
+
+/** Every create or update `writeEveryKind` sends, in order, with ids as `{id}`. */
+const EVERY_WRITE: string[] = [
+  "POST /api/v3/contacts",
+  "PUT /api/v3/contacts/{id}",
+  "POST /api/v3/contacts",
+  "POST /api/v3/invoices",
+  "POST /api/v3/invoices",
+  "POST /api/v3/customerpayments",
+  "POST /api/v3/creditnotes",
+  "POST /api/v3/creditnotes/{id}/refunds",
+  "POST /api/v3/invoices/{id}/credits",
+  "POST /api/v3/bills",
+  "POST /api/v3/vendorpayments",
+  "POST /api/v3/expenses",
+  "POST /api/v3/banktransactions",
+];
+
 const hasTag = (tags: unknown) =>
   Array.isArray(tags) &&
   tags.some(
@@ -216,7 +240,7 @@ const hasTag = (tags: unknown) =>
   );
 
 describe("test data stamp", () => {
-  const stamp = new TestDataStamp(TEST_DATA_TAG);
+  const stamp = new TestDataStamp(TEST_DATA_TAG, LAX_FIELD_ID);
 
   it("puts TEST- before a stored reference and TEST before a name, and attaches the tag", () => {
     expect(stamp.value("LAX-SHOP-INV-1")).toBe("TEST-LAX-SHOP-INV-1");
@@ -225,7 +249,7 @@ describe("test data stamp", () => {
       reference_number: "LAX-SHOP-INV-1",
       invoice_number: "LAX-INV-000124",
       bill_number: "LAX-SHOP-BILL-1",
-      custom_fields: [{ customfield_id: "1", value: "LAX-SHOP-INV-1" }],
+      custom_fields: [{ customfield_id: LAX_FIELD_ID, value: "LAX-SHOP-INV-1" }],
       line_items: [{ rate: 1 }, { rate: 2 }],
     }) as Json;
     expect(body).toMatchObject({
@@ -233,11 +257,40 @@ describe("test data stamp", () => {
       reference_number: `${TEST_REFERENCE_PREFIX}LAX-SHOP-INV-1`,
       invoice_number: "TEST-LAX-INV-000124",
       bill_number: "TEST-LAX-SHOP-BILL-1",
-      custom_fields: [{ customfield_id: "1", value: "TEST-LAX-SHOP-INV-1" }],
+      custom_fields: [{ customfield_id: LAX_FIELD_ID, value: "TEST-LAX-SHOP-INV-1" }],
     });
     expect(hasTag(body.tags)).toBe(true);
     for (const line of body.line_items as Json[]) expect(hasTag(line.tags)).toBe(true);
     expect(stamp.isMarked(body)).toBe(true);
+  });
+
+  it("stamps only the LAX reference custom field and leaves any other untouched", () => {
+    const other = [
+      { customfield_id: OTHER_FIELD_ID, value: "free text" },
+      { customfield_id: "9500000000098", value: 42 },
+    ];
+    const body = stamp.body({
+      reference_number: "R",
+      custom_fields: [{ customfield_id: LAX_FIELD_ID, value: "R" }, ...other],
+    }) as Json;
+    expect(body.custom_fields).toEqual([
+      { customfield_id: LAX_FIELD_ID, value: "TEST-R" },
+      ...other,
+    ]);
+    expect(stamp.isMarked(body)).toBe(true);
+    // Other fields are not required to be marked: neither a string nor a non-string one.
+    expect(stamp.isMarked({ ...body, custom_fields: [...(body.custom_fields as Json[])] })).toBe(
+      true,
+    );
+    // A body with only other fields (no LAX field at all) is not refused for them.
+    expect(stamp.isMarked({ ...body, custom_fields: other })).toBe(true);
+    // The LAX field itself must still be marked, wherever it sits.
+    expect(
+      stamp.isMarked({
+        ...body,
+        custom_fields: [...other, { customfield_id: LAX_FIELD_ID, value: "R" }],
+      }),
+    ).toBe(false);
   });
 
   it("does not change what it was given", () => {
@@ -250,7 +303,7 @@ describe("test data stamp", () => {
     const marked = stamp.body({
       contact_name: "Ada",
       reference_number: "R",
-      custom_fields: [{ customfield_id: "1", value: "R" }],
+      custom_fields: [{ customfield_id: LAX_FIELD_ID, value: "R" }],
       line_items: [{ rate: 1 }],
     }) as Json;
     expect(stamp.isMarked(marked)).toBe(true);
@@ -259,7 +312,7 @@ describe("test data stamp", () => {
     expect(stamp.isMarked({ ...marked, reference_number: "R" })).toBe(false);
     expect(stamp.isMarked({ ...marked, contact_name: "Ada" })).toBe(false);
     expect(
-      stamp.isMarked({ ...marked, custom_fields: [{ customfield_id: "1", value: "R" }] }),
+      stamp.isMarked({ ...marked, custom_fields: [{ customfield_id: LAX_FIELD_ID, value: "R" }] }),
     ).toBe(false);
     expect(stamp.isMarked({ ...marked, line_items: [{ rate: 1 }] })).toBe(false);
     expect(stamp.isMarked(null)).toBe(false);
@@ -274,7 +327,11 @@ describe("test data stamp", () => {
 });
 
 describe("stamp policy", () => {
-  const withTag = { organizationId: "9000000000001", testData: TEST_DATA_TAG };
+  const withTag = {
+    organizationId: "9000000000001",
+    testData: TEST_DATA_TAG,
+    laxReferenceField: { fieldId: LAX_FIELD_ID, apiName: "cf_lax_reference" },
+  };
 
   it("stamps test_org with the organisation's own tag, and only there", () => {
     const choice = new StampPolicy("test_org").for(withTag);
@@ -286,7 +343,7 @@ describe("stamp policy", () => {
   });
 
   it("refuses a test organisation with no testData block, but never asks live for one", () => {
-    const bare = { organizationId: "9000000000001" };
+    const bare = { ...withTag, testData: undefined };
     expect(new StampPolicy("test_org").for(bare)).toEqual({
       ok: false,
       reason: "zoho_books_test_stamp_missing",
@@ -345,12 +402,27 @@ describe("test_org: every write is marked", () => {
     const h = await createAdapterHarness();
     await writeEveryKind(h);
     const writes = writesOf(h);
-    const stamp = new TestDataStamp(TEST_DATA_TAG);
-    expect(writes.length).toBeGreaterThanOrEqual(13);
-    expect(writes.map((w) => w.method)).toContain("PUT");
+    expect(writes.map((w) => `${w.method} ${w.path.replace(/\/\d+(?=\/|$)/g, "/{id}")}`)).toEqual(
+      EVERY_WRITE,
+    );
     for (const write of writes) {
-      expect(stamp.isMarked(write.body), `${write.method} ${write.path}`).toBe(true);
-      expect(hasTag(write.body.tags), `${write.method} ${write.path}`).toBe(true);
+      const at = `${write.method} ${write.path}`;
+      expect(hasTag(write.body.tags), at).toBe(true);
+      for (const line of (write.body.line_items as Json[] | undefined) ?? []) {
+        expect(hasTag(line.tags), `${at} line`).toBe(true);
+      }
+      for (const field of ["reference_number", "bill_number", "invoice_number"]) {
+        const held = write.body[field];
+        if (held !== undefined) expect(held, `${at} ${field}`).toMatch(/^TEST-/);
+      }
+      if (write.body.contact_name !== undefined) {
+        expect(write.body.contact_name, `${at} contact_name`).toMatch(/^TEST /);
+      }
+      for (const field of (write.body.custom_fields as Json[] | undefined) ?? []) {
+        if (field.customfield_id === LAX_FIELD_ID) {
+          expect(field.value, `${at} LAX reference field`).toMatch(/^TEST-/);
+        }
+      }
     }
   });
 
@@ -466,7 +538,7 @@ describe("write guard", () => {
   };
   const unmarked = {
     reference_number: "LAX-SHOP-INV-1",
-    custom_fields: [{ value: "LAX-SHOP-INV-1" }],
+    custom_fields: [{ customfield_id: LAX_FIELD_ID, value: "LAX-SHOP-INV-1" }],
   };
 
   it("refuses a test_org POST or PUT whose body lacks the marks, before it is sent", async () => {
@@ -484,6 +556,16 @@ describe("write guard", () => {
       expect(!reply.ok && reply.error).toBeInstanceOf(ZohoValidationError);
       expect(!reply.ok && reply.error.code).toBe("test_stamp_missing");
     }
+    expect(sent).toEqual([]);
+  });
+
+  it("reports a gate refusal under the same reason as a missing testData block", async () => {
+    const { api, sent } = spy();
+    const gate = new WriteGate({ mode: "test_org", organizationIds: [SHOP_ORG_ID] }, orgs);
+    const reply = await gate.guard(api).post(SHOP_ORG_ID, "/invoices", {});
+    if (reply.ok) throw new Error("expected a refusal");
+    expect(toIssueFailure(reply.error)).toEqual({ status: "rejected", reason: R.testStampMissing });
+    expect(R.testStampMissing).toBe("zoho_books_test_stamp_missing");
     expect(sent).toEqual([]);
   });
 
@@ -520,7 +602,9 @@ describe("live: nothing is marked", () => {
     const h = await createAdapterHarness({ environment: "live" });
     await writeEveryKind(h);
     const writes = writesOf(h);
-    expect(writes.length).toBeGreaterThanOrEqual(13);
+    expect(writes.map((w) => `${w.method} ${w.path.replace(/\/\d+(?=\/|$)/g, "/{id}")}`)).toEqual(
+      EVERY_WRITE,
+    );
     for (const write of writes) {
       const text = JSON.stringify(write.body);
       expect(text, `${write.method} ${write.path}`).not.toMatch(/TEST/);

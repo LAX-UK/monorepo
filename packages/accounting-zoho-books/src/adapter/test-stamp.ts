@@ -42,7 +42,11 @@ function tagsOf(testData: NonNullable<ZohoOrgConfig["testData"]>) {
 export class TestDataStamp implements DocumentStamp {
   private readonly tags: readonly { readonly tag_id: string; readonly tag_option_id: string }[];
 
-  constructor(private readonly testData: NonNullable<ZohoOrgConfig["testData"]>) {
+  constructor(
+    private readonly testData: NonNullable<ZohoOrgConfig["testData"]>,
+    /** The id of the organisation's LAX reference custom field (`laxReferenceField.fieldId`). */
+    private readonly laxReferenceFieldId: string,
+  ) {
     this.tags = tagsOf(testData);
   }
 
@@ -62,7 +66,7 @@ export class TestDataStamp implements DocumentStamp {
     }
     if (Array.isArray(out.custom_fields)) {
       out.custom_fields = out.custom_fields.map((field: unknown) =>
-        isRecord(field) && typeof field.value === "string"
+        this.isReferenceField(field) && typeof field.value === "string"
           ? { ...field, value: this.value(field.value) }
           : field,
       );
@@ -97,7 +101,8 @@ export class TestDataStamp implements DocumentStamp {
         Array.isArray(fields) &&
         fields.every(
           (f) =>
-            isRecord(f) && typeof f.value === "string" && f.value.startsWith(TEST_REFERENCE_PREFIX),
+            !this.isReferenceField(f) ||
+            (typeof f.value === "string" && f.value.startsWith(TEST_REFERENCE_PREFIX)),
         );
       if (!ok) return false;
     }
@@ -107,6 +112,11 @@ export class TestDataStamp implements DocumentStamp {
       if (!lines.every((line) => isRecord(line) && this.hasTag(line.tags))) return false;
     }
     return true;
+  }
+
+  /** Whether a custom field is the LAX reference field, the only one that is stamped. */
+  private isReferenceField(field: unknown): field is Json {
+    return isRecord(field) && field.customfield_id === this.laxReferenceFieldId;
   }
 
   private hasTag(tags: unknown): boolean {
@@ -137,14 +147,14 @@ export class StampPolicy {
 
   constructor(private readonly mode: "dry_run" | "test_org" | "live") {}
 
-  for(org: Pick<ZohoOrgConfig, "organizationId" | "testData">): StampChoice {
+  for(org: Pick<ZohoOrgConfig, "organizationId" | "testData" | "laxReferenceField">): StampChoice {
     if (this.mode !== "test_org") return { ok: true, stamp: NO_STAMP };
     if (!org.testData) {
       return { ok: false, reason: ZOHO_BOOKS_REJECTIONS.testStampMissing };
     }
     let stamp = this.stamps.get(org.organizationId);
     if (!stamp) {
-      stamp = new TestDataStamp(org.testData);
+      stamp = new TestDataStamp(org.testData, org.laxReferenceField.fieldId);
       this.stamps.set(org.organizationId, stamp);
     }
     return { ok: true, stamp };
