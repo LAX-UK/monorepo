@@ -99,7 +99,8 @@ describe("loading skeletons", () => {
     // The search, and by default Filter and Display.
     expect(controls()).toHaveLength(3);
     expect(controls(["display"])).toHaveLength(2);
-    expect(controls(["display"])[1]?.className).toContain("md:block");
+    // Display shows on a phone too, where it wraps under the search as the real one does.
+    expect(controls(["display"])[1]?.className).not.toContain("hidden");
     expect(controls([])).toHaveLength(1);
   });
 
@@ -266,7 +267,7 @@ describe("loading skeletons", () => {
       );
       // Differences on purpose, each matching the real list better than the kit's older client
       // skeleton: its views row is 41px tall (the tabs and the line under them); on a phone the
-      // search takes a row of its own with the buttons wrapping under it; the page is marked busy
+      // search takes a row of its own with the buttons wrapping under it, Display among them; the page is marked busy
       // once, with one polite "Loading" output, where the client one marks four regions.
       const normal = (html: string) =>
         html
@@ -278,6 +279,10 @@ describe("loading skeletons", () => {
           .replace(
             "w-full rounded-staff-sm md:w-auto md:min-w-0 md:flex-1",
             "min-w-0 flex-1 rounded-staff-sm",
+          )
+          .replace(
+            "hidden h-control-sm w-24 rounded-staff-sm md:block",
+            "h-control-sm w-24 rounded-staff-sm",
           )
           .replace('<output class="sr-only">Loading</output>', "")
           .replace(/ aria-busy="true"/g, "")

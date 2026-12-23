@@ -54,6 +54,8 @@ export const LIST_SCREENS = {
     action: "New artist",
     density: "compact",
     controls: ["display"],
+    // The name and its web address, the discipline and the facts under them.
+    phoneRow: { lines: 3 },
   },
   artworks: {
     source: "artworks/artwork-list.client.tsx",

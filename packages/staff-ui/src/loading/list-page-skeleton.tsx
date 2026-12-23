@@ -248,7 +248,7 @@ export function ListLoadingSkeleton({
                     <Skeleton className="h-control-sm w-20 rounded-staff-sm" />
                   ) : null}
                   {controls.includes("display") ? (
-                    <Skeleton className="hidden h-control-sm w-24 rounded-staff-sm md:block" />
+                    <Skeleton className="h-control-sm w-24 rounded-staff-sm" />
                   ) : null}
                 </div>
               </div>
