@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HOSTED_AUTH_STYLES as css } from "./styles.js";
 
@@ -37,7 +39,38 @@ describe("hosted sign-in control details", () => {
   });
 
   it("transitions fields by colour only", () => {
-    expect(rule(".field-input")).toContain("transition: border-color 150ms ease;");
+    expect(rule(".field-input")).toContain(
+      "transition: border-color var(--lax-motion-hover) var(--lax-ease-out);",
+    );
     expect(css).not.toMatch(/transition:[^;]*box-shadow/);
+  });
+
+  it("fades hovers on the hover token and moves nothing", () => {
+    const hover = rule(
+      ".auth-footer a,\n.theme-toggle,\n.btn-reveal,\n.text-link,\n.links a,\n.product-back-link,\n.btn",
+    );
+    expect(hover).toContain("transition: color var(--lax-motion-hover)");
+    expect(hover).toContain("background-color");
+    expect(hover).toContain("text-decoration-color");
+    expect(hover).not.toMatch(/transform|translate|scale|box-shadow|\ball\b/);
+    expect(css).not.toMatch(/transition:[^;]*\b\d+m?s\b/);
+  });
+
+  it("keeps the hover token and curve equal to lax-system.css", () => {
+    const system = readFileSync(
+      join(import.meta.dirname, "../../../branding/public/lax-system.css"),
+      "utf8",
+    );
+    for (const name of ["--lax-motion-hover", "--lax-ease-out"]) {
+      const pattern = new RegExp(`${name}:\\s*([^;]+);`);
+      const own = css.match(pattern)?.[1];
+      expect(own).toBeDefined();
+      expect(system.match(pattern)?.[1]).toBe(own);
+    }
+  });
+
+  it("zeroes the hover token under reduced motion", () => {
+    const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(reduced).toContain("--lax-motion-hover: 0ms;");
   });
 });
