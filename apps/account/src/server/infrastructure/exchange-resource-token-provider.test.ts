@@ -106,6 +106,22 @@ describe("createExchangeResourceTokenProvider", () => {
     expect(tokenEndpoint.calls).toHaveLength(1);
   });
 
+  it("exchanges again and replaces the cached token when asked for a fresh one", async () => {
+    const tokenEndpoint = endpoint(() => issued("replacement"));
+    const live = record({
+      resourceTokens: { "lax-bid-api": { token: "rejected", expiresAtMs: NOW + 600_000 } },
+    });
+    const { provider, sessions, handle } = await setup(live, tokenEndpoint);
+
+    expect(await provider.tokenFor(handle, "lax-bid-api", undefined, { fresh: true })).toBe(
+      "replacement",
+    );
+    expect(tokenEndpoint.calls).toHaveLength(1);
+    expect((await sessions.get("sess"))?.resourceTokens?.["lax-bid-api"]?.token).toBe(
+      "replacement",
+    );
+  });
+
   it("exchanges again once the cached token is about to expire", async () => {
     const tokenEndpoint = endpoint(() => issued("fresh-token"));
     const nearlyExpired = record({
