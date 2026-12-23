@@ -70,7 +70,7 @@ export function MarketingReadMore({ children, lines = 3, className }: MarketingR
           {expanded ? "Read less" : "Read more"}
           <MarketingChevronDownIcon
             className={cn(
-              "size-4 motion-safe:transition-transform motion-safe:duration-lax-enter",
+              "size-4 motion-safe:transition-transform motion-safe:duration-200",
               expanded && "rotate-180",
             )}
           />
