@@ -1,6 +1,6 @@
 "use client";
 
-import type { AccountingStaffRow } from "@/lib/admin/finance/accounting-queue.vm";
+import { ACCOUNTING_NO_REASON_TEXT, ACCOUNTING_QUEUED_TITLE } from "@auction/types";
 import {
   DetailPanel,
   KeyValueList,
@@ -8,8 +8,8 @@ import {
   StaffButton,
   StaffDate,
   StatusBadge,
-} from "@auction/staff-ui";
-import { ACCOUNTING_NO_REASON_TEXT, ACCOUNTING_QUEUED_TITLE } from "@auction/types";
+} from "../index.js";
+import type { AccountingStaffRow } from "./accounting-queue.vm.js";
 
 /** Everything about one document, opened from a row: the full problem, dates and the action. */
 export function AccountingDetailsSheet({

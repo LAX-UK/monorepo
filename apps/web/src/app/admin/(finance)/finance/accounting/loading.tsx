@@ -1,5 +1,5 @@
-import { ACCOUNTING_DESCRIPTION } from "@/lib/admin/finance/accounting-queue.vm";
 import { ListPageSkeleton } from "@auction/staff-ui";
+import { ACCOUNTING_DESCRIPTION } from "@auction/staff-ui/finance";
 
 export default function AccountingLoading() {
   return (

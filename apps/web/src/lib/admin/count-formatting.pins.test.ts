@@ -1,3 +1,4 @@
+import { accountingRangeSummary } from "@auction/staff-ui/finance";
 /**
  * Pins the exact strings the staff list view models print for counts, before and after they moved
  * from a local `Intl.NumberFormat("en-GB")` to the staff kit's `formatStaffNumber`. The reference
@@ -21,7 +22,6 @@ import {
   conditionReportsRangeSummary,
 } from "./condition-reports/condition-reports-staff-list.vm";
 import { dataRequestsMetrics } from "./data-requests/data-requests.vm";
-import { accountingRangeSummary } from "./finance/accounting-queue.vm";
 import { disputesRangeSummary } from "./finance/disputes-staff-list.vm";
 import { manualReviewMetrics, paymentsRangeSummary } from "./finance/payments-staff-list.vm";
 import { payoutsMetrics, payoutsRangeSummary } from "./finance/payouts-staff-list.vm";

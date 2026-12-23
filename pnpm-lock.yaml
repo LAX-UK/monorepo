@@ -2398,6 +2398,9 @@ importers:
       '@auction/identity-contracts':
         specifier: workspace:*
         version: link:../identity-contracts
+      '@auction/types':
+        specifier: workspace:*
+        version: link:../types
       '@auction/ui':
         specifier: workspace:*
         version: link:../ui
