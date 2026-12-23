@@ -15,6 +15,7 @@ import { type ZohoApi, orgFor } from "./api.js";
 import { KIND_SPECS, asRecord, storedReference } from "./kinds.js";
 import { poundsToPence } from "./money-format.js";
 import type { ZohoOrgConfigs } from "./org-config.js";
+import type { StampPolicy } from "./test-stamp.js";
 
 /** Books' own words for an invoice's state, in LAX's. Anything else is `other`, never guessed. */
 const INVOICE_STATES: Readonly<Record<string, BooksState>> = {
@@ -75,6 +76,7 @@ export class ZohoDocumentStatusReader implements DocumentStatusPort {
     private readonly api: Pick<ZohoApi, "get">,
     private readonly orgs: ZohoOrgConfigs,
     private readonly budget: CallBudget,
+    private readonly stamps: StampPolicy,
   ) {}
 
   async readStatus(
@@ -89,6 +91,8 @@ export class ZohoDocumentStatusReader implements DocumentStatusPort {
     }
     const choice = orgFor(this.orgs, document);
     if (!choice.ok) return { status: "unavailable", reason: choice.reason };
+    const marked = this.stamps.for(choice.org);
+    if (!marked.ok) return { status: "unavailable", reason: marked.reason };
     const spec = KIND_SPECS[document.kind];
     const detail = await this.api.get(
       choice.org.organizationId,
@@ -103,7 +107,10 @@ export class ZohoDocumentStatusReader implements DocumentStatusPort {
     }
     const item = asRecord(asRecord(detail.value.body)?.[spec.itemKey]);
     if (!item) return { status: "unavailable", reason: "zoho_books_unreadable_document" };
-    if (storedReference(item, choice.org.laxReferenceField.apiName) !== document.reference) {
+    if (
+      storedReference(item, choice.org.laxReferenceField.apiName) !==
+      marked.stamp.value(document.reference)
+    ) {
       return { status: "unavailable", reason: "zoho_books_reference_not_confirmed" };
     }
 
@@ -134,9 +141,10 @@ export function zohoStatusReaders(
   api: Pick<ZohoApi, "get">,
   orgs: ZohoOrgConfigs,
   budget: CallBudget,
+  stamps: StampPolicy,
 ): DocumentStatusReaders {
   return {
     withinShare: (allowance: StatusCheckAllowance) =>
-      new ZohoDocumentStatusReader(api, orgs, new CallBudgetShare(budget, allowance)),
+      new ZohoDocumentStatusReader(api, orgs, new CallBudgetShare(budget, allowance), stamps),
   };
 }

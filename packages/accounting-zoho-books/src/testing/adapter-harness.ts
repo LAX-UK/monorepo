@@ -23,8 +23,9 @@ export interface AdapterHarness extends AccountingSubject {
 
 export interface AdapterHarnessOptions extends SubjectOptions, OrgFixtureOptions {
   /**
-   * The adapter's write mode. Default: `test_org` for every configured organisation, because the
-   * harness talks to the simulator only. Pass `{ mode: "dry_run" }` to test the default.
+   * The adapter's write mode. Default: every configured organisation, in `test_org` for test
+   * organisations (the default) and `live` for `environment: "live"`; the harness talks to the
+   * simulator only. Pass `{ mode: "dry_run" }` to test the default.
    */
   readonly writes?: ZohoWriteMode;
 }
@@ -54,7 +55,10 @@ export async function createAdapterHarness(
   for (const organizationId of organizationIds) {
     await client.registerRefreshToken(organizationId, TEST_REFRESH_TOKEN);
   }
-  const writes = options.writes ?? { mode: "test_org", organizationIds };
+  const writes = options.writes ?? {
+    mode: options.environment === "live" ? "live" : "test_org",
+    organizationIds,
+  };
   return {
     ports: createZohoBooksAdapter({ api: client, orgs, budget, writes }),
     faults: books.faults,
