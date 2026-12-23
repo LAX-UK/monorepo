@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 export type WorkspacePageHeaderProps = Omit<PageHeaderProps, "title"> & {
   title: ReactNode;
   meta?: ReactNode;
+  /** The masthead line above the title (the date on Home). Quiet, and not a heading. */
+  eyebrow?: ReactNode;
   listHeadingId?: string;
 };
 
@@ -15,6 +17,7 @@ export type WorkspacePageHeaderProps = Omit<PageHeaderProps, "title"> & {
  */
 export function WorkspacePageHeader({
   meta,
+  eyebrow,
   title,
   listHeadingId,
   className,
@@ -37,6 +40,7 @@ export function WorkspacePageHeader({
           </div>
         ) : null}
         {meta ? <div className="mb-2 text-lax-muted">{meta}</div> : null}
+        {eyebrow ? <div className="mb-1">{eyebrow}</div> : null}
         <h1 id={listHeadingId} className={pageTitleClass} data-page-title="">
           {title}
         </h1>

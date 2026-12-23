@@ -1,4 +1,5 @@
 import { DashboardPage } from "@/components/dashboard/dashboard-page";
+import { DashboardEyebrowSkeleton } from "@/components/dashboard/primitives/dashboard-eyebrow-skeleton";
 import { DashboardPageHeader } from "@/components/dashboard/primitives/dashboard-page-header";
 import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
 import { Skeleton } from "@auction/ui/lax/skeleton";
@@ -42,7 +43,11 @@ function SaleCardSkeleton({ className }: { className?: string }) {
 export function HomeSkeleton() {
   return (
     <DashboardPage className="space-y-0 md:space-y-0">
-      <DashboardPageHeader title="Home" className="mb-6 lg:mb-8" />
+      <DashboardPageHeader
+        eyebrow={<DashboardEyebrowSkeleton />}
+        title="Home"
+        className="mb-6 lg:mb-8"
+      />
       <PageSkeleton label="Loading Home">
         <div className="flex flex-col gap-8 lg:gap-10">
           <div>
