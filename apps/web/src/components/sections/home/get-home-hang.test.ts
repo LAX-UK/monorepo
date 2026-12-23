@@ -100,5 +100,35 @@ describe("getHomeHangSales featured lots", () => {
     });
     const [sale] = await getHomeHangSales(["live"], [bigSale("live", ["old"])]);
     expect(sale?.lots.map((l) => l.id)).toEqual(["a"]);
+    expect(sale?.featuredReadFailed).toBe(true);
+  });
+
+  it("does not mark a sale whose featured read worked", async () => {
+    fetchHomeLots.mockImplementation(async (params) => (params.ids ? [] : [lot("a", "live")]));
+    const [sale] = await getHomeHangSales(["live"], [bigSale("live", ["gone"])]);
+    expect(sale?.featuredReadFailed).toBeUndefined();
+  });
+
+  it("keeps the lots of a batch that succeeded when another batch fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // 101 featured ids make two batches: the first 100 sorted ids, then the last one.
+    const first = Array.from({ length: 100 }, (_, i) => `f${String(i).padStart(3, "0")}`);
+    const last = "g-last";
+    fetchHomeLots.mockImplementation(async (params) => {
+      const wanted = params.ids as string[] | undefined;
+      if (!wanted) return [params.saleId === "one" ? lot("a", "one") : lot("b", "two")];
+      if (wanted.includes(last)) throw new Error("boom");
+      return [lot("f000", "one")];
+    });
+    const sales = await getHomeHangSales(
+      ["one", "two"],
+      [bigSale("one", first), bigSale("two", [last])],
+    );
+    const one = sales.find((s) => s.sale.id === "one");
+    const two = sales.find((s) => s.sale.id === "two");
+    expect(one?.lots.map((l) => l.id)).toEqual(["a", "f000"]);
+    expect(one?.featuredReadFailed).toBeUndefined();
+    expect(two?.lots.map((l) => l.id)).toEqual(["b"]);
+    expect(two?.featuredReadFailed).toBe(true);
   });
 });

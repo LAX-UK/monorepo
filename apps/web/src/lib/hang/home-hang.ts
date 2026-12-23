@@ -9,7 +9,13 @@ import { HANG_MAX_WORKS } from "@auction/marketing-ui/hang/hang-layout";
 import type { Lot, Sale } from "@auction/types";
 
 /** A sale with the lots fetched for it. */
-export type HangSale = { sale: Sale; lots: Lot[]; lotCount: number };
+export type HangSale = {
+  sale: Sale;
+  lots: Lot[];
+  lotCount: number;
+  /** The read of the sale's featured lots by id failed, so they were not checked. */
+  featuredReadFailed?: boolean;
+};
 
 export type HomeHangWork = {
   lotId: string;

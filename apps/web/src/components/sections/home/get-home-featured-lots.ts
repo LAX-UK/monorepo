@@ -40,31 +40,43 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
   return out;
 }
 
+/** What the by-id read returned, and the sales whose featured lots could not be read. */
+export type FeaturedLotsRead = {
+  lots: Lot[];
+  /** Sales that have a featured lot in a batch that failed to read. Their lots are unchecked. */
+  failedSaleIds: Set<string>;
+};
+
 /**
  * The featured lots of the sales whose first page may not hold them, read by id in one request
  * for all those sales (a second only past 100 ids). A lot the public cannot see is not returned,
- * so it is not found here either. A failed read returns nothing: the home page then shows what
- * the first page holds, as it always did.
+ * so it is not found here either. Each batch stands alone: a failed batch is logged and its
+ * sales are reported in `failedSaleIds`, while the lots of the batches that succeeded are kept.
  */
 export async function readFeaturedLots(
   rows: readonly FeaturedReadRow[],
   lotsPerPage: number,
-): Promise<Lot[]> {
-  const ids = [
-    ...new Set(
-      rows
-        .filter((row) => mayMissFeaturedLots(row, lotsPerPage))
-        .flatMap((row) => row.sale.featuredLotIds ?? []),
-    ),
-  ].sort();
-  if (ids.length === 0) return [];
-  try {
-    const pages = await Promise.all(
-      chunk(ids, LOTS_PER_READ).map((batch) => fetchHomeLots({ ids: batch, limit: LOTS_PER_READ })),
-    );
-    return pages.flat();
-  } catch (err) {
-    console.error("[readFeaturedLots] featured lots load failed", err);
-    return [];
-  }
+): Promise<FeaturedLotsRead> {
+  const wanted = rows.filter((row) => mayMissFeaturedLots(row, lotsPerPage));
+  const ids = [...new Set(wanted.flatMap((row) => row.sale.featuredLotIds ?? []))].sort();
+  const result: FeaturedLotsRead = { lots: [], failedSaleIds: new Set() };
+  if (ids.length === 0) return result;
+  const batches = chunk(ids, LOTS_PER_READ);
+  const settled = await Promise.allSettled(
+    batches.map((batch) => fetchHomeLots({ ids: batch, limit: LOTS_PER_READ })),
+  );
+  settled.forEach((outcome, index) => {
+    if (outcome.status === "fulfilled") {
+      result.lots.push(...outcome.value);
+      return;
+    }
+    console.error("[readFeaturedLots] featured lots load failed", outcome.reason);
+    const failed = new Set(batches[index]);
+    for (const row of wanted) {
+      if (row.sale.featuredLotIds?.some((id) => failed.has(id))) {
+        result.failedSaleIds.add(row.sale.id);
+      }
+    }
+  });
+  return result;
 }

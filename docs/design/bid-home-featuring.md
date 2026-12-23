@@ -126,7 +126,7 @@ Below the header, one block per part of the page, in page order: the cover, then
 - "Featured #7 was not reached: this section holds at most 8 lots";
 - "Winter Evening is 5th in turn order; only the first 4 sales give lots." (the sale joins the block, with its link, but takes no turn);
 
-Each fact is said once on the page: a lot that cannot show, or sits on the cover, is named in the first block that lists it, and the sale's warnings leave out the lots a block already names. Under a block with several sales the lines sit under each sale's title. A featured lot the public page does not return reads "cannot show: not on the public page (removed or not published)": the preview reads only what the public page reads, so it cannot tell a removed lot from an unpublished one, and the Cover tab (which reads every lot) says which.
+Each fact is said once on the page: a lot that cannot show, or sits on the cover, is named in the first block that lists it, and the sale's warnings leave out the lots a block already names. Under a block with several sales the lines sit under each sale's title. A featured lot the public page does not return reads "cannot show: not on the public browse read (removed, not published, or closed)": the preview reads only what the public page reads, so it cannot tell a removed lot from an unpublished one, and the Cover tab (which reads every lot) says which.
 
 **Sale link.** The link reads "Edit featured lots" for staff with `SALES_ACCESS`, and "View featured lots" for read-only staff. It goes to `/admin/sales/{id}/cover#featured-lots`. This design adds the `featured-lots` anchor to the Cover tab's "Featured lots" section.
 
@@ -541,7 +541,8 @@ Nothing deletes a staff pick automatically. A stale id stays stored until a pers
 
 - No API change. The Cover tab already has the sale's lots (`CoverLotOption`). The tab's loader adds `status` and the public-visibility fields the predicates need.
 - `featuredLotIssues` takes the `Lot` fields `isPreviewableLot` and `hangLotPhoto` read, so the Cover tab passes those fields only.
-- There is no `notRead` check: since PR G the home reads every featured lot of an open sale by id, so a lot cannot fall outside the read. A featured lot the read does not return is `notInSale` ("removed or not published" in the preview).
+- There is no `notRead` check: since PR G the home reads every featured lot of an open sale by id, so a lot cannot fall outside the read. A featured lot the read does not return is `notInSale` ("not on the public browse read (removed, not published, or closed)" in the preview). When the by-id read itself fails, the preview shows "could not be checked; Refresh" for that sale's featured lots instead.
+- The home reads them through a new public filter, `GET /lots?ids=` (at most 100 UUIDs, with the public visibility rules applied, so a draft sale's, withdrawn or deleted lot is never returned to an anonymous reader).
 
 ### Files
 
@@ -591,7 +592,7 @@ Small PRs, each with the screenshots and tests above and an independent review a
 | D | **Warnings in the Cover tab.** `featuredLotIssues`, the Notice and row lines, "Remove lots no longer in this sale", and the public skip tests. | none | A, B, C |
 | E | **Feature from lists and the lot page.** `useFeatureOnHome`, the lots list and sale Lots tab menus and badge, the lot page item and header badge, the `featuredRank` list field. | A | F |
 | F | **Preview.** `explainHomePage`, `getHomePagePreview`, the settings section, its states and the `#featured-lots` anchor. | B, C, D | E |
-| G (after Q3) | **Built.** **Featured lots always read.** The home reads the featured ids of the open sales with more than 100 lots, by id and in one request (`GET /lots?ids=`), alongside their first 100 lots; the `notRead` line is removed. | C | E, F |
+| G (after Q3) | **Featured lots always read.** The home reads the featured ids of the open sales with more than 100 lots, by id and in one request (`GET /lots?ids=`), alongside their first 100 lots; the `notRead` line is removed. **Built.** | C | E, F |
 | H (after Q1) | **Lead among pinned live sales by pin order** in `pickLive`. | none | any |
 | I (after Q6) | **Pinned sales always read.** | B | any |
 

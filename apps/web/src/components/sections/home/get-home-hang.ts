@@ -30,7 +30,8 @@ export async function getHomeHangSales(
   ]);
   return loaded.map((entry) => ({
     ...entry,
-    lots: mergeFeaturedLots(entry.sale.id, entry.lots, featured),
+    lots: mergeFeaturedLots(entry.sale.id, entry.lots, featured.lots),
+    ...(featured.failedSaleIds.has(entry.sale.id) ? { featuredReadFailed: true } : {}),
   }));
 }
 

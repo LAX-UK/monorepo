@@ -363,10 +363,12 @@ describe("explainHomePage", () => {
     ]);
     expect(text.join("\n")).not.toMatch(/no longer in this sale/i);
     expect(text).toContain(
-      "Featured #1 cannot show: not on the public page (removed or not published)",
+      "Featured #1 cannot show: not on the public browse read (removed, not published, or closed)",
     );
     // Said once: the sale's warnings do not repeat the lot.
-    expect(text.filter((line) => line.includes("removed or not published"))).toHaveLength(1);
+    expect(text.filter((line) => line.includes("removed, not published, or closed"))).toHaveLength(
+      1,
+    );
   });
 
   it("reads a featured lot beyond the first 100 lots, so the preview never says it is too far down", async () => {
@@ -396,12 +398,38 @@ describe("explainHomePage", () => {
       ...entry.warnings.flatMap((warning) => warning.lines),
     ]);
     expect(text.join("\n")).not.toMatch(/too far down/i);
-    // The lot the API returned is read; the one it did not is "removed or not published".
+    // The lot the API returned is read; the one it did not is "removed, not published, or closed".
     expect(text).toContain(
-      "Featured #2 cannot show: not on the public page (removed or not published)",
+      "Featured #2 cannot show: not on the public browse read (removed, not published, or closed)",
     );
     expect(text.join("\n")).not.toMatch(/Featured #1 cannot show/);
     expect(fetchHomeLots.mock.calls.filter(([q]) => q.ids)).toHaveLength(1);
+  });
+
+  it("says a featured lot could not be checked, not that it was removed, when the by-id read fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const base = (fixtures["one live sale with no featured lots"] as () => Fixture)();
+    const row = base.rows[0] as SaleListRow;
+    const big = {
+      ...row,
+      lotCount: 400,
+      sale: { ...row.sale, featuredLotIds: ["solo-late"] },
+    };
+    serve({ rows: [big], lots: base.lots });
+    const bySale = fetchHomeLots.getMockImplementation();
+    fetchHomeLots.mockImplementation(async (q) => {
+      if (q.ids) throw new Error("boom");
+      return bySale?.(q) ?? [];
+    });
+    const composition = await buildHomeComposition(NOW);
+    expect([...composition.trace.reads.featuredReadFailed]).toEqual([row.sale.id]);
+    const { blocks } = explainHomePage(composition, NOW);
+    const text = blocks.flatMap((entry) => [
+      ...entry.missing.map((missing) => missingLine(missing)),
+      ...entry.warnings.flatMap((warning) => warning.lines),
+    ]);
+    expect(text).toContain("Featured #1 cannot show: could not be checked; Refresh");
+    expect(text.join("\n")).not.toMatch(/removed, not published, or closed/);
   });
 
   it("labels a pick featured only when the pool's own trace says so", async () => {
@@ -454,7 +482,7 @@ describe("explainHomePage", () => {
       "Featured #3 was not reached: this section holds at most 8 lots",
     );
     expect(line({ kind: "cannotShow", issue: "notInSale" })).toBe(
-      "Featured #3 cannot show: not on the public page (removed or not published)",
+      "Featured #3 cannot show: not on the public browse read (removed, not published, or closed)",
     );
     expect(line({ kind: "saleNotReached", turn: 5 })).toBe(
       "Winter Evening is 5th in turn order; only the first 4 sales give lots.",

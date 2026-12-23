@@ -249,6 +249,9 @@ export async function buildHomeComposition(now: Date): Promise<HomeComposition> 
         coverSaleIds: coverIds,
         poolSaleIds,
         pinnedSaleIds: homePinnedSaleIds(allSales),
+        featuredReadFailed: new Set(
+          loadedAll.filter((entry) => entry.featuredReadFailed).map((entry) => entry.sale.id),
+        ),
       },
       claimedBy: claimedBySlot(allocated, cover.lots),
       pool: poolTrace && placedPoolTrace(poolTrace, allocated.rail),
