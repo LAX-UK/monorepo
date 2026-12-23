@@ -127,6 +127,8 @@ export const stripePaymentCases: DeliveryCase[] = [
         }),
         paymentRefunds: stub({ lockPaymentInTransaction: async () => true }),
         paymentCapture: stub({ capture }),
+        // The handler lists the charge's refunds before it claims the event: none here.
+        chargeRefunds: succeededRefunds(0),
         paymentEligibility: null,
       });
       const intent = paymentIntent();

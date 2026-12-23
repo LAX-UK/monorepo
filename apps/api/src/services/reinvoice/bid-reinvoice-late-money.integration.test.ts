@@ -103,6 +103,7 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     null,
     recorder,
   );
+  const chargeRefunds = new FakeChargeRefunds();
   const webhook = new PaymentIntentSucceededHandler({
     transactionRunner: runner,
     payments,
@@ -110,11 +111,11 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     paymentCapture: capture,
     domainEventSink: events,
     unappliedMoney: recorder,
+    chargeRefunds,
     paymentEligibility: null,
   } as unknown as StripePaymentWebhookDeps);
   const refundLedger = new DrizzlePaymentRefundRepository(db);
   const payouts = new DrizzlePayoutRepository(db);
-  const chargeRefunds = new FakeChargeRefunds();
   const payoutAdjustments = new PayoutAdjustmentService(
     runner,
     payouts,
@@ -1103,7 +1104,7 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
       expect((await service.status(finance, sale.invoiceId))._unsafeUnwrap()).toMatchObject({
         code: "late_money_account_blocked",
         reason:
-          "This buyer's account can't take payments. Refund the money from the payments page.",
+          "This buyer's account cannot take payments. Refund the money from the payments page.",
       });
     } finally {
       captureBlock = null;
@@ -1199,14 +1200,15 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     const sale = await seedSale(saleLotId, tag);
     const saleCharge = `ch_late_${tag}`;
     // The refund webhook came first (it found no task, so wrote nothing); then Stripe sends the
-    // payment whole, its latest charge already showing the refund.
+    // payment whole, its charge's refunds already listing the part refund as succeeded.
+    chargeRefunds.show(saleCharge, 50_000);
     const intent = {
       id: `pi_late_${tag}`,
       amount: 120_000,
       amount_received: 120_000,
       currency: "gbp",
       metadata: { paymentId: sale.oldPaymentId },
-      latest_charge: { id: saleCharge, amount_refunded: 50_000 },
+      latest_charge: saleCharge,
     } as unknown as Stripe.PaymentIntent;
     await webhook.handle(stripeEvent(), intent);
     const [task] = await unapplied.listOpen({ paymentIntentId: intent.id, limit: 5 });

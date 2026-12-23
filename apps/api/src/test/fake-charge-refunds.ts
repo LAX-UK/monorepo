@@ -5,7 +5,8 @@ import type { ChargeRefund } from "../services/stripe/stripe-refund-status.js";
 
 /**
  * Stripe's refunds for each charge, as a test sets them. Statuses are moved on with `setStatus`,
- * as Stripe would, and `charges` answers `retrieveCharge`.
+ * as Stripe would, and `charges` answers `retrieveCharge` (else a charge whose `amount_refunded`
+ * includes pending refunds, as Stripe's does).
  */
 export class FakeChargeRefunds implements IChargeRefundsReader {
   /** Where unfinished refunds are watched, as the Stripe reader does; absent in unit tests. */
@@ -74,9 +75,15 @@ export class FakeChargeRefunds implements IChargeRefundsReader {
   }
 
   async retrieveCharge(chargeId: string): Promise<Stripe.Charge> {
-    const charge = this.charges.get(chargeId);
-    if (!charge) throw new Error(`no charge ${chargeId}`);
-    return charge;
+    const set = this.charges.get(chargeId);
+    if (set) return set;
+    // Stripe always has the charge: one a test never set shows its `amount_refunded` as Stripe
+    // does, which counts a refund still pending as well as the ones that succeeded (a failed or
+    // cancelled one drops back out).
+    const refunded = this.refunds
+      .filter((r) => r.chargeId === chargeId && r.status !== "failed" && r.status !== "canceled")
+      .reduce((sum, r) => sum + r.amountPence, 0);
+    return { id: chargeId, amount_refunded: refunded } as Stripe.Charge;
   }
 }
 

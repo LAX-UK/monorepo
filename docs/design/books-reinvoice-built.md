@@ -17,7 +17,11 @@ made with must be cancelled and its seller terms must still exist; otherwise the
 with the reason. One other status is accepted: a payment that finance's refund of the blocked
 capture moved from cancelled to refunded (see "Money refunded before the re-invoice: the
 blocked-capture refund"), once no money for it is still open. A refunded payment with no
-`blocked_capture` refund on record, such as one that held a sale's money, is never followed.
+`blocked_capture` refund on record, such as one that held a sale's money, is never followed, and
+neither is one whose blocked-capture refund was reversed (see below). The Re-invoice card and the
+action read this through one function (`paymentRefusalOf`, exposed on the view as
+`paymentRefusal`), so the card never says Available for a payment the action refuses with
+`payment_not_cancelled`.
 
 The status read (`GET /admin/invoices/:id/reinvoice`) takes lot read, because the lot page asks for
 it on every view and the Buyer default card must show a finished re-invoice to everyone who can open
@@ -102,7 +106,7 @@ the action refuses, in one of two sets of words:
 - an AML hold or sanctions block (`late_money_held`): "This money is on hold. Clear the hold before
   re-invoicing.";
 - a closed, under-review or unverified account (`late_money_account_blocked`): "This buyer's
-  account can't take payments. Refund the money from the payments page."
+  account cannot take payments. Refund the money from the payments page."
 
 The card read asks the gate too, so staff see it before pressing. The action asks again inside the
 repository (`lateMoneyBlock`, answering `hold`, `account` or nothing), after the lot, invoice,
@@ -120,8 +124,12 @@ it handles a refund of an unapplied charge, in part, pending or in full, in the 
 the event claim and under the same locks. The event carries what Stripe lists for the charge:
 `refundedPence` (succeeded refunds) and `unsettledPence` (pending or requiring action). The tasks
 it marks are read again under the locks (`listOpen({ chargeId }, tx)`), not taken from the list read
-before them, so a task opened or closed while it waited is marked or left alone correctly; a key it
-had not locked yet is locked first. The marker is a domain event beside the task's own: no table.
+before them, so a task opened or closed while it waited is marked or left alone correctly. The lock
+order is global (lot, invoice, payments sorted, then task keys sorted), so the handler collects the
+whole set first and locks it in that order, never one lock at a time as tasks turn up. If the read
+under the locks finds a task whose key or payment it does not hold, it writes nothing, ends the
+transaction and locks the whole, larger set again in order (once); a set still changing fails the
+webhook, which Stripe retries, with nothing claimed. The marker is a domain event beside the task's own: no table.
 
 The re-invoice reads the **latest** marker (`IUnappliedMoneyReader.latestRefundSeen`, under the held
 key lock) and `unappliedRefundStanding` in `@auction/domain` turns it into one of four standings:
@@ -129,7 +137,7 @@ key lock) and `unappliedRefundStanding` in `@auction/domain` turns it into one o
 | Standing | Code | Words |
 | --- | --- | --- |
 | a refund is pending | `late_money_refund_pending` | "A refund of this money is still pending. Wait until the refund has gone through." |
-| the whole amount was refunded | `late_money_refunded` | "This money was refunded." |
+| the whole amount was refunded | `late_money_refunded` | "This money was refunded. Re-invoice once the refund is recorded." |
 | part was refunded, none pending | `late_money_part_refunded` | "Some of this money was refunded. Refund the rest from the payments page, then re-invoice." |
 | nothing back, nothing pending | none | the money is applied |
 
@@ -144,9 +152,19 @@ succeeded refund with the same standing. That covers a `charge.refunded` handled
 `payment_intent.succeeded` that opens the task (it found no task, so wrote no marker) and a refund
 Stripe lists whose webhook has not been handled. The card read does not call Stripe on every lot
 view; it reads the markers, and the action's own read is the final word. As well, when the payment
-webhook records the task and the PaymentIntent's latest charge is sent whole and already shows
-`amount_refunded > 0`, `UnappliedMoneyRecorder.record` writes the marker beside the task in the same
-transaction.
+webhook records the task for money that may end up unapplied, it reads the charge's refunds.
+Whether the money ends up unapplied is only known under the invoice lock (two checkouts paid at
+once both see the invoice payable before it), so the refunds are read for every payment with a
+charge, once, before the transaction and never inside it; a failed read fails the webhook before
+the event is claimed, so Stripe retries and nothing is recorded. The charge's `amount_refunded` is
+never used: it includes refunds still pending, which can yet fail. The refunds go through
+`chargeRefundTotals`, as the refund handler and the re-invoice do, and `UnappliedMoneyRecorder.record`
+gets `{countedPence, unsettledPence}`. It acts in the same transaction as the task: a refund that
+went through for the whole money closes the task at once as refunded (the normal
+`payment.unapplied_money_resolved` event, `via: charge_refunded`); anything else (a part refund, or
+a refund still pending) leaves it open with the marker, carrying both figures. A pending whole
+refund that later fails therefore leaves the task open, and the refund handler's event for it
+keeps it visible; one that succeeds is closed by the refund handler.
 
 Either order of the re-invoice and a refund webhook is covered: the webhook first (the re-invoice
 refuses), or the re-invoice holding its locks while the webhook waits (the money is applied first;
@@ -160,7 +178,9 @@ The card tells finance to "Refund it from the payments page". That refund
 (`applyRefundedFromCancelledInTransaction`) and records a `payment_refund` row with source
 `blocked_capture` in the same transaction. The re-invoice accepts a refunded payment only when that
 row exists (not a guess from the payment's events), and every other status except cancelled is
-still refused (`payment_not_cancelled`). A refunded payment still reads the late money: while any
+still refused (`payment_not_cancelled`). The row counts net of reversals: the sum of the payment's
+`blocked_capture` and `refund_reversal` rows (reversals are negative pence) must be above zero, so a
+blocked-capture refund that failed or was reversed returned nothing and does not count. A refunded payment still reads the late money: while any
 open late-after-cancel task exists for it, the re-invoice refuses with `late_money_refund_open`
 ("The payment was refunded, but money for it is still open. Wait until the refund has gone through,
 then refund any other payment from the payments page."). That covers a refund whose `charge.refunded`
@@ -195,8 +215,9 @@ re-invoice was still open (new payment not yet committed) claimed the event as a
 unapplied money, and the refund was then recorded nowhere. Now, in its transaction, it takes the
 lock order the re-invoice uses (lot, invoice, payments, then the task keys): the distinct payments
 the open tasks were taken on, sorted, as one lock each, then the task keys, sorted (the re-invoice
-sorts its payments and keys the same way, so two tasks on one charge cannot deadlock), asks again whether the charge pays an invoice, and
-only then claims the event. (It asks "is this charge an invoice's" twice on purpose: once as a fast
+sorts its payments and keys the same way, so two tasks on one charge cannot deadlock), asks again
+whether the charge pays an invoice, reads the tasks again (relocking the whole set in order when one
+turned up that it does not hold, as above), and only then claims the event. (It asks "is this charge an invoice's" twice on purpose: once as a fast
 path before any lock, and again under the locks, where the answer is final.) The recorder's own
 reads (`resolveRefundedCharge`, `resolveApplied`) run in the handler's transaction, under those
 locks. If the re-invoice committed first, the charge now pays the new invoice,
@@ -229,10 +250,10 @@ read:
 | `available`, `confirm`, `confirm-paid`, `saving`, `error` | available (finance) | the Re-invoice button, and its dialog (nothing paid yet, or the buyer's payment is applied), busy, or refused |
 | `not-available` | not available | the reason the API gave (here, the credit note is not issued yet) |
 | `money-on-hold` | not available | "This money is on hold. Clear the hold before re-invoicing." |
-| `account-cannot-pay` | not available | "This buyer's account can't take payments. Refund the money from the payments page." |
+| `account-cannot-pay` | not available | "This buyer's account cannot take payments. Refund the money from the payments page." |
 | `money-refund-pending` | not available | "A refund of this money is still pending. Wait until the refund has gone through." |
 | `money-part-refunded` | not available | "Some of this money was refunded. Refund the rest from the payments page, then re-invoice." |
-| `money-refunded` | not available | "This money was refunded." |
+| `money-refunded` | not available | "This money was refunded. Re-invoice once the refund is recorded." |
 | `no-permission` | the reduced read, available or not available | "You need finance access to raise a new invoice." |
 | `done` | done (finance) | "A new invoice has been raised for this sale." and the invoice number |
 | `done-no-permission` | the reduced read, done | the same words and number, without finance access |
@@ -245,13 +266,17 @@ Targeted files only; integration tests need a local Postgres 16 with the migrati
 application roles (`db:roles`) applied. See the pull request for the figures of the last run.
 
 - persistence (integration): `drizzle-bid-reinvoice.integration.test.ts` (refund standings,
-  a failed refund, a refunded payment with open money, two charges, the injected readers),
+  a failed refund, a refunded payment with open money, two charges, a reversed blocked-capture
+  refund, the card and the action agreeing on the payment, the injected readers),
   `drizzle-unapplied-money.reader.integration.test.ts` (the latest marker).
 - api: `bid-reinvoice-late-money.integration.test.ts` (through the real webhook and refund handlers:
   hold and closed account, pending, part and failed refunds, a refund Stripe lists with no marker,
   a charge that shows a refund when its task opens, the blocked-capture refund in the order a real
   one runs, and a buyer who paid twice), `bid-reinvoice.service.test.ts` (the full and reduced
   answers, the Stripe read), `reoffers.routes.test.ts` (the status read for each role),
-  `unapplied-money.recorder.test.ts`, `unapplied-money-handling.service.test.ts`.
+  `unapplied-money.recorder.test.ts`, `unapplied-money-handling.service.test.ts`,
+  `unapplied-money-refunds.integration.test.ts` (a whole, part or pending refund before the task opens, and
+  after), `payment-intent-succeeded.handler.test.ts` (the refunds listed outside the transaction, a failed read before the claim, the status race),
+  `unapplied-money-refund.handler.test.ts` (the lock order and the single retry).
 - web: `reinvoice.vm.test.ts`, `reinvoice-action.test.tsx`, `admin-reoffers.server.test.ts` (a
   normal read, full or reduced, logs no error).

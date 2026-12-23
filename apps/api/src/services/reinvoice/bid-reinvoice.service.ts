@@ -139,6 +139,15 @@ export class BidReinvoiceService {
         reason: reinvoiceRefusalMessage("not_latest_default"),
       });
     }
+    if (view.paymentRefusal) {
+      return ok({
+        state: "not_available",
+        canAct: true,
+        invoiceId,
+        code: view.paymentRefusal,
+        reason: reinvoiceRefusalMessage(view.paymentRefusal),
+      });
+    }
     if (view.lateMoneyRefusal) {
       return ok({
         state: "not_available",

@@ -9,9 +9,12 @@ import {
   unappliedMoneyAggregate,
   unappliedMoneyPayload,
 } from "@auction/domain";
-import type { IUnappliedMoneyReader, OpenUnappliedMoney } from "@auction/persistence/interfaces";
+import type { IUnappliedMoneyReader } from "@auction/persistence/interfaces";
 import type { IDomainEventSinkPort } from "./domain-event-sink-port.js";
 import { type IMoneyPathMetrics, noMoneyPathMetrics } from "./money-path-metrics.js";
+
+/** What a charge's refunds stand at: money that went back, and money in refunds not yet settled. */
+export type ChargeRefundsSeen = { countedPence: number; unsettledPence: number };
 
 export interface IUnappliedMoneyRecorder {
   /**
@@ -23,11 +26,13 @@ export interface IUnappliedMoneyRecorder {
     money: UnappliedMoney,
     actingLegalEntityId: string | null,
     /**
-     * What the charge already shows of refunds, when the caller has the charge at hand: money
-     * refunded before this report (the refund's webhook came first) still opens its task, but with
-     * the refund marker beside it, so it is never taken for whole.
+     * What the charge's refunds already stand at, when the caller has read them: refunds made
+     * before this report (the refund's webhook came first). Only refunds that went through count
+     * as money back: a refund of the whole money that went through opens the task and closes it at
+     * once as refunded. Any other refund (a part one, or one still pending, which can yet fail)
+     * leaves the task open, with the refund marker beside it so it is never taken for whole.
      */
-    charge?: { amountRefundedPence: number } | null,
+    charge?: ChargeRefundsSeen | null,
   ): Promise<void>;
   /** A full refund of the charge closes its open tasks. */
   resolveRefundedCharge(tx: Database, chargeId: string): Promise<void>;
@@ -118,7 +123,7 @@ export class UnappliedMoneyRecorder implements IUnappliedMoneyRecorder {
     tx: Database,
     money: UnappliedMoney,
     actingLegalEntityId: string | null,
-    charge?: { amountRefundedPence: number } | null,
+    charge?: ChargeRefundsSeen | null,
   ): Promise<void> {
     const payload = unappliedMoneyPayload(money);
     await this.reader.lockKey(tx, payload.dedupeKey);
@@ -171,13 +176,28 @@ export class UnappliedMoneyRecorder implements IUnappliedMoneyRecorder {
         });
       });
       // A refund the charge already shows was reported (if at all) before this task existed, so
-      // no marker was written for it: write it now, beside the task, in the same transaction.
-      if (charge && charge.amountRefundedPence > 0 && money.stripeChargeId) {
-        await this.markRefundSeen(tx, [payload], {
-          chargeId: money.stripeChargeId,
-          refundedPence: charge.amountRefundedPence,
-          unsettledPence: 0,
-        });
+      // nothing closed it and no marker was written for it: do it now, beside the task, in the same
+      // transaction. Only money that went back closes the task, and only when it is the whole
+      // money (with the resolved event every refund writes): no later webhook would, and the sale
+      // would stay stuck on "This money was refunded". A part refund, or one still pending (it can
+      // yet fail, and the task must then still be there), leaves it open with the marker.
+      if (
+        charge &&
+        money.stripeChargeId &&
+        (charge.countedPence > 0 || charge.unsettledPence > 0)
+      ) {
+        if (charge.countedPence >= payload.amountCents) {
+          await this.resolve(tx, [payload], {
+            via: "charge_refunded",
+            chargeId: money.stripeChargeId,
+          });
+        } else {
+          await this.markRefundSeen(tx, [payload], {
+            chargeId: money.stripeChargeId,
+            refundedPence: charge.countedPence,
+            unsettledPence: charge.unsettledPence,
+          });
+        }
       }
     } catch (err) {
       if (!isUnappliedMoneyDedupeViolation(err)) throw err;
@@ -236,7 +256,7 @@ export class UnappliedMoneyRecorder implements IUnappliedMoneyRecorder {
   /** Closes the given tasks, saying how. Each task closes once: the reader lists only open ones. */
   async resolve(
     tx: Database,
-    open: readonly OpenUnappliedMoney[],
+    open: readonly UnappliedMoneyPayload[],
     resolution: UnappliedMoneyResolution,
   ): Promise<void> {
     for (const money of open) {

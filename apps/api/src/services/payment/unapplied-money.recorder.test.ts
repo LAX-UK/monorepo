@@ -5,7 +5,11 @@ import { describe, expect, it, vi } from "vitest";
 import { mockDomainEventSink } from "../../test/domain-event-sink-mock.js";
 import { succeededRefunds } from "../../test/fake-charge-refunds.js";
 import { UnappliedMoneyRefundHandler } from "../stripe-webhook/unapplied-money-refund.handler.js";
-import { NO_UNAPPLIED_MONEY_RECORDER, UnappliedMoneyRecorder } from "./unapplied-money.recorder.js";
+import {
+  type ChargeRefundsSeen,
+  NO_UNAPPLIED_MONEY_RECORDER,
+  UnappliedMoneyRecorder,
+} from "./unapplied-money.recorder.js";
 
 vi.mock("../../lib/stripe-processed-event.js", () => ({
   tryClaimProcessedStripeEvent: vi.fn().mockResolvedValue({ claimed: true }),
@@ -180,7 +184,7 @@ describe("UnappliedMoneyRecorder", () => {
 
   describe("a refund the charge already shows when its task is opened", () => {
     const task = { ...money, reason: "invoice_cancelled" as const };
-    const opened = async (charge?: { amountRefundedPence: number } | null) => {
+    const opened = async (charge?: ChargeRefundsSeen | null) => {
       const publish = vi.fn().mockResolvedValue(undefined);
       await new UnappliedMoneyRecorder(reader(), mockDomainEventSink(publish)).record(
         tx,
@@ -192,7 +196,7 @@ describe("UnappliedMoneyRecorder", () => {
     };
 
     it("writes the marker beside the task, so it is never taken for whole", async () => {
-      const events = await opened({ amountRefundedPence: 5000 });
+      const events = await opened({ countedPence: 5000, unsettledPence: 0 });
       expect(events.map((e) => e.eventType)).toEqual([
         "payment.unapplied_money_received",
         "payment.unapplied_money_refund_seen",
@@ -204,9 +208,30 @@ describe("UnappliedMoneyRecorder", () => {
       });
     });
 
+    it("keeps a refund of the whole money that is still pending open, marked as unsettled", async () => {
+      const events = await opened({ countedPence: 0, unsettledPence: task.amountCents });
+      expect(events.map((e) => e.eventType)).toEqual([
+        "payment.unapplied_money_received",
+        "payment.unapplied_money_refund_seen",
+      ]);
+      expect(events[1]?.payload).toMatchObject({
+        refundedPence: 0,
+        unsettledPence: task.amountCents,
+      });
+    });
+
+    it("closes the task as refunded once the whole money went back", async () => {
+      const events = await opened({ countedPence: task.amountCents, unsettledPence: 0 });
+      expect(events.map((e) => e.eventType)).toEqual([
+        "payment.unapplied_money_received",
+        "payment.unapplied_money_resolved",
+      ]);
+      expect(events[1]?.payload).toMatchObject({ via: "charge_refunded" });
+    });
+
     it.each([
       ["no charge data", undefined],
-      ["a charge with no refund", { amountRefundedPence: 0 }],
+      ["a charge with no refund", { countedPence: 0, unsettledPence: 0 }],
     ])("writes no marker for %s", async (_name, charge) => {
       const events = await opened(charge);
       expect(events.map((e) => e.eventType)).toEqual(["payment.unapplied_money_received"]);

@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
 import type { ManualReviewReason, UnappliedMoneyReason } from "@auction/domain";
+import type { ChargeRefundsSeen } from "@auction/finance-runtime";
 import type { PaymentRecord } from "@auction/persistence/interfaces";
 import type Stripe from "stripe";
 import { gbpAmountToPence } from "../../lib/decimal-money.js";
@@ -8,6 +9,7 @@ import { recordMoneyPathEvent } from "../../middleware/metrics.js";
 import { captureBlockForPayment } from "../payment/payment-capture-block.js";
 import { runAfterCapture } from "../payment/run-after-capture.js";
 import { chargeIdFromPaymentIntent } from "../stripe/stripe-charge-id.js";
+import { chargeRefundTotals } from "../stripe/stripe-refund-status.js";
 import type { IPaymentIntentWebhookHandler } from "./payment-intent-webhook-handler.js";
 import type { StripePaymentWebhookDeps } from "./payment-webhook-lookup.js";
 import {
@@ -19,15 +21,6 @@ import {
 function isRecordedMoney(row: PaymentRecord, paymentIntentId: string, chargeId: string | null) {
   if (row.stripePaymentIntentId && row.stripePaymentIntentId === paymentIntentId) return true;
   return Boolean(chargeId && row.stripeChargeId && row.stripeChargeId === chargeId);
-}
-
-/** What an expanded latest charge already shows as refunded; null when it was not sent whole. */
-function refundedOnCharge(
-  paymentIntent: Stripe.PaymentIntent,
-): { amountRefundedPence: number } | null {
-  const charge = paymentIntent.latest_charge;
-  if (!charge || typeof charge === "string") return null;
-  return { amountRefundedPence: charge.amount_refunded ?? 0 };
 }
 
 /** Invoices are raised in pounds; an intent in any other currency cannot settle one. */
@@ -57,6 +50,12 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
 
     const chargeId = chargeIdFromPaymentIntent(paymentIntent);
     const hold = await this.holdReason(unlockedRow);
+    // Read from Stripe here, never inside the transaction, and whatever the invoice looks like
+    // now: its status can still move before the lock (two checkouts paid at once), so whether this
+    // money ends up unapplied is only known under it. What the charge's refunds already stand at,
+    // for a refund whose webhook came before this one. A failed read fails the webhook before it
+    // is claimed, so Stripe retries it and nothing is recorded.
+    const refunded = await this.refundsOnCharge(chargeId);
 
     let afterCommit: (() => Promise<void>) | undefined;
     const result = await this.deps.transactionRunner.runInTransaction<PaymentWebhookResult>(
@@ -84,7 +83,14 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
         // is never captured against it.
         if (paymentIntent.amount !== expectedPence || !isInvoiceCurrency(paymentIntent.currency)) {
           recordMoneyPathEvent("payment_intent_amount_mismatch");
-          return this.unapplied(tx, paymentRow, paymentIntent, chargeId, "amount_mismatch");
+          return this.unapplied(
+            tx,
+            paymentRow,
+            paymentIntent,
+            chargeId,
+            refunded,
+            "amount_mismatch",
+          );
         }
 
         if (paymentRow.status === "cancelled" || paymentRow.status === "refunded") {
@@ -121,6 +127,7 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
             paymentRow,
             paymentIntent,
             chargeId,
+            refunded,
             paymentRow.status === "refunded" ? "invoice_refunded" : "invoice_cancelled",
           );
           return {
@@ -136,7 +143,14 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
         ) {
           // Paid twice: a renewed checkout, or a single checkout and a "Pay several" both paid.
           recordMoneyPathEvent("payment_paid_twice");
-          return this.unapplied(tx, paymentRow, paymentIntent, chargeId, "invoice_already_paid");
+          return this.unapplied(
+            tx,
+            paymentRow,
+            paymentIntent,
+            chargeId,
+            refunded,
+            "invoice_already_paid",
+          );
         }
 
         if (hold && (paymentRow.status === "pending" || paymentRow.status === "authorized")) {
@@ -154,7 +168,14 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
             paymentRow.stripePaymentIntentId &&
             paymentRow.stripePaymentIntentId !== paymentIntent.id
           ) {
-            return this.unapplied(tx, paymentRow, paymentIntent, chargeId, "invoice_already_paid");
+            return this.unapplied(
+              tx,
+              paymentRow,
+              paymentIntent,
+              chargeId,
+              refunded,
+              "invoice_already_paid",
+            );
           }
           if (
             paymentRow.stripeChargeId &&
@@ -183,7 +204,7 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
         if (!captured.captured) {
           // Nothing was applied. Money already recorded against the invoice is a replay; any
           // other money has been taken and must not vanish without a trace.
-          return this.unappliedWhenNotCaptured(tx, paymentRow, paymentIntent, chargeId);
+          return this.unappliedWhenNotCaptured(tx, paymentRow, paymentIntent, chargeId, refunded);
         }
         afterCommit = captured.afterCommit;
 
@@ -194,6 +215,19 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
     // capture is committed, never against a transaction that could still roll back.
     await runAfterCapture(afterCommit, { paymentId }, this.deps.errorReporter);
     return result;
+  }
+
+  /**
+   * What the charge's refunds stand at: only a refund that went through counts as money back; one
+   * still pending can yet fail, so it is told apart. Null when the intent has no charge or there
+   * is no way to ask Stripe. A failed read fails the webhook, which Stripe retries.
+   */
+  private async refundsOnCharge(chargeId: string | null): Promise<ChargeRefundsSeen | null> {
+    if (!chargeId || !this.deps.chargeRefunds) return null;
+    const { countedPence, unsettledPence } = chargeRefundTotals(
+      await this.deps.chargeRefunds.listChargeRefunds(chargeId),
+    );
+    return { countedPence, unsettledPence };
   }
 
   /** Locks the invoice (the row every refund and capture also locks) and reads it as it now is. */
@@ -208,6 +242,7 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
     row: PaymentRecord,
     paymentIntent: Stripe.PaymentIntent,
     chargeId: string | null,
+    refunded: ChargeRefundsSeen | null,
   ): Promise<PaymentWebhookResult> {
     // The row is locked by this transaction and nothing was applied, so it is as it was read.
     const current = row;
@@ -221,7 +256,7 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
         : current.status === "cancelled"
           ? "invoice_cancelled"
           : "invoice_already_paid";
-    return this.unapplied(tx, current, paymentIntent, chargeId, reason);
+    return this.unapplied(tx, current, paymentIntent, chargeId, refunded, reason);
   }
 
   /**
@@ -282,10 +317,11 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
     row: PaymentRecord,
     paymentIntent: Stripe.PaymentIntent,
     chargeId: string | null,
+    refunded: ChargeRefundsSeen | null,
     reason: UnappliedMoneyReason,
   ): Promise<PaymentWebhookResult> {
-    // The charge, when Stripe sent it whole, may already show a refund (its webhook came first).
-    const refunded = refundedOnCharge(paymentIntent);
+    // `refunded` is what the charge showed when read before the transaction: a refund whose
+    // webhook came first. A whole one closes the task as it opens; a part one is marked on it.
     await this.deps.unappliedMoney.record(
       tx,
       {
