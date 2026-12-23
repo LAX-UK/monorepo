@@ -1672,8 +1672,8 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
         sql`select count(*)::int as n from accounting_document where lax_reference = ${failed.reference}`,
       );
       expect(count.rows[0]?.n).toBe(1);
-      expect(must(await staff.browser.findById(failed.id))?.record.status).toBe("pending");
-      expect(must(await staff.browser.findById(randomUUID()))).toBeNull();
+      expect(must(await staff.browser.findById(failed.id, null))?.record.status).toBe("pending");
+      expect(must(await staff.browser.findById(randomUUID(), null))).toBeNull();
     });
 
     it("reports how long work has waited for a person and for the sender", async () => {
@@ -1705,7 +1705,7 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
       expect(waiting.oldestSince).toBeInstanceOf(Date);
       expect((await staff.attention.waitingPayments(["dry_run"], new Date(T0 - 1))).count).toBe(0);
       const listed = await staff.browser.awaitedOf([
-        must(await staff.browser.findById(payment.stored.id)) as never,
+        must(await staff.browser.findById(payment.stored.id, null)) as never,
       ]);
       expect(listed.get(payment.stored.id)).toEqual([
         { reference: held.reference, state: "failed" },
