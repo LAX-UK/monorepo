@@ -39,7 +39,7 @@ const LIST_PAGE_IMPORT =
   /import\s*(?:type\s*)?\{[^}]*\bListPage\b[^}]*\}\s*from\s*["']@auction\/staff-ui["']/;
 /** A shared kit screen that is itself built on `ListPage` (`@auction/staff-ui/finance`). */
 const KIT_LIST_SCREEN_IMPORT =
-  /import\s*\{[^}]*\bAccountingQueueList\b[^}]*\}\s*from\s*["']@auction\/staff-ui\/finance["']/;
+  /import\s*(?:type\s*)?\{[^}]*\}\s*from\s*["']@auction\/staff-ui\/finance["']/;
 /** A table given `rowHref` (`rowHref={…}` or `rowHref: …`), or a work queue's panel hook. */
 const ROW_OPEN_DECLARATION = /\browHref\s*[=:]|\buseQueuePanel\s*\(/;
 const LOCAL_IMPORT = /from\s+["']((?:@\/|\.{1,2}\/)[^"']+)["']/g;

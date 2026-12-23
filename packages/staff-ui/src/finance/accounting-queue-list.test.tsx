@@ -45,13 +45,13 @@ const counts = { needs_person: 4, failed: 2, waiting: 0, issued: 9 };
 type ListData = Omit<AccountingQueueListProps, "ports" | "listKey" | "sourceName">;
 
 /** The list with its ports stood in for, as an admin would wire them. */
-function Wired(props: ListData) {
+function Wired(props: ListData & { sourceName?: string }) {
   const stepUp = useStaffStepUp({ onReauthenticate: vi.fn() });
   return (
     <AccountingQueueList
+      sourceName="Bid"
       {...props}
       listKey="test.accounting"
-      sourceName="Bid"
       ports={{
         href,
         navigation: { pending: false, navigate, Link: PlainLink },
@@ -64,8 +64,8 @@ function Wired(props: ListData) {
   );
 }
 
-function renderList(patch: Partial<ListData> = {}) {
-  const props: ListData = {
+function renderList(patch: Partial<ListData & { sourceName: string }> = {}) {
+  const props: ListData & { sourceName?: string } = {
     search: {},
     tab: "failed",
     rows,
@@ -418,6 +418,29 @@ describe("AccountingQueueList: payments", () => {
     await waitFor(() => expect(release).toHaveBeenCalledTimes(1));
     expect(release.mock.calls[0]?.[0]).toMatchObject({ documentId: "doc-p" });
     expect(tryAgain).not.toHaveBeenCalled();
+  });
+
+  it("names the source product in the release dialog", async () => {
+    renderList({
+      sourceName: "Shop",
+      tab: "needs_person",
+      rows: toAccountingStaffRows([
+        accountingRow({
+          id: "doc-s",
+          reference: "LAX-SHOP-INV-dlv-0b6a7c1e",
+          state: "needs_review",
+          parked: "vat_on_delivery",
+          canTryAgain: false,
+          canRelease: true,
+        }),
+      ]),
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Release" })[0] as HTMLElement);
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(/It is checked against what Shop holds now and queued for Books/),
+    ).toBeTruthy();
+    expect(within(dialog).queryByText(/what Bid holds now/)).toBeNull();
   });
 
   it("asks to confirm it's them before a release when the sign-in is stale", async () => {

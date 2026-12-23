@@ -1361,6 +1361,17 @@ export {
   type AdminStockLocationWriteResult,
 } from "./admin-stock-location.js";
 export {
+  ADMIN_ACCOUNTING_CONNECTION_STATES,
+  ADMIN_ACCOUNTING_TABS,
+  AdminAccountingBooksStatusSchema,
+  AdminAccountingDocumentParamsSchema,
+  AdminAccountingQuerySchema,
+  AdminAccountingRefusalSchema,
+  BOOKS_CONNECTIONS_MANAGED_IN,
+  type AdminAccountingBooksStatus,
+  type AdminAccountingQuery,
+} from "./admin-accounting.js";
+export {
   AdminCodeRegistryArtistBodySchema,
   AdminCodeRegistryArtistSchema,
   AdminCodeRegistryCollectionBodySchema,

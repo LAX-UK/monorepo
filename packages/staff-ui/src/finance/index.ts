@@ -1,6 +1,7 @@
 /**
  * Finance screens shared by the staff admins (`@auction/staff-ui/finance`). Each screen takes its
- * data as props and its loaders, actions and routes as ports, so an admin supplies its own.
+ * data as props and its links, navigation, actions, sign-in prompt, notifications and refresh as
+ * ports, so an admin supplies its own.
  */
 export { AccountingQueueList } from "./accounting-queue-list.js";
 export type {

@@ -116,9 +116,9 @@ export type AccountingQueueListProps = {
   rehearsal: boolean;
   /** Stored documents that could not be read back; counted, not listed. */
   unreadable: number;
-  /** Bank transfers part received (bank transfers): listed for reconciliation, never sent to Books. */
+  /** Bank transfers part received: listed for reconciliation, never sent to Books. */
   partFunded?: AccountingPartFundedRow[];
-  /** "Pay several" refunds waiting to be assigned (refunds): no Books document until they are. */
+  /** "Pay several" refunds waiting to be assigned: no Books document until they are. */
   unattributed?: AccountingUnattributedRow[];
   /** The Books connection card, built by the page; shown above the queue. */
   booksConnection?: ReactNode;

@@ -1,9 +1,9 @@
-import { accountingRangeSummary } from "@auction/staff-ui/finance";
 /**
  * Pins the exact strings the staff list view models print for counts, before and after they moved
  * from a local `Intl.NumberFormat("en-GB")` to the staff kit's `formatStaffNumber`. The reference
  * is the old formatter itself, so a count never changes how it reads (grouping, no compact "k").
  */
+import { accountingRangeSummary } from "@auction/staff-ui/finance";
 import { describe, expect, it } from "vitest";
 import {
   lotCountLabel as artistLotCountLabel,
