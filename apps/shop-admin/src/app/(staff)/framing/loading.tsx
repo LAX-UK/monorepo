@@ -12,7 +12,7 @@ export default function FramingLoading() {
     <ListPageSkeleton
       title={FRAMING_COPY.title}
       description={FRAMING_COPY.description}
-      action={FRAMING_COPY.newOption}
+      action
       columns={[
         FRAMING_COPY.columns.option,
         { header: FRAMING_COPY.columns.leadTime, width: "168px", hideBelow: "lg" },

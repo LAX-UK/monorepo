@@ -7,7 +7,8 @@ import { cn } from "../lib/cn.js";
  *
  * The same markup as `DetailPageSkeleton` in `templates/detail-page.tsx`, which is a client module: a
  * route's loading file takes this one, from the `@auction/staff-ui/server` entry, so it adds no client script to the route.
- * `detail-page-skeleton.test.tsx` renders both and fails when they differ.
+ * `detail-page-skeleton.test.tsx` renders both and fails when they differ. `railWidth` is the one
+ * addition: the client skeleton has no use for it, and changing a client module moves the Bid routes.
  */
 export function DetailPageSkeleton({
   withRail = true,

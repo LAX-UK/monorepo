@@ -9,7 +9,7 @@ import { PageHeader } from "../shell/page-header.js";
  * A column of the loading table: its header, or the header with the parts of the real column
  * that set its width and alignment, so the header row and the rows under it line up as loaded.
  */
-export type ListPageSkeletonColumn =
+export type ListLoadingColumn =
   | string
   | {
       header: string;
@@ -105,16 +105,16 @@ function ActionPlaceholder({ label }: { label: string }) {
 }
 
 /** A control the real toolbar shows after the search, drawn at its final width. */
-export type ListPageSkeletonControl = "filter" | "display";
+export type ListLoadingControl = "filter" | "display";
 
 /** The phone list's row: how many lines it stacks and whether a round avatar leads them. */
-export type ListPageSkeletonPhoneRow = { lines?: 2 | 3; avatar?: boolean };
+export type ListLoadingPhoneRow = { lines?: 2 | 3; avatar?: boolean };
 
 /**
  * A row of the phone list. With the defaults it is `DataTable`'s own loading row (two bars); a list
  * that stacks a third line or leads with an avatar says so, and the row takes the real one's shape.
  */
-function PhoneRow({ lines = 2, avatar = false }: ListPageSkeletonPhoneRow) {
+function PhoneRow({ lines = 2, avatar = false }: ListLoadingPhoneRow) {
   if (lines === 2 && !avatar) {
     return (
       <li aria-hidden className="flex flex-col gap-2 px-4 py-3">
@@ -147,14 +147,15 @@ const STICKY_HEAD_CELL =
  * For route `loading` files, which cannot pass the page's column functions.
  *
  * A server component with no client module in its imports, so a page that draws it as a `Suspense`
- * fallback adds no JavaScript to its route. It is the one list skeleton: the kit's client entry
- * (`data/list-page-skeleton.tsx`) draws this same markup and nothing of its own, so there is no
- * second copy to drift. The table is `DataTable`'s own loading markup (its card, header cells,
- * eight rows and the phone list) and the strip is `MetricStrip`'s; `list-page-skeleton.test.tsx`
- * renders both and fails when they differ. The busy state is announced once: `aria-busy` on the page and one polite
- * "Loading" output, as the record screens do.
+ * fallback adds no JavaScript to its route (it is the `@auction/staff-ui/server` entry's
+ * `ListLoadingSkeleton`; the kit's `ListPageSkeleton` in `data/list-page-skeleton.tsx` is a client
+ * module and stays for the pages that already ship it, because moving it would change the client
+ * set every Bid route shares). The name differs on purpose: the two are never confused, and
+ * `list-page-skeleton.test.tsx` renders `DataTable`, `MetricStrip` and the kit's skeleton beside
+ * this one and fails when they differ, so they cannot drift. The busy state is announced once:
+ * `aria-busy` on the page and one polite "Loading" output, as the record screens do.
  */
-export function ListPageSkeleton({
+export function ListLoadingSkeleton({
   title,
   description,
   columns,
@@ -174,7 +175,7 @@ export function ListPageSkeleton({
    * Column headers, so the header row is already right. A column that sets a width, aligns right
    * or hides on a narrow screen says so with the object form.
    */
-  columns: readonly ListPageSkeletonColumn[];
+  columns: readonly ListLoadingColumn[];
   /**
    * The label of the page's primary action beside its title, drawn as a placeholder the width of
    * that button. Leave it out when the page has none.
@@ -202,15 +203,15 @@ export function ListPageSkeleton({
    * The controls after the search, in order: "Filter" and "Display" by default. A list that has no
    * filters passes `["display"]`, none passes `[]`, so the toolbar shows only what the real one does.
    */
-  controls?: readonly ListPageSkeletonControl[];
+  controls?: readonly ListLoadingControl[];
   /**
    * The rows of the phone list: two lines by default (the name and one fact), three when the list
    * stacks more under it, and an avatar when the first column leads with one, so the rows are
    * already the height they will be.
    */
-  phoneRow?: ListPageSkeletonPhoneRow;
+  phoneRow?: ListLoadingPhoneRow;
 }) {
-  const specs: Array<Exclude<ListPageSkeletonColumn, string>> = columns.map((column) =>
+  const specs: Array<Exclude<ListLoadingColumn, string>> = columns.map((column) =>
     typeof column === "string" ? { header: column } : column,
   );
   const label = `${title}, loading`;
@@ -360,7 +361,7 @@ export function ListPageSkeleton({
  * quiet blocks where a heading and a table will be. For the loading file that stands in for any
  * page that has none of its own, so it can never show another page's name, or a fake one.
  */
-export function NeutralPageSkeleton() {
+export function NeutralLoadingSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-busy="true">
       <output className="sr-only">Loading</output>

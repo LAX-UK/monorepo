@@ -1,7 +1,7 @@
 import type {
-  ListPageSkeletonColumn,
-  ListPageSkeletonControl,
-  ListPageSkeletonPhoneRow,
+  ListLoadingColumn,
+  ListLoadingControl,
+  ListLoadingPhoneRow,
 } from "@auction/staff-ui/server";
 
 /**
@@ -19,13 +19,13 @@ export type ListScreen = {
   source: string;
   title: string;
   description: string;
-  columns: readonly ListPageSkeletonColumn[];
+  columns: readonly ListLoadingColumn[];
   /** The label of the primary action beside the title; the placeholder is as wide as the button. */
   action?: string;
   /** The controls after the search, when the list shows fewer than Filter and Display. */
-  controls?: readonly ListPageSkeletonControl[];
+  controls?: readonly ListLoadingControl[];
   /** The phone list's rows, when they stack more than a name and one fact. */
-  phoneRow?: ListPageSkeletonPhoneRow;
+  phoneRow?: ListLoadingPhoneRow;
   /** How many metrics the summary strip shows. */
   metrics?: number;
   /** A checkbox column for bulk actions. */

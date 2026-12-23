@@ -10,11 +10,11 @@
  * carries a `"use client"` directive or imports anything else from outside the package.
  */
 export { cn } from "./lib/cn.js";
-export { ListPageSkeleton, NeutralPageSkeleton } from "./loading/list-page-skeleton.js";
+export { ListLoadingSkeleton, NeutralLoadingSkeleton } from "./loading/list-page-skeleton.js";
 export type {
-  ListPageSkeletonColumn,
-  ListPageSkeletonControl,
-  ListPageSkeletonPhoneRow,
+  ListLoadingColumn,
+  ListLoadingControl,
+  ListLoadingPhoneRow,
 } from "./loading/list-page-skeleton.js";
 export { DetailPageSkeleton } from "./loading/detail-page-skeleton.js";
 export { PageHeader, STAFF_PAGE_TITLE_CLASS } from "./shell/page-header.js";

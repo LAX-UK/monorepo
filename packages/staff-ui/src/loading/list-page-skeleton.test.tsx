@@ -1,50 +1,54 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DataTable } from "../data/data-table.js";
+import {
+  ListPageSkeleton as ClientListPageSkeleton,
+  NeutralPageSkeleton as ClientNeutralPageSkeleton,
+} from "../data/list-page-skeleton.js";
 import type { DataColumn } from "../data/types.js";
 import { MetricStrip } from "../display/metric-strip.js";
-import { ListPageSkeleton, NeutralPageSkeleton } from "./list-page-skeleton.js";
+import { ListLoadingSkeleton, NeutralLoadingSkeleton } from "./list-page-skeleton.js";
 
 describe("loading skeletons", () => {
-  it("ListPageSkeleton shows the real title it is given, never 'Loading…'", () => {
-    render(<ListPageSkeleton title="Orders" columns={["Order", "Status"]} />);
+  it("ListLoadingSkeleton shows the real title it is given, never 'Loading…'", () => {
+    render(<ListLoadingSkeleton title="Orders" columns={["Order", "Status"]} />);
     expect(screen.getByRole("heading", { name: "Orders" })).toBeTruthy();
     expect(document.body.textContent).not.toContain("Loading…");
   });
 
-  it("ListPageSkeleton shows its description under the title, and none when it has none", () => {
+  it("ListLoadingSkeleton shows its description under the title, and none when it has none", () => {
     const { unmount } = render(
-      <ListPageSkeleton title="Framing" description="The options." columns={["Name"]} />,
+      <ListLoadingSkeleton title="Framing" description="The options." columns={["Name"]} />,
     );
     expect(screen.getByText("The options.")).toBeTruthy();
     unmount();
-    render(<ListPageSkeleton title="Orders" columns={["Name"]} />);
+    render(<ListLoadingSkeleton title="Orders" columns={["Name"]} />);
     expect(screen.queryByText("The options.")).toBeNull();
   });
 
-  it("ListPageSkeleton draws the search toolbar by default and with toolbar", () => {
+  it("ListLoadingSkeleton draws the search toolbar by default and with toolbar", () => {
     const search = (root: HTMLElement) => root.querySelectorAll(".h-control-sm").length;
-    const byDefault = render(<ListPageSkeleton title="A" columns={["A"]} />).container;
-    const explicit = render(<ListPageSkeleton title="A" columns={["A"]} toolbar />).container;
+    const byDefault = render(<ListLoadingSkeleton title="A" columns={["A"]} />).container;
+    const explicit = render(<ListLoadingSkeleton title="A" columns={["A"]} toolbar />).container;
     expect(search(byDefault)).toBeGreaterThan(0);
     expect(search(explicit)).toBe(search(byDefault));
     expect(byDefault.innerHTML).toBe(explicit.innerHTML);
   });
 
-  it("ListPageSkeleton leaves the toolbar out with toolbar={false}", () => {
-    const { container } = render(<ListPageSkeleton title="A" columns={["A"]} toolbar={false} />);
+  it("ListLoadingSkeleton leaves the toolbar out with toolbar={false}", () => {
+    const { container } = render(<ListLoadingSkeleton title="A" columns={["A"]} toolbar={false} />);
     expect(container.querySelectorAll(".h-control-sm")).toHaveLength(0);
     expect(container.querySelector("table, [role='table'], [role='grid']")).toBeTruthy();
   });
 
-  it("ListPageSkeleton rows follow density, comfortable by default", () => {
+  it("ListLoadingSkeleton rows follow density, comfortable by default", () => {
     const rows = (root: HTMLElement, height: string) => root.querySelectorAll(`.${height}`).length;
-    const byDefault = render(<ListPageSkeleton title="A" columns={["A"]} />).container;
+    const byDefault = render(<ListLoadingSkeleton title="A" columns={["A"]} />).container;
     const comfortable = render(
-      <ListPageSkeleton title="A" columns={["A"]} density="comfortable" />,
+      <ListLoadingSkeleton title="A" columns={["A"]} density="comfortable" />,
     ).container;
     const compact = render(
-      <ListPageSkeleton title="A" columns={["A"]} density="compact" />,
+      <ListLoadingSkeleton title="A" columns={["A"]} density="compact" />,
     ).container;
     expect(byDefault.innerHTML).toBe(comfortable.innerHTML);
     expect(rows(comfortable, "h-11")).toBeGreaterThan(0);
@@ -52,9 +56,9 @@ describe("loading skeletons", () => {
     expect(rows(compact, "h-11")).toBeLessThan(rows(comfortable, "h-11"));
   });
 
-  it("ListPageSkeleton takes columns as strings or with their width, alignment and breakpoint", () => {
+  it("ListLoadingSkeleton takes columns as strings or with their width, alignment and breakpoint", () => {
     const { container } = render(
-      <ListPageSkeleton
+      <ListLoadingSkeleton
         title="A"
         toolbar={false}
         columns={[
@@ -72,13 +76,13 @@ describe("loading skeletons", () => {
     expect(heads[2]?.className).toContain("text-right");
   });
 
-  it("ListPageSkeleton draws an action beside the title only with action, as wide as its label", () => {
-    const without = render(<ListPageSkeleton title="A" columns={["A"]} />).container;
+  it("ListLoadingSkeleton draws an action beside the title only with action, as wide as its label", () => {
+    const without = render(<ListLoadingSkeleton title="A" columns={["A"]} />).container;
     expect(without.querySelectorAll(".h-lax-control-md")).toHaveLength(0);
     const action = (label: string) =>
-      render(<ListPageSkeleton title="A" columns={["A"]} action={label} />).container.querySelector(
-        ".h-lax-control-md",
-      );
+      render(
+        <ListLoadingSkeleton title="A" columns={["A"]} action={label} />,
+      ).container.querySelector(".h-lax-control-md");
     // The placeholder is the real button's size (`buttonVariants` md) with its label kept
     // invisible, so the width follows the label.
     expect(action("New artist")?.textContent).toBe("New artist");
@@ -87,10 +91,10 @@ describe("loading skeletons", () => {
     expect(action("Reserve original")?.textContent).toBe("Reserve original");
   });
 
-  it("ListPageSkeleton draws only the toolbar controls it is given", () => {
+  it("ListLoadingSkeleton draws only the toolbar controls it is given", () => {
     const controls = (list?: readonly ("filter" | "display")[]) =>
       render(
-        <ListPageSkeleton title="A" columns={["A"]} {...(list ? { controls: list } : {})} />,
+        <ListLoadingSkeleton title="A" columns={["A"]} {...(list ? { controls: list } : {})} />,
       ).container.querySelectorAll("[data-staff-sticky-toolbar] .h-control-sm");
     // The search, and by default Filter and Display.
     expect(controls()).toHaveLength(3);
@@ -99,10 +103,10 @@ describe("loading skeletons", () => {
     expect(controls([])).toHaveLength(1);
   });
 
-  it("ListPageSkeleton sets the phone rows' lines and avatar", () => {
+  it("ListLoadingSkeleton sets the phone rows' lines and avatar", () => {
     const rows = (phoneRow?: { lines?: 2 | 3; avatar?: boolean }) =>
       render(
-        <ListPageSkeleton title="A" columns={["A"]} {...(phoneRow ? { phoneRow } : {})} />,
+        <ListLoadingSkeleton title="A" columns={["A"]} {...(phoneRow ? { phoneRow } : {})} />,
       ).container.querySelectorAll("ul li");
     const first = (phoneRow?: { lines?: 2 | 3; avatar?: boolean }) => rows(phoneRow)[0];
     expect(first()?.querySelectorAll(".lax-skeleton")).toHaveLength(2);
@@ -112,9 +116,9 @@ describe("loading skeletons", () => {
     expect(rows()).toHaveLength(6);
   });
 
-  it("ListPageSkeleton marks one region busy and announces Loading once, politely", () => {
+  it("ListLoadingSkeleton marks one region busy and announces Loading once, politely", () => {
     const { container } = render(
-      <ListPageSkeleton title="A" columns={["A"]} metrics={2} selectable action="New a" />,
+      <ListLoadingSkeleton title="A" columns={["A"]} metrics={2} selectable action="New a" />,
     );
     expect(container.querySelectorAll("[aria-busy]")).toHaveLength(1);
     expect(container.querySelector("[aria-busy]")).toBe(container.firstElementChild);
@@ -123,29 +127,29 @@ describe("loading skeletons", () => {
     expect(container.querySelectorAll("[aria-live]")).toHaveLength(0);
   });
 
-  it("ListPageSkeleton draws a footnote under the table, as a bar or as text", () => {
-    const none = render(<ListPageSkeleton title="A" columns={["A"]} />).container;
-    const bar = render(<ListPageSkeleton title="A" columns={["A"]} footnote />).container;
+  it("ListLoadingSkeleton draws a footnote under the table, as a bar or as text", () => {
+    const none = render(<ListLoadingSkeleton title="A" columns={["A"]} />).container;
+    const bar = render(<ListLoadingSkeleton title="A" columns={["A"]} footnote />).container;
     expect(bar.querySelectorAll(".w-3\\/4")).toHaveLength(
       none.querySelectorAll(".w-3\\/4").length + 1,
     );
-    render(<ListPageSkeleton title="A" columns={["A"]} footnote="Quoted above 80 cm." />);
+    render(<ListLoadingSkeleton title="A" columns={["A"]} footnote="Quoted above 80 cm." />);
     expect(screen.getByText("Quoted above 80 cm.")).toBeTruthy();
   });
 
-  it("ListPageSkeleton with string columns and no new props is unchanged", () => {
-    const a = render(<ListPageSkeleton title="A" columns={["A", "B"]} />).container;
+  it("ListLoadingSkeleton with string columns and no new props is unchanged", () => {
+    const a = render(<ListLoadingSkeleton title="A" columns={["A", "B"]} />).container;
     const b = render(
-      <ListPageSkeleton title="A" columns={[{ header: "A" }, { header: "B" }]} />,
+      <ListLoadingSkeleton title="A" columns={[{ header: "A" }, { header: "B" }]} />,
     ).container;
     expect(a.innerHTML).toBe(b.innerHTML);
   });
 
-  it("ListPageSkeleton keeps the checkbox column of a selectable list, and adds nothing by default", () => {
+  it("ListLoadingSkeleton keeps the checkbox column of a selectable list, and adds nothing by default", () => {
     const cells = (root: HTMLElement) => root.querySelectorAll("thead th").length;
-    const plain = render(<ListPageSkeleton title="A" columns={["A", "B"]} />).container;
+    const plain = render(<ListLoadingSkeleton title="A" columns={["A", "B"]} />).container;
     const selectable = render(
-      <ListPageSkeleton title="A" columns={["A", "B"]} selectable />,
+      <ListLoadingSkeleton title="A" columns={["A", "B"]} selectable />,
     ).container;
     expect(cells(selectable)).toBe(cells(plain) + 1);
     expect(selectable.querySelector("th")?.getAttribute("style")).toContain("44px");
@@ -167,7 +171,7 @@ describe("loading skeletons", () => {
         />,
       ).container;
       const drawn = render(
-        <ListPageSkeleton title="Things" columns={["A"]} metrics={count} />,
+        <ListLoadingSkeleton title="Things" columns={["A"]} metrics={count} />,
       ).container;
       const strip = (root: HTMLElement) => {
         const section = root.querySelector("section")?.cloneNode(true) as HTMLElement | undefined;
@@ -229,7 +233,7 @@ describe("loading skeletons", () => {
           toolbar={<div />}
         />,
       ).container;
-      const drawn = render(<ListPageSkeleton title="Things" columns={["A"]} />).container;
+      const drawn = render(<ListLoadingSkeleton title="Things" columns={["A"]} />).container;
       const frame = (root: HTMLElement) =>
         root.querySelector("[data-staff-sticky-toolbar]")?.className;
       expect(frame(drawn)).toBe(frame(reference));
@@ -238,14 +242,60 @@ describe("loading skeletons", () => {
 
     it.each(["comfortable", "compact"] as const)("at %s density", (density) => {
       const drawn = render(
-        <ListPageSkeleton title="Things" columns={columns} density={density} toolbar={false} />,
+        <ListLoadingSkeleton title="Things" columns={columns} density={density} toolbar={false} />,
       ).container;
       expect(parts(drawn)).toEqual(parts(real(density)));
     });
   });
 
-  it("NeutralPageSkeleton has no heading and no title text", () => {
-    render(<NeutralPageSkeleton />);
+  it("draws what the kit's client ListPageSkeleton draws, with and without a toolbar and summary", () => {
+    for (const props of [
+      {},
+      { toolbar: false },
+      { views: false },
+      { metrics: 3 },
+      { footnote: "Quoted above 80 cm." },
+      { footnote: true, density: "compact" as const },
+    ]) {
+      const columns = ["A", { header: "B", width: "120px", numeric: true }];
+      const mine = render(
+        <ListLoadingSkeleton title="T" description="D" columns={columns} {...props} />,
+      );
+      const kit = render(
+        <ClientListPageSkeleton title="T" description="D" columns={columns} {...props} />,
+      );
+      // Differences on purpose, each matching the real list better than the kit's older client
+      // skeleton: its views row is 41px tall (the tabs and the line under them); on a phone the
+      // search takes a row of its own with the buttons wrapping under it; the page is marked busy
+      // once, with one polite "Loading" output, where the client one marks four regions.
+      const normal = (html: string) =>
+        html
+          .replace("h-[41px]", "h-10")
+          .replace(
+            "flex flex-wrap items-center gap-2 px-3 py-2.5 md:flex-nowrap",
+            "flex items-center gap-2 px-3 py-2.5",
+          )
+          .replace(
+            "w-full rounded-staff-sm md:w-auto md:min-w-0 md:flex-1",
+            "min-w-0 flex-1 rounded-staff-sm",
+          )
+          .replace('<output class="sr-only">Loading</output>', "")
+          .replace(/ aria-busy="true"/g, "")
+          .replace('<p aria-live="polite" class="sr-only"></p>', "");
+      expect(normal(mine.container.innerHTML), JSON.stringify(props)).toBe(
+        normal(kit.container.innerHTML),
+      );
+    }
+  });
+
+  it("NeutralLoadingSkeleton draws what the kit's client one draws", () => {
+    expect(render(<NeutralLoadingSkeleton />).container.innerHTML).toBe(
+      render(<ClientNeutralPageSkeleton />).container.innerHTML,
+    );
+  });
+
+  it("NeutralLoadingSkeleton has no heading and no title text", () => {
+    render(<NeutralLoadingSkeleton />);
     expect(screen.queryByRole("heading")).toBeNull();
     expect(document.body.textContent).not.toContain("Loading…");
     expect(document.querySelector("[aria-busy='true']")).toBeTruthy();

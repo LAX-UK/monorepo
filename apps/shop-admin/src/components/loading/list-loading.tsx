@@ -1,5 +1,5 @@
 import { LIST_SCREENS, type ListScreen, type ListScreenId } from "@/lib/list-screens";
-import { ListPageSkeleton } from "@auction/staff-ui/server";
+import { ListLoadingSkeleton } from "@auction/staff-ui/server";
 
 /**
  * A LAX Admin list while it loads, the `Suspense` fallback of its page: the page's real title and description, its summary strip and
@@ -13,7 +13,7 @@ import { ListPageSkeleton } from "@auction/staff-ui/server";
 export function ListLoading({ screen }: { screen: ListScreenId }) {
   const spec: ListScreen = LIST_SCREENS[screen];
   return (
-    <ListPageSkeleton
+    <ListLoadingSkeleton
       title={spec.title}
       description={spec.description}
       columns={spec.columns}

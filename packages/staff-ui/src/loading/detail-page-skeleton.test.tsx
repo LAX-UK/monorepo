@@ -9,8 +9,6 @@ describe("the loading entry's DetailPageSkeleton", () => {
     [{ withRail: false }],
     [{ withSummary: true }],
     [{ withRail: false, withSummary: true }],
-    [{ railWidth: "360px" as const }],
-    [{ railWidth: "360px" as const, withSummary: true }],
   ])("draws what the client DetailPageSkeleton draws %j", (props) => {
     expect(render(<DetailPageSkeleton {...props} />).container.innerHTML).toBe(
       render(<ClientSkeleton {...props} />).container.innerHTML,
