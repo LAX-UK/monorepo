@@ -1,10 +1,12 @@
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
 import type { IStripeClientFactory } from "../../lib/stripe-client.js";
 import { paymentProviderErrorFromUnknown } from "../payment/payment-service-errors.js";
 import {
   RefundSourceAccountUnknownError,
+  RefundSourceCheckFailedError,
   StripeRefundSourceGuard,
+  isRefundNotSent,
   senderIsKnown,
 } from "./refund-source-guard.js";
 import { StripePaymentGateway } from "./stripe-payment-gateway.js";
@@ -109,6 +111,67 @@ describe("StripeRefundSourceGuard", () => {
     await expect(guard.assertKnown({ paymentIntentId: "pi_1" })).rejects.toBeInstanceOf(
       RefundSourceAccountUnknownError,
     );
+  });
+});
+
+describe("StripeRefundSourceGuard when Stripe cannot be read", () => {
+  it("is a not-sent outcome when reading the charge fails", async () => {
+    const { guard, stripe } = guardWith({});
+    stripe.charges.retrieve.mockRejectedValue(new Error("socket hang up"));
+    const error = await guard.assertKnown({ chargeId: "ch_1" }).catch((e) => e);
+    expect(error).toBeInstanceOf(RefundSourceCheckFailedError);
+    expect(error).not.toBeInstanceOf(RefundSourceAccountUnknownError);
+    expect(isRefundNotSent(error)).toBe(true);
+    expect(paymentProviderErrorFromUnknown(error)).toMatchObject({
+      status: 503,
+      stripeCode: "source_check_failed",
+    });
+  });
+
+  it("is a not-sent outcome when reading the funding transfers fails", async () => {
+    const { guard, stripe } = guardWith({});
+    stripe.customers.listCashBalanceTransactions.mockRejectedValue(new Error("boom"));
+    await expect(guard.assertKnown({ chargeId: "ch_1" })).rejects.toBeInstanceOf(
+      RefundSourceCheckFailedError,
+    );
+  });
+
+  it("retries a Stripe read that failed to connect, like every other Stripe call", async () => {
+    vi.useFakeTimers();
+    try {
+      const { guard, stripe } = guardWith({ transactions: [funded("123456", "5678")] });
+      stripe.charges.retrieve
+        .mockRejectedValueOnce(
+          new Stripe.errors.StripeConnectionError({ message: "down", type: "api_error" }),
+        )
+        .mockResolvedValue({
+          payment_method_details: { type: "customer_balance" },
+          customer: "cus_1",
+        });
+      const outcome = guard.assertKnown({ chargeId: "ch_1" });
+      await vi.advanceTimersByTimeAsync(2500);
+      await expect(outcome).resolves.toBeUndefined();
+      expect(stripe.charges.retrieve).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("makes no refund when the check cannot read Stripe", async () => {
+    const create = vi.fn();
+    const stripe = { refunds: { create } } as unknown as Stripe;
+    const factory: IStripeClientFactory = { get: () => stripe, require: () => stripe };
+    const guard = { assertKnown: vi.fn().mockRejectedValue(new RefundSourceCheckFailedError()) };
+    const gateway = new StripePaymentGateway(
+      { STRIPE_SECRET_KEY: "sk_test" },
+      factory,
+      null,
+      guard,
+    );
+    await expect(gateway.createRefund({ chargeId: "ch_1", amount: 100 })).rejects.toBeInstanceOf(
+      RefundSourceCheckFailedError,
+    );
+    expect(create).not.toHaveBeenCalled();
   });
 });
 

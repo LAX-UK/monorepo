@@ -12,7 +12,10 @@ import type {
   IStripeRefundWatchRepository,
   ITransactionRunner,
 } from "@auction/persistence/interfaces";
-import { RefundSourceAccountUnknownError } from "../stripe/refund-source-guard.js";
+import {
+  RefundSourceAccountUnknownError,
+  RefundSourceCheckFailedError,
+} from "../stripe/refund-source-guard.js";
 import type { IStripeCaptureRefundGateway } from "../stripe/stripe-payment-gateway.js";
 import { isCountedRefund, isReturnedNothing } from "../stripe/stripe-refund-status.js";
 import type { IDealCheckoutGateway } from "./deal-payment-ports.js";
@@ -118,6 +121,10 @@ export class DealReversalService {
     } catch (e) {
       if (e instanceof RefundSourceAccountUnknownError) {
         return { ok: false, error: "source_account_unknown" };
+      }
+      // The check could not read Stripe: nothing was sent, so it is simply unavailable for now.
+      if (e instanceof RefundSourceCheckFailedError) {
+        return { ok: false, error: "refund_unavailable" };
       }
       throw e;
     }

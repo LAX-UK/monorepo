@@ -330,7 +330,9 @@ describe.skipIf(!HAS_DB)(
         .values({
           paymentId: credited.raised.payment.id,
           sortCode: "123456",
-          accountNumber: "87654321",
+          // The API seals the number; the worker never reads it, so any envelope will do.
+          accountNumberSealed: `v1:sealed-${randomUUID()}`,
+          accountLast4: "4321",
           recordedBy: credited.buyer.buyerId,
         })
         .returning();

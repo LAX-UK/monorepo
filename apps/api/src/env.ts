@@ -264,6 +264,12 @@ const envSchema = z
     ZOHO_BOOKS_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().optional()),
     ZOHO_BOOKS_CLIENT_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
     ZOHO_BOOKS_TOKEN_DEK_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+    /**
+     * Seals the sending account numbers of bank payments (Finance › Bank refunds), the same
+     * AES-256-GCM envelope as the token keys: 64 hex chars or base64 of 32 bytes, its own key.
+     * Unset, recording or reading a sending account is refused (503) and nothing is stored in plain.
+     */
+    BANK_SOURCE_DEK_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
     /** The web page Zoho sends the person back to, registered with the Zoho client (https, EU accounts). */
     ZOHO_BOOKS_REDIRECT_URI: z.preprocess(emptyToUndefined, z.string().url().optional()),
     ZOHO_BOOKS_API_BASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
@@ -692,6 +698,17 @@ const envSchema = z
     }
     const appEnv = e.APP_ENV;
 
+    if (e.BANK_SOURCE_DEK_KEY) {
+      try {
+        parseAuthDekKey(e.BANK_SOURCE_DEK_KEY);
+      } catch {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "BANK_SOURCE_DEK_KEY must be 64 hex chars or base64 of exactly 32 bytes",
+          path: ["BANK_SOURCE_DEK_KEY"],
+        });
+      }
+    }
     if (e.XERO_CLIENT_ID) {
       if (!e.XERO_TOKEN_DEK_KEY) {
         ctx.addIssue({

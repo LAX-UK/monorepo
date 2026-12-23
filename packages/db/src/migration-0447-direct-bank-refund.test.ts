@@ -45,14 +45,59 @@ describe("migration 0447 direct bank refunds", () => {
     expect(migration).toContain("DEFERRABLE INITIALLY DEFERRED");
   });
 
+  it("seals the account number at rest and keeps the digits out of the table", () => {
+    const source = migration.slice(
+      migration.indexOf('CREATE TABLE IF NOT EXISTS "payment_bank_source"'),
+      migration.indexOf('CREATE TABLE IF NOT EXISTS "direct_bank_refund" ('),
+    );
+    expect(source).toContain('"account_number_sealed" text NOT NULL');
+    expect(source).toMatch(/CHECK \("account_number_sealed" LIKE 'v1:%'\)/);
+    // The last four are a plain column, not derived, and no digits check or plain column remains.
+    expect(source).toMatch(/"account_last4" text NOT NULL/);
+    expect(source).not.toContain("GENERATED");
+    expect(source).not.toMatch(/"account_number" /);
+    expect(source).not.toContain("{8}");
+  });
+
+  it("holds one current source per payment, history by supersession, and who recorded it", () => {
+    expect(migration).toMatch(
+      /CREATE UNIQUE INDEX IF NOT EXISTS "payment_bank_source_current_uidx"\s+ON "payment_bank_source" \("payment_id"\) WHERE "superseded_at" IS NULL/,
+    );
+    expect(migration).toContain('"recorded_by" text NOT NULL');
+    expect(migration).toContain('"supersedes_id" uuid');
+    expect(migration).toContain('CREATE TRIGGER "payment_bank_source_guard"');
+    expect(migration).toContain("a bank refund is live for the payment");
+  });
+
+  it("keeps the recorder of the source from approving, and lets a request be withdrawn", () => {
+    expect(migration).toContain('CREATE TRIGGER "direct_bank_refund_approver_not_recorder"');
+    expect(migration).toMatch(/BEFORE INSERT OR UPDATE OF "approved_by" ON "direct_bank_refund"/);
+    expect(migration).toContain("'requested', 'approved', 'recorded', 'withdrawn'");
+    expect(migration).toMatch(
+      /"direct_bank_refund_credit_note_uidx"\s+ON "direct_bank_refund" \("credit_note_document_id"\) WHERE "status" <> 'withdrawn'/,
+    );
+    expect(migration).toContain('"withdrawn_by" text');
+  });
+
+  it("audits the source's history and a withdrawal in the same append-only trail", () => {
+    for (const action of ["'withdrawn'", "'source_recorded'", "'source_superseded'"]) {
+      expect(migration).toContain(action);
+    }
+    expect(migration).toContain('"payment_id" uuid,');
+  });
+
   it("keeps the audit append-only and never stores a full account number outside the source", () => {
     expect(migration).toContain('BEFORE UPDATE OR DELETE ON "direct_bank_refund_audit"');
     expect(migration).toContain('BEFORE TRUNCATE ON "direct_bank_refund_audit"');
     const refundTable = migration.slice(
       migration.indexOf('CREATE TABLE IF NOT EXISTS "direct_bank_refund" ('),
-      migration.indexOf('CREATE TABLE IF NOT EXISTS "direct_bank_refund_audit"'),
+      migration.indexOf('CREATE UNIQUE INDEX IF NOT EXISTS "direct_bank_refund_credit_note_uidx"'),
     );
     expect(refundTable).not.toContain("account_number");
+    const auditTable = migration.slice(
+      migration.indexOf('CREATE TABLE IF NOT EXISTS "direct_bank_refund_audit"'),
+    );
+    expect(auditTable).not.toContain("account_number");
   });
 
   it("rolls back what it added and removes its own ledger row", () => {
@@ -68,5 +113,8 @@ describe("migration 0447 direct bank refunds", () => {
     expect(rollback.match(/DELETE FROM/g)).toHaveLength(1);
     const when = journal.entries.find((e) => e.tag === TAG)?.when;
     expect(rollback).toContain(`created_at = ${when}`);
+    for (const fn of ["direct_bank_refund_approver_not_recorder", "payment_bank_source_guard"]) {
+      expect(rollback).toContain(`DROP FUNCTION IF EXISTS "${fn}"()`);
+    }
   });
 });

@@ -16,8 +16,23 @@ export type DirectBankRefundStoredRefusalCode =
   | "refund_not_found"
   | "refund_not_approved"
   | "already_recorded"
+  | "already_withdrawn"
   | "different_account_on_record"
-  | "idempotency_key_in_use";
+  | "idempotency_key_in_use"
+  /** The payment was not made by bank transfer (a card payment goes back to the card). */
+  | "payment_not_bank_transfer"
+  /** No money has been received on the payment, or it was already refunded in full. */
+  | "payment_not_received"
+  /** Stripe already refunded the payment. */
+  | "payment_already_refunded"
+  /** The person who recorded the sending account cannot approve a refund to it. */
+  | "approver_recorded_source"
+  /** The sending account cannot be corrected while a refund request is live for the payment. */
+  | "source_has_active_refund"
+  /** A correction that names the account already on record. */
+  | "source_unchanged"
+  | "source_sealing_unavailable"
+  | "bad_withdrawal";
 
 export type DirectBankRefundRefusalCode = DirectBankRefundCode | DirectBankRefundStoredRefusalCode;
 
@@ -36,7 +51,8 @@ export const DIRECT_BANK_REFUND_COPY: Readonly<Record<DirectBankRefundRefusalCod
     "A bank refund goes only to the account the money came from. It cannot be sent anywhere else.",
   source_account_unknown:
     "The account this money came from is not known, so it cannot be refunded here. Find the source account first.",
-  exceeds_refundable: "This is more than the credit note has left to give back.",
+  exceeds_refundable:
+    "This is more than is left to give back. The credit note and the money actually received on the payment both limit it.",
   approver_is_requester:
     "You asked for this refund, so a different member of staff must approve it.",
   already_approved: "Someone else has already approved this refund.",
@@ -54,8 +70,22 @@ export const DIRECT_BANK_REFUND_COPY: Readonly<Record<DirectBankRefundRefusalCod
   refund_not_found: "That bank refund could not be found.",
   refund_not_approved: "A second member of staff must approve the refund before it is recorded.",
   already_recorded: "This refund has already been recorded.",
+  already_withdrawn: "This refund request was withdrawn.",
+  payment_not_bank_transfer:
+    "Only a payment made by bank transfer can be refunded this way. A card payment goes back to the card.",
+  payment_not_received:
+    "No money has been received on this payment, or what was received has already been given back.",
+  payment_already_refunded: "This payment has already been refunded through Stripe.",
+  approver_recorded_source:
+    "You recorded the account this refund goes to, so a different member of staff must approve it.",
+  source_has_active_refund:
+    "A bank refund is waiting on this payment. Withdraw it before correcting the sending account.",
+  source_unchanged: "That is the sending account already on record.",
+  source_sealing_unavailable:
+    "Bank accounts cannot be stored or read right now because the encryption key is not set up. Nothing was changed.",
+  bad_withdrawal: "Give a reason of 10 to 1,000 characters for withdrawing the request.",
   different_account_on_record:
-    "This payment already has a different sending account on record. It is never replaced.",
+    "This payment already has a different sending account on record. To change it, correct it with a reason; the earlier record stays in the history.",
   idempotency_key_in_use:
     "That request key was already used for another refund. Open the form again to ask afresh.",
 };

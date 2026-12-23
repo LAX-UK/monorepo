@@ -364,8 +364,12 @@ export const API_DIRECT_BANK_REFUND_UPDATE_COLUMNS = [
   "paid_on",
   "recorded_by",
   "recorded_at",
+  "withdrawn_by",
+  "withdrawn_at",
   "updated_at",
 ] as const;
+/** The one column of a sending account api_app may change: the mark that a correction replaced it. */
+export const API_BANK_SOURCE_UPDATE_COLUMNS = ["superseded_at"] as const;
 export const WORKER_DIRECT_BANK_REFUND_READ_TABLES = [
   "direct_bank_refund",
   "direct_bank_refund_audit",
@@ -2167,6 +2171,14 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
                 "api_app",
                 tableName,
                 API_DIRECT_BANK_REFUND_UPDATE_COLUMNS,
+              );
+            }
+            if (tableName === "payment_bank_source") {
+              await grantColumnUpdateIfExists(
+                client,
+                "api_app",
+                tableName,
+                API_BANK_SOURCE_UPDATE_COLUMNS,
               );
             }
             continue;

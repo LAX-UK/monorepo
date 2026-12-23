@@ -18,7 +18,9 @@ function build(who: { staffRoles: string[]; recent?: boolean } | null) {
     request: vi.fn().mockResolvedValue({ id: REFUND }),
     approve: vi.fn().mockResolvedValue({ id: REFUND }),
     record: vi.fn().mockResolvedValue({ id: REFUND }),
+    withdraw: vi.fn().mockResolvedValue({ id: REFUND }),
     recordBankSource: vi.fn().mockResolvedValue({ paymentId: PAYMENT }),
+    correctBankSource: vi.fn().mockResolvedValue({ paymentId: PAYMENT }),
   };
   const kept = new Map<string, string>();
   const container = {
@@ -82,15 +84,27 @@ const WRITES = {
     path: `/finance/bank-refunds/${REFUND}/record`,
     body: { paidOn: "2026-12-23" },
   },
+  withdraw: {
+    method: "POST",
+    path: `/finance/bank-refunds/${REFUND}/withdraw`,
+    body: { reason: "Asked on the wrong payment." },
+  },
   source: {
     method: "PUT",
     path: `/payments/${PAYMENT}/bank-source`,
     body: { sortCode: "12-34-56", accountNumber: "12345678" },
   },
+  correction: {
+    method: "POST",
+    path: `/payments/${PAYMENT}/bank-source/correction`,
+    body: { sortCode: "12-34-56", accountNumber: "12345679", reason: "Typed the wrong digits." },
+  },
 } as const;
 
 const called = (d: ReturnType<typeof build>["directBankRefund"]) =>
-  [d.request, d.approve, d.record, d.recordBankSource].some((f) => f.mock.calls.length > 0);
+  [d.request, d.approve, d.record, d.withdraw, d.recordBankSource, d.correctBankSource].some(
+    (f) => f.mock.calls.length > 0,
+  );
 
 describe("admin bank refund routes", () => {
   it.each(Object.entries(WRITES))("%s: finance may, other staff may not", async (_name, route) => {
@@ -145,6 +159,23 @@ describe("admin bank refund routes", () => {
       expect.objectContaining({ userId: "usr_1" }),
       WRITES.request.body,
       "key-9999-abcdef",
+    );
+  });
+
+  it("needs a reason to withdraw a request or to correct a sending account", async () => {
+    const { app, directBankRefund } = build({ staffRoles: ["finance"] });
+    expect((await send(app, "POST", WRITES.withdraw.path, { reason: "short" })).status).toBe(400);
+    expect(
+      (await send(app, "POST", WRITES.correction.path, { ...WRITES.correction.body, reason: "" }))
+        .status,
+    ).toBe(400);
+    expect(directBankRefund.withdraw).not.toHaveBeenCalled();
+    expect(directBankRefund.correctBankSource).not.toHaveBeenCalled();
+    await send(app, "POST", WRITES.withdraw.path, WRITES.withdraw.body);
+    expect(directBankRefund.withdraw).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "usr_1" }),
+      REFUND,
+      WRITES.withdraw.body,
     );
   });
 

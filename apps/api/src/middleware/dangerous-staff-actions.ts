@@ -188,8 +188,15 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
   // and naming the account a payment's money came from (the only account a refund may go to)
   a("refund", "bank-refund.request", "POST", "/admin/finance/bank-refunds"),
   a("refund", "bank-refund.approve", "POST", "/admin/finance/bank-refunds/:refundId/approve"),
+  a("refund", "bank-refund.withdraw", "POST", "/admin/finance/bank-refunds/:refundId/withdraw"),
   a("refund", "bank-refund.record", "POST", "/admin/finance/bank-refunds/:refundId/record"),
   a("refund", "payment.bank-source", "PUT", "/admin/payments/:paymentId/bank-source"),
+  a(
+    "refund",
+    "payment.bank-source.correct",
+    "POST",
+    "/admin/payments/:paymentId/bank-source/correction",
+  ),
   // A new invoice for a sale whose invoice a credit note cancelled: it takes the sale up again
   a("accounting_sync", "invoice.reinvoice", "POST", "/admin/invoices/:invoiceId/reinvoice"),
   // Connecting or cutting off the books: every later invoice and payment sync runs through it

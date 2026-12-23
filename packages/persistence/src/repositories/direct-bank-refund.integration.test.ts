@@ -84,6 +84,8 @@ describe.skipIf(!HAS_DB)("direct bank refunds (integration)", { timeout: 60_000 
   const run = randomUUID().slice(0, 8);
   const requester = `dbr-req-${run}`;
   const approver = `dbr-app-${run}`;
+  // Names the sending account, so it is neither who asks nor who approves.
+  const recorder = `dbr-rec-${run}`;
   const entity = randomUUID();
 
   async function issue(id: string) {
@@ -94,6 +96,20 @@ describe.skipIf(!HAS_DB)("direct bank refunds (integration)", { timeout: 60_000 
              provider_id = ${`bk-${newId()}`}, provider_number = 'DRY-RUN'
        where id = ${id}`);
   }
+
+  /** The service seals the number; the repository only stores what it is given (a `v1:` envelope). */
+  const sealedSource = (
+    paymentId: string,
+    account: { sortCode: string; accountNumber: string },
+    recordedBy: string,
+  ) => ({
+    paymentId,
+    sortCode: account.sortCode,
+    accountNumberSealed: `v1:sealed-${randomUUID()}`,
+    accountLast4: account.accountNumber.slice(-4),
+    recordedBy,
+    at: new Date(),
+  });
 
   /** An issued cancelling credit note of £100, and a payment with a known sending account. */
   async function world(account = { sortCode: "112233", accountNumber: "12345678" }) {
@@ -119,14 +135,9 @@ describe.skipIf(!HAS_DB)("direct bank refunds (integration)", { timeout: 60_000 
          amount, platform_fee, status)
       values (${paymentId}, ${lotId}, ${requester}, ${entity}, ${entity}, 100.00, 0,
          'captured'::payment_status)`);
-    const source = await refunds.recordBankSource({
-      paymentId,
-      sortCode: account.sortCode,
-      accountNumber: account.accountNumber,
-      recordedBy: requester,
-    });
-    if (source.kind !== "recorded") throw new Error("source not recorded");
-    return { noteRow, paymentId, source: source.source };
+    const source = await refunds.insertBankSource(sealedSource(paymentId, account, recorder), api);
+    if (!source) throw new Error("source not recorded");
+    return { noteRow, paymentId, source };
   }
 
   async function request(w: Awaited<ReturnType<typeof world>>, amountPence = 4_000) {
@@ -152,7 +163,7 @@ describe.skipIf(!HAS_DB)("direct bank refunds (integration)", { timeout: 60_000 
       on conflict (product) do update
         set xero_mode = excluded.xero_mode, books_mode = excluded.books_mode`);
     const now = new Date();
-    for (const id of [requester, approver]) {
+    for (const id of [requester, approver, recorder]) {
       await owner.execute(sql`
         insert into "user" (id, name, email, email_verified, created_at, updated_at)
         values (${id}, ${id}, ${`${id}@integration.test`}, true, ${now}, ${now})`);
@@ -171,28 +182,119 @@ describe.skipIf(!HAS_DB)("direct bank refunds (integration)", { timeout: 60_000 
     await closeDb(api);
   });
 
-  it("records a payment's sending account once, never replaces it, and masks it on every ordinary read", async () => {
+  it("holds one current sending account, sealed, masks it on every ordinary read, and keeps the history of a correction", async () => {
     const w = await world();
-    const again = await refunds.recordBankSource({
-      paymentId: w.paymentId,
-      sortCode: "112233",
-      accountNumber: "12345678",
-      recordedBy: approver,
-    });
-    expect(again.kind).toBe("unchanged");
-    const other = await refunds.recordBankSource({
-      paymentId: w.paymentId,
-      sortCode: "112233",
-      accountNumber: "87654321",
-      recordedBy: approver,
-    });
-    expect(other.kind).toBe("different_account_on_record");
+    const account = { sortCode: "112233", accountNumber: "87654321" };
+    // A second current account for the payment is not written: the partial unique index says so.
+    expect(
+      await refunds.insertBankSource(sealedSource(w.paymentId, account, approver), api),
+    ).toBeNull();
     const masked = await refunds.findBankSource(w.paymentId);
-    expect(masked).toMatchObject({ sortCode: "112233", accountLast4: "5678" });
+    expect(masked).toMatchObject({
+      sortCode: "112233",
+      accountLast4: "5678",
+      recordedBy: recorder,
+      supersedesId: null,
+    });
     expect(JSON.stringify(masked)).not.toContain("12345678");
-    expect(JSON.stringify(w.source)).not.toContain("12345678");
-    expect((await refunds.findBankSourceWithNumber(w.paymentId))?.accountNumber).toBe("12345678");
+    expect(JSON.stringify(w.source)).not.toContain("accountNumberSealed");
+    const sealed = await refunds.findBankSourceSealed(w.paymentId);
+    expect(sealed?.accountNumberSealed).toMatch(/^v1:/);
+    expect(await refunds.findBankSourceSealedById(w.source.id)).toMatchObject({ id: w.source.id });
     expect(await refunds.findBankSource(randomUUID())).toBeNull();
+
+    // A correction marks the old record and adds the new one, in one transaction.
+    const fixed = await api.transaction(async (tx) =>
+      refunds.insertBankSource(
+        {
+          ...sealedSource(w.paymentId, account, approver),
+          supersedes: w.source.id,
+        },
+        tx as unknown as typeof api,
+      ),
+    );
+    expect(fixed).toMatchObject({
+      accountLast4: "4321",
+      recordedBy: approver,
+      supersedesId: w.source.id,
+    });
+    expect((await refunds.findBankSource(w.paymentId))?.id).toBe(fixed?.id);
+    expect(await refunds.findBankSourceById(w.source.id)).toMatchObject({ id: w.source.id });
+  });
+
+  it("refuses a correction while a request is live, and sees it once it is withdrawn", async () => {
+    const w = await world();
+    await request(w);
+    expect(await refunds.hasLiveRefundForPayment(w.paymentId)).toBe(true);
+    await expect(
+      api.transaction(async (tx) =>
+        refunds.insertBankSource(
+          {
+            ...sealedSource(
+              w.paymentId,
+              { sortCode: "445566", accountNumber: "11112222" },
+              approver,
+            ),
+            supersedes: w.source.id,
+          },
+          tx as unknown as typeof api,
+        ),
+      ),
+    ).rejects.toThrow();
+  });
+
+  it("locks a payment in the global order and reads what it shows", async () => {
+    const w = await world();
+    expect(
+      await api.transaction(async (tx) =>
+        refunds.lockPayment(w.paymentId, tx as unknown as typeof api),
+      ),
+    ).toBe(true);
+    expect(
+      await api.transaction(async (tx) =>
+        refunds.lockPayment(randomUUID(), tx as unknown as typeof api),
+      ),
+    ).toBe(false);
+    const facts = await refunds.findCreditNotesForPayment(w.paymentId);
+    expect(facts.payment).toMatchObject({
+      paymentId: w.paymentId,
+      status: "captured",
+      bankTransfer: true,
+      stripeRefunded: false,
+      receivedPence: 10_000,
+      movedToReinvoicePence: 0,
+    });
+    expect(await refunds.findCreditNotesForPayment(randomUUID())).toMatchObject({
+      paymentFound: false,
+      payment: null,
+    });
+  });
+
+  it("withdraws a request, which frees its credit note and counts for nothing", async () => {
+    const w = await world();
+    const { refund } = await request(w, 4_000);
+    expect(await refunds.otherRefundsOnPaymentPence(w.paymentId, randomUUID(), ["requested"])).toBe(
+      4_000,
+    );
+    const withdrawn = await api.transaction(async (tx) =>
+      refunds.markWithdrawn(
+        refund.id,
+        { actorId: approver, at: new Date() },
+        tx as unknown as typeof api,
+      ),
+    );
+    expect(withdrawn).toMatchObject({ status: "withdrawn", withdrawnBy: approver });
+    expect(await refunds.findByCreditNote(w.noteRow.id)).toBeNull();
+    expect(await refunds.hasLiveRefundForPayment(w.paymentId)).toBe(false);
+    expect(
+      await refunds.otherRefundsOnPaymentPence(w.paymentId, randomUUID(), [
+        "requested",
+        "approved",
+        "recorded",
+      ]),
+    ).toBe(0);
+    // The credit note can be asked for again.
+    expect((await request(w, 1_000)).created).toBe(true);
   });
 
   it("answers a repeated request with the same key by the first one, and masks the account on it", async () => {

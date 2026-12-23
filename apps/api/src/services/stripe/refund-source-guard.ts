@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import type { IStripeClientFactory } from "../../lib/stripe-client.js";
+import { executeWithStripeRetries } from "../../lib/stripe-retries.js";
 
 /**
  * A refund of a Stripe bank transfer goes back to whichever account Stripe holds for it, and when
@@ -13,6 +14,26 @@ export class RefundSourceAccountUnknownError extends Error {
     super("source_account_unknown");
     this.name = "RefundSourceAccountUnknownError";
   }
+}
+
+/**
+ * Stripe could not be read to check the sending account (no answer, rate limit, an outage). Nothing
+ * was sent: the guard runs before a refund is made, so no refund exists and no money is held for it.
+ * Callers treat it as "not sent", never as an unanswered refund, and a person may simply try again.
+ */
+export class RefundSourceCheckFailedError extends Error {
+  readonly code = "source_check_failed" as const;
+  constructor() {
+    super("source_check_failed");
+    this.name = "RefundSourceCheckFailedError";
+  }
+}
+
+/** Whether a refund was stopped by the source check before Stripe was asked to make it. */
+export function isRefundNotSent(
+  e: unknown,
+): e is RefundSourceAccountUnknownError | RefundSourceCheckFailedError {
+  return e instanceof RefundSourceAccountUnknownError || e instanceof RefundSourceCheckFailedError;
 }
 
 /** What Stripe reported of the account a bank transfer came from; never a full account number. */
@@ -53,7 +74,11 @@ export type RefundSourceTarget =
 
 /** Checks, before a refund is made, that a bank-transfer payment's source account is known. */
 export interface IRefundSourceGuard {
-  /** Throws `RefundSourceAccountUnknownError`; passes silently for a card or a known sender. */
+  /**
+   * Throws `RefundSourceAccountUnknownError` when the account is not known, and
+   * `RefundSourceCheckFailedError` when Stripe could not be read; passes silently for a card or a
+   * known sender. Either way no refund was made.
+   */
   assertKnown(target: RefundSourceTarget): Promise<void>;
 }
 
@@ -64,13 +89,15 @@ export class StripeRefundSourceGuard implements IRefundSourceGuard {
   async assertKnown(target: RefundSourceTarget): Promise<void> {
     const stripe = this.stripeFactory.get();
     if (!stripe) return;
-    const charge = await this.charge(stripe, target);
+    const charge = await this.read(() => this.charge(stripe, target));
     if (charge?.payment_method_details?.type !== "customer_balance") return;
     const customerId =
       typeof charge.customer === "string" ? charge.customer : (charge.customer?.id ?? null);
     if (customerId === null) throw new RefundSourceAccountUnknownError();
     // One page only: a customer with more transfers than that is not guessed at.
-    const page = await stripe.customers.listCashBalanceTransactions(customerId, { limit: 100 });
+    const page = await this.read(() =>
+      stripe.customers.listCashBalanceTransactions(customerId, { limit: 100 }),
+    );
     const senders: ReportedSender[] = [];
     for (const transaction of page.data) {
       if (transaction.type !== "funded") continue;
@@ -81,6 +108,15 @@ export class StripeRefundSourceGuard implements IRefundSourceGuard {
       });
     }
     if (page.has_more || !senderIsKnown(senders)) throw new RefundSourceAccountUnknownError();
+  }
+
+  /** A Stripe read, retried like every other Stripe call; a failure that outlasts that is "not sent". */
+  private async read<T>(call: () => Promise<T>): Promise<T> {
+    try {
+      return await executeWithStripeRetries(call);
+    } catch {
+      throw new RefundSourceCheckFailedError();
+    }
   }
 
   private async charge(stripe: Stripe, target: RefundSourceTarget): Promise<Stripe.Charge | null> {

@@ -2,25 +2,27 @@ import { laxReference } from "@auction/accounting-domain";
 import type { Database } from "@auction/db";
 import {
   accountingDocument,
+  bidInvoice,
   directBankRefund,
   directBankRefundAudit,
+  lot,
   payment,
   paymentBankSource,
 } from "@auction/db/schema";
-import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type {
   BankSourceRow,
-  BankSourceWithNumber,
+  BankSourceSealed,
   CreditNoteFacts,
   DirectBankRefundAuditEntry,
   DirectBankRefundAuditRow,
   DirectBankRefundRow,
   DirectBankRefundStatus,
   IDirectBankRefundRepository,
+  NewBankSource,
   NewDirectBankRefund,
   PaymentCreditNotes,
-  RecordBankSourceInput,
-  RecordBankSourceResult,
+  PaymentRefundFacts,
 } from "../interfaces/direct-bank-refund.js";
 
 const r = directBankRefund;
@@ -48,6 +50,8 @@ export function toDirectBankRefundRow(row: RefundDbRow): DirectBankRefundRow {
     paidOn: row.paidOn,
     recordedBy: row.recordedBy,
     recordedAt: row.recordedAt,
+    withdrawnBy: row.withdrawnBy,
+    withdrawnAt: row.withdrawnAt,
     books:
       row.booksOutcome && row.booksSettledAt && row.booksRehearsal !== null
         ? {
@@ -69,52 +73,125 @@ const SOURCE_MASKED = {
   accountLast4: s.accountLast4,
   recordedBy: s.recordedBy,
   recordedAt: s.recordedAt,
+  supersedesId: s.supersedesId,
 };
+
+/** A source row with its sealed number: the only read that returns it, and still not the digits. */
+const SEALED_COLUMNS = { ...SOURCE_MASKED, accountNumberSealed: s.accountNumberSealed };
 
 /** Direct bank refunds and the sending accounts they go back to (migration 0447). */
 export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepository {
   constructor(private readonly db: Database) {}
 
-  async recordBankSource(
-    input: RecordBankSourceInput,
+  async lockPayment(paymentId: string, tx: Database): Promise<boolean> {
+    const [located] = await tx
+      .select({ lotId: payment.lotId, invoiceId: payment.invoiceId })
+      .from(payment)
+      .where(eq(payment.id, paymentId));
+    if (!located) return false;
+    // The repository-wide order (a re-invoice, a refund webhook and a payout take the same): the
+    // lot, the invoice, then the invoice's payments sorted by id.
+    await tx.select({ id: lot.id }).from(lot).where(eq(lot.id, located.lotId)).for("update");
+    if (!located.invoiceId) {
+      await tx
+        .select({ id: payment.id })
+        .from(payment)
+        .where(eq(payment.id, paymentId))
+        .for("update");
+      return true;
+    }
+    await tx
+      .select({ id: bidInvoice.id })
+      .from(bidInvoice)
+      .where(eq(bidInvoice.id, located.invoiceId))
+      .for("update");
+    await tx
+      .select({ id: payment.id })
+      .from(payment)
+      .where(eq(payment.invoiceId, located.invoiceId))
+      .orderBy(asc(payment.id))
+      .for("update");
+    return true;
+  }
+
+  async findBankSource(paymentId: string, tx: Database = this.db): Promise<BankSourceRow | null> {
+    const [row] = await tx
+      .select(SOURCE_MASKED)
+      .from(s)
+      .where(and(eq(s.paymentId, paymentId), isNull(s.supersededAt)));
+    return row ?? null;
+  }
+
+  async findBankSourceById(id: string, tx: Database = this.db): Promise<BankSourceRow | null> {
+    const [row] = await tx.select(SOURCE_MASKED).from(s).where(eq(s.id, id));
+    return row ?? null;
+  }
+
+  async findBankSourceSealed(
+    paymentId: string,
     tx: Database = this.db,
-  ): Promise<RecordBankSourceResult> {
-    const inserted = await tx
+  ): Promise<BankSourceSealed | null> {
+    const [row] = await tx
+      .select(SEALED_COLUMNS)
+      .from(s)
+      .where(and(eq(s.paymentId, paymentId), isNull(s.supersededAt)));
+    return row ?? null;
+  }
+
+  async findBankSourceSealedById(
+    id: string,
+    tx: Database = this.db,
+  ): Promise<BankSourceSealed | null> {
+    const [row] = await tx.select(SEALED_COLUMNS).from(s).where(eq(s.id, id));
+    return row ?? null;
+  }
+
+  async insertBankSource(input: NewBankSource, tx: Database): Promise<BankSourceRow | null> {
+    if (input.supersedes) {
+      // The old record is only ever marked; the database refuses any other change to it.
+      await tx
+        .update(s)
+        .set({ supersededAt: input.at })
+        .where(and(eq(s.id, input.supersedes), isNull(s.supersededAt)));
+    }
+    const [inserted] = await tx
       .insert(s)
       .values({
         paymentId: input.paymentId,
         sortCode: input.sortCode,
-        accountNumber: input.accountNumber,
+        accountNumberSealed: input.accountNumberSealed,
+        accountLast4: input.accountLast4,
         recordedBy: input.recordedBy,
+        recordedAt: input.at,
+        supersedesId: input.supersedes ?? null,
       })
-      .onConflictDoNothing({ target: s.paymentId })
+      .onConflictDoNothing()
       .returning(SOURCE_MASKED);
-    if (inserted[0]) return { kind: "recorded", source: inserted[0] };
-    const [held] = await tx
-      .select({ ...SOURCE_MASKED, same: sql<boolean>`${s.accountNumber} = ${input.accountNumber}` })
-      .from(s)
-      .where(eq(s.paymentId, input.paymentId));
-    if (!held) throw new Error("payment_bank_source vanished after a conflict");
-    const { same, ...source } = held;
-    return same && source.sortCode === input.sortCode
-      ? { kind: "unchanged", source }
-      : { kind: "different_account_on_record", source };
+    return inserted ?? null;
   }
 
-  async findBankSource(paymentId: string, tx: Database = this.db): Promise<BankSourceRow | null> {
-    const [row] = await tx.select(SOURCE_MASKED).from(s).where(eq(s.paymentId, paymentId));
-    return row ?? null;
-  }
-
-  async findBankSourceWithNumber(
-    paymentId: string,
-    tx: Database = this.db,
-  ): Promise<BankSourceWithNumber | null> {
+  async hasLiveRefundForPayment(paymentId: string, tx: Database = this.db): Promise<boolean> {
     const [row] = await tx
-      .select({ ...SOURCE_MASKED, accountNumber: s.accountNumber })
-      .from(s)
-      .where(eq(s.paymentId, paymentId));
-    return row ?? null;
+      .select({ id: r.id })
+      .from(r)
+      .where(and(eq(r.paymentId, paymentId), ne(r.status, "withdrawn")))
+      .limit(1);
+    return Boolean(row);
+  }
+
+  async otherRefundsOnPaymentPence(
+    paymentId: string,
+    excludingId: string,
+    statuses: readonly DirectBankRefundStatus[],
+    tx: Database = this.db,
+  ): Promise<number> {
+    const [row] = await tx
+      .select({ total: sql<string>`coalesce(sum(${r.amountPence}), 0)::text` })
+      .from(r)
+      .where(
+        and(eq(r.paymentId, paymentId), ne(r.id, excludingId), inArray(r.status, [...statuses])),
+      );
+    return Number(row?.total ?? 0);
   }
 
   async findCreditNotesForPayment(
@@ -122,13 +199,22 @@ export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepos
     tx: Database = this.db,
   ): Promise<PaymentCreditNotes> {
     const [paid] = await tx
-      .select({ invoiceId: payment.invoiceId })
+      .select({
+        invoiceId: payment.invoiceId,
+        status: payment.status,
+        amountPence: sql<string>`round(${payment.amount} * 100)::bigint::text`,
+        transferReceivedPence: payment.transferReceivedPence,
+        stripePaymentIntentId: payment.stripePaymentIntentId,
+        stripeChargeId: payment.stripeChargeId,
+        stripeRefundId: payment.stripeRefundId,
+      })
       .from(payment)
       .where(eq(payment.id, paymentId));
-    if (!paid) return { paymentFound: false, notes: [] };
-    if (!paid.invoiceId) return { paymentFound: true, notes: [] };
+    if (!paid) return { paymentFound: false, payment: null, notes: [] };
+    const facts = await this.paymentFacts(paymentId, paid, tx);
+    if (!paid.invoiceId) return { paymentFound: true, payment: facts, notes: [] };
     const reference = laxReference("bid", "invoice", paid.invoiceId.toLowerCase());
-    if (!reference.ok) return { paymentFound: true, notes: [] };
+    if (!reference.ok) return { paymentFound: true, payment: facts, notes: [] };
     const d = accountingDocument;
     const rows = await tx
       .select({
@@ -152,8 +238,93 @@ export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepos
       .orderBy(asc(d.createdAt), asc(d.id));
     return {
       paymentFound: true,
+      payment: facts,
       notes: rows.map(({ hasRefund, ...note }) => ({ ...note, cancelsInvoice: !hasRefund })),
     };
+  }
+
+  /** How the payment was paid, what arrived on it, and what has left it already. */
+  private async paymentFacts(
+    paymentId: string,
+    paid: {
+      invoiceId: string | null;
+      status: string;
+      amountPence: string;
+      transferReceivedPence: number;
+      stripePaymentIntentId: string | null;
+      stripeChargeId: string | null;
+      stripeRefundId: string | null;
+    },
+    tx: Database,
+  ): Promise<PaymentRefundFacts> {
+    // The rail the way the books read it (`paidWith`): the group's rail, else the one rail every
+    // checkout session used. A payment with no Stripe id and no session is one finance recorded.
+    const rails = await tx.execute<{ rail: string | null }>(sql`
+      select case
+               when p.payment_group_id is not null then (
+                 select g.checkout_rail from payment_group g where g.id = p.payment_group_id)
+               when (select count(distinct s.rail) from payment_checkout_session s
+                      where s.payment_id = p.id and s.rail is not null) = 1 then (
+                 select max(s.rail) from payment_checkout_session s
+                  where s.payment_id = p.id and s.rail is not null)
+             end as rail
+        from payment p
+       where p.id = ${paymentId}`);
+    const rail = rails.rows[0]?.rail ?? null;
+    const recordedByFinance =
+      rail === null && paid.stripePaymentIntentId === null && paid.stripeChargeId === null;
+    const bankTransfer = rail === "gb_bank_transfer" || rail === "bank" || recordedByFinance;
+    const captured = paid.status === "captured";
+    const partReceived =
+      ["pending", "requires_manual_review", "cancelled"].includes(paid.status) &&
+      paid.transferReceivedPence > 0;
+    const receivedPence = captured
+      ? Number(paid.amountPence)
+      : partReceived
+        ? paid.transferReceivedPence
+        : 0;
+    return {
+      paymentId,
+      status: paid.status,
+      bankTransfer,
+      stripeRefunded: paid.stripeRefundId !== null,
+      receivedPence,
+      movedToReinvoicePence: await this.movedToReinvoicePence(paymentId, paid, tx),
+    };
+  }
+
+  /**
+   * Money a re-invoice moved off this payment: the captured payments of the invoices that follow
+   * this one and were paid from the same Stripe intent or charge (late money applied to the new
+   * invoice). A follow-up paid with fresh money shares neither id and takes nothing.
+   */
+  private async movedToReinvoicePence(
+    paymentId: string,
+    paid: {
+      invoiceId: string | null;
+      stripePaymentIntentId: string | null;
+      stripeChargeId: string | null;
+    },
+    tx: Database,
+  ): Promise<number> {
+    if (!paid.invoiceId || (!paid.stripePaymentIntentId && !paid.stripeChargeId)) return 0;
+    const follower = bidInvoice;
+    const [row] = await tx
+      .select({
+        total: sql<string>`coalesce(sum(round(${payment.amount} * 100)), 0)::bigint::text`,
+      })
+      .from(payment)
+      .innerJoin(follower, eq(follower.id, payment.invoiceId))
+      .where(
+        and(
+          eq(follower.followsInvoiceId, paid.invoiceId),
+          ne(payment.id, paymentId),
+          eq(payment.status, "captured"),
+          sql`(${payment.stripePaymentIntentId} = ${paid.stripePaymentIntentId ?? null}
+            or ${payment.stripeChargeId} = ${paid.stripeChargeId ?? null})`,
+        ),
+      );
+    return Number(row?.total ?? 0);
   }
 
   async findCreditNote(
@@ -220,7 +391,10 @@ export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepos
     documentId: string,
     tx: Database = this.db,
   ): Promise<DirectBankRefundRow | null> {
-    const [row] = await tx.select().from(r).where(eq(r.creditNoteDocumentId, documentId));
+    const [row] = await tx
+      .select()
+      .from(r)
+      .where(and(eq(r.creditNoteDocumentId, documentId), ne(r.status, "withdrawn")));
     return row ? toDirectBankRefundRow(row) : null;
   }
 
@@ -261,6 +435,25 @@ export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepos
     return toDirectBankRefundRow(row);
   }
 
+  async markWithdrawn(
+    id: string,
+    input: { readonly actorId: string; readonly at: Date },
+    tx: Database,
+  ): Promise<DirectBankRefundRow> {
+    const [row] = await tx
+      .update(r)
+      .set({
+        status: "withdrawn",
+        withdrawnBy: input.actorId,
+        withdrawnAt: input.at,
+        updatedAt: input.at,
+      })
+      .where(and(eq(r.id, id), inArray(r.status, ["requested", "approved"])))
+      .returning();
+    if (!row) throw new Error(`direct_bank_refund ${id} cannot be withdrawn`);
+    return toDirectBankRefundRow(row);
+  }
+
   async markRecorded(
     id: string,
     input: { readonly actorId: string; readonly paidOn: string; readonly at: Date },
@@ -296,6 +489,7 @@ export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepos
   async appendAudit(entry: DirectBankRefundAuditEntry, tx: Database = this.db): Promise<void> {
     await tx.insert(directBankRefundAudit).values({
       refundId: entry.refundId,
+      paymentId: entry.paymentId ?? null,
       idempotencyKey: entry.idempotencyKey,
       action: entry.action,
       actorId: entry.actorId,
@@ -310,6 +504,7 @@ export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepos
     return rows.map((row) => ({
       id: row.id,
       refundId: row.refundId,
+      paymentId: row.paymentId,
       idempotencyKey: row.idempotencyKey,
       action: row.action,
       actorId: row.actorId,

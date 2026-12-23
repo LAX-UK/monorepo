@@ -11,7 +11,7 @@ import { AuthzError, PaymentProviderError } from "../../lib/errors.js";
 import { recordMoneyPathEvent } from "../../middleware/metrics.js";
 import type { IDomainEventSink } from "../domain-event-sink.js";
 import { paymentProviderErrorFromUnknown } from "../payment/payment-service-errors.js";
-import { RefundSourceAccountUnknownError } from "../stripe/refund-source-guard.js";
+import { isRefundNotSent } from "../stripe/refund-source-guard.js";
 import type { IChargeRefundsReader } from "../stripe/stripe-charge-refunds.js";
 import type { IStripePaymentGateway } from "../stripe/stripe-payment-gateway.js";
 import {
@@ -145,8 +145,9 @@ export class PaymentGroupDeliveryRefundService implements IPaymentGroupDeliveryR
       });
     } catch (e) {
       const providerError = paymentProviderErrorFromUnknown(e);
-      if (e instanceof RefundSourceAccountUnknownError) {
-        // Refused before Stripe was asked: no refund exists, so the amount is free again.
+      if (isRefundNotSent(e)) {
+        // Refused (or the account could not be checked) before Stripe was asked to refund: no
+        // refund exists, so the amount is free again and nothing is held.
         await this.recordOutcome(request.id, {
           status: "failed",
           stripeRefundId: null,

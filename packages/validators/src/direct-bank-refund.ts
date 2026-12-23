@@ -28,24 +28,49 @@ export const recordDirectBankRefundBodySchema = z
   .strict();
 export type RecordDirectBankRefundBody = z.infer<typeof recordDirectBankRefundBodySchema>;
 
+/** A mistaken request is taken back by the person who asked or by finance; the reason is kept. */
+export const withdrawDirectBankRefundBodySchema = z
+  .object({ reason: z.string().trim().min(10).max(1000) })
+  .strict();
+export type WithdrawDirectBankRefundBody = z.infer<typeof withdrawDirectBankRefundBodySchema>;
+
+const sortCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{2}-?\d{2}-?\d{2}$/);
+const accountNumberSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{8}$/);
+
 /** The one place a full account number is typed: recording where a payment's money came from. */
 export const recordBankSourceBodySchema = z
-  .object({
-    sortCode: z
-      .string()
-      .trim()
-      .regex(/^\d{2}-?\d{2}-?\d{2}$/),
-    accountNumber: z
-      .string()
-      .trim()
-      .regex(/^\d{8}$/),
-  })
+  .object({ sortCode: sortCodeSchema, accountNumber: accountNumberSchema })
   .strict();
 export type RecordBankSourceBody = z.infer<typeof recordBankSourceBodySchema>;
 
+/**
+ * Correcting a sending account that is already on record: the same two fields and a reason. It adds
+ * a superseding record (the earlier one stays in the history) and is refused while a refund request
+ * is live for the payment.
+ */
+export const correctBankSourceBodySchema = z
+  .object({
+    sortCode: sortCodeSchema,
+    accountNumber: accountNumberSchema,
+    reason: z.string().trim().min(10).max(1000),
+  })
+  .strict();
+export type CorrectBankSourceBody = z.infer<typeof correctBankSourceBodySchema>;
+
 export const eligibleBankRefundQuerySchema = z.object({ paymentId: z.string().uuid() });
 
-export const DIRECT_BANK_REFUND_STATUSES = ["requested", "approved", "recorded"] as const;
+export const DIRECT_BANK_REFUND_STATUSES = [
+  "requested",
+  "approved",
+  "recorded",
+  "withdrawn",
+] as const;
 export type DirectBankRefundStatusDto = (typeof DIRECT_BANK_REFUND_STATUSES)[number];
 
 export const directBankRefundListQuerySchema = z.object({
@@ -66,10 +91,13 @@ export const directBankRefundAuditEntrySchema = z.object({
   action: z.enum([
     "requested",
     "approved",
+    "withdrawn",
     "refused",
     "recorded_in_books",
     "books_refunded",
     "books_rejected",
+    "source_recorded",
+    "source_superseded",
   ]),
   actor: personSchema.nullable(),
   /** The refusal's sentence for a `refused` entry; null otherwise. */
@@ -87,6 +115,9 @@ export const directBankRefundSchema = z.object({
   reason: z.string(),
   /** Locked to the payment's sending account: the person never picks it. */
   destination: maskedBankAccountSchema,
+  /** Who named that sending account and when: the approver is never this person. */
+  sourceRecordedBy: personSchema,
+  sourceRecordedAt: z.string(),
   status: z.enum(DIRECT_BANK_REFUND_STATUSES),
   requestedBy: personSchema,
   requestedAt: z.string(),
@@ -94,6 +125,8 @@ export const directBankRefundSchema = z.object({
   approvedAt: z.string().nullable(),
   paidOn: z.string().nullable(),
   recordedAt: z.string().nullable(),
+  withdrawnBy: personSchema.nullable(),
+  withdrawnAt: z.string().nullable(),
   /** What Books answered once the refund was recorded; null until then. */
   books: z
     .object({
@@ -106,7 +139,9 @@ export const directBankRefundSchema = z.object({
   canApprove: z.boolean(),
   /** For the viewer: has finance write access, and the refund is approved and not yet recorded. */
   canRecord: z.boolean(),
-  /** Why the viewer cannot approve it (their own request), in words; null when they can or are not finance. */
+  /** For the viewer: finance write access, and the refund is requested or approved (not yet paid). */
+  canWithdraw: z.boolean(),
+  /** Why the viewer cannot approve it (their own request, or they recorded the account), in words. */
   approveRefusal: z.string().nullable(),
 });
 export type DirectBankRefundDto = z.infer<typeof directBankRefundSchema>;
@@ -124,12 +159,16 @@ export const eligibleBankRefundSchema = z.object({
   paymentId: z.string().uuid(),
   /** Null when no sending account is on record: a refund cannot be requested. */
   destination: maskedBankAccountSchema.nullable(),
+  /** Who recorded that sending account; null when none is on record. */
+  sourceRecordedBy: personSchema.nullable(),
+  /** What is left on the payment to refund by bank (received, less other refunds and re-invoice). */
+  paymentRefundablePence: z.number().int(),
   creditNotes: z.array(
     z.object({
       documentId: z.string().uuid(),
       reference: z.string(),
       grossPence: z.number().int(),
-      /** What is still free to refund (gross less other approved or recorded refunds). */
+      /** What is still free to refund: the smaller of the credit note's and the payment's remainder. */
       refundablePence: z.number().int(),
       state: z.string(),
       requestable: z.boolean(),
@@ -145,7 +184,7 @@ export type EligibleBankRefundDto = z.infer<typeof eligibleBankRefundSchema>;
 export const bankSourceRecordedSchema = z.object({
   paymentId: z.string().uuid(),
   destination: maskedBankAccountSchema,
-  /** `unchanged` when the same account was already on record. */
-  result: z.enum(["recorded", "unchanged"]),
+  /** `unchanged` when the same account was already on record; `superseded` for a correction. */
+  result: z.enum(["recorded", "unchanged", "superseded"]),
 });
 export type BankSourceRecordedDto = z.infer<typeof bankSourceRecordedSchema>;

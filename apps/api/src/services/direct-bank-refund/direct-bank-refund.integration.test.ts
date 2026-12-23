@@ -15,6 +15,7 @@ import {
 } from "@auction/persistence/repositories";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { BankSourceSealer } from "./bank-source-sealer.js";
 import { DirectBankRefundService } from "./direct-bank-refund.service.js";
 
 const OWNER_URL = process.env.DATABASE_URL;
@@ -34,6 +35,7 @@ describe.skipIf(!HAS_DB)("bank refunds against the database", { timeout: 60_000 
   const run = randomUUID().slice(0, 8);
   const anna = `bankref-anna-${run}`;
   const ben = `bankref-ben-${run}`;
+  const cat = `bankref-cat-${run}`;
   const entity = randomUUID();
   const actor = (userId: string) => ({ userId, role: "staff", staffRoles: ["finance"] }) as never;
   const repo = new DrizzleDirectBankRefundRepository(api);
@@ -41,11 +43,16 @@ describe.skipIf(!HAS_DB)("bank refunds against the database", { timeout: 60_000 
     refunds: repo,
     transactions: new DrizzleTransactionRunner(api),
     users: new DrizzleUserRepository(api),
+    // A throwaway key: the database only ever sees the `v1:` envelope it makes.
+    sealer: BankSourceSealer.fromKey("0a".repeat(32)),
   });
   const accounting = createAccountingRepositories(owner, { now: () => new Date() });
 
   /** A credited £100 Bid invoice, its payment, and a payment whose sending account is on record. */
-  async function world(withSource = true) {
+  async function world(
+    withSource = true,
+    payment: { status?: string; received?: number; stripeIntent?: boolean } = {},
+  ) {
     const invoiceId = randomUUID();
     const contact = must(
       buildContact({ product: "bid", sourceId: randomUUID(), name: "Buyer", email: null }),
@@ -107,9 +114,17 @@ describe.skipIf(!HAS_DB)("bank refunds against the database", { timeout: 60_000 
       values (${invoiceId}, ${lotId}, ${entity}, ${entity}, 10000, now(), now())`);
     await owner.execute(sql`
       insert into payment (id, lot_id, invoice_id, buyer_id, buyer_legal_entity_id,
-         seller_legal_entity_id, amount, platform_fee, status)
+         seller_legal_entity_id, amount, platform_fee, status, transfer_received_pence,
+         stripe_payment_intent_id)
       values (${paymentId}, ${lotId}, ${invoiceId}, ${anna}, ${entity}, ${entity}, 100.00, 0,
-         'cancelled'::payment_status)`);
+         ${payment.status ?? "captured"}::payment_status, ${payment.received ?? 0},
+         ${payment.stripeIntent ? `pi_${run}_${paymentId.slice(0, 6)}` : null})`);
+    if (payment.stripeIntent) {
+      // A card checkout: the books read the rail from the session.
+      await owner.execute(sql`
+        insert into payment_checkout_session (stripe_session_id, payment_id, rail)
+        values (${`cs_${run}_${paymentId.slice(0, 6)}`}, ${paymentId}, 'card')`);
+    }
     if (withSource) {
       await service.recordBankSource(actor(anna), paymentId, {
         sortCode: "11-22-33",
@@ -139,7 +154,7 @@ describe.skipIf(!HAS_DB)("bank refunds against the database", { timeout: 60_000 
       on conflict (product) do update
         set xero_mode = excluded.xero_mode, books_mode = excluded.books_mode`);
     const now = new Date();
-    for (const id of [anna, ben]) {
+    for (const id of [anna, ben, cat]) {
       await owner.execute(sql`
         insert into "user" (id, name, email, email_verified, created_at, updated_at)
         values (${id}, ${id}, ${`${id}@integration.test`}, true, ${now}, ${now})`);
@@ -161,6 +176,7 @@ describe.skipIf(!HAS_DB)("bank refunds against the database", { timeout: 60_000 
     const w = await world();
     const eligible = await service.eligible(w.paymentId);
     expect(eligible.destination).toEqual({ sortCode: "112233", accountLast4: "5678" });
+    expect(eligible.sourceRecordedBy).toMatchObject({ id: anna });
     expect(eligible.creditNotes[0]).toMatchObject({ requestable: true, grossPence: 10_000 });
 
     const refund = await ask(w, 6_000);
@@ -278,5 +294,125 @@ describe.skipIf(!HAS_DB)("bank refunds against the database", { timeout: 60_000 
     await expect(
       api.execute(sql`delete from direct_bank_refund_audit where refund_id = ${refund.id}`),
     ).rejects.toThrow();
+  });
+
+  it("holds the account number sealed: only a v1: envelope is stored, never the digits", async () => {
+    const w = await world();
+    const [stored] = (
+      await owner.execute(sql`
+        select account_number_sealed as sealed, account_last4 as last4, recorded_by as by
+          from payment_bank_source where payment_id = ${w.paymentId}`)
+    ).rows as { sealed: string; last4: string; by: string }[];
+    expect(stored?.sealed).toMatch(/^v1:/);
+    expect(stored?.sealed).not.toContain("12345678");
+    expect(stored).toMatchObject({ last4: "5678", by: anna });
+    // The table itself refuses anything that is not an envelope, whoever writes it.
+    await expect(
+      owner.execute(sql`
+        update payment_bank_source set account_number_sealed = '12345678'
+         where payment_id = ${w.paymentId}`),
+    ).rejects.toThrow();
+  });
+
+  it("caps a part-payment of 1,000 on a 4,500-style credit note, and refuses a card payment", async () => {
+    const part = await world(true, { status: "pending", received: 1_000 });
+    expect((await service.eligible(part.paymentId)).paymentRefundablePence).toBe(1_000);
+    await expect(ask(part, 1_001)).rejects.toMatchObject({ code: "exceeds_refundable" });
+    await expect(ask(part, 1_000)).resolves.toMatchObject({ amountPence: 1_000 });
+
+    const card = await world(false, { stripeIntent: true });
+    await expect(ask(card, 1_000)).rejects.toMatchObject({ code: "payment_not_bank_transfer" });
+    await expect(
+      service.recordBankSource(actor(anna), card.paymentId, {
+        sortCode: "112233",
+        accountNumber: "12345678",
+      }),
+    ).rejects.toMatchObject({ code: "payment_not_bank_transfer" });
+  });
+
+  it("keeps the person who recorded the account from approving, in the service and in the table", async () => {
+    const w = await world();
+    const refund = await ask(w, 1_000, ben);
+    await expect(service.approve(actor(anna), refund.id)).rejects.toMatchObject({
+      code: "approver_recorded_source",
+    });
+    // Past the service: a direct update naming the recorder as approver is refused by the trigger.
+    await expect(
+      api.execute(sql`
+        update direct_bank_refund
+           set status = 'approved', approved_by = ${anna}, approved_at = now()
+         where id = ${refund.id}`),
+    ).rejects.toThrow();
+    await expect(service.approve(actor(cat), refund.id)).resolves.toMatchObject({
+      status: "approved",
+    });
+  });
+
+  it("frees the credit note when a request is withdrawn, and keeps the withdrawn row and its trail", async () => {
+    const w = await world();
+    const first = await ask(w, 1_000, ben);
+    await expect(ask(w, 1_000, ben)).rejects.toMatchObject({
+      code: "refund_exists_for_credit_note",
+    });
+    const withdrawn = await service.withdraw(actor(anna), first.id, {
+      reason: "Asked on the wrong payment.",
+    });
+    expect(withdrawn).toMatchObject({ status: "withdrawn", withdrawnBy: { id: anna } });
+    const second = await ask(w, 2_000, ben);
+    expect(second.id).not.toBe(first.id);
+    expect((await service.get(actor(ben), first.id)).audit.map((a) => a.action)).toEqual([
+      "requested",
+      "withdrawn",
+    ]);
+    // A withdrawn row is not deleted and cannot go back.
+    await expect(
+      api.execute(sql`delete from direct_bank_refund where id = ${first.id}`),
+    ).rejects.toThrow();
+    await expect(
+      api.execute(sql`update direct_bank_refund set status = 'requested' where id = ${first.id}`),
+    ).rejects.toThrow();
+  });
+
+  it("corrects a sending account with a superseding record only while no request is live", async () => {
+    const w = await world();
+    const fix = {
+      sortCode: "445566",
+      accountNumber: "87654321",
+      reason: "Typed the wrong digits.",
+    };
+    const refund = await ask(w, 1_000, ben);
+    await expect(service.correctBankSource(actor(cat), w.paymentId, fix)).rejects.toMatchObject({
+      code: "source_has_active_refund",
+    });
+    await service.withdraw(actor(ben), refund.id, { reason: "Asked on the wrong payment." });
+    await expect(service.correctBankSource(actor(cat), w.paymentId, fix)).resolves.toMatchObject({
+      result: "superseded",
+      destination: { sortCode: "445566", accountLast4: "4321" },
+    });
+    const history = (
+      await owner.execute(sql`
+        select recorded_by as by, superseded_at is not null as old
+          from payment_bank_source where payment_id = ${w.paymentId} order by recorded_at, id`)
+    ).rows as { by: string; old: boolean }[];
+    expect(history).toEqual([
+      { by: anna, old: true },
+      { by: cat, old: false },
+    ]);
+    // The table refuses a correction made around the service while a request is live.
+    const live = await ask(w, 1_000, ben);
+    await expect(
+      owner.execute(sql`
+        insert into payment_bank_source (payment_id, sort_code, account_number_sealed,
+           account_last4, recorded_by, supersedes_id)
+        select payment_id, '778899', 'v1:x', '1111', ${cat}, id
+          from payment_bank_source where payment_id = ${w.paymentId} and superseded_at is null`),
+    ).rejects.toThrow();
+    expect(live.status).toBe("requested");
+    const trail = (
+      await owner.execute(sql`
+        select action from direct_bank_refund_audit
+         where payment_id = ${w.paymentId} order by id`)
+    ).rows as { action: string }[];
+    expect(trail.map((a) => a.action)).toEqual(["source_recorded", "refused", "source_superseded"]);
   });
 });

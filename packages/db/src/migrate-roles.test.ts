@@ -13,6 +13,7 @@ import {
   API_ACCOUNTING_REQUEUE_COLUMNS,
   API_ACCOUNTING_REQUEUE_TABLES,
   API_ACCOUNTING_SETTING_TABLES,
+  API_BANK_SOURCE_UPDATE_COLUMNS,
   API_COLLECTION_STORAGE_AUDIT_TABLES,
   API_DELIVERY_REFUND_TABLES,
   API_DENY_TABLES,
@@ -1174,6 +1175,12 @@ describe("migrate-roles invariants", () => {
     }
     // The worker records the books' answer and nothing of the approval.
     expect([...WORKER_DIRECT_BANK_REFUND_UPDATE_COLUMNS]).not.toContain("approved_by");
+    // A withdrawal is the API's alone, and a sending account is only ever marked superseded.
+    expect([...API_DIRECT_BANK_REFUND_UPDATE_COLUMNS]).toEqual(
+      expect.arrayContaining(["withdrawn_by", "withdrawn_at"]),
+    );
+    expect([...WORKER_DIRECT_BANK_REFUND_UPDATE_COLUMNS]).not.toContain("withdrawn_by");
+    expect([...API_BANK_SOURCE_UPDATE_COLUMNS]).toEqual(["superseded_at"]);
     const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
     expect(source).toMatch(
       /API_DIRECT_BANK_REFUND_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT"\);/,
