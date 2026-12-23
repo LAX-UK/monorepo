@@ -56,13 +56,20 @@ describe("Books accounting adapters", () => {
 
   it("reads the test table only on APP_ENV=test, with both entities on the one shared organisation", () => {
     const raw = rawOrgSettings() as Record<string, Record<string, unknown>>;
+    // Entities on one organisation must agree on its organisation-level settings.
+    const art = raw.london_art_exchange as Record<string, unknown>;
+    const onShared = (block: Record<string, unknown>) => ({
+      ...block,
+      environment: "test",
+      organizationId: TEST_SHARED_ORGANISATION_ID,
+      laxReferenceField: art.laxReferenceField,
+      duplicateValueZohoCodes: art.duplicateValueZohoCodes,
+      payments: art.payments,
+      stripe: art.stripe,
+      testData: art.testData,
+    });
     const shared = JSON.stringify(
-      Object.fromEntries(
-        Object.entries(raw).map(([k, v]) => [
-          k,
-          { ...v, environment: "test", organizationId: TEST_SHARED_ORGANISATION_ID },
-        ]),
-      ),
+      Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, onShared(v)])),
     );
     const test = createBooksAccountingAdapters({ ZOHO_BOOKS_ORG_CONFIG: shared, APP_ENV: "test" });
     expect(test?.destinations).toEqual(BOOKS_TEST_DEPLOYMENT_ORGANISATIONS);
