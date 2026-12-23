@@ -136,6 +136,8 @@ export type ContainerRootSlice = {
   sessionRevocation: SessionRevocationService;
   vapidPublicKey: string | null;
   authenticator: IAuthenticator;
+  /** For read-only portfolio routes: also admits a verified identity with no Bid profile yet. */
+  portfolioReadAuthenticator: IAuthenticator;
   identityIssuer: IIdentityIssuerClient &
     IIdentitySubjectClient &
     IIdentityCredentialClient &

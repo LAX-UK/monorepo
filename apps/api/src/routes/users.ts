@@ -25,11 +25,13 @@ import { attachUserWatchlistRoutes } from "./users/watchlist.routes.js";
 export function createUserRoutes(
   container: ContainerUserAccountRoutesSlice,
   authenticator: IAuthenticator,
+  /** Authenticates the portfolio reads; defaults to `authenticator`. */
+  portfolioReadAuthenticator: IAuthenticator = authenticator,
 ) {
   const requireAuth = createRequireAuth(authenticator, {
     isSuspended: (id) => container.userSuspensionChecker.isSuspended(id),
   });
-  const requirePortfolioRead = createRequireAuth(authenticator, {
+  const requirePortfolioRead = createRequireAuth(portfolioReadAuthenticator, {
     isSuspended: (id) => container.userSuspensionChecker.isSuspended(id),
     acceptedScopes: ["bid.read", PORTFOLIO_READ_SCOPE],
   });

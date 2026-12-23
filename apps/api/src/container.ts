@@ -43,7 +43,7 @@ import { DrizzleDataRequestErasureHistory } from "./container/adapters/drizzle-d
 import { DrizzleHeldErasures } from "./container/adapters/drizzle-data-request-held-erasures.js";
 import type { Container, ContainerComposedSlices } from "./container/container-slices.js";
 import { createAdminServices } from "./container/create-admin-services.js";
-import { createContainerAuthenticator } from "./container/create-auth.js";
+import { createContainerAuthenticators } from "./container/create-auth.js";
 import { createBidAuthority, createBiddingLimitGate } from "./container/create-bid-eligibility.js";
 import { createBiddingRouteServices } from "./container/create-bidding-route-services.js";
 import { createBiddingSaleroom } from "./container/create-bidding-saleroom.js";
@@ -167,7 +167,7 @@ export function createContainer(env: Env): Container {
   const sessionRevocation = new SessionRevocationService(identityIssuer);
   const subjectUsageReader = new DrizzleSubjectUsageReader(db);
   const ensurePersonalLegalEntityService = new EnsurePersonalLegalEntityService(db);
-  const authenticator = createContainerAuthenticator({ env, db });
+  const { authenticator, portfolioReadAuthenticator } = createContainerAuthenticators({ env, db });
 
   const repos = createRepositories(
     db,
@@ -735,6 +735,7 @@ export function createContainer(env: Env): Container {
     rateLimitStore: infra.rateLimitStore,
     vapidPublicKey: env.VAPID_PUBLIC_KEY ?? null,
     authenticator,
+    portfolioReadAuthenticator,
     identityIssuer,
     subjectUsageReader,
     oauthAttributionStore,
