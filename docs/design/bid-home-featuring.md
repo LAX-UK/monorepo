@@ -593,14 +593,14 @@ Small PRs, each with the screenshots and tests above and an independent review a
 | E | **Feature from lists and the lot page.** `useFeatureOnHome`, the lots list and sale Lots tab menus and badge, the lot page item and header badge, the `featuredRank` list field. | A | F |
 | F | **Preview.** `explainHomePage`, `getHomePagePreview`, the settings section, its states and the `#featured-lots` anchor. | B, C, D | E |
 | G (after Q3) | **Featured lots always read.** The home reads a sale's featured ids alongside its first 100 lots; the `notRead` line is removed. | C | E, F |
-| H (after Q1) | **Lead among pinned live sales by pin order** in `pickLive`. | none | any |
+| H (after Q1) | **Lead among pinned live sales by pin order** in `pickLive`. **Built.** | none | any |
 | I (after Q6) | **Pinned sales always read.** | B | any |
 
 Order: A, B and D start together. C starts once B has merged. Then E (after A) and F (after B, C and D). G and H follow if the questions go that way. No migrations: `featured_lot_ids` and `home_pin_order` exist, and the check constraint stays.
 
 ## Open questions (recommended defaults)
 
-1. **When two live sales are pinned, which leads the hero?** Today it is the pinned sale closing soonest, not pin 1. **Default:** pin 1, so pin order means the same thing in the hero and the lot mix (PR H).
+1. **When two live sales are pinned, which leads the hero?** Before PR H it was the pinned sale closing soonest, not pin 1. **Decided:** pin 1, so pin order means the same thing in the hero and the lot mix (PR H, built).
 2. **Public subtitles.** Change "closing soonest first" and "opening soonest first" as in decision 11? **Default:** yes, always. Keep no conditional wording.
 3. **Featured lots past the first 100 lots read.** The home reads 100 lots per sale, newest catalogued first, so in a large sale an older featured lot is never considered. The sale page already reads every lot when staff have featured some (`saleroom-page-data.service.ts`). **Default:** do the same kind of thing on the home page, but cheaper: read the featured ids by id, at most 12 more rows per sale (PR G). Until then, show the `notRead` line in the preview.
 4. **Featuring a lot in a draft sale from the lists.** **Default:** allowed, as in the Cover tab. It lets staff prepare before the sale is published. The badge shows.

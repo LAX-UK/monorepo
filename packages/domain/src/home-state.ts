@@ -119,7 +119,7 @@ export type HomeViewerSwaps = {
 export type HomeStateInput = {
   sales: readonly HomeSaleFacts[];
   now: Date;
-  /** Staff-pinned sale ids; a pin wins only among sales that are live. */
+  /** Staff-pinned sale ids in pin order; a pin wins only among sales that are live, pin 1 first. */
   pinnedSaleIds?: readonly string[];
   viewer?: HomeViewer;
   windows?: HomeStateWindows;
@@ -179,10 +179,17 @@ function bySoonestClose(live: readonly HomeSaleFacts[]): HomeSaleFacts[] {
   return [...live].sort(byTime((s) => s.endTime, 1));
 }
 
-/** A staff pin wins among live sales; otherwise the soonest close. */
-function pickLive(live: HomeSaleFacts[], pinned: ReadonlySet<string>): HomeSaleFacts | null {
-  const sorted = bySoonestClose(live);
-  return sorted.find((s) => pinned.has(s.id)) ?? sorted[0] ?? null;
+/**
+ * The live sale that leads the home page. A staff pin wins among live sales, and when more than one
+ * live sale is pinned the first in `pinned` (pin order) leads. With no live pin, the soonest close.
+ */
+function pickLive(live: HomeSaleFacts[], pinned: readonly string[]): HomeSaleFacts | null {
+  const liveById = new Map(live.map((s) => [s.id, s]));
+  for (const id of pinned) {
+    const sale = liveById.get(id);
+    if (sale) return sale;
+  }
+  return bySoonestClose(live)[0] ?? null;
 }
 
 /** The live sales the home page reads: the soonest closing, at most `max`. */
@@ -202,7 +209,7 @@ export function homeSaleHasSoldLots(sale: Pick<HomeSaleFacts, "soldLotCount">): 
 export function resolveHomeState(input: HomeStateInput): HomeStateResult {
   const w = input.windows ?? HOME_STATE_WINDOWS;
   const nowMs = input.now.getTime();
-  const pinned = new Set(input.pinnedSaleIds ?? []);
+  const pinned = input.pinnedSaleIds ?? [];
   const sales = input.sales;
 
   const ageMs = (s: HomeSaleFacts) => Math.max(0, nowMs - s.endTime.getTime());
