@@ -1,9 +1,9 @@
 import type {
+  AuthRefusalBranch,
   AuthRejectionReason,
   AuthenticatedUser,
   IAuthenticator,
 } from "../services/interfaces/authenticator.js";
-import type { IBidUserContextLoader } from "../services/interfaces/bid-user-context.js";
 import type { IIdentityAuthenticator } from "./bid-context-enriched-authenticator.js";
 
 /**
@@ -20,20 +20,29 @@ export class ProfilelessPortfolioReadAuthenticator implements IAuthenticator {
   constructor(
     private readonly inner: IAuthenticator,
     private readonly identity: IIdentityAuthenticator,
-    private readonly bidContext: IBidUserContextLoader,
   ) {}
 
   diagnoseRejection(headers: Headers): Promise<AuthRejectionReason | null> {
     return this.inner.diagnoseRejection?.(headers) ?? Promise.resolve(null);
   }
 
+  refusalBranch(headers: Headers): { branch: AuthRefusalBranch; hasSessionId: boolean } | null {
+    return this.inner.refusalBranch?.(headers) ?? null;
+  }
+
   async getSessionUser(headers: Headers): Promise<AuthenticatedUser | null> {
     const user = await this.inner.getSessionUser(headers);
     if (user) return user;
+    // The wrapped authenticator already read the profile and recorded why it refused, so the
+    // profileless case is read from that answer rather than by loading the profile a second time.
+    // Disabled and merged refusals stay refused.
+    //
+    // Known limit: an identity that is disabled or merged before its profile exists has no row
+    // to say so, so it reads empty data until its token expires. It never gains anything beyond
+    // that empty answer.
+    if (this.inner.refusalBranch?.(headers)?.branch !== "no_bid_profile") return null;
     const principal = await this.identity.getIdentityPrincipal(headers);
     if (!principal) return null;
-    // A profile that exists but was refused (disabled, merged) stays refused.
-    if (await this.bidContext.loadContext(principal.id)) return null;
     return {
       id: principal.id,
       scopes: principal.scopes ?? [],

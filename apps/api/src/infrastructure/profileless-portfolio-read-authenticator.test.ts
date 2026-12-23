@@ -30,7 +30,7 @@ function build(opts: { principal: typeof principal | null; context: BidUserConte
   };
   const inner: IAuthenticator = new BidContextEnrichedAuthenticator(identity, bidContext);
   return {
-    auth: new ProfilelessPortfolioReadAuthenticator(inner, identity, bidContext),
+    auth: new ProfilelessPortfolioReadAuthenticator(inner, identity),
     bidContext,
   };
 }
@@ -72,6 +72,30 @@ describe("ProfilelessPortfolioReadAuthenticator", () => {
   ])("still refuses a %s identity", async (_label, context) => {
     const { auth } = build({ principal, context });
     await expect(auth.getSessionUser(new Headers())).resolves.toBeNull();
+  });
+
+  it("reads the profile once when the wrapped authenticator refuses", async () => {
+    const { auth, bidContext } = build({ principal, context: null });
+    const headers = new Headers();
+    await auth.getSessionUser(headers);
+    expect(bidContext.loadContext).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes the wrapped authenticator's refusal reason through", async () => {
+    const { auth } = build({
+      principal,
+      context: profile({ mergedIntoSubjectId: "canonical-user" }),
+    });
+    const headers = new Headers();
+    await auth.getSessionUser(headers);
+    expect(auth.refusalBranch(headers)).toEqual({ branch: "merged", hasSessionId: true });
+  });
+
+  it("has no refusal reason when the wrapped authenticator reports none", () => {
+    const inner: IAuthenticator = { getSessionUser: vi.fn().mockResolvedValue(null) };
+    const identity: IIdentityAuthenticator = { getIdentityPrincipal: vi.fn() };
+    const auth = new ProfilelessPortfolioReadAuthenticator(inner, identity);
+    expect(auth.refusalBranch(new Headers())).toBeNull();
   });
 
   it("refuses an unverified token without reading any profile", async () => {
