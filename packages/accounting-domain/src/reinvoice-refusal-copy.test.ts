@@ -28,7 +28,7 @@ describe("reinvoiceRefusalMessage", () => {
       /Wait until the refund has gone through/,
     );
     expect(reinvoiceRefusalMessage("late_money_refunded")).toBe(
-      "This money was refunded. Re-invoice once the refund shows as complete.",
+      "This money was refunded. Re-invoice once the refund is recorded.",
     );
     const part = reinvoiceRefusalMessage("late_money_part_refunded");
     expect(part).toBe(

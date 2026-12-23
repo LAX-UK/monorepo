@@ -1037,6 +1037,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
         amountCents: 9999,
       }),
       null,
+      { countedPence: 0, unsettledPence: 0 },
     );
   });
 
@@ -1074,6 +1075,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
       expect.anything(),
       expect.objectContaining({ reason: "invoice_already_paid", stripeChargeId: "ch_second" }),
       null,
+      { countedPence: 0, unsettledPence: 0 },
     );
   });
 
@@ -1130,6 +1132,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
       expect.anything(),
       expect.objectContaining({ reason: "invoice_refunded" }),
       null,
+      { countedPence: 0, unsettledPence: 0 },
     );
   });
 

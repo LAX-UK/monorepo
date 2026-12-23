@@ -78,7 +78,7 @@ export const REINVOICE_STORED_REFUSAL_COPY: Readonly<Record<ReinvoiceStoredRefus
     "That payment is already recorded against the cancelled invoice. Handle it from the payments page.",
   late_money_booked:
     "The books already hold a payment against the cancelled invoice. Handle it from the Accounting page first.",
-  late_money_refunded: "This money was refunded. Re-invoice once the refund shows as complete.",
+  late_money_refunded: "This money was refunded. Re-invoice once the refund is recorded.",
   late_money_refund_pending:
     "A refund of this money is still pending. Wait until the refund has gone through.",
   late_money_part_refunded:

@@ -219,10 +219,7 @@ describe("BidReinvoiceService.status", () => {
       "late_money_refund_pending",
       "A refund of this money is still pending. Wait until the refund has gone through.",
     ],
-    [
-      "late_money_refunded",
-      "This money was refunded. Re-invoice once the refund shows as complete.",
-    ],
+    ["late_money_refunded", "This money was refunded. Re-invoice once the refund is recorded."],
     [
       "late_money_part_refunded",
       "Some of this money was refunded. Refund the rest from the payments page, then re-invoice.",

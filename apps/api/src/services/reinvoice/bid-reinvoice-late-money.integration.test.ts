@@ -1199,14 +1199,15 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     const sale = await seedSale(saleLotId, tag);
     const saleCharge = `ch_late_${tag}`;
     // The refund webhook came first (it found no task, so wrote nothing); then Stripe sends the
-    // payment whole, its latest charge already showing the refund.
+    // payment whole, its charge's refunds already listing the part refund as succeeded.
+    chargeRefunds.show(saleCharge, 50_000);
     const intent = {
       id: `pi_late_${tag}`,
       amount: 120_000,
       amount_received: 120_000,
       currency: "gbp",
       metadata: { paymentId: sale.oldPaymentId },
-      latest_charge: { id: saleCharge, amount_refunded: 50_000 },
+      latest_charge: saleCharge,
     } as unknown as Stripe.PaymentIntent;
     await webhook.handle(stripeEvent(), intent);
     const [task] = await unapplied.listOpen({ paymentIntentId: intent.id, limit: 5 });

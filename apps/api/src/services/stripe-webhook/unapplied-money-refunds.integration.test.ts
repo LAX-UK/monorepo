@@ -470,6 +470,81 @@ describe.skipIf(!HAS_DB)("refunds of unapplied money (integration)", () => {
       });
     });
 
+    describe("a whole refund still pending when the payment arrives", () => {
+      // Stripe's `amount_refunded` counts a pending refund; the charge object is built as the
+      // refund's webhook would carry it, from the refunds Stripe lists.
+      const chargeAfter = (pi: string, ch: string) =>
+        ({
+          ...refunded(pi, ch),
+          amount_refunded: stripeRefunds.refunds
+            .filter((r) => r.chargeId === ch && r.status !== "failed" && r.status !== "canceled")
+            .reduce((sum, r) => sum + r.amountPence, 0),
+        }) as Stripe.Charge;
+      const pendingFirst = async () => {
+        await reset("cancelled");
+        const { pi, ch } = money();
+        const re = stripeRefunds.add({
+          id: `re_um_${run}_${randomUUID()}`,
+          chargeId: ch,
+          amountPence: 10_000,
+          status: "pending",
+        });
+        await webhooks.handlePaymentIntentSucceeded(
+          eventOf("payment_intent.succeeded", succeeded(pi, ch)),
+          succeeded(pi, ch),
+        );
+        const [task] = await reader.listOpen({ chargeId: ch, limit: 5 });
+        return { pi, ch, re, task };
+      };
+
+      it("keeps the task open, marked as unsettled, and keeps it when the refund then fails", async () => {
+        const { pi, ch, re, task } = await pendingFirst();
+        // Not closed: a pending refund can still fail, and then nothing would hold the money.
+        expect(task).toBeDefined();
+        expect(await reader.latestRefundSeen(task?.dedupeKey ?? "")).toMatchObject({
+          refundedPence: 0,
+          unsettledPence: 10_000,
+        });
+
+        stripeRefunds.setStatus(re.id, "failed");
+        const failed = await webhooks.handleChargeRefunded(
+          eventOf("charge.refund.updated", chargeAfter(pi, ch)),
+          chargeAfter(pi, ch),
+        );
+
+        expect(failed).toMatchObject({
+          action: "unapplied_money_refunded",
+          reason: "refunded_in_part",
+        });
+        expect(await reader.listOpen({ chargeId: ch, limit: 5 })).toHaveLength(1);
+        // Visible again as whole money: nothing went back and nothing is pending.
+        expect(await reader.latestRefundSeen(task?.dedupeKey ?? "")).toMatchObject({
+          refundedPence: 0,
+          unsettledPence: 0,
+        });
+      });
+
+      it("closes the task through the refund handler once the refund succeeds", async () => {
+        const { pi, ch, re, task } = await pendingFirst();
+        expect(task).toBeDefined();
+
+        stripeRefunds.setStatus(re.id, "succeeded");
+        const done = await webhooks.handleChargeRefunded(
+          eventOf("charge.refund.updated", chargeAfter(pi, ch)),
+          chargeAfter(pi, ch),
+        );
+
+        expect(done).toMatchObject({
+          action: "unapplied_money_refunded",
+          reason: "refunded_in_full",
+        });
+        expect(await reader.listOpen({ chargeId: ch, limit: 5 })).toEqual([]);
+        const resolved = await resolvedEvents(task?.dedupeKey ?? "");
+        expect(resolved).toHaveLength(1);
+        expect(resolved[0]?.payload).toMatchObject({ via: "charge_refunded", stripeChargeId: ch });
+      });
+    });
+
     it("the payment first, then a whole refund: the task is closed by the refund", async () => {
       await reset("cancelled");
       const { pi, ch } = money();

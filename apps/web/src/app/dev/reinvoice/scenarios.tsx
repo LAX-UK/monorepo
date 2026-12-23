@@ -101,7 +101,7 @@ export const REINVOICE_SCENARIOS: readonly ReinvoiceScenario[] = [
       canAct: true,
       invoiceId: INVOICE,
       code: "late_money_refunded",
-      reason: "This money was refunded. Re-invoice once the refund shows as complete.",
+      reason: "This money was refunded. Re-invoice once the refund is recorded.",
     },
     outcome: "raised",
   },
