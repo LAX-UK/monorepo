@@ -42,7 +42,7 @@ const rows = toAccountingStaffRows([
 ]);
 const counts = { needs_person: 4, failed: 2, waiting: 0, issued: 9 };
 
-type ListData = Omit<AccountingQueueListProps, "ports" | "listKey" | "sourceName">;
+type ListData = Omit<AccountingQueueListProps, "ports" | "listKey">;
 
 /** The list with its ports stood in for, as an admin would wire them. */
 function Wired(props: ListData) {
@@ -51,7 +51,6 @@ function Wired(props: ListData) {
     <AccountingQueueList
       {...props}
       listKey="test.accounting"
-      sourceName="Bid"
       ports={{
         href,
         navigation: { pending: false, navigate, Link: PlainLink },
@@ -163,6 +162,28 @@ describe("AccountingQueueList", () => {
     expect(within(first).getByText(/Tried twice|Tried 2 times/)).toBeInTheDocument();
   });
 
+  it("on a phone, leaves the last-problem line out when there is no problem; the table keeps an empty value", () => {
+    renderList({
+      tab: "waiting",
+      rows: toAccountingStaffRows([
+        accountingRow({
+          id: "doc-n",
+          reference: "LAX-BID-INV-none",
+          state: "pending",
+          problem: null,
+        }),
+      ]),
+    });
+    const list = screen.getByRole("list", { name: "Accounting documents" });
+    const [card] = within(list).getAllByRole("listitem");
+    if (!card) throw new Error("no rows");
+    expect(card.querySelector('[data-mobile-slot="detail"]')).toBeNull();
+    expect(within(card).queryByText("None", { exact: true })).toBeNull();
+    // The table cell still reads as "None" to assistive tech.
+    const table = screen.getByRole("grid", { name: "Accounting documents" });
+    expect(within(table).getAllByText("None").length).toBeGreaterThan(0);
+  });
+
   it("on a phone, lets the Tried line wrap beside Try again instead of cutting the time off", () => {
     renderList();
     const list = screen.getByRole("list", { name: "Accounting documents" });
@@ -188,6 +209,17 @@ describe("AccountingQueueList", () => {
   it("names the source and when it last reached Books", () => {
     renderList({ lastSent: { at: "2026-11-11T09:00:00.000Z", rehearsal: false } });
     expect(screen.getByText(/Zoho Books · last sent/)).toBeInTheDocument();
+  });
+
+  it("names the company once in the header when the screen is for one", () => {
+    renderList({
+      companyName: "London Art Exchange Ltd",
+      lastSent: { at: "2026-11-11T09:00:00.000Z", rehearsal: false },
+    });
+    expect(
+      screen.getByText(/Zoho Books · London Art Exchange Ltd · last sent/),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/London Art Exchange Ltd/)).toHaveLength(1);
   });
 
   it("says when the last document was only rehearsed", () => {
@@ -418,6 +450,29 @@ describe("AccountingQueueList: payments", () => {
     await waitFor(() => expect(release).toHaveBeenCalledTimes(1));
     expect(release.mock.calls[0]?.[0]).toMatchObject({ documentId: "doc-p" });
     expect(tryAgain).not.toHaveBeenCalled();
+  });
+
+  it("names the row's own product in the release dialog", async () => {
+    renderList({
+      tab: "needs_person",
+      rows: toAccountingStaffRows([
+        accountingRow({
+          id: "doc-s",
+          reference: "LAX-SHOP-INV-dlv-0b6a7c1e",
+          product: "shop",
+          state: "needs_review",
+          parked: "vat_on_delivery",
+          canTryAgain: false,
+          canRelease: true,
+        }),
+      ]),
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Release" })[0] as HTMLElement);
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(/It is checked against what Shop holds now and queued for Books/),
+    ).toBeTruthy();
+    expect(within(dialog).queryByText(/what Bid holds now/)).toBeNull();
   });
 
   it("asks to confirm it's them before a release when the sign-in is stale", async () => {

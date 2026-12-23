@@ -108,16 +108,16 @@ worth it on its own and is left out of the plan.
 ### Bid admin › Finance › Accounting, proposed
 
 ```
-┌ Accounting ───────────────────────────────────────────────────────────────┐
+┌ Accounting ────────────────────────────────────────────────────────────────┐
 │ Zoho Books · London Auction Xchange LTD · last sent 10:42                  │
-│ ┌ Books connection ─────────────────────────────────────────────────────┐ │
-│ │ London Auction Xchange LTD                 [Connected]   [Disconnect] │ │
-│ │ Both connections are managed in Finance › Integrations › Zoho Books →│ │
-│ └───────────────────────────────────────────────────────────────────────┘ │
+│ ┌ Books connection ──────────────────────────────────────────────────────┐ │
+│ │ London Auction Xchange LTD                 [Connected]   [Disconnect]  │ │
+│ │ Both connections are managed in Finance › Zoho Books →                 │ │
+│ └────────────────────────────────────────────────────────────────────────┘ │
 │ (part-funded transfers / unattributed refunds notices, as today)           │
-│ [Needs a person 2] [Failed 0] [Waiting 9] [Issued today 31]               │
+│ [Needs a person 2] [Failed 0] [Waiting 9] [Issued today 31]                │
 │ Search by LAX reference [__________]                                       │
-│ Document            State          Problem              Updated     ⋯     │
+│ Document            State          Problem              Updated     ⋯      │
 │ LAX-BID-INV-…       Needs a person …                                       │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -127,12 +127,12 @@ No Company control and no Company column.
 ### LAX Admin › Finance › Accounting, new
 
 ```
-┌ Finance ─────┐┌ Accounting ──────────────────────────────────────────────┐
+┌ Finance ─────┐┌ Accounting ───────────────────────────────────────────────┐
 │ Payouts      ││ Zoho Books · London Art Exchange Ltd · last sent 10:39    │
 │ Disputes     ││ ┌ Books connection ─────────────────────────────────────┐ │
 │ Accounting ◀ ││ │ London Art Exchange Ltd              [Connected]      │ │
 │              ││ │ Connected 2 Dec · last renewed 09:00                  │ │
-│              ││ │ Managed in Bid admin › Finance › Integrations.        │ │
+│              ││ │ Managed in Bid admin › Finance › Zoho Books.          │ │
 │              ││ └───────────────────────────────────────────────────────┘ │
 │              ││ [Needs a person 1] [Failed 1] [Waiting 3] [Issued today 9]│
 │              ││ Search by LAX reference [__________]                      │
@@ -152,8 +152,8 @@ Connection card states in LAX Admin (read-only, no buttons):
 | State | Badge | Line under it |
 | --- | --- | --- |
 | Connected | Connected (success) | Connected {date} · last renewed {time} |
-| Needs reconnecting | Needs reconnecting (danger) | {problem in words}. Ask Bid admin finance staff to reconnect it in Bid admin › Finance › Integrations › Zoho Books. |
-| Not connected | Not connected (neutral) | Documents wait until London Art Exchange Ltd is connected in Bid admin › Finance › Integrations › Zoho Books. |
+| Needs reconnecting | Needs reconnecting (danger) | {problem in words}. Ask Bid admin finance staff to reconnect it in Bid admin › Finance › Zoho Books. |
+| Not connected | Not connected (neutral) | Documents wait until London Art Exchange Ltd is connected in Bid admin › Finance › Zoho Books. |
 | Could not load | none | The Books connection could not be loaded. Try again in a moment. |
 
 ## 4. Decisions
@@ -185,7 +185,7 @@ Alternative: reuse `payout.mark_paid` / `audit.read` in LAX Admin (rejected: dif
 **D4. Books connection for London Art Exchange.** Recommended: the read-only card in LAX Admin
 (section 3); the Bid admin Accounting page shows only its own company's card; connect, reconnect,
 disconnect and orphan clean-up for **both** companies move to one **Bid admin › Finance ›
-Integrations › Zoho Books** page gated by `books_connection.manage`. That page is the only place in Bid admin that
+Zoho Books** page gated by `books_connection.manage`. That page is the only place in Bid admin that
 names London Art Exchange, and it holds no money data. Alternatives: (b) a connect flow in LAX
 Admin (a second OAuth path to keep safe; not wanted now, see Q1); (c) keep both rows on the Bid
 Accounting page (the problem this design fixes).
@@ -229,7 +229,7 @@ Nothing here depends on it, and LAX Admin gets no Xero item.
 - **Moving the queue UI out of `apps/web`** (it is not in the kit today) could change Bid admin.
   Mitigation: move without restyling; screenshot both admins light, dark, 1440 and 375.
 - **Connection management moves page.** Staff used to connecting from Accounting need the link
-  (the Bid card keeps a "Finance › Integrations › Zoho Books" link).
+  (the Bid card keeps a "Finance › Zoho Books" link).
 
 ## 6. PR plan
 
@@ -238,14 +238,14 @@ Nothing here depends on it, and LAX Admin gets no Xero item.
   `apps/api` builds it as `bid_admin`.
 - Remove `organisation` from the query schema; scope list, detail, Try again, Release, Books
   status and the Failed jobs Books source.
-- Bid admin page: no Company control or column, one connection row, link to Finance › Integrations › Zoho Books;
-  new Finance › Integrations › Zoho Books page with both companies' connect/disconnect and orphans, behind
+- Bid admin page: no Company control or column, one connection row, link to Finance › Zoho Books;
+  new Finance › Zoho Books page with both companies' connect/disconnect and orphans, behind
   `books_connection.manage`.
 - `legal_entity` tag on accounting alerts.
 - Accepts when: a Bid admin request for an Art Exchange document id answers 404 on detail, Try
   again and Release; the list never returns Art Exchange rows or counts; Books status returns one
   company row; Failed jobs shows no Art Exchange documents; Bid admin screenshots show no
-  "Art Exchange" outside Finance › Integrations › Zoho Books.
+  "Art Exchange" outside Finance › Zoho Books.
 
 **PR 2: shared queue UI.**
 - Move the Accounting list, cells, details sheet and view model from `apps/web` into a shared
@@ -266,7 +266,7 @@ Nothing here depends on it, and LAX Admin gets no Xero item.
 ## 7. Open questions (with defaults)
 
 - **Q1.** Should London Art Exchange's connect flow move into LAX Admin later? Default: no; Bid
-  admin › Finance › Integrations › Zoho Books stays the single place.
+  admin › Finance › Zoho Books stays the single place.
 - **Q2.** Which LAX Admin roles get `accounting.write`? Default: Finance and Administrator.
 - **Q3.** Which Sentry channels receive each company's alerts? Default: the existing finance
   channel for both until separate ones exist, tagged by company.

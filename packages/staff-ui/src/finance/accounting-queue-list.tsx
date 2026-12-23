@@ -27,6 +27,7 @@ import {
   RowAction,
   type RowActionKind,
   UnattributedRefundsNotice,
+  hasProblemCell,
   rowMenuActions,
 } from "./accounting-queue-cells.js";
 import {
@@ -91,8 +92,8 @@ export type AccountingQueueListProps = {
   ports: AccountingQueuePorts;
   /** Stable key for this list's saved view and column settings, one per admin. */
   listKey: string;
-  /** The product the documents come from, as staff name it ("what X holds now"). */
-  sourceName: string;
+  /** The company whose documents these are, named once in the header ("London Art Exchange Ltd"). */
+  companyName?: string;
   search: AccountingSearch;
   tab: AccountingQueueTab;
   rows: AccountingStaffRow[];
@@ -116,9 +117,9 @@ export type AccountingQueueListProps = {
   rehearsal: boolean;
   /** Stored documents that could not be read back; counted, not listed. */
   unreadable: number;
-  /** Bank transfers part received (bank transfers): listed for reconciliation, never sent to Books. */
+  /** Bank transfers part received: listed for reconciliation, never sent to Books. */
   partFunded?: AccountingPartFundedRow[];
-  /** "Pay several" refunds waiting to be assigned (refunds): no Books document until they are. */
+  /** "Pay several" refunds waiting to be assigned: no Books document until they are. */
   unattributed?: AccountingUnattributedRow[];
   /** The Books connection card, built by the page; shown above the queue. */
   booksConnection?: ReactNode;
@@ -194,7 +195,10 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
         minWidth: "180px", // matters most after Document, so it takes the spare room
         truncate: false,
         mobile: "detail",
-        cell: (row) => <ProblemCell row={row} issued={tab === "issued"} />,
+        cell: (row) =>
+          hasProblemCell(row, tab === "issued") ? (
+            <ProblemCell row={row} issued={tab === "issued"} />
+          ) : null,
       },
       {
         id: "amount",
@@ -303,7 +307,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
   const releasing = confirming?.action === "release";
   const dialogCopy = dialogRow
     ? releasing
-      ? releaseCopy(dialogRow, props.sourceName)
+      ? releaseCopy(dialogRow, dialogRow.productLabel)
       : tryAgainCopy(dialogRow)
     : null;
   const lockedConfirm = !releasing && Boolean(dialogRow?.lockedPeriod);
@@ -352,7 +356,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
     <>
       <ListPage<AccountingStaffRow>
         title="Accounting"
-        description={<SourceLine lastSent={props.lastSent} />}
+        description={<SourceLine lastSent={props.lastSent} companyName={props.companyName} />}
         Link={ListLink}
         listKey={props.listKey}
         access={canAct ? "full" : "read-only"}
@@ -466,21 +470,31 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
   );
 }
 
-/** The one line under the title: the source and when it last reached Books, or the rehearsal note. */
-function SourceLine({ lastSent }: { lastSent: AccountingLastSent | null }) {
+/**
+ * The one line under the title: the source, the company when the screen is for one, and when it
+ * last reached Books, or the rehearsal note.
+ */
+function SourceLine({
+  lastSent,
+  companyName,
+}: {
+  lastSent: AccountingLastSent | null;
+  companyName: string | undefined;
+}) {
   if (!lastSent) {
-    return <>{ACCOUNTING_DESCRIPTION}</>;
+    return <>{companyName ? `Zoho Books · ${companyName}` : ACCOUNTING_DESCRIPTION}</>;
   }
+  const company = companyName ? ` · ${companyName}` : "";
   if (lastSent.rehearsal) {
     return (
       <>
-        Rehearsal only · last rehearsed <RelativeTime value={lastSent.at} />
+        Rehearsal only{company} · last rehearsed <RelativeTime value={lastSent.at} />
       </>
     );
   }
   return (
     <>
-      Zoho Books · last sent <RelativeTime value={lastSent.at} />
+      Zoho Books{company} · last sent <RelativeTime value={lastSent.at} />
     </>
   );
 }

@@ -703,6 +703,9 @@ importers:
       '@auction/staff-ui':
         specifier: workspace:*
         version: link:../../packages/staff-ui
+      '@auction/types':
+        specifier: workspace:*
+        version: link:../../packages/types
       '@auction/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -809,6 +812,9 @@ importers:
       '@auction/email':
         specifier: workspace:*
         version: link:../../packages/email
+      '@auction/finance-runtime':
+        specifier: workspace:*
+        version: link:../../packages/finance-runtime
       '@auction/identity-contracts':
         specifier: workspace:*
         version: link:../../packages/identity-contracts

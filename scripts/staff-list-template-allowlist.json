@@ -114,6 +114,10 @@
       "reason": "Queue panel (pull request 4, Bid admin queues)"
     },
     {
+      "page": "lax-admin:accounting/page.tsx",
+      "reason": "Opens a details sheet through the shared queue, like Bid admin's Accounting"
+    },
+    {
       "page": "bid-admin:(platform)/compliance/data-requests/page.tsx",
       "reason": "Opens its page already through onRowOpen; moves to rowHref"
     },

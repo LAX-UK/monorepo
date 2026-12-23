@@ -94,7 +94,9 @@ function readArray(body: unknown, field: string): unknown[] | undefined {
 
 function readErrorMessage(body: unknown): string | undefined {
   if (!body || typeof body !== "object") return undefined;
-  const record = body as { message?: string };
-  const message = record.message?.trim();
-  return message?.length ? message : undefined;
+  // Some routes (accounting) answer `{ error, code }`; the text is the same kind of message.
+  const record = body as { message?: unknown; error?: unknown };
+  const text = typeof record.message === "string" ? record.message : record.error;
+  const message = typeof text === "string" ? text.trim() : "";
+  return message.length ? message : undefined;
 }

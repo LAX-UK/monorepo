@@ -2,8 +2,10 @@ import pg from "pg";
 import { describe, expect, it } from "vitest";
 import {
   API_ACCOUNTING_COPY_READ_TABLES,
-  API_ACCOUNTING_READ_TABLES,
   API_ACCOUNTING_SETTING_TABLES,
+  SHOP_ACCOUNTING_QUEUE_HISTORY_TABLES,
+  SHOP_ACCOUNTING_QUEUE_READ_TABLES,
+  SHOP_ACCOUNTING_QUEUE_UPDATE_COLUMNS,
   SHOP_ACCOUNTING_READ_COLUMNS,
   SHOP_ARTWORK_CONSIGNOR_LINK_TABLES,
   SHOP_ARTWORK_LOCATION_MOVE_TABLES,
@@ -19,6 +21,7 @@ import {
   SHOP_SOLD_ATTENTION_UPDATE_COLUMNS,
   SHOP_SSF_RECEIVER_TABLES,
   SHOP_SUBJECT_EXPORT_READ_TABLES,
+  SHOP_ZOHO_BOOKS_SELECT_COLUMNS,
 } from "./migrate-roles.js";
 import {
   expectTablePrivileges,
@@ -42,10 +45,87 @@ async function withShopClient<T>(fn: (client: pg.Client) => Promise<T>): Promise
   }
 }
 
+/** Run one statement in a savepoint; returns the SQLSTATE it was refused with, if any. */
+async function probe(
+  client: pg.Client,
+  text: string,
+  values: unknown[],
+): Promise<string | undefined> {
+  await client.query("SAVEPOINT probe");
+  try {
+    await client.query(text, values);
+    await client.query("RELEASE SAVEPOINT probe");
+    return undefined;
+  } catch (error) {
+    await client.query("ROLLBACK TO SAVEPOINT probe");
+    return (error as { code?: string }).code;
+  }
+}
+
+type AccountingDocumentIds = {
+  laxFailed: string;
+  laxPending: string;
+  auctionFailed: string;
+  auctionPending: string;
+};
+
+/**
+ * As the owner (shop_app cannot insert documents), add a failed and a queued document for each
+ * company, hand their ids to `fn`, and remove them afterwards. `fn` must leave no history.
+ */
+async function withOwnerDocuments<T>(fn: (ids: AccountingDocumentIds) => Promise<T>): Promise<T> {
+  const owner = new Client(buildPgConnectionConfig(OWNER_URL ?? ""));
+  await owner.connect();
+  const suffix = `shop-contract-${process.pid}-${Date.now()}`;
+  const ids: string[] = [];
+  const insert = async (product: "bid" | "shop", state: "failed" | "pending") => {
+    const reference = `LAX-${product === "bid" ? "BID" : "SHOP"}-INV-${state}-${suffix}`;
+    const result = await owner.query<{ id: string }>(
+      `insert into accounting_document (product, legal_entity, kind, lax_reference,
+         source_event_ref, payload, net_pence, vat_pence, gross_pence, provider, target_provider,
+         target_mode, attempts, state, last_error_class)
+       values ($1, case $1 when 'bid' then 'london_auction_xchange' else 'london_art_exchange' end,
+         'invoice', $2, 'evt',
+         jsonb_build_object('kind', 'invoice', 'reference', $2::text),
+         100, 20, 120, 'books', 'books', 'dry_run', 1, $3,
+         case $3 when 'failed' then 'contract_refused' else null end)
+       returning id`,
+      [product, reference, state],
+    );
+    const id = result.rows[0]?.id as string;
+    ids.push(id);
+    return id;
+  };
+  try {
+    return await fn({
+      laxFailed: await insert("shop", "failed"),
+      laxPending: await insert("shop", "pending"),
+      auctionFailed: await insert("bid", "failed"),
+      auctionPending: await insert("bid", "pending"),
+    });
+  } finally {
+    if (ids.length > 0) {
+      await owner.query("delete from accounting_document where id = any($1::uuid[])", [ids]);
+    }
+    await owner.end();
+  }
+}
+
 describe.skipIf(!SHOP_URL)("shop_app role contract", { timeout: 60_000 }, () => {
-  it("has no privilege at all on the sealed Zoho Books tokens", async () => {
+  it("reads only the five non-secret Zoho Books connection columns, never a sealed token", async () => {
     await withShopClient(async (client) => {
-      await expectZohoBooksConnectionGrants(client);
+      await expectZohoBooksConnectionGrants(client, {
+        select: SHOP_ZOHO_BOOKS_SELECT_COLUMNS,
+        insert: [],
+        update: [],
+      });
+      for (const token of [
+        "refresh_token_sealed",
+        "access_token_sealed",
+        "access_token_expires_at",
+      ]) {
+        expect(SHOP_ZOHO_BOOKS_SELECT_COLUMNS as readonly string[]).not.toContain(token);
+      }
     });
   });
 
@@ -409,7 +489,7 @@ describe.skipIf(!SHOP_URL)("shop_app role contract", { timeout: 60_000 }, () => 
     });
   });
 
-  it("reads only the accounting columns a buyer's invoice card needs, and changes nothing", async () => {
+  it("reads the invoice copy and source switch by column only, and changes neither", async () => {
     await withShopClient(async (client) => {
       for (const [table, columns] of SHOP_ACCOUNTING_READ_COLUMNS) {
         const all = await client.query<{ column_name: string; allowed: boolean }>(
@@ -422,29 +502,135 @@ describe.skipIf(!SHOP_URL)("shop_app role contract", { timeout: 60_000 }, () => 
         const allowed = all.rows.filter((row) => row.allowed).map((row) => row.column_name);
         expect(allowed.sort(), table).toEqual([...columns].sort());
       }
-      // Never a document's payload (names, lines), its totals, or the email columns of a copy.
-      for (const [table, column] of [
-        ["accounting_document", "payload"],
-        ["accounting_document", "gross_pence"],
-        ["accounting_document", "needs_review_reason"],
-        ["accounting_document_copy", "email_outbox_id"],
-      ] as const) {
-        const result = await client.query<{ allowed: boolean }>(
-          "select has_column_privilege(current_user, 'public.' || $1, $2, 'SELECT') as allowed",
-          [table, column],
-        );
-        expect(result.rows[0]?.allowed, `${table}.${column}`).toBe(false);
-      }
+      // Never the email columns of a copy.
+      const result = await client.query<{ allowed: boolean }>(
+        "select has_column_privilege(current_user, 'public.accounting_document_copy', 'email_outbox_id', 'SELECT') as allowed",
+      );
+      expect(result.rows[0]?.allowed).toBe(false);
       const rows = await readTablePrivileges(
         client,
-        [
-          ...API_ACCOUNTING_READ_TABLES,
-          ...API_ACCOUNTING_SETTING_TABLES,
-          ...API_ACCOUNTING_COPY_READ_TABLES,
-        ],
+        [...API_ACCOUNTING_SETTING_TABLES, ...API_ACCOUNTING_COPY_READ_TABLES],
         ["SELECT", "INSERT", "UPDATE", "DELETE"],
       );
       expectTablePrivileges(rows, () => false);
     });
   });
+
+  it("reads, requeues and releases accounting documents like the Bid API, and deletes nothing", async () => {
+    await withShopClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        [...SHOP_ACCOUNTING_QUEUE_READ_TABLES],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      // History: adding a row is its only write; the document has none at table level (its
+      // UPDATE is by column, below).
+      const history = new Set<string>(SHOP_ACCOUNTING_QUEUE_HISTORY_TABLES);
+      expectTablePrivileges(
+        rows,
+        (row) =>
+          row.privilege === "SELECT" || (row.privilege === "INSERT" && history.has(row.table_name)),
+      );
+      // The document: UPDATE on the requeue and release columns and no other.
+      const columns = await client.query<{ column_name: string; allowed: boolean }>(
+        `select column_name,
+                has_column_privilege(current_user, 'public.accounting_document', column_name, 'UPDATE') as allowed
+           from information_schema.columns
+          where table_schema = 'public' and table_name = 'accounting_document'`,
+      );
+      expect(
+        columns.rows
+          .filter((row) => row.allowed)
+          .map((row) => row.column_name)
+          .sort(),
+      ).toEqual([...SHOP_ACCOUNTING_QUEUE_UPDATE_COLUMNS].sort());
+      const insert = await client.query<{ allowed: boolean }>(
+        `select bool_or(has_column_privilege(current_user, 'public.accounting_document', column_name, 'INSERT')) as allowed
+           from information_schema.columns
+          where table_schema = 'public' and table_name = 'accounting_document'`,
+      );
+      expect(insert.rows[0]?.allowed).toBe(false);
+      // The release is read and held through the definer function, as the Bid API does.
+      const execute = await client.query<{ allowed: boolean }>(
+        "select has_function_privilege(current_user, 'accounting_release_shop_order_basis(uuid)', 'EXECUTE') as allowed",
+      );
+      expect(execute.rows[0]?.allowed).toBe(true);
+    });
+  });
 });
+
+describe.skipIf(!SHOP_URL || !OWNER_URL)(
+  "shop_app accounting guards (live)",
+  { timeout: 60_000 },
+  () => {
+    const requeue = `update accounting_document set state = 'pending', attempts = 1,
+        lease_token = null, lease_expires_at = null, settles_at = null, review_lookup = null,
+        needs_review_reason = null, provider_id = null, provider_number = null, pdf_ref = null,
+        mismatch_field = null, mismatch_difference_pence = null,
+        last_error_class = 'contract_refused', updated_at = now()
+      where id = $1`;
+    const requeuedRow = `insert into accounting_document_event
+        (document_id, action, from_state, to_state, attempts, detail, occurred_at)
+      values ($1, 'requeue', 'failed', 'pending', 1, '{"requestedBy":"staff-1"}', now())`;
+
+    it("refuses an UPDATE that sets a document to issued, a Books id or any state but pending", async () => {
+      await withOwnerDocuments(async (docs) => {
+        await withShopClient(async (client) => {
+          await client.query("BEGIN");
+          try {
+            for (const [what, text] of [
+              ["issued", "update accounting_document set state = 'issued' where id = $1"],
+              [
+                "issued with a Books id",
+                `update accounting_document set state = 'issued', provider_id = 'ATTACKER-9'
+                   where id = $1`,
+              ],
+              ["cancelled", "update accounting_document set state = 'cancelled' where id = $1"],
+            ] as const) {
+              expect(await probe(client, text, [docs.laxFailed]), what).toBe("42501");
+            }
+          } finally {
+            await client.query("ROLLBACK");
+          }
+        });
+      });
+    });
+
+    it("requeues a London Art Exchange document and records who asked, and no one else's", async () => {
+      await withOwnerDocuments(async (docs) => {
+        await withShopClient(async (client) => {
+          await client.query("BEGIN");
+          try {
+            expect(await probe(client, requeue, [docs.laxFailed]), "London Art Exchange").toBe(
+              undefined,
+            );
+            expect(await probe(client, requeuedRow, [docs.laxFailed])).toBeUndefined();
+          } finally {
+            await client.query("ROLLBACK");
+          }
+        });
+      });
+    });
+
+    it("refuses to requeue a London Auction Xchange document, or to add history to one, at the database", async () => {
+      await withOwnerDocuments(async (docs) => {
+        await withShopClient(async (client) => {
+          await client.query("BEGIN");
+          try {
+            // The same move that is allowed for London Art Exchange above.
+            expect(await probe(client, requeue, [docs.auctionFailed]), "requeue").toBe("42501");
+            // A queued document with a well-formed requeue row: only the company is wrong.
+            expect(await probe(client, requeuedRow, [docs.auctionPending]), "history").toBe(
+              "42501",
+            );
+            expect(await probe(client, requeuedRow, [docs.laxPending]), "own history").toBe(
+              undefined,
+            );
+          } finally {
+            await client.query("ROLLBACK");
+          }
+        });
+      });
+    });
+  },
+);

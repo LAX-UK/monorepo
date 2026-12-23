@@ -9,6 +9,7 @@ import {
   activeAccountingTab,
   activeReference,
   lockedPeriodTitle,
+  releaseCopy,
   rowMetaLine,
   rowMetaParts,
   toAccountingStaffRows,
@@ -148,6 +149,19 @@ describe("Try again", () => {
   it("tells the person what happened", () => {
     expect(tryAgainToast("requeued", "LAX-1")).toBe("LAX-1 is queued to send again");
     expect(tryAgainToast("already_queued", "LAX-1")).toBe("LAX-1 was already queued");
+  });
+});
+
+describe("Release", () => {
+  it("names the source product in the confirm sentence", () => {
+    const copy = releaseCopy({ reference: "LAX-SHOP-INV-01hx3" }, "Shop");
+    expect(copy.title).toBe("Release LAX-SHOP-INV-01hx3?");
+    expect(copy.description).toContain(
+      "It is checked against what Shop holds now and queued for Books under the same LAX reference LAX-SHOP-INV-01hx3.",
+    );
+    expect(releaseCopy({ reference: "LAX-BID-INV-1" }, "Bid").description).toContain(
+      "what Bid holds now",
+    );
   });
 });
 

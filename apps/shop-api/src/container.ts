@@ -12,6 +12,7 @@ import {
   DrizzleCodeRegistryStore,
   DrizzleConsignorAgreementStore,
   DrizzleLotNumberReader,
+  DrizzleShopDeliveryReader,
   DrizzleSoldAttentionStore,
   DrizzleStockLocationStore,
   DrizzleUnappliedMoneyReader,
@@ -22,6 +23,7 @@ import {
   DrizzleZohoMirrorLedgerReader,
   DrizzleZohoOutboundQueueReader,
   DrizzleZohoSyncHealthStore,
+  createAccountingRepositories,
   createShopAlertRetentionStore,
   registerRowToEntry,
 } from "@auction/persistence/repositories";
@@ -112,6 +114,10 @@ import type {
   IdentityDeletionRouteDeps,
   IdentitySubjectExportRouteDeps,
 } from "./identity-route-deps.js";
+import {
+  createBooksStatusReader,
+  createLaxAdminAccountingQueue,
+} from "./infrastructure/accounting/lax-admin-accounting.js";
 import { createShopAlertRuntime } from "./infrastructure/alerts/create-shop-alert-runtime.js";
 import { ShopAlertSubscriberEraser } from "./infrastructure/alerts/drizzle-shop-alert-subscriber-erasure.js";
 import { createArtistApplicationServices } from "./infrastructure/artist-applications/create-artist-application-services.js";
@@ -908,6 +914,12 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
           }),
           settings: createDrizzleZohoLinkSettings(db),
         }),
+        accountingQueue: createLaxAdminAccountingQueue({
+          repos: createAccountingRepositories(db, { now: () => new Date() }),
+          uow: shopUow,
+          shopDelivery: new DrizzleShopDeliveryReader(db),
+        }),
+        accountingBooksStatus: createBooksStatusReader(db),
         stockLocations: createStockLocationService({
           uow: shopUow,
           reads: createDrizzleStockLocationReads(db, stockLocationStoreOn),

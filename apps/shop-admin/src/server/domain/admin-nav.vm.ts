@@ -31,6 +31,7 @@ export type AdminNavIcon =
   | "leads"
   | "payouts"
   | "disputes"
+  | "accounting"
   | "staff"
   | "audit"
   | "settings";
@@ -291,6 +292,12 @@ export function buildAdminNavGroups(input: AdminSessionNavInput): AdminNavGroup[
           icon: "disputes" as const,
           label: "Disputes",
           capability: "audit.read" as const,
+        },
+        {
+          href: "/accounting",
+          icon: "accounting" as const,
+          label: "Accounting",
+          capability: "accounting.read" as const,
         },
       ],
     },

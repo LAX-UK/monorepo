@@ -195,6 +195,28 @@ describe("separate approver", () => {
   });
 });
 
+describe("accounting", () => {
+  it("lets Finance and Administrators act, and Read-only and them read", () => {
+    expect(rolesGranting("accounting.write")).toEqual(["shop_admin", "finance"]);
+    expect(rolesGranting("accounting.read")).toEqual(["shop_admin", "finance", "read_only"]);
+    for (const role of [
+      "account_manager",
+      "broker",
+      "operations",
+      "catalogue_editor",
+      "editor",
+    ] as const) {
+      expect(can(role, "accounting.read"), role).toBe(false);
+      expect(can(role, "accounting.write"), role).toBe(false);
+    }
+    expect(can("read_only", "accounting.write")).toBe(false);
+  });
+
+  it("makes writing include reading", () => {
+    expect(READ_IMPLIED_BY_WRITE["accounting.write"]).toBe("accounting.read");
+  });
+});
+
 describe("the From Zoho queue", () => {
   it("lets the Administrator and Catalogue editor decide, and anyone who decides read", () => {
     expect(rolesGranting("artwork_register.review")).toEqual(["shop_admin", "catalogue_editor"]);

@@ -7,6 +7,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./admin-accounting": {
+      "types": "./dist/admin-accounting.d.ts",
+      "default": "./dist/admin-accounting.js"
     }
   },
   "scripts": {

@@ -112,6 +112,16 @@ export const SHOP_STAFF_CAPABILITIES = [
    * recent sign-in. Held by Administrators and Catalogue editors, who offer the works.
    */
   "consignor_agreement.manage",
+  /**
+   * Opening Finance › Accounting: the documents London Art Exchange Ltd sends to Zoho Books, and
+   * its Books connection. Read only.
+   */
+  "accounting.read",
+  /**
+   * Trying a refused accounting document again and releasing a parked one, with a recent sign-in.
+   * Held by Finance and Administrators.
+   */
+  "accounting.write",
 ] as const;
 
 export type ShopStaffCapability = (typeof SHOP_STAFF_CAPABILITIES)[number];
@@ -143,6 +153,7 @@ export const READ_ONLY_CAPABILITIES = [
   "editorial.read",
   "artwork_register.read",
   "artwork_location.read",
+  "accounting.read",
 ] as const satisfies readonly ShopStaffCapability[];
 
 /**
@@ -161,6 +172,7 @@ export const READ_IMPLIED_BY_WRITE = {
   "artwork_location.move": "artwork_location.read",
   "artwork_location.manage": "artwork_location.read",
   "consignor_agreement.manage": "consignor_agreement.read",
+  "accounting.write": "accounting.read",
 } as const satisfies Partial<Record<ShopStaffCapability, ShopStaffCapability>>;
 
 /** Reads that come with another read: the second is part of the first's screen. */
@@ -230,6 +242,7 @@ const GRANTED_CAPABILITIES: Record<ShopStaffRole, readonly ShopStaffCapability[]
     "audit.read",
     "order.read",
     "artwork_price.write",
+    "accounting.write",
   ],
   /**
    * Artworks, edition runs and stock, artists, artists' applications and the From Zoho queue. The
