@@ -19,15 +19,19 @@ const theme = readFileSync(path.join(here, "theme.css"), "utf8");
 /** A row stagger, row enter animation or hand-written tab fade (docs/design/motion.md, MO11). */
 const STAGGER =
   /animation-delay|transition-delay|\bdelay-\d+\b|stagger|row-enter|tab-crossfade|nth-child\([^)]*\)[^{]*\{[^}]*animation/;
-/** A literal duration: Tailwind `duration-150`, or a `150ms` inside an animation or transition. */
-const LITERAL = /\bduration-\d+\b|(?:animation|transition)[^;\n]*\b\d+(?:\.\d+)?m?s\b/;
+/**
+ * A literal duration: Tailwind `duration-150`, or a `150ms` inside an animation or transition. The
+ * reduced-motion override's `0.01ms` is not a duration anyone sees, so it is the one allowed spelling.
+ */
+const LITERAL =
+  /\bduration-\d+\b|(?:animation|transition)[^;\n]*(?<![\d.])(?!0\.01ms\b)\d+(?:\.\d+)?m?s\b/;
 
 /**
- * Staff kit files that still carry a literal duration from before the motion tokens. Tracked as a
- * follow-up toward "tokens only"; the list only shrinks (a fixed file must leave it), and nothing
- * new may join it. The returned-row tint's `2s` is the one deliberate exception.
+ * Staff kit files that still carry a literal duration from before the motion tokens. The list is
+ * empty: every staff duration reads a `--lax-motion-*` token (the returned-row tint's length is
+ * `--lax-motion-highlight`), and nothing may join it.
  */
-const KNOWN_LITERALS = ["theme.css"];
+const KNOWN_LITERALS: string[] = [];
 
 describe("staff kit motion (docs/design/motion.md, MO11)", () => {
   it("has no row stagger, row enter animation or local tab fade", () => {
@@ -36,6 +40,11 @@ describe("staff kit motion (docs/design/motion.md, MO11)", () => {
 
   it("keeps the returned-row tint, colour only", () => {
     expect(theme).toMatch(/\[data-staff-returned\]\s*\{\s*animation: staff-row-returned/);
+    // Its length is the highlight token (2000ms on staff pages), not a literal (MC9).
+    expect(theme).toMatch(
+      /\[data-staff-returned\]\s*\{\s*animation: staff-row-returned var\(--lax-motion-highlight\) ease-out;/,
+    );
+    expect(theme).toMatch(/--lax-motion-highlight: 2000ms;/);
     expect(theme).toMatch(/@keyframes staff-row-returned\s*\{\s*from \{\s*background-color/);
   });
 

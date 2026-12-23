@@ -46,6 +46,7 @@ const PUBLIC = {
   "--lax-motion-page-in": "200ms",
   "--lax-motion-morph": "360ms",
   "--lax-motion-media": "700ms",
+  "--lax-motion-highlight": "1200ms",
   "--lax-motion-skeleton-delay": "150ms",
   "--lax-motion-pulse": "1600ms",
   "--lax-motion-settle": "320ms",
@@ -68,6 +69,7 @@ const STAFF = {
   "--lax-motion-panel-exit": "150ms",
   "--lax-motion-page-out": "100ms",
   "--lax-motion-page-in": "150ms",
+  "--lax-motion-highlight": "2000ms",
 } as const;
 
 /** What each product's `--motion-*` token computed to before the aliases (must not change). */
@@ -127,6 +129,8 @@ describe("LAX motion tokens", () => {
     const staff = declarations(staffTheme, "--lax-(?:motion|ease)");
     expect(Object.fromEntries(staff)).toEqual(STAFF);
     for (const [name, value] of staff) {
+      // A tint's hold is not a movement: staff keep it longer (Q3), so it is the one exception.
+      if (name === "--lax-motion-highlight") continue;
       expect(Number.parseInt(value, 10)).toBeLessThanOrEqual(
         Number.parseInt(PUBLIC[name as keyof typeof PUBLIC], 10),
       );
@@ -185,7 +189,7 @@ describe("reduced motion at token level (MO13)", () => {
 
   it("keeps the fade, the skeleton timings and the easings", () => {
     for (const name of KEPT) expect(MOVEMENT).not.toContain(name);
-    expect(MOVEMENT).toHaveLength(14);
+    expect(MOVEMENT).toHaveLength(15);
   });
 });
 
