@@ -2,6 +2,8 @@ import type { Database } from "@auction/db";
 import { SellerTermsPolicy, commissionPercentToBps } from "@auction/domain";
 import {
   DrizzleArtworkRegisterRepository,
+  DrizzleBidReinvoiceReader,
+  DrizzleBidReinvoiceRepository,
   DrizzleCommissionVatSettingReader,
   DrizzleLotReawardRepository,
   DrizzleLotRegisterLinkReader,
@@ -12,7 +14,9 @@ import {
   DrizzleSellerConsentRepository,
   DrizzleSellerTermsFactsReader,
   DrizzleSoldAttentionStore,
+  createAccountingRepositories,
 } from "@auction/persistence/repositories";
+import { BidReinvoiceService } from "../services/reinvoice/bid-reinvoice.service.js";
 import { RegisterArtworkPlaceGuard } from "../services/reoffer/register-artwork-place.guard.js";
 import { RegisterMoneyPauseGuard } from "../services/reoffer/register-money-pause.guard.js";
 import { ReofferConsentService } from "../services/reoffer/reoffer-consent.service.js";
@@ -40,6 +44,8 @@ export type ContainerReofferServices = {
   response: ReofferResponseService;
   reads: ReofferReadsService;
   preview: ReofferPreviewService;
+  /** A new invoice for a sale whose invoice a credit note cancelled (staff, finance only). */
+  reinvoice: BidReinvoiceService;
 };
 
 export function createReofferServices(input: {
@@ -117,6 +123,14 @@ export function createReofferServices(input: {
       staff: new DrizzleReofferStaffReader(),
       workflow,
       atg: links,
+    }),
+    reinvoice: new BidReinvoiceService({
+      reader: new DrizzleBidReinvoiceReader(db),
+      repository: new DrizzleBidReinvoiceRepository(db),
+      settings: createAccountingRepositories(db, { now: () => new Date() }).settingReader,
+      atg: links,
+      place,
+      moneyPause,
     }),
   };
 }

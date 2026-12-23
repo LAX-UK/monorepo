@@ -4,7 +4,11 @@ import type {
   IAccountingSourceSettingReader,
   IBidInvoiceBooksReader,
 } from "@auction/persistence/interfaces";
-import type { PurchaseCreditNote, PurchaseInvoiceCard } from "@auction/types";
+import type {
+  PurchaseCreditNote,
+  PurchaseInvoiceCard,
+  PurchaseReplacedInvoice,
+} from "@auction/types";
 import { err, ok } from "neverthrow";
 import type {
   BuyingResult,
@@ -128,6 +132,9 @@ export class PurchaseInvoiceBooksService implements IPurchaseInvoiceBooksService
       issuedAt: d.issuedAt?.toISOString() ?? null,
       kind: isDefaultCredit(d) ? "default" : "refund",
     }));
+    const replaces = invoice.followsInvoiceId
+      ? await this.replacedInvoice(invoice.followsInvoiceId, invoice.lotId, mode)
+      : null;
     const defaulted =
       standing.kind === "cancelled" &&
       (held?.creditNotes ?? []).some((d) => d.targetMode === mode && isDefaultCredit(d));
@@ -143,7 +150,39 @@ export class PurchaseInvoiceBooksService implements IPurchaseInvoiceBooksService
       cancelledAfterDefault: defaulted,
       creditNotes,
       paidWith: held?.paidWith ?? null,
+      // Only on an invoice that follows a cancelled one: any other card is exactly as it was.
+      ...(replaces ? { replaces } : {}),
     });
+  }
+
+  /**
+   * The cancelled invoice a re-invoiced sale replaces, as the buyer may still see it: its Books
+   * number once issued live with LAX's copy, and the credit notes that credit it. Null when the
+   * link does not read, or the invoice named is not for this lot.
+   */
+  private async replacedInvoice(
+    followsInvoiceId: string,
+    lotId: string,
+    mode: TargetMode | null,
+  ): Promise<PurchaseReplacedInvoice | null> {
+    const read = await this.deps.books.read(followsInvoiceId);
+    if (!read.ok || !read.value) return null;
+    const { invoice, invoices, creditNotes } = read.value;
+    if (invoice.lotId !== lotId) return null;
+    const issued = invoices.find((d) => d.targetMode === mode && servable(d, mode));
+    return {
+      number: issued ? numberOf(issued) || null : null,
+      cancelledAt: invoice.voidedAt?.toISOString() ?? null,
+      creditNotes: creditNotes
+        .filter((d) => servable(d, mode, true))
+        .map((d) => ({
+          documentId: d.documentId,
+          number: numberOf(d, true),
+          grossPence: d.grossPence,
+          issuedAt: d.issuedAt?.toISOString() ?? null,
+          kind: isDefaultCredit(d) ? "default" : "refund",
+        })),
+    };
   }
 
   /** LAX's stored copy of the invoice, as a PDF. */
@@ -167,13 +206,31 @@ export class PurchaseInvoiceBooksService implements IPurchaseInvoiceBooksService
     const creditCopy = books.value.creditNotes.find(
       (d) => d.documentId === documentId && servable(d, mode, true),
     );
-    const match = invoiceCopy ?? creditCopy;
+    // The credit notes of the invoice this one replaces are served too: the buyer keeps seeing it.
+    const replaced = invoice.followsInvoiceId
+      ? await this.replacedCreditCopy(invoice.followsInvoiceId, invoice.lotId, documentId, mode)
+      : undefined;
+    const match = invoiceCopy ?? creditCopy ?? replaced;
     if (!match?.copy) return err(buyingError("invoice_not_ready"));
     const pdf = await this.deps.storage.getObjectBytes(match.copy.storageKey, MAX_COPY_BYTES);
     if (!pdf || pdf.length === 0) return err(buyingError("invoice_not_ready"));
     const safe =
-      numberOf(match, match === creditCopy).replace(/[^A-Za-z0-9-]+/g, "-") || "document";
+      numberOf(match, match !== invoiceCopy).replace(/[^A-Za-z0-9-]+/g, "-") || "document";
     return ok({ pdf, filename: `${invoiceCopy ? "invoice" : "credit-note"}-${safe}.pdf` });
+  }
+
+  /** One credit note of the replaced invoice, when it is servable and for this lot. */
+  private async replacedCreditCopy(
+    followsInvoiceId: string,
+    lotId: string,
+    documentId: string,
+    mode: TargetMode | null,
+  ): Promise<BidInvoiceBooksDocument | undefined> {
+    const read = await this.deps.books.read(followsInvoiceId);
+    if (!read.ok || !read.value || read.value.invoice.lotId !== lotId) return undefined;
+    return read.value.creditNotes.find(
+      (d) => d.documentId === documentId && servable(d, mode, true),
+    );
   }
 
   /** The mode the switch aims Bid at in Books now, or null (not aimed, or unreadable). */

@@ -1,7 +1,9 @@
 import { normalizeStaffRoles } from "@auction/types";
 import { Hono } from "hono";
+import { err, ok } from "neverthrow";
 import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../../container.js";
+import { LotError } from "../../lib/errors.js";
 import type { IAuthenticator } from "../../services/interfaces/authenticator.js";
 import { ReofferError } from "../../services/reoffer/reoffer-errors.js";
 import { createAdminRoutes } from "../admin.js";
@@ -9,6 +11,8 @@ import { createAdminRoutes } from "../admin.js";
 const LOT = "11111111-1111-4111-8111-111111111111";
 const OFFER = "22222222-2222-4222-8222-222222222222";
 const DEFAULT = "33333333-3333-4333-8333-333333333333";
+const INVOICE = "44444444-4444-4444-8444-444444444444";
+const NEW_INVOICE = "55555555-5555-4555-8555-555555555555";
 
 function build(who: { role: string; staffRoles: string[]; recent?: boolean } | null) {
   const reoffer = {
@@ -23,6 +27,31 @@ function build(who: { role: string; staffRoles: string[]; recent?: boolean } | n
       previewForLot: vi.fn().mockResolvedValue({ soldOnAtg: false, next: null }),
       buyerDefaultForLot: vi.fn().mockResolvedValue(null),
     },
+    reinvoice: {
+      status: vi.fn().mockResolvedValue(
+        ok({
+          state: "done",
+          canAct: false,
+          invoiceId: INVOICE,
+          newInvoiceId: INVOICE,
+          newInvoiceNumber: null,
+        }),
+      ),
+      reinvoice: vi
+        .fn()
+        .mockResolvedValue(ok({ newInvoiceId: NEW_INVOICE, lotId: LOT, totalMinor: 120_000 })),
+    },
+  };
+  const kept = new Map<string, string>();
+  const idempotencyStore = {
+    get: vi.fn(async (key: string) => kept.get(key) ?? null),
+    setWithExpiry: vi.fn(async (key: string, value: string) => void kept.set(key, value)),
+    tryClaim: vi.fn(async (key: string) => {
+      if (kept.has(key)) return false;
+      kept.set(key, "__pending__");
+      return true;
+    }),
+    delete: vi.fn(async (key: string) => void kept.delete(key)),
   };
   const container = {
     env: { LOG_LEVEL: "silent", NODE_ENV: "test" } as never,
@@ -33,6 +62,7 @@ function build(who: { role: string; staffRoles: string[]; recent?: boolean } | n
         reconcileAdminRequestCookie: vi.fn().mockResolvedValue(undefined),
       },
       stepUp: { isRecent: vi.fn().mockResolvedValue(who?.recent ?? true) },
+      idempotencyStore,
     },
   } as unknown as Container;
   const authenticator: IAuthenticator = {
@@ -269,5 +299,110 @@ describe("admin re-offer routes", () => {
       );
       expect((await post(app, `/lots/${LOT}/reoffers`, {})).status).toBe(404);
     });
+  });
+});
+
+describe("admin re-invoice routes", () => {
+  const path = `/invoices/${INVOICE}/reinvoice`;
+  const send = (
+    app: Hono,
+    key: string | null,
+    body: unknown = { reason: "Paid after the default" },
+  ) =>
+    app.request(`http://test/admin${path}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(key ? { "Idempotency-Key": key } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+
+  it("lets an administrator raise the invoice, passing who and why, and answers with the new one", async () => {
+    const { app, reoffer } = build({ role: "staff", staffRoles: ["administrator"] });
+    const res = await send(app, "key-reinvoice-1");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      data: { newInvoiceId: NEW_INVOICE, lotId: LOT, totalMinor: 120_000 },
+    });
+    expect(reoffer.reinvoice.reinvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "usr_1" }),
+      INVOICE,
+      { reason: "Paid after the default" },
+    );
+  });
+
+  it("makes one new invoice when the same request is submitted twice: the second gets the first answer", async () => {
+    const { app, reoffer } = build({ role: "staff", staffRoles: ["administrator"] });
+    const first = await send(app, "key-reinvoice-2");
+    const second = await send(app, "key-reinvoice-2");
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(second.headers.get("Idempotent-Replayed")).toBe("true");
+    expect(await second.json()).toEqual(await first.clone().json());
+    expect(reoffer.reinvoice.reinvoice).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for an Idempotency-Key and does nothing without one", async () => {
+    const { app, reoffer } = build({ role: "staff", staffRoles: ["administrator"] });
+    const res = await send(app, null);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { code?: string }).code).toBe("idempotency_key_required");
+    expect(reoffer.reinvoice.reinvoice).not.toHaveBeenCalled();
+  });
+
+  it("asks for a recent sign-in, and does nothing without one", async () => {
+    const { app, reoffer } = build({ role: "staff", staffRoles: ["administrator"], recent: false });
+    const res = await send(app, "key-reinvoice-3");
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { code?: string }).code).toBe("step_up_required");
+    expect(reoffer.reinvoice.reinvoice).not.toHaveBeenCalled();
+  });
+
+  it("turns away staff without finance write access, a client account and an anonymous caller", async () => {
+    for (const staffRole of ["sales_manager", "cataloguer", "client_services", "read_only"]) {
+      const { app, reoffer } = build({ role: "staff", staffRoles: [staffRole] });
+      expect((await send(app, `key-${staffRole}`)).status).toBe(403);
+      expect(reoffer.reinvoice.reinvoice).not.toHaveBeenCalled();
+    }
+    expect((await send(build({ role: "client", staffRoles: [] }).app, "key-client")).status).toBe(
+      403,
+    );
+    expect((await send(build(null).app, "key-anon")).status).toBe(401);
+  });
+
+  it("refuses a blank reason before anything runs", async () => {
+    const { app, reoffer } = build({ role: "staff", staffRoles: ["administrator"] });
+    expect((await send(app, "key-reinvoice-4", { reason: "  " })).status).toBe(400);
+    expect(reoffer.reinvoice.reinvoice).not.toHaveBeenCalled();
+  });
+
+  it("passes the service's refusal on with its status and code", async () => {
+    const { app, reoffer } = build({ role: "staff", staffRoles: ["administrator"] });
+    reoffer.reinvoice.reinvoice.mockResolvedValueOnce(
+      err(
+        new LotError(
+          "A new invoice has already been raised for this sale.",
+          409,
+          "already_followed",
+        ),
+      ),
+    );
+    const res = await send(app, "key-reinvoice-5");
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error: "A new invoice has already been raised for this sale.",
+      code: "already_followed",
+    });
+  });
+
+  it("lets anyone who can read lots see where the action stands", async () => {
+    const { app, reoffer } = build({ role: "staff", staffRoles: ["read_only"] });
+    const res = await app.request(`http://test/admin${path}`);
+    expect(res.status).toBe(200);
+    expect(reoffer.reinvoice.status).toHaveBeenCalledWith(
+      expect.objectContaining({ role: "staff" }),
+      INVOICE,
+    );
   });
 });
