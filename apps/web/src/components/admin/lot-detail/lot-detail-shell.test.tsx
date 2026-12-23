@@ -23,6 +23,10 @@ vi.mock("@/lib/actions/admin", () => ({
   adminDeclineWithdrawalRequestResultAction: vi.fn(),
   adminReturnLotToInventoryResultAction: vi.fn(),
 }));
+vi.mock("@/lib/actions/admin-sale-cover", () => ({
+  adminFeatureLotAction: vi.fn(),
+  adminUnfeatureLotAction: vi.fn(),
+}));
 vi.mock("@/lib/actions/admin/field-updates", () => ({
   adminUpdateLotTitleFieldAction: vi.fn(),
 }));
@@ -42,7 +46,10 @@ const blocked: CatalogReadinessResult = {
   percent: 75,
 };
 
-function bundle(saleStatus: "draft" | "scheduled" = "scheduled"): AdminLotDetailBundle {
+function bundle(
+  saleStatus: "draft" | "scheduled" | "ended" = "scheduled",
+  featuredLotIds: string[] = [],
+): AdminLotDetailBundle {
   return {
     auction: {
       id: "lot_1",
@@ -64,6 +71,7 @@ function bundle(saleStatus: "draft" | "scheduled" = "scheduled"): AdminLotDetail
         deliveryMode: "online",
         startTime: new Date(),
         endTime: new Date(),
+        featuredLotIds,
       },
       parentSaleLotCount: 3,
       artist: null,
@@ -223,5 +231,56 @@ describe("LotDetailShell selling badge", () => {
     renderWith({ saleId: "sale_1", sale: atgSale, lot: pushed }, false);
     expect(badge()).toHaveTextContent("On ATG");
     expect(within(badge() as HTMLElement).queryByRole("link")).toBeNull();
+  });
+});
+
+describe("LotDetailShell featured on the home page", () => {
+  const openMenu = () =>
+    fireEvent.keyDown(screen.getByRole("button", { name: "More lot actions" }), { key: "Enter" });
+
+  const shell = (b: AdminLotDetailBundle, canManageAuction = true) => (
+    <LotDetailShell
+      lotId="lot_1"
+      bundle={b}
+      canManageAuction={canManageAuction}
+      publishReadiness={ready}
+    >
+      <p>Overview</p>
+    </LotDetailShell>
+  );
+
+  it("shows the place beside the status, linked to the sale's featured lots", () => {
+    render(shell(bundle("scheduled", ["a", "lot_1"])));
+    const badge = screen.getByText("Featured #2");
+    expect(badge.closest("a")).toHaveAttribute("href", "/admin/sales/sale_1/cover#featured-lots");
+  });
+
+  it("has Remove from home in the overflow menu for a featured lot", async () => {
+    render(shell(bundle("scheduled", ["lot_1"])));
+    openMenu();
+    expect(await screen.findByRole("menuitem", { name: "Remove from home" })).toBeInTheDocument();
+  });
+
+  it("has Feature on home in the overflow menu for a lot that is not featured", async () => {
+    render(shell(bundle("scheduled", ["other"])));
+    expect(screen.queryByText(/Featured #/)).toBeNull();
+    openMenu();
+    expect(await screen.findByRole("menuitem", { name: "Feature on home" })).toBeInTheDocument();
+  });
+
+  it("keeps the tag for read-only staff, with no action", async () => {
+    render(shell(bundle("scheduled", ["lot_1"]), false));
+    expect(screen.getByText("Featured #1")).toBeInTheDocument();
+    openMenu();
+    await screen.findByRole("menuitem", { name: "View on site" });
+    expect(screen.queryByRole("menuitem", { name: /home/ })).toBeNull();
+  });
+
+  it("shows nothing once the sale has ended", async () => {
+    render(shell(bundle("ended", ["lot_1"])));
+    expect(screen.queryByText(/Featured #/)).toBeNull();
+    openMenu();
+    await screen.findByRole("menuitem", { name: "View on site" });
+    expect(screen.queryByRole("menuitem", { name: /home/ })).toBeNull();
   });
 });

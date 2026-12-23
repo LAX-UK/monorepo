@@ -16,7 +16,7 @@ import type {
   HomeJsonLdListEntry,
 } from "@/components/sections/home/get-home-data.types";
 import { getHomeExtras } from "@/components/sections/home/get-home-extras";
-import { getHomeHangSales } from "@/components/sections/home/get-home-hang";
+import { LOTS_PER_SALE, getHomeHangSales } from "@/components/sections/home/get-home-hang";
 import {
   fetchHomeSales,
   fetchHomeSellingStaffImage,
@@ -243,6 +243,14 @@ export async function buildHomeComposition(now: Date): Promise<HomeComposition> 
     upcomingSales,
     salesLoaded,
     trace: {
+      reads: {
+        sales: allSales,
+        lots: new Map(loadedAll.map((entry) => [entry.sale.id, entry.lots])),
+        coverSaleIds: coverIds,
+        poolSaleIds,
+        pinnedSaleIds: homePinnedSaleIds(allSales),
+        lotsReadPerSale: LOTS_PER_SALE,
+      },
       claimedBy: claimedBySlot(allocated, cover.lots),
       pool: poolTrace && placedPoolTrace(poolTrace, allocated.rail),
     },

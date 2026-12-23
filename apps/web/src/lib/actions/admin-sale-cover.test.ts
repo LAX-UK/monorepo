@@ -49,7 +49,7 @@ describe("feature and unfeature a lot", () => {
       data: { featuredLotIds: [LOT], rank: 1 },
       status: 200,
     });
-    expect(await adminFeatureLotAction(SALE, LOT)).toMatchObject({ ok: true });
+    expect(await adminFeatureLotAction(SALE, LOT)).toMatchObject({ ok: true, data: { rank: 1 } });
     expect(featureLot).toHaveBeenCalledWith(SALE, LOT);
     expect(revalidatePath).toHaveBeenCalledWith(`/admin/sales/${SALE}/cover`);
     expect(revalidatePath).toHaveBeenCalledWith("/");
@@ -58,7 +58,10 @@ describe("feature and unfeature a lot", () => {
 
   it("stops featuring a lot", async () => {
     unfeatureLot.mockResolvedValue({ ok: true, data: { featuredLotIds: [] }, status: 200 });
-    expect(await adminUnfeatureLotAction(SALE, LOT)).toMatchObject({ ok: true });
+    expect(await adminUnfeatureLotAction(SALE, LOT)).toMatchObject({
+      ok: true,
+      data: { rank: null },
+    });
     expect(unfeatureLot).toHaveBeenCalledWith(SALE, LOT);
   });
 

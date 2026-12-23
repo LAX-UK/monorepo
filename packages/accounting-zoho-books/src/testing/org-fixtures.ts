@@ -5,6 +5,8 @@ import { parseOrgConfigs } from "../adapter/org-config.js";
 export const SHOP_ORG_ID = "9000000000001";
 export const BID_ORG_ID = "9000000000002";
 export const DUPLICATE_ZOHO_CODE = 3062;
+/** The `Test data` reporting tag and option of the synthetic test organisations. */
+export const TEST_DATA_TAG = { tagId: "9400000000001", tagOptionId: "9400000000002" } as const;
 
 /**
  * Tax ids of the test Bid organisation. Each organisation has its own, so a mapper that read the
@@ -26,11 +28,13 @@ function orgSettings(
   organizationId: string,
   base: number,
   tax: { readonly standard: string; readonly zero: string; readonly margin_scheme: string } | null,
+  environment: "test" | "live",
 ) {
   const id = (n: number) => String(base + n);
   return {
     organizationId,
-    environment: "test",
+    environment,
+    ...(environment === "test" ? { testData: TEST_DATA_TAG } : {}),
     laxReferenceField: { fieldId: id(1), apiName: "cf_lax_reference" },
     duplicateValueZohoCodes: [DUPLICATE_ZOHO_CODE],
     vatRegistered: tax !== null,
@@ -65,6 +69,11 @@ export interface OrgFixtureOptions {
    * registered in Books today, and the fixture says so.
    */
   readonly shopVatRegistered?: boolean;
+  /**
+   * Whether the organisations are rehearsal (`test`, marked with the `Test data` tag) or the real
+   * books (`live`, never marked). Default `test`.
+   */
+  readonly environment?: "test" | "live";
 }
 
 /**
@@ -81,10 +90,18 @@ export function rawOrgSettings(options: OrgFixtureOptions = {}): Record<string, 
       SHOP_ORG_ID,
       9200000000000,
       options.shopVatRegistered ? SHOP_TAX_IDS : null,
+      options.environment ?? "test",
     ),
     ...(options.withoutBid
       ? {}
-      : { london_auction_xchange: orgSettings(BID_ORG_ID, 9300000000000, BID_TAX_IDS) }),
+      : {
+          london_auction_xchange: orgSettings(
+            BID_ORG_ID,
+            9300000000000,
+            BID_TAX_IDS,
+            options.environment ?? "test",
+          ),
+        }),
   };
 }
 

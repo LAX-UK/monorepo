@@ -27,7 +27,9 @@ export function SaleLotsTab({
     <SaleLotsTabBoard
       saleId={saleId}
       sale={{
+        title: sale.title,
         status: sale.status,
+        featuredLotIds: sale.featuredLotIds ?? [],
         deliveryMode: sale.deliveryMode,
         startTime: sale.startTime,
         endTime: sale.endTime,

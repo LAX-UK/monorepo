@@ -13,7 +13,9 @@ describe("in-memory fake", () => {
 });
 
 describe("Books adapter over the simulated Books", () => {
-  runAccountingContract({ describe, it, expect }, createAdapterHarness);
+  runAccountingContract({ describe, it, expect }, (options) =>
+    createAdapterHarness({ ...options, environment: "live" }),
+  );
 });
 
 describe("stored copy: in-memory fake", () => {

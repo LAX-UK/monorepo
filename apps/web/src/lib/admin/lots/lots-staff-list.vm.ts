@@ -22,7 +22,7 @@ import {
   metricChange,
   viewQuery,
 } from "@auction/staff-ui";
-import { ATG_RUNS_ON_HINT, type LotStatus, atgLotMoveBlock } from "@auction/types";
+import { ATG_RUNS_ON_HINT, type LotStatus, type SaleStatus, atgLotMoveBlock } from "@auction/types";
 
 export type LotsListSearch = Record<string, string | string[] | undefined>;
 
@@ -33,8 +33,15 @@ export type LotsStaffRow = {
   lotNumber: number | null;
   thumbnailUrl: string | null;
   artist: string | null;
+  saleId: string | null;
   saleTitle: string | null;
   saleHref: string | null;
+  /** The sale's status; null when the sale could not be read. */
+  saleStatus: SaleStatus | null;
+  /** Where the lot sits in its sale's featured lots (1 is first); null when it is not featured. */
+  featuredRank: number | null;
+  /** How many lots its sale features, stale ids included: the list is full at 12. */
+  saleFeaturedCount: number;
   /** "Lot 12 · Ada Lovelace"; null when the lot has neither yet. */
   context: string | null;
   /** The line under the title, in segments: the context, then where the lot sells when on ATG. */
@@ -97,7 +104,11 @@ export function toLotsStaffRows(
       lotNumber: row.lotNumber,
       thumbnailUrl: row.thumbnailUrl,
       artist: row.artistLabel,
+      saleId: row.saleId,
       saleTitle: row.saleTitle,
+      saleStatus: row.saleStatus,
+      featuredRank: row.featuredRank,
+      saleFeaturedCount: row.saleFeaturedCount,
       saleHref: row.saleId ? `/admin/sales/${row.saleId}` : null,
       context:
         [row.lotNumber != null ? `Lot ${row.lotNumber}` : null, row.artistLabel]

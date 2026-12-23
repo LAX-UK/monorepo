@@ -33,6 +33,15 @@ export interface ZohoOrgConfig {
   readonly organizationId: string;
   /** A rehearsal organisation or the real books; the write gate binds each write mode to one. */
   readonly environment: ZohoOrgEnvironment;
+  /**
+   * The `Test data` reporting tag every record written to a test organisation carries (D7): the
+   * tag and the option, as ids Books gave them. Required for a `test` organisation before the
+   * adapter will write to it (`zoho_books_test_stamp_missing`); a `live` organisation is never marked and its block, if any, is ignored.
+   */
+  readonly testData?: {
+    readonly tagId: string;
+    readonly tagOptionId: string;
+  };
   /** The custom field that Books refuses to accept twice, carrying the LAX reference. */
   readonly laxReferenceField: {
     /** Id used when writing the value. */
@@ -181,6 +190,23 @@ function parseStripe(value: unknown, p: string): Pick<ZohoOrgConfig, "stripe"> {
   };
 }
 
+function parseTestData(
+  value: unknown,
+  environment: ZohoOrgEnvironment,
+  p: string,
+): Pick<ZohoOrgConfig, "testData"> {
+  if (value === undefined) return {};
+  // A live organisation is never marked, so its block (if one was left in) is not read.
+  if (environment !== "test") return {};
+  const raw = record(value, `${p}_test_data`);
+  return {
+    testData: {
+      tagId: id(raw.tagId, `${p}_test_data_tag`),
+      tagOptionId: id(raw.tagOptionId, `${p}_test_data_tag_option`),
+    },
+  };
+}
+
 function parseOrg(value: unknown, entity: LegalEntity): ZohoOrgConfig {
   const p = entity;
   const raw = record(value, p);
@@ -206,6 +232,7 @@ function parseOrg(value: unknown, entity: LegalEntity): ZohoOrgConfig {
   return {
     organizationId: id(raw.organizationId, `${p}_organization`),
     environment: raw.environment as ZohoOrgEnvironment,
+    ...parseTestData(raw.testData, raw.environment as ZohoOrgEnvironment, p),
     laxReferenceField: { fieldId: id(field.fieldId, `${p}_reference_field_id`), apiName },
     duplicateValueZohoCodes: parseCodes(raw.duplicateValueZohoCodes, `${p}_duplicate_codes`),
     vatRegistered,

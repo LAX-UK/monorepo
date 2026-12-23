@@ -38,6 +38,13 @@ import { WriteGate } from "./write-gate.js";
 
 type Json = Record<string, unknown>;
 
+/**
+ * These tests are about the mappers, the read-back and the write guard, not about marking test
+ * data, so they run against organisations that are never marked. Marking has its own tests
+ * (`test-stamp.test.ts`).
+ */
+const UNMARKED = { environment: "live" } as const;
+
 const unwrap = <T>(r: { ok: true; value: T } | { ok: false; refusal: { code: string } }): T => {
   if (!r.ok) throw new Error(r.refusal.code);
   return r.value;
@@ -101,7 +108,7 @@ const orgsOf = (h: AdapterHarness, from = 0) =>
 
 describe("request bodies", () => {
   it("sends a VAT invoice with quantity 1, two-decimal rates, the organisation's own tax ids and the LAX reference", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     await h.settle(h.ports.contacts.upsertContact(bidBuyer));
     await h.settle(h.ports.invoices.issueInvoice(bidInvoice));
     const [body] = bodiesTo(h, "POST", "/invoices");
@@ -138,7 +145,7 @@ describe("request bodies", () => {
   });
 
   it("sends an invoice for the organisation that is not VAT registered with no tax id at all", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     await h.settle(h.ports.contacts.upsertContact(buyer));
     await h.settle(h.ports.invoices.issueInvoice(invoice));
     const [body] = bodiesTo(h, "POST", "/invoices");
@@ -161,7 +168,7 @@ describe("request bodies", () => {
   });
 
   it("sends a credit note tax inclusive, the gross as the rate, and names the invoice in the query", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     await h.settle(h.ports.contacts.upsertContact(bidBuyer));
     await h.settle(h.ports.invoices.issueInvoice(bidInvoice));
     const note = unwrap(
@@ -201,7 +208,7 @@ describe("request bodies", () => {
   });
 
   it("sends a payment into the clearing account in GBP with one applied amount per invoice", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     await h.settle(h.ports.contacts.upsertContact(buyer));
     await h.settle(h.ports.invoices.issueInvoice(invoice));
     const payment = unwrap(
@@ -227,7 +234,7 @@ describe("request bodies", () => {
   });
 
   it("sends a bill in GBP to a vendor contact, on the expense account", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     const seller = person("shop", "seller-1");
     await h.settle(h.ports.vendors.upsertVendor(seller));
     const bill = unwrap(
@@ -273,14 +280,14 @@ describe("request bodies", () => {
   });
 
   it("creates customers as customers", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     await h.settle(h.ports.contacts.upsertContact(buyer));
     const [body] = bodiesTo(h, "POST", "/contacts");
     expect(body?.contact_type).toBe("customer");
   });
 
   it("updates an existing contact with its name only", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     await h.settle(h.ports.contacts.upsertContact(buyer));
     await h.settle(h.ports.contacts.upsertContact({ ...buyer, name: "Renamed" }));
     const [update] = bodiesTo(h, "PUT", "/contacts/");
@@ -288,7 +295,7 @@ describe("request bodies", () => {
   });
 
   it("never sends an adjustment, and only ever talks to the EU Books host", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     await h.settle(h.ports.contacts.upsertContact(buyer));
     await h.settle(h.ports.invoices.issueInvoice(invoice));
     for (const request of h.books.requests) {
@@ -391,21 +398,21 @@ describe("mappers refuse rather than guess", () => {
 
 describe("one organisation per document, before any request", () => {
   it("a Bid document never touches the London Art Exchange organisation", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     await h.settle(h.ports.contacts.upsertContact(bidBuyer));
     await h.settle(h.ports.invoices.issueInvoice(bidInvoice));
     expect(orgsOf(h)).toEqual(new Set([BID_ORG_ID]));
   });
 
   it("a Shop document never touches the Bid organisation", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     await h.settle(h.ports.contacts.upsertContact(buyer));
     await h.settle(h.ports.invoices.issueInvoice(invoice));
     expect(orgsOf(h)).toEqual(new Set([SHOP_ORG_ID]));
   });
 
   it("an entity that disagrees with the product, or a contact of another product, sends nothing", async () => {
-    const h = await createAdapterHarness();
+    const h = await createAdapterHarness(UNMARKED);
     await h.settle(h.ports.contacts.upsertContact(bidBuyer));
     await h.settle(h.ports.contacts.upsertContact(buyer));
     const before = h.books.requests.length;
@@ -567,17 +574,17 @@ function scripted(
 }
 
 const shopOnly = () => {
-  const raw = rawOrgSettings();
+  const raw = rawOrgSettings(UNMARKED);
   return parseOrgConfigs({ london_art_exchange: raw.london_art_exchange });
 };
 
-/** The adapter over a scripted API, allowed to write to the Shop test organisation. */
+/** The adapter over a scripted API, allowed to write to the (unmarked) Shop organisation. */
 const adapter = (api: ZohoApi) =>
   createZohoBooksAdapter({
     api,
     orgs: shopOnly(),
     budget: { consume: async () => ({ allowed: true, used: 1, limit: 1_000 }) },
-    writes: { mode: "test_org", organizationIds: [SHOP_ORG_ID] },
+    writes: { mode: "live", organizationIds: [SHOP_ORG_ID] },
   });
 
 describe("lookup guards", () => {
@@ -663,7 +670,8 @@ describe("lookup read-back (the life cycle's lookup)", () => {
 
   async function withPayment() {
     const h = await createAdapterHarness({
-      writes: { mode: "test_org", organizationIds: [SHOP_ORG_ID] },
+      ...UNMARKED,
+      writes: { mode: "live", organizationIds: [SHOP_ORG_ID] },
     });
     await h.settle(h.ports.contacts.upsertContact(buyer));
     await h.settle(h.ports.invoices.issueInvoice(invoice));
