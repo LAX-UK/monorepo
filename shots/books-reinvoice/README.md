@@ -13,3 +13,11 @@ invoice, and the cancelled one listed once as replaced, with its credit note).
 
 Retaken with the code of the second review fixes: done, confirm and confirm-paid. Confirm (no
 money) is retaken again with the third review's dialog sentence and reason example.
+
+Ninth round (PR head after the money review fixes): new shots at 375, light and dark, at 2x, one
+card each, from `/dev/reinvoice?only=<state>`: money-on-hold, account-cannot-pay,
+money-refund-pending, money-part-refunded, and done-no-permission (a new invoice that exists, as
+someone without finance access sees it: the number only). no-permission is retaken at 375 light
+and dark: it is now the reduced read (state only), with no buyer, no money and no reason. Checked
+at 375 with no horizontal overflow in light and dark. The older 1440 shots and the 375 dark ones not
+listed here were not retaken.
