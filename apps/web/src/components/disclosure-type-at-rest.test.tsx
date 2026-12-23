@@ -38,7 +38,7 @@ describe("disclosure callers keep their type at rest", () => {
     const summary = classes(container.querySelector("summary"));
     const panel = classes(container.querySelector('[data-slot="disclosure-panel"]'));
     expect(summary).toEqual(
-      expect.arrayContaining([INHERIT, "font-semibold", "text-lg", "text-on-surface", "py-0"]),
+      expect.arrayContaining([INHERIT, "font-semibold", "text-lg", "text-on-surface", "py-0", "gap-0"]),
     );
     expect(summary).not.toContain("font-lax");
     expect(summary).not.toContain("font-medium");

@@ -16,7 +16,7 @@ export function SaleroomOverviewTerms({ overview }: Props) {
   return (
     <Disclosure
       className="mt-6 rounded border border-outline-variant/30 bg-surface-container-low/30 p-4 open:bg-surface-container-low/50 dark:bg-surface-container-low/30 dark:open:bg-surface-container/40"
-      summaryClassName="min-h-0 rounded-none py-0 font-[family-name:inherit] text-lg font-semibold text-on-surface hover:text-on-surface"
+      summaryClassName="min-h-0 gap-0 rounded-none py-0 font-[family-name:inherit] text-lg font-semibold text-on-surface hover:text-on-surface"
       chevronClassName="size-5 text-inherit"
       panelClassName="mt-4 whitespace-pre-wrap pb-0 font-[family-name:inherit] text-base leading-6 text-on-surface"
       title={

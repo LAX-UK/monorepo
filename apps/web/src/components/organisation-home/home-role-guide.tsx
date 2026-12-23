@@ -21,7 +21,7 @@ export function HomeRoleGuide({ question, explanation }: Props) {
         summaryClassName="inline-flex min-h-11 w-auto justify-start gap-2 py-0 font-[family-name:inherit] font-normal text-lax-muted transition-colors hover:text-lax-fg"
         panelClassName="pb-0 font-[family-name:inherit]"
         title={
-          <span className="inline-flex items-center gap-2">
+          <span className="flex items-center gap-2">
             <ChevronRight
               className="size-3.5 transition-transform group-open/d:rotate-90 motion-reduce:transition-none"
               strokeWidth={1.75}
