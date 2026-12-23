@@ -42,3 +42,39 @@ describe("Password row", () => {
     expect(panel?.hidden).toBe(true);
   });
 });
+
+describe("Password status badge", () => {
+  const row = (isSet: boolean) =>
+    ({
+      kind: "password",
+      title: "Password",
+      isSet,
+      status: isSet ? "Set" : "Not set",
+      detail: "Sign in with your email and password.",
+      actionLabel: isSet ? "Change" : "Add a password",
+    }) as const;
+  const list = (isSet: boolean) => (
+    <SignInMethodsList
+      rows={[row(isSet)]}
+      hint={null}
+      returnTo="/account/security"
+      passwordPanel={<p>Password form</p>}
+      twoStep={{ title: "Two-step verification", href: "https://auth.example/2fa" }}
+    />
+  );
+
+  it("draws Set with the check Verified uses, not a hollow ring", () => {
+    const { container } = render(list(true));
+    const badge = screen.getByText("Set").closest("[data-tone]");
+    expect(badge?.getAttribute("data-tone")).toBe("success");
+    expect(container.querySelector('[data-shape="check"]')).not.toBeNull();
+    expect(container.querySelector('[data-shape="ring"]')).toBeNull();
+  });
+
+  it("keeps Not set neutral", () => {
+    render(list(false));
+    expect(screen.getByText("Not set").closest("[data-tone]")?.getAttribute("data-tone")).toBe(
+      "neutral",
+    );
+  });
+});

@@ -15,13 +15,15 @@ type Props = {
  * and desktop buttons share it, so round is a person and square an organisation in both.
  */
 export function AccountButtonMark({ view, user }: Props) {
+  // The badge hangs 12px off the tile's corner, clear of its initials; the right margin (12px)
+  // keeps that overhang inside the button, so it never reaches the control beside it.
   if (view.kind === "organisation") {
     return (
-      <span className="relative inline-flex">
+      <span className="relative mr-3 inline-flex">
         <AccountTile account={{ kind: "organisation", initials: view.tileInitials }} />
         <span
           aria-hidden
-          className="absolute -right-1.5 -bottom-1.5 inline-flex size-5 items-center justify-center rounded-full bg-lax-neutral-bg font-lax text-lax-12 leading-none font-semibold tracking-tight text-lax-fg ring-2 ring-lax-page"
+          className="absolute -right-3 -bottom-3 inline-flex size-5 items-center justify-center rounded-full bg-lax-neutral-bg font-lax text-lax-12 leading-none font-semibold tracking-tight text-lax-fg ring-2 ring-lax-page"
         >
           {view.badgeInitials}
         </span>

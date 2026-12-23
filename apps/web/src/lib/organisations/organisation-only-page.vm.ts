@@ -37,7 +37,8 @@ export type OrganisationOnlyView = {
     | { kind: "choose" }
     /** None: the person's organisations page is where one is registered. */
     | { kind: "organisations"; label: string; href: string };
-  back: { label: string; href: string };
+  /** The way back; left out when the page offers a single action. */
+  back: { label: string; href: string } | null;
 };
 
 const PERSONAL_NOTE = "You're using your personal account.";
@@ -72,14 +73,15 @@ export function organisationOnlyView(
       back,
     };
   }
+  // Not in any organisation: say so plainly, with the one way to register or join one.
   return {
-    title: `${page.title} ${page.verb} to an organisation`,
+    title: "You're not in an organisation",
     description: `${PERSONAL_NOTE} Register an organisation to use this page.`,
     action: {
       kind: "organisations",
       label: "Your organisations",
       href: CLIENT_ROUTES.organisations,
     },
-    back,
+    back: null,
   };
 }

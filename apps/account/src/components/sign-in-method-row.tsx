@@ -14,6 +14,8 @@ type RowTextProps = {
   title: string;
   /** Said in words beside the title ("Set"), so the state never depends on colour. */
   status?: string | undefined;
+  /** "success" draws the check cue Verified uses; the default is the hollow ring. */
+  statusTone?: "neutral" | "success" | undefined;
   detail: ReactNode;
   /** Said after the detail from the small-tablet width up. */
   detailMore?: string | undefined;
@@ -26,6 +28,7 @@ type RowTextProps = {
 export function SignInMethodRowText({
   title,
   status,
+  statusTone = "neutral",
   detail,
   detailMore,
   detailLong,
@@ -36,7 +39,7 @@ export function SignInMethodRowText({
       <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-on-surface">
         {provider ? <ProviderMark provider={provider} /> : null}
         {title}
-        {status ? <StatusBadge tone="neutral">{status}</StatusBadge> : null}
+        {status ? <StatusBadge tone={statusTone}>{status}</StatusBadge> : null}
       </p>
       <p className="mt-0.5 text-xs text-on-surface-variant">
         {detailLong ? (
