@@ -1,5 +1,5 @@
-import { NeutralPageSkeleton } from "@auction/staff-ui/server";
+import { RecordLoading } from "@/components/loading/record-loading";
 
 export default function NewHelpArticleLoading() {
-  return <NeutralPageSkeleton />;
+  return <RecordLoading withRail={false} />;
 }
