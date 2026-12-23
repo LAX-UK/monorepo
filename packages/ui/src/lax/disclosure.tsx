@@ -117,37 +117,18 @@ function Panel({
  * `summary`: the closed panel stays in the page and page search opens it.
  */
 export function Disclosure({
-  title,
-  children,
   defaultOpen,
   open,
-  onOpenChange,
-  disabled,
   framed = false,
-  headingAs,
-  name,
   className,
-  summaryClassName,
-  panelClassName,
-  chevronClassName,
-  hideChevron,
+  ...rest
 }: DisclosureProps) {
   return (
     <Panel
-      title={title}
+      {...rest}
       open={open ?? defaultOpen ?? false}
-      {...(onOpenChange ? { onOpenChange } : {})}
-      {...(disabled !== undefined ? { disabled } : {})}
-      {...(headingAs ? { headingAs } : {})}
-      {...(name ? { name } : {})}
-      {...(summaryClassName ? { summaryClassName } : {})}
-      {...(panelClassName ? { panelClassName } : {})}
-      {...(chevronClassName ? { chevronClassName } : {})}
-      {...(hideChevron ? { hideChevron } : {})}
       className={cn(framed && FRAME, className)}
-    >
-      {children}
-    </Panel>
+    />
   );
 }
 
@@ -229,32 +210,16 @@ export type DisclosureItemProps = {
  * children of the group.
  */
 export function DisclosureItem({
-  title,
-  children,
-  headingAs,
-  disabled,
+  value: _value,
   className,
-  summaryClassName,
-  panelClassName,
-  chevronClassName,
-  hideChevron,
-  name,
   defaultOpen,
+  ...rest
 }: DisclosureItemProps) {
   return (
     <Panel
-      title={title}
+      {...rest}
       open={defaultOpen ?? false}
-      {...(disabled !== undefined ? { disabled } : {})}
-      {...(headingAs ? { headingAs } : {})}
-      {...(name ? { name } : {})}
-      {...(summaryClassName ? { summaryClassName } : {})}
-      {...(panelClassName ? { panelClassName } : {})}
-      {...(chevronClassName ? { chevronClassName } : {})}
-      {...(hideChevron ? { hideChevron } : {})}
       className={cn("border-b border-lax-line last:border-b-0", className)}
-    >
-      {children}
-    </Panel>
+    />
   );
 }
