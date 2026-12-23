@@ -169,7 +169,6 @@ export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
   }
 
   async listBlockedCaptures(limit: number): Promise<AdminWorkItemSourceRow[]> {
-    const followInvoice = alias(bidInvoice, "follow_invoice");
     const chargeHolder = alias(payment, "charge_holder");
     // One row per payment (its latest event), kept only while the payment is still closed:
     // reinstating it or refunding the buyer moves it on and the item leaves the inbox.
@@ -195,14 +194,8 @@ export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
           eq(domainEvent.aggregateType, "payment"),
           eq(domainEvent.eventType, BLOCKED_CAPTURE_EVENT),
           eq(payment.status, "cancelled"),
-          // Once the sale is re-invoiced, or another payment holds the charge, the money pays the
-          // new invoice: it is no longer a closed payment to reinstate or refund.
-          notExists(
-            this.db
-              .select({ one: sql`1` })
-              .from(followInvoice)
-              .where(eq(followInvoice.followsInvoiceId, payment.invoiceId)),
-          ),
+          // Once another payment holds the charge, the money pays the new invoice: it is no
+          // longer a closed payment to reinstate or refund.
           notExists(
             this.db
               .select({ one: sql`1` })

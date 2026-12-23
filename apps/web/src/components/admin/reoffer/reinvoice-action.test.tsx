@@ -81,7 +81,6 @@ describe("Re-invoice on the Buyer default card", () => {
       within(dialog).getByText("Raise a new invoice for The Winter Study?"),
     ).toBeInTheDocument();
     expect(within(dialog).getByText("LAX-B-2026-0412")).toBeInTheDocument();
-    expect(within(dialog).getByText("£114,400.00")).toBeInTheDocument();
     expect(within(dialog).getByText("Defaulting Ltd")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Raise new invoice" })).toBeInTheDocument();
     expect(reinvoice).not.toHaveBeenCalled();
@@ -211,7 +210,9 @@ describe("Re-invoice on the Buyer default card", () => {
     });
     renderCard({ ...available, lateMoneyMinor: 11_440_000 });
     const dialog = openDialog();
-    expect(within(dialog).getByText(/has already paid £114,400\.00/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/has already paid since the sale was cancelled/),
+    ).toBeInTheDocument();
     expect(within(dialog).getByText("Already paid")).toBeInTheDocument();
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Paid" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Raise new invoice" }));

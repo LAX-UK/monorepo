@@ -32,7 +32,7 @@ export const REINVOICE_COPY = {
   confirm: "Raise new invoice",
   /** Nothing has been paid since the default: the buyer pays the new invoice themselves. */
   dialogDescription:
-    "A new invoice is raised for the same lot, the same buyer and the same amount, and the buyer pays it. The buyer is asked to pay it; LAX does not charge their card. The cancelled invoice and its credit note are not changed.",
+    "A new invoice is raised for the same lot, the same buyer and the same amount. The buyer is asked to pay it; LAX does not charge their card. The cancelled invoice and its credit note are not changed.",
   /** The buyer already paid after the default: that payment becomes the new invoice's payment. */
   dialogDescriptionPaid:
     "The buyer has already paid since the sale was cancelled. A new invoice is raised for the same lot, the same buyer and the same amount, and that payment is applied to it, so the new invoice is paid at once. The cancelled invoice and its credit note are not changed.",
@@ -42,7 +42,7 @@ export const REINVOICE_COPY = {
     "LAX does not tell the buyer that the sale is back on or that their payment has been applied. Once the books issue the new invoice they email it to the buyer only from the live books, not in test. Contact the buyer yourself.",
   reasonLabel: "Reason",
   reasonHelp: "Kept in the audit log.",
-  reasonPlaceholder: "For example: the buyer paid by bank transfer the day after the default.",
+  reasonPlaceholder: "The buyer asked to complete the purchase after the default.",
   noPermission: "You need finance access to raise a new invoice.",
   notAvailable: "Not available",
   done: "A new invoice has been raised for this sale.",

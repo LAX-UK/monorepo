@@ -818,12 +818,21 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
         (i) => i.sourceId === paymentId,
       );
 
-    it("drops the closed-payment item once the invoice has a follow-up", async () => {
+    it("keeps the closed-payment item after a follow-up that does not hold the charge", async () => {
       const s = await defaultedSale();
-      await blockedEvent(s.paymentId, `ch_follow_${randomUUID()}`);
+      const chargeId = `ch_follow_${randomUUID()}`;
+      await blockedEvent(s.paymentId, chargeId);
       expect(await inbox(s.paymentId)).toHaveLength(1);
       expect((await run(s.invoiceId)).kind).toBe("raised");
-      expect(await inbox(s.paymentId)).toEqual([]);
+      // Only a payment holding the charge means the money was applied: a follow-up alone does not.
+      expect(await inbox(s.paymentId)).toHaveLength(1);
+      const repo = new DrizzlePaymentRepository(db);
+      expect(await repo.isBlockedMoneyApplied(s.paymentId, chargeId)).toBe(false);
+      expect(
+        await db.transaction((tx) =>
+          repo.isBlockedMoneyAppliedInTransaction(tx, s.paymentId, chargeId),
+        ),
+      ).toBe(false);
     });
 
     it("drops the closed-payment item once another payment holds its charge", async () => {

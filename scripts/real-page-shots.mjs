@@ -860,7 +860,7 @@ async function reinvoiceDialog(page) {
   await dialog.waitFor({ state: "visible", timeout: 20_000 });
   await dialog
     .getByRole("textbox")
-    .fill("The buyer paid by bank transfer the day after the default.");
+    .fill("The buyer asked to complete the purchase after the default.");
   // Typing scrolls a long dialog (at 375) down to the field; the shot starts from its top.
   await dialog.evaluate((el) => {
     el.scrollTop = 0;

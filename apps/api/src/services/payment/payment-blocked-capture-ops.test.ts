@@ -44,7 +44,7 @@ function setup(
     findById: vi.fn().mockResolvedValue("payment" in over ? over.payment : payment()),
     findBlockedCapture: vi.fn().mockResolvedValue("blocked" in over ? over.blocked : blocked),
     isVoidedByBuyerDefault: vi.fn().mockResolvedValue(over.voided === true),
-    isBlockedMoneyApplied: vi.fn().mockResolvedValue(over.applied === true),
+    isBlockedMoneyAppliedInTransaction: vi.fn().mockResolvedValue(over.applied === true),
     applyReopenedFromCancelledInTransaction: vi.fn().mockResolvedValue(true),
     applyRefundedFromCancelledInTransaction: vi.fn().mockResolvedValue(true),
     updateStatus: vi.fn().mockResolvedValue(undefined),
@@ -55,11 +55,13 @@ function setup(
     createRefund: vi.fn().mockResolvedValue({ kind: "created", refundId: "re_1" }),
   };
   const paymentRefunds = new InMemoryPaymentRefunds();
+  const report = vi.fn();
   const paymentEligibility = { captureBlock: vi.fn().mockResolvedValue(over.captureBlock ?? null) };
   const deps = {
     payments,
     paymentEligibility,
     paymentRefunds,
+    checkoutOrchestratorDeps: { errorReporter: { report } },
     paymentCapture,
     stripePayments,
     transactionRunner: { runInTransaction: vi.fn((fn: (tx: unknown) => unknown) => fn({})) },
@@ -73,6 +75,7 @@ function setup(
     publish,
     paymentRefunds,
     paymentEligibility,
+    report,
   };
 }
 
@@ -300,6 +303,42 @@ describe("refundBlockedCapture", () => {
       message: "This money now pays the new invoice. Refund it from that invoice.",
     });
     expect(stripePayments.createRefund).not.toHaveBeenCalled();
+  });
+
+  it("takes the payment lock to check, and lets it go before asking Stripe", async () => {
+    const { deps, stripePayments, payments, paymentRefunds } = setup();
+    const order: string[] = [];
+    paymentRefunds.lockPaymentInTransaction = async (_tx, id) => {
+      order.push(`lock:${id}`);
+      return true;
+    };
+    payments.isBlockedMoneyAppliedInTransaction.mockImplementation(async () => {
+      order.push("check");
+      return false;
+    });
+    stripePayments.createRefund.mockImplementation(async () => {
+      order.push("stripe");
+      return { kind: "created", refundId: "re_1" };
+    });
+    await refundBlockedCapture(deps, "admin-1", "staff", "pay-1", FINANCE, "x");
+    expect(order).toEqual(["lock:pay-1", "check", "stripe", "lock:pay-1", "check"]);
+  });
+
+  it("records nothing on the old payment when a re-invoice applies the money before the save", async () => {
+    const { deps, payments, stripePayments, paymentRefunds, publish, report } = setup();
+    // Not applied when checked before Stripe; applied by the time the save takes the lock.
+    payments.isBlockedMoneyAppliedInTransaction
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    const result = await refundBlockedCapture(deps, "admin-1", "staff", "pay-1", FINANCE, "x");
+    expect(stripePayments.createRefund).toHaveBeenCalledOnce();
+    expect(result._unsafeUnwrapErr().status).toBe(409);
+    expect(payments.applyRefundedFromCancelledInTransaction).not.toHaveBeenCalled();
+    expect(paymentRefunds.entries).toEqual([]);
+    expect(publish).not.toHaveBeenCalled();
+    expect(report).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "blocked_capture_refund_after_reinvoice", status: 409 }),
+    );
   });
 
   it("records nothing when the payment was no longer closed in the transaction", async () => {

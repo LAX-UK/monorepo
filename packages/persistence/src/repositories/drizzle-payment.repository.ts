@@ -169,21 +169,17 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
     return row !== undefined;
   }
 
-  async isBlockedMoneyApplied(paymentId: string, stripeChargeId: string | null): Promise<boolean> {
-    const [closed] = await this.db
-      .select({ invoiceId: payment.invoiceId })
-      .from(payment)
-      .where(eq(payment.id, paymentId));
-    if (closed?.invoiceId) {
-      const [follower] = await this.db
-        .select({ id: bidInvoice.id })
-        .from(bidInvoice)
-        .where(eq(bidInvoice.followsInvoiceId, closed.invoiceId))
-        .limit(1);
-      if (follower) return true;
-    }
+  isBlockedMoneyApplied(paymentId: string, stripeChargeId: string | null): Promise<boolean> {
+    return this.isBlockedMoneyAppliedInTransaction(this.db, paymentId, stripeChargeId);
+  }
+
+  async isBlockedMoneyAppliedInTransaction(
+    tx: Database,
+    paymentId: string,
+    stripeChargeId: string | null,
+  ): Promise<boolean> {
     if (!stripeChargeId) return false;
-    const [holder] = await this.db
+    const [holder] = await tx
       .select({ id: payment.id })
       .from(payment)
       .where(and(eq(payment.stripeChargeId, stripeChargeId), ne(payment.id, paymentId)))

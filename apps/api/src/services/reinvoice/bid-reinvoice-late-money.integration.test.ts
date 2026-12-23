@@ -20,6 +20,8 @@ import {
   lotFulfilment,
   payment,
   paymentRefund,
+  payout,
+  payoutLine,
   processedStripeEvents,
   saleSellerTerms,
 } from "@auction/db/schema";
@@ -391,6 +393,18 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     await db.delete(buyerDefault).where(eq(buyerDefault.lotId, lotId));
     await db.delete(lotFulfilment).where(eq(lotFulfilment.lotId, lotId));
     await db.delete(saleSellerTerms).where(eq(saleSellerTerms.lotId, lotId));
+    if (ids.length > 0) {
+      const payoutIds = (
+        await db
+          .select({ id: payoutLine.payoutId })
+          .from(payoutLine)
+          .where(inArray(payoutLine.paymentId, ids))
+      )
+        .map((r) => r.id)
+        .filter((id): id is string => id !== null);
+      await db.delete(payoutLine).where(inArray(payoutLine.paymentId, ids));
+      if (payoutIds.length > 0) await db.delete(payout).where(inArray(payout.id, payoutIds));
+    }
     if (ids.length > 0) await db.delete(paymentRefund).where(inArray(paymentRefund.paymentId, ids));
     await db.delete(payment).where(eq(payment.lotId, lotId));
     await db
@@ -703,9 +717,35 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
   it("a refund of the late charge refunds the new payment, not the cancelled one named in its metadata", async () => {
     if (!reinvoiced) throw new Error("the first case raises the invoice");
     chargeRefunds.show(charge, 120_000);
+    // The seller was paid for the new payment (what the payment.captured follow-up produces), so
+    // the refund has a payout to claw back from.
+    const [sellerPayout] = await db
+      .insert(payout)
+      .values({
+        legalEntityId: sellerEntity,
+        periodStart: new Date("2026-12-01T00:00:00Z"),
+        periodEnd: new Date("2026-12-02T00:00:00Z"),
+        grossAmount: "1200.00",
+        platformFee: "0.00",
+        stripeFee: "0.00",
+        netAmount: "1200.00",
+        currency: "GBP",
+        status: "paid",
+      })
+      .returning({ id: payout.id });
+    if (!sellerPayout) throw new Error("payout was not stored");
+    await db.insert(payoutLine).values({
+      payoutId: sellerPayout.id,
+      paymentId: reinvoiced.newPaymentId,
+      amount: "1200.00",
+      kind: "sale",
+      note: "Sale",
+      sourceEventId: `lm-sale-${run}`,
+    });
+    const refundEventId = `evt_lm_${run}_${randomUUID()}`;
     const result = await handleChargeRefunded(
       refundWebhookDeps,
-      { id: `evt_lm_${run}_${randomUUID()}` } as unknown as Stripe.Event,
+      { id: refundEventId } as unknown as Stripe.Event,
       {
         id: charge,
         amount: 120_000,
@@ -736,5 +776,30 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
         ),
       );
     expect(refunded.map((e) => e.aggregateId)).toEqual([reinvoiced.newPaymentId]);
+
+    // The seller is charged back for the new payment only: one refund line, the full amount, and
+    // nothing against the cancelled payment.
+    const lines = await db
+      .select({
+        paymentId: payoutLine.paymentId,
+        kind: payoutLine.kind,
+        amount: payoutLine.amount,
+        sourceEventId: payoutLine.sourceEventId,
+      })
+      .from(payoutLine)
+      .where(
+        and(
+          inArray(payoutLine.paymentId, [reinvoiced.newPaymentId, oldPaymentId]),
+          eq(payoutLine.kind, "refund"),
+        ),
+      );
+    expect(lines).toEqual([
+      {
+        paymentId: reinvoiced.newPaymentId,
+        kind: "refund",
+        amount: "-1200.00",
+        sourceEventId: refundEventId,
+      },
+    ]);
   });
 });

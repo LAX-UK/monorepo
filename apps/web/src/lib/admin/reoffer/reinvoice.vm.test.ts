@@ -60,7 +60,13 @@ describe("reinvoiceVm", () => {
     expect(REINVOICE_COPY.dialogDescriptionPaid).toMatch(
       /payment is applied to it, so the new invoice is paid at once/,
     );
-    // The other case never claims money has arrived.
+    // The other case never claims money has arrived, and says who is asked to pay.
+    expect(REINVOICE_COPY.dialogDescription).toBe(
+      "A new invoice is raised for the same lot, the same buyer and the same amount. The buyer is asked to pay it; LAX does not charge their card. The cancelled invoice and its credit note are not changed.",
+    );
+    expect(REINVOICE_COPY.reasonPlaceholder).toBe(
+      "The buyer asked to complete the purchase after the default.",
+    );
     expect(REINVOICE_COPY.dialogDescription).not.toMatch(/already paid|applied/);
   });
 
