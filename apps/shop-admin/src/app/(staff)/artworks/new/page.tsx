@@ -1,13 +1,23 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { ArtworkEditor } from "@/components/artworks/artwork-editor.client";
+import { RecordLoading } from "@/components/loading/record-loading";
 import { loadNewArtworkPage } from "@/server/application/load-artwork-pages";
 import { singleParam } from "@/server/domain/list-url-state";
 import { LONDON_TIME_ZONE, calendarYear } from "@auction/datetime";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: "New artwork" };
 
-export default async function NewArtworkPage({
+export default function NewArtworkPage(props: Parameters<typeof NewArtworkBody>[0]) {
+  return (
+    <Suspense fallback={<RecordLoading withRail={false} />}>
+      <NewArtworkBody {...props} />
+    </Suspense>
+  );
+}
+
+async function NewArtworkBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

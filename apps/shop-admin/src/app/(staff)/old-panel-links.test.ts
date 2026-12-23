@@ -1,3 +1,5 @@
+import { pageBody } from "@/test/page-body";
+import { Suspense, createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
@@ -45,19 +47,22 @@ const ID = "5b1c2d3e-0000-4000-8000-000000000001";
 const ORDER = "6c1c2d3e-0000-4000-8000-000000000002";
 const list = (query: string) => `list=${encodeURIComponent(query)}`;
 
+// A page draws its screen as the fallback of a `Suspense` and keeps its work in an async body
+// under it, so the body is what redirects: take it from the element the page returns.
 async function landsOn(
   page: (props: {
     searchParams: Promise<Record<string, string>>;
     params?: Promise<Record<string, string>>;
-  }) => Promise<unknown>,
+  }) => unknown,
   searchParams: Record<string, string>,
   params?: Record<string, string>,
 ): Promise<string | null> {
   try {
-    await page({
+    const props = {
       searchParams: Promise.resolve(searchParams),
       ...(params ? { params: Promise.resolve(params) } : {}),
-    });
+    };
+    await pageBody(page, props);
     return null;
   } catch (error) {
     const match = /^redirect:(.*)$/.exec((error as Error).message);
@@ -103,9 +108,16 @@ describe("an old panel link opens the record's page", { timeout: 30_000 }, () =>
     // The route renders the list's server part, which reads the link.
     const { EditorialListPage } = await import("@/components/editorial/editorial-list-page");
     const { parseEditorialList } = await import("@/server/domain/editorial-list.vm");
-    const page = ({ searchParams }: { searchParams: Promise<Record<string, string>> }) =>
-      searchParams.then((params) =>
-        EditorialListPage({ kind: "stories", state: parseEditorialList("stories", params) }),
+    const Body = async ({ searchParams }: { searchParams: Promise<Record<string, string>> }) =>
+      EditorialListPage({
+        kind: "stories",
+        state: parseEditorialList("stories", await searchParams),
+      });
+    const page = (props: { searchParams: Promise<Record<string, string>> }) =>
+      createElement(
+        Suspense,
+        { fallback: createElement("p", null, "Loading") },
+        createElement(Body, props),
       );
     expect(await landsOn(page, { item: ID })).toBe(`/editorial/stories/${ID}`);
   });

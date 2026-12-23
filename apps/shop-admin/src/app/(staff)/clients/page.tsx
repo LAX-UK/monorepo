@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { ClientsList } from "@/components/clients/clients-list.client";
+import { ListLoading } from "@/components/loading/list-loading";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { getShopAdminContainer } from "@/server/container";
@@ -8,12 +9,21 @@ import { clientsList } from "@/server/domain/people-lists.vm";
 import type { AdminPartyList } from "@auction/shop-contracts";
 import { clientListScope } from "@auction/shop-domain";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: "Clients" };
 
 const EMPTY: AdminPartyList = { items: [], nextCursor: null };
 
-export default async function ClientsPage({
+export default function ClientsPage(props: Parameters<typeof ClientsBody>[0]) {
+  return (
+    <Suspense fallback={<ListLoading screen="clients" />}>
+      <ClientsBody {...props} />
+    </Suspense>
+  );
+}
+
+async function ClientsBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

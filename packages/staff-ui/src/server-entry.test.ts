@@ -39,17 +39,21 @@ describe("the server entry (@auction/staff-ui/server)", () => {
     // The class helper and the two LAX kit files that import nothing client; never the
     // `@auction/ui/lax` entry, which re-exports client modules, or an icon library.
     expect([...new Set(outside)].sort()).toEqual([
+      "@auction/ui/lax/button-variants",
       "@auction/ui/lax/skeleton",
       "@auction/ui/lax/sparkline",
       "@auction/ui/lib/utils",
     ]);
   });
 
-  it("takes its two LAX kit files from files that import no client module and no icons", () => {
+  it("takes its three LAX kit files from files that import no client module and no icons", () => {
     const ui = path.resolve(here, "../../ui/src/lax");
-    for (const name of ["skeleton", "sparkline"]) {
-      const file = path.join(ui, `${name}.tsx`);
-      const reached = reach(file);
+    for (const name of ["button-variants", "skeleton", "sparkline"]) {
+      const file = [".tsx", ".ts"]
+        .map((ext) => path.join(ui, name + ext))
+        .find((candidate) => existsSync(candidate));
+      expect(file, name).toBeTruthy();
+      const reached = reach(file as string);
       for (const reachedFile of reached) {
         const text = readFileSync(reachedFile, "utf8");
         expect(text, reachedFile).not.toMatch(/^\s*["']use client["']/);

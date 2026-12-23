@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { HelpArticlesList } from "@/components/help/help-articles-list.client";
+import { ListLoading } from "@/components/loading/list-loading";
 import { fetchAdminJson } from "@/server/application/load-admin-data";
 import {
   helpArticlesApiPath,
@@ -12,10 +13,19 @@ import {
 import type { HelpAdminArticleRow, HelpAdminCategoryRow } from "@auction/shop-contracts";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata: Metadata = { title: "Help centre" };
 
-export default async function HelpCentrePage({
+export default function HelpCentrePage(props: Parameters<typeof HelpCentreBody>[0]) {
+  return (
+    <Suspense fallback={<ListLoading screen="helpArticles" />}>
+      <HelpCentreBody {...props} />
+    </Suspense>
+  );
+}
+
+async function HelpCentreBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

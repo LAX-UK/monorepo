@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { HelpCategoriesList } from "@/components/help/help-categories-list.client";
+import { ListLoading } from "@/components/loading/list-loading";
 import { fetchAdminJson } from "@/server/application/load-admin-data";
 import {
   inView,
@@ -10,10 +11,19 @@ import {
 import type { HelpAdminCategoryRow } from "@auction/shop-contracts";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata: Metadata = { title: "Help centre categories" };
 
-export default async function HelpCategoriesRoute({
+export default function HelpCategoriesRoute(props: Parameters<typeof HelpCategoriesRouteBody>[0]) {
+  return (
+    <Suspense fallback={<ListLoading screen="helpCategories" />}>
+      <HelpCategoriesRouteBody {...props} />
+    </Suspense>
+  );
+}
+
+async function HelpCategoriesRouteBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

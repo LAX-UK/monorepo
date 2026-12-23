@@ -1,4 +1,8 @@
-import type { ListPageSkeletonColumn } from "@auction/staff-ui/server";
+import type {
+  ListPageSkeletonColumn,
+  ListPageSkeletonControl,
+  ListPageSkeletonPhoneRow,
+} from "@auction/staff-ui/server";
 
 /**
  * What each LAX Admin list shows while it loads: the page's own title and description, its column
@@ -16,8 +20,12 @@ export type ListScreen = {
   title: string;
   description: string;
   columns: readonly ListPageSkeletonColumn[];
-  /** A primary action beside the title. */
-  action?: true;
+  /** The label of the primary action beside the title; the placeholder is as wide as the button. */
+  action?: string;
+  /** The controls after the search, when the list shows fewer than Filter and Display. */
+  controls?: readonly ListPageSkeletonControl[];
+  /** The phone list's rows, when they stack more than a name and one fact. */
+  phoneRow?: ListPageSkeletonPhoneRow;
   /** How many metrics the summary strip shows. */
   metrics?: number;
   /** A checkbox column for bulk actions. */
@@ -43,8 +51,9 @@ export const LIST_SCREENS = {
       { header: "Added", width: "184px" },
       ROW_ACTIONS,
     ],
-    action: true,
+    action: "New artist",
     density: "compact",
+    controls: ["display"],
   },
   artworks: {
     source: "artworks/artwork-list.client.tsx",
@@ -62,7 +71,7 @@ export const LIST_SCREENS = {
       { header: "Last changed", width: "184px", hideBelow: "lg" },
       ROW_ACTIONS,
     ],
-    action: true,
+    action: "New artwork",
     selectable: true,
   },
   clients: {
@@ -77,6 +86,8 @@ export const LIST_SCREENS = {
       { header: "Joined", width: "136px" },
       ROW_ACTIONS,
     ],
+    controls: ["display"],
+    phoneRow: { lines: 3, avatar: true },
   },
   orders: {
     source: "orders/order-list.client.tsx",
@@ -122,6 +133,7 @@ export const LIST_SCREENS = {
       { header: "Opened", width: "184px" },
       ROW_ACTIONS,
     ],
+    controls: ["display"],
   },
   leads: {
     source: "leads/lead-list.client.tsx",
@@ -180,7 +192,8 @@ export const LIST_SCREENS = {
       { header: "Created", width: "184px", hideBelow: "lg" },
       ROW_ACTIONS,
     ],
-    action: true,
+    action: "New hold",
+    controls: ["display"],
   },
   originalSales: {
     source: "sales/original-sales-list.client.tsx",
@@ -195,7 +208,8 @@ export const LIST_SCREENS = {
       { header: "Created", width: "184px", hideBelow: "lg" },
       ROW_ACTIONS,
     ],
-    action: true,
+    action: "Reserve original",
+    controls: ["display"],
   },
   thirdPartySales: {
     source: "sales/third-party-sales-list.client.tsx",
@@ -210,7 +224,7 @@ export const LIST_SCREENS = {
       { header: "Created", width: "184px", hideBelow: "xl" },
       ROW_ACTIONS,
     ],
-    action: true,
+    action: "Record sale",
   },
   merchandise: {
     source: "merchandise/merchandise-list.client.tsx",
@@ -224,7 +238,8 @@ export const LIST_SCREENS = {
       { header: "In stock", width: "104px" },
       ROW_ACTIONS,
     ],
-    action: true,
+    action: "New product",
+    controls: ["display"],
   },
   saleRequests: {
     source: "requests/sale-requests-list.client.tsx",
@@ -238,6 +253,7 @@ export const LIST_SCREENS = {
       { header: "Sent", width: "184px" },
       ROW_ACTIONS,
     ],
+    controls: ["display"],
   },
   audit: {
     source: "audit/audit-log-list.client.tsx",
@@ -262,7 +278,7 @@ export const LIST_SCREENS = {
       { header: "Updated", width: "184px" },
       ROW_ACTIONS,
     ],
-    action: true,
+    action: "New question",
   },
   helpCategories: {
     source: "help/help-categories-list.client.tsx",
@@ -276,7 +292,8 @@ export const LIST_SCREENS = {
       { header: "Updated", width: "184px", hideBelow: "lg" },
       ROW_ACTIONS,
     ],
-    action: true,
+    action: "New category",
+    controls: ["display"],
   },
   enquiries: {
     source: "enquiries/enquiries-list.client.tsx",

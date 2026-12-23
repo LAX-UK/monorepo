@@ -1,4 +1,5 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { RecordLoading } from "@/components/loading/record-loading";
 import { OrderDetailView, orderPermissions } from "@/components/orders/order-detail-view";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { loadZohoFailedJobsHref } from "@/server/application/load-zoho-failed-jobs-href";
@@ -12,6 +13,7 @@ import type {
   AdminZohoMirrorStatus,
 } from "@auction/shop-contracts";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export async function generateMetadata({ params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
@@ -21,7 +23,15 @@ export async function generateMetadata({ params }: { params: Promise<{ orderId: 
   };
 }
 
-export default async function OrderDetailPage({
+export default function OrderDetailPage(props: Parameters<typeof OrderDetailBody>[0]) {
+  return (
+    <Suspense fallback={<RecordLoading railWidth="360px" />}>
+      <OrderDetailBody {...props} />
+    </Suspense>
+  );
+}
+
+async function OrderDetailBody({
   params,
 }: {
   params: Promise<{ orderId: string }>;

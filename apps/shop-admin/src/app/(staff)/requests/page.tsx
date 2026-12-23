@@ -1,16 +1,26 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListLoading } from "@/components/loading/list-loading";
 import { SaleRequestsList } from "@/components/requests/sale-requests-list.client";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { saleRequestsList } from "@/server/domain/sales-lists.vm";
 import type { AdminSaleAuthorityRequestList } from "@auction/shop-contracts";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: "Sale limit requests" };
 
 const EMPTY: AdminSaleAuthorityRequestList = { items: [], nextCursor: null };
 
-export default async function RequestsPage({
+export default function RequestsPage(props: Parameters<typeof RequestsBody>[0]) {
+  return (
+    <Suspense fallback={<ListLoading screen="saleRequests" />}>
+      <RequestsBody {...props} />
+    </Suspense>
+  );
+}
+
+async function RequestsBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

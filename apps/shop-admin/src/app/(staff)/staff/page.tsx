@@ -1,4 +1,5 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListLoading } from "@/components/loading/list-loading";
 import { StaffList } from "@/components/staff/staff-list.client";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
@@ -6,12 +7,21 @@ import { getShopAdminContainer } from "@/server/container";
 import { staffList } from "@/server/domain/people-lists.vm";
 import type { AdminStaffMemberList } from "@auction/shop-contracts";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: "Staff" };
 
 const EMPTY: AdminStaffMemberList = { items: [], nextCursor: null };
 
-export default async function StaffPage({
+export default function StaffPage(props: Parameters<typeof StaffBody>[0]) {
+  return (
+    <Suspense fallback={<ListLoading screen="staff" />}>
+      <StaffBody {...props} />
+    </Suspense>
+  );
+}
+
+async function StaffBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

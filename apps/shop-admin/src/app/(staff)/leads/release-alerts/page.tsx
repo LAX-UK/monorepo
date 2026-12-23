@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { ReleaseAlertSendLog } from "@/components/leads/release-alert-send-log.client";
+import { RecordLoading } from "@/components/loading/record-loading";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { loadReleaseAlertSummary } from "@/server/application/load-release-alert-summary";
@@ -12,6 +13,7 @@ import {
 } from "@/server/domain/release-alert-sends.vm";
 import type { AdminReleaseAlertSend, AdminReleaseAlertSendList } from "@auction/shop-contracts";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: RELEASE_ALERT_SENDS_COPY.documentTitle };
 
@@ -38,11 +40,19 @@ async function linkedOffPage(
   return { status: "failed", id: open };
 }
 
+export default function ReleaseAlertSendsPage(props: Parameters<typeof ReleaseAlertSendsBody>[0]) {
+  return (
+    <Suspense fallback={<RecordLoading withRail={false} />}>
+      <ReleaseAlertSendsBody {...props} />
+    </Suspense>
+  );
+}
+
 /**
  * Leads › Release alerts: what each published edition's release alert sent (design LA-3). The read
  * needs `lead.read`; a role without it gets the page's "cannot open" state, and never the tab.
  */
-export default async function ReleaseAlertSendsPage({
+async function ReleaseAlertSendsBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

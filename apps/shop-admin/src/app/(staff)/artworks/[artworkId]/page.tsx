@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { ArtworkEditor } from "@/components/artworks/artwork-editor.client";
+import { RecordLoading } from "@/components/loading/record-loading";
 import { fetchAdminJson } from "@/server/application/load-admin-data";
 import { loadArtworkEditorPage } from "@/server/application/load-artwork-pages";
 import { loadBidAdminUrl } from "@/server/application/load-bid-admin-url";
@@ -8,12 +9,21 @@ import { zohoProductUrl } from "@/server/domain/zoho-register.vm";
 import { LONDON_TIME_ZONE, calendarYear } from "@auction/datetime";
 import type { AdminEditionFraming } from "@auction/shop-contracts";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const metadata = { title: "Artwork" };
 
-export default async function ArtworkEditorPage({
+export default function ArtworkEditorPage(props: Parameters<typeof ArtworkEditorBody>[0]) {
+  return (
+    <Suspense fallback={<RecordLoading withRail={false} />}>
+      <ArtworkEditorBody {...props} />
+    </Suspense>
+  );
+}
+
+async function ArtworkEditorBody({
   params,
   searchParams,
 }: {

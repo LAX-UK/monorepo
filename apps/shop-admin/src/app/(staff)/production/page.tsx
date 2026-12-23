@@ -1,4 +1,5 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListLoading } from "@/components/loading/list-loading";
 import { FramingDueList } from "@/components/production/framing-due-list.client";
 import { ProductionQueue } from "@/components/production/production-queue.client";
 import { adminListPath } from "@/server/application/admin-list-path";
@@ -10,12 +11,23 @@ import type {
   AdminProductionTaskList,
 } from "@auction/shop-contracts";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: "Production" };
 
 const EMPTY: Omit<AdminProductionTaskList, "counts"> = { items: [], nextCursor: null };
 
-export default async function ShopAdminProductionPage({
+export default function ShopAdminProductionPage(
+  props: Parameters<typeof ShopAdminProductionBody>[0],
+) {
+  return (
+    <Suspense fallback={<ListLoading screen="production" />}>
+      <ShopAdminProductionBody {...props} />
+    </Suspense>
+  );
+}
+
+async function ShopAdminProductionBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

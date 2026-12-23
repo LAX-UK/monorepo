@@ -1,14 +1,26 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListLoading } from "@/components/loading/list-loading";
 import { MerchandiseList } from "@/components/merchandise/merchandise-list.client";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { merchandiseList, toMerchandiseListRow } from "@/server/domain/merchandise-list.vm";
 import type { MerchandiseProductList } from "@auction/shop-contracts";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: "Products" };
 
-export default async function ShopAdminMerchandisePage({
+export default function ShopAdminMerchandisePage(
+  props: Parameters<typeof ShopAdminMerchandiseBody>[0],
+) {
+  return (
+    <Suspense fallback={<ListLoading screen="merchandise" />}>
+      <ShopAdminMerchandiseBody {...props} />
+    </Suspense>
+  );
+}
+
+async function ShopAdminMerchandiseBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

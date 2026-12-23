@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import { pageBody } from "@/test/page-body";
 import { render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { fetchAdminJson, loadAdminSession, redirect, sendLog } = vi.hoisted(() => ({
@@ -33,7 +35,11 @@ function signedInAs(capabilities: string[]) {
 }
 
 async function open(params: Record<string, string> = {}) {
-  render(await ReleaseAlertSendsPage({ searchParams: Promise.resolve(params) }));
+  render(
+    (await pageBody(ReleaseAlertSendsPage, {
+      searchParams: Promise.resolve(params),
+    })) as ReactElement,
+  );
 }
 
 const lastProps = () => sendLog.mock.calls.at(-1)?.[0] as Record<string, unknown>;

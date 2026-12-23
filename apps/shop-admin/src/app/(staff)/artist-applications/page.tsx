@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { ArtistApplicationsList } from "@/components/artist-applications/artist-applications-list.client";
+import { ListLoading } from "@/components/loading/list-loading";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import {
@@ -12,6 +13,7 @@ import type {
   AdminArtistApplicationReviewersResponse,
 } from "@auction/shop-contracts";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: "Artist applications" };
 
@@ -21,7 +23,17 @@ const EMPTY: AdminArtistApplicationListResponse = {
   counts: { all: 0, new: 0, in_review: 0, waiting: 0, decided: 0 },
 };
 
-export default async function ArtistApplicationsPage({
+export default function ArtistApplicationsPage(
+  props: Parameters<typeof ArtistApplicationsBody>[0],
+) {
+  return (
+    <Suspense fallback={<ListLoading screen="artistApplications" />}>
+      <ArtistApplicationsBody {...props} />
+    </Suspense>
+  );
+}
+
+async function ArtistApplicationsBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

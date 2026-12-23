@@ -1,16 +1,28 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListLoading } from "@/components/loading/list-loading";
 import { OriginalSalesList } from "@/components/sales/original-sales-list.client";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { originalSalesList } from "@/server/domain/sales-lists.vm";
 import type { AdminOriginalSaleList } from "@auction/shop-contracts";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: "Original sales" };
 
 const EMPTY: AdminOriginalSaleList = { items: [], nextCursor: null };
 
-export default async function ShopAdminOriginalSalesPage({
+export default function ShopAdminOriginalSalesPage(
+  props: Parameters<typeof ShopAdminOriginalSalesBody>[0],
+) {
+  return (
+    <Suspense fallback={<ListLoading screen="originalSales" />}>
+      <ShopAdminOriginalSalesBody {...props} />
+    </Suspense>
+  );
+}
+
+async function ShopAdminOriginalSalesBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { EnquiriesList } from "@/components/enquiries/enquiries-list.client";
+import { ListLoading } from "@/components/loading/list-loading";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import {
@@ -13,6 +14,7 @@ import type {
   AdminEnquiryListResponse,
 } from "@auction/shop-contracts";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: "Enquiries" };
 
@@ -22,7 +24,15 @@ const EMPTY: AdminEnquiryListResponse = {
   counts: { new: 0, in_progress: 0, closed: 0 },
 };
 
-export default async function EnquiriesPage({
+export default function EnquiriesPage(props: Parameters<typeof EnquiriesBody>[0]) {
+  return (
+    <Suspense fallback={<ListLoading screen="enquiries" />}>
+      <EnquiriesBody {...props} />
+    </Suspense>
+  );
+}
+
+async function EnquiriesBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

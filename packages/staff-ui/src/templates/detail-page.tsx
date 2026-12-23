@@ -289,9 +289,15 @@ export function DetailColumns({
 export function DetailPageSkeleton({
   withRail = true,
   withSummary = false,
+  railWidth = "fluid",
 }: {
   withRail?: boolean;
   withSummary?: boolean;
+  /**
+   * The rail's width, as the page sets it: a third of the row ("fluid", `DetailPage`'s own, 2fr /
+   * 1fr) or a fixed 360px beside a flexible column, as the order and lead pages set it.
+   */
+  railWidth?: "fluid" | "360px";
 }) {
   const card = (rows: number) => (
     <div className="flex flex-col gap-3 rounded-staff-lg border border-staff-line bg-staff-surface p-4">
@@ -315,7 +321,10 @@ export function DetailPageSkeleton({
       <div
         className={cn(
           "grid gap-6",
-          withRail && "xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start",
+          withRail &&
+            (railWidth === "360px"
+              ? "xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start"
+              : "xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start"),
         )}
       >
         <div className="flex flex-col gap-6">

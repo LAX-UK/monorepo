@@ -1,10 +1,12 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { LeadDetailView } from "@/components/leads/lead-detail-view";
+import { RecordLoading } from "@/components/loading/record-loading";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { getShopAdminContainer } from "@/server/container";
 import { crmRecordUrl, leadName } from "@/server/domain/lead-list.vm";
 import type { AdminGuestErasureState, AdminLeadDetail } from "@auction/shop-contracts";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export async function generateMetadata({ params }: { params: Promise<{ leadId: string }> }) {
   const { leadId } = await params;
@@ -12,7 +14,15 @@ export async function generateMetadata({ params }: { params: Promise<{ leadId: s
   return { title: result.status === "ok" ? leadName(result.data) : "Lead" };
 }
 
-export default async function LeadPage({ params }: { params: Promise<{ leadId: string }> }) {
+export default function LeadPage(props: Parameters<typeof LeadBody>[0]) {
+  return (
+    <Suspense fallback={<RecordLoading railWidth="360px" />}>
+      <LeadBody {...props} />
+    </Suspense>
+  );
+}
+
+async function LeadBody({ params }: { params: Promise<{ leadId: string }> }) {
   const { leadId } = await params;
   const [result, session] = await Promise.all([
     fetchAdminJson<AdminLeadDetail>(`leads/${leadId}`),

@@ -1,16 +1,26 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { DisputesList } from "@/components/disputes/disputes-list.client";
+import { ListLoading } from "@/components/loading/list-loading";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson } from "@/server/application/load-admin-data";
 import { disputeOrderHref, disputesList } from "@/server/domain/sales-lists.vm";
 import type { AdminDisputeList, AdminDisputeListItem } from "@auction/shop-contracts";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: "Disputes" };
 
 const EMPTY: AdminDisputeList = { items: [], nextCursor: null };
 
-export default async function DisputesPage({
+export default function DisputesPage(props: Parameters<typeof DisputesBody>[0]) {
+  return (
+    <Suspense fallback={<ListLoading screen="disputes" />}>
+      <DisputesBody {...props} />
+    </Suspense>
+  );
+}
+
+async function DisputesBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

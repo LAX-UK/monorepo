@@ -83,31 +83,23 @@ describe("LAX Admin list loading screens", () => {
         real.text.includes("metrics: {") || real.text.includes("releaseAlertMetricStrip("),
       );
       expect("action" in screen).toBe(real.text.includes("primaryAction"));
+      // Filter sits before Display; a list with no filters shows Display alone.
+      expect("controls" in screen).toBe(!/\bfilters[=:]/.test(real.text));
       // ListPage's rows are compact unless the list sets comfortable.
       expect("density" in screen).toBe(!real.text.includes('defaultDensity: "comfortable"'));
     });
   }
 });
 
-describe("LAX Admin loading files", () => {
+describe("LAX Admin loading screens", () => {
   const pages = (dir: string): string[] =>
     readdirSync(dir).flatMap((name) => {
       const full = path.join(dir, name);
       if (statSync(full).isDirectory()) return pages(full);
-      return name === "loading.tsx" ? [full] : [];
+      return name === "page.tsx" ? [full] : [];
     });
 
-  it("are server components: no client directive, no link status, no route progress", () => {
-    const files = [...pages(app), ...pages(path.join(components, "loading"))];
-    expect(files.length).toBeGreaterThan(20);
-    for (const file of files) {
-      const text = readFileSync(file, "utf8");
-      expect(text, file).not.toMatch(/["']use client["']/);
-      expect(text, file).not.toMatch(/useLinkStatus|useEffect|useState|Progress/);
-    }
-  });
-
-  it("every list screen is used by a loading file, and every loading file names a real screen", () => {
+  it("every list screen is the fallback of a page, and every page names a real screen", () => {
     const used = new Set<string>();
     for (const file of pages(app)) {
       const match = /<ListLoading screen="(\w+)"/.exec(readFileSync(file, "utf8"));

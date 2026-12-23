@@ -1,17 +1,27 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { AuditLogList } from "@/components/audit/audit-log-list.client";
+import { ListLoading } from "@/components/loading/list-loading";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson } from "@/server/application/load-admin-data";
 import { auditList } from "@/server/domain/people-lists.vm";
 import type { AdminAuditFacets, AdminAuditList } from "@auction/shop-contracts";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: "Audit log" };
 
 const EMPTY: AdminAuditList = { items: [], nextCursor: null };
 const NO_FACETS: AdminAuditFacets = { actions: [], targetTypes: [], actors: [] };
 
-export default async function AuditLogPage({
+export default function AuditLogPage(props: Parameters<typeof AuditLogBody>[0]) {
+  return (
+    <Suspense fallback={<ListLoading screen="audit" />}>
+      <AuditLogBody {...props} />
+    </Suspense>
+  );
+}
+
+async function AuditLogBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

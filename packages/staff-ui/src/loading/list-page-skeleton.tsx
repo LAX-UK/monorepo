@@ -1,3 +1,4 @@
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import { Skeleton } from "@auction/ui/lax/skeleton";
 import { SparklineSkeleton } from "@auction/ui/lax/sparkline";
 import type { TableDensity } from "../data/types.js";
@@ -42,7 +43,7 @@ const metricColumns: Record<number, string> = {
  */
 function MetricsLoading({ label, count }: { label: string; count: number }) {
   return (
-    <section aria-label={label} aria-busy="true" className="flex flex-col gap-2">
+    <section aria-label={label} className="flex flex-col gap-2">
       <div className="flex min-h-5 items-center justify-between gap-3 px-0.5">
         <p className="text-staff-xs text-staff-muted">
           <Skeleton className="h-3 w-24" />
@@ -85,6 +86,57 @@ function MetricsLoading({ label, count }: { label: string; count: number }) {
   );
 }
 
+/**
+ * The primary action beside the title while it loads: a bar the size of the real button, which is
+ * drawn by the same `buttonVariants` with its label and icon slot left invisible, so the width
+ * follows the label and the header does not change when the page arrives.
+ */
+function ActionPlaceholder({ label }: { label: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(buttonVariants({ variant: "ghost", size: "md" }), "pointer-events-none")}
+    >
+      <Skeleton className="absolute inset-0 rounded-lax-control" />
+      <span className="invisible size-4 shrink-0" />
+      <span className="invisible">{label}</span>
+    </span>
+  );
+}
+
+/** A control the real toolbar shows after the search, drawn at its final width. */
+export type ListPageSkeletonControl = "filter" | "display";
+
+/** The phone list's row: how many lines it stacks and whether a round avatar leads them. */
+export type ListPageSkeletonPhoneRow = { lines?: 2 | 3; avatar?: boolean };
+
+/**
+ * A row of the phone list. With the defaults it is `DataTable`'s own loading row (two bars); a list
+ * that stacks a third line or leads with an avatar says so, and the row takes the real one's shape.
+ */
+function PhoneRow({ lines = 2, avatar = false }: ListPageSkeletonPhoneRow) {
+  if (lines === 2 && !avatar) {
+    return (
+      <li aria-hidden className="flex flex-col gap-2 px-4 py-3">
+        <Skeleton className="h-3.5 w-2/3" />
+        <Skeleton className="h-3 w-1/2" />
+      </li>
+    );
+  }
+  return (
+    <li aria-hidden className="flex min-h-11 items-start gap-3 px-4 py-3">
+      {avatar ? <Skeleton className="size-8 shrink-0 rounded-full" /> : null}
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <Skeleton className="h-3.5 w-2/3" />
+        {Array.from({ length: lines - 1 }, (_, line) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: placeholder lines have no identity
+          <Skeleton key={line} className="h-3 w-1/2" />
+        ))}
+      </div>
+    </li>
+  );
+}
+
 /** The table's sticky header cell, as `DataTable` draws it at rest. */
 const STICKY_HEAD_CELL =
   "sticky top-[calc(var(--staff-sticky-top,0px)+var(--staff-table-toolbar-height,0px))] z-10 bg-staff-surface shadow-[inset_0_-1px_0_var(--color-staff-line)]";
@@ -94,24 +146,27 @@ const STICKY_HEAD_CELL =
  * page has one, then a table card of the final height, so nothing moves when the rows arrive.
  * For route `loading` files, which cannot pass the page's column functions.
  *
- * A server component with no client module in its imports, so a loading file that draws it adds no
- * JavaScript to its route (it is the `@auction/staff-ui/server` entry's `ListPageSkeleton`; the
- * kit's own, in `data/list-page-skeleton.tsx`, is a client module and stays for the pages that
- * already ship it). The table is `DataTable`'s own loading markup (its card, header cells, eight
- * rows and the phone list) and the strip is `MetricStrip`'s; `list-page-skeleton.test.tsx` renders
- * both and fails when they differ, so the two cannot drift.
+ * A server component with no client module in its imports, so a page that draws it as a `Suspense`
+ * fallback adds no JavaScript to its route. It is the one `ListPageSkeleton`: the `@auction/staff-ui`
+ * entry re-exports it (`data/list-page-skeleton.tsx`), so there is no second copy to drift. The
+ * table is `DataTable`'s own loading markup (its card, header cells, eight rows and the phone
+ * list) and the strip is `MetricStrip`'s; `list-page-skeleton.test.tsx` renders both and fails
+ * when they differ. The busy state is announced once: `aria-busy` on the page and one polite
+ * "Loading" output, as the record screens do.
  */
 export function ListPageSkeleton({
   title,
   description,
   columns,
-  action = false,
+  action,
   footnote = false,
   metrics = 0,
   views = true,
   toolbar = true,
   density = "comfortable",
   selectable = false,
+  controls = ["filter", "display"],
+  phoneRow = {},
 }: {
   title: string;
   description?: string;
@@ -120,8 +175,11 @@ export function ListPageSkeleton({
    * or hides on a narrow screen says so with the object form.
    */
   columns: readonly ListPageSkeletonColumn[];
-  /** Whether the page has a primary action beside its title: a placeholder button of that size. */
-  action?: boolean;
+  /**
+   * The label of the page's primary action beside its title, drawn as a placeholder the width of
+   * that button. Leave it out when the page has none.
+   */
+  action?: string;
   /**
    * A line of explanation under the table. `true` draws a bar; the page's own sentence, passed as
    * a string, is drawn as text so it wraps as the real one does.
@@ -140,6 +198,17 @@ export function ListPageSkeleton({
   density?: TableDensity;
   /** Whether the real table has a checkbox column, so the first column starts where it does. */
   selectable?: boolean;
+  /**
+   * The controls after the search, in order: "Filter" and "Display" by default. A list that has no
+   * filters passes `["display"]`, none passes `[]`, so the toolbar shows only what the real one does.
+   */
+  controls?: readonly ListPageSkeletonControl[];
+  /**
+   * The rows of the phone list: two lines by default (the name and one fact), three when the list
+   * stacks more under it, and an avatar when the first column leads with one, so the rows are
+   * already the height they will be.
+   */
+  phoneRow?: ListPageSkeletonPhoneRow;
 }) {
   const specs: Array<Exclude<ListPageSkeletonColumn, string>> = columns.map((column) =>
     typeof column === "string" ? { header: column } : column,
@@ -148,12 +217,11 @@ export function ListPageSkeleton({
   const rowHeight = density === "compact" ? "h-9" : "h-11";
   return (
     <div className="flex flex-col gap-6" aria-busy="true">
+      <output className="sr-only">Loading</output>
       <PageHeader
         title={title}
         {...(description ? { description } : {})}
-        {...(action
-          ? { primaryAction: <Skeleton className="h-control-md w-44 rounded-staff-sm" /> }
-          : {})}
+        {...(action ? { primaryAction: <ActionPlaceholder label={action} /> } : {})}
       />
       {metrics > 0 ? (
         <MetricsLoading label={`${title} summary, loading`} count={Math.min(metrics, 4)} />
@@ -175,8 +243,12 @@ export function ListPageSkeleton({
                 ) : null}
                 <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 md:flex-nowrap">
                   <Skeleton className="h-control-sm w-full rounded-staff-sm md:w-auto md:min-w-0 md:flex-1" />
-                  <Skeleton className="h-control-sm w-20 rounded-staff-sm" />
-                  <Skeleton className="hidden h-control-sm w-24 rounded-staff-sm md:block" />
+                  {controls.includes("filter") ? (
+                    <Skeleton className="h-control-sm w-20 rounded-staff-sm" />
+                  ) : null}
+                  {controls.includes("display") ? (
+                    <Skeleton className="hidden h-control-sm w-24 rounded-staff-sm md:block" />
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -184,7 +256,6 @@ export function ListPageSkeleton({
           <div data-staff-sticky-header="" className="hidden md:block overflow-x-clip">
             <table
               aria-label={label}
-              aria-busy="true"
               aria-rowcount={1}
               className="w-full table-fixed border-collapse text-staff-sm"
             >
@@ -259,21 +330,16 @@ export function ListPageSkeleton({
               </tbody>
             </table>
           </div>
-          <ul
-            aria-label={label}
-            aria-busy="true"
-            className="divide-y divide-staff-line-subtle md:hidden"
-          >
+          <ul aria-label={label} className="divide-y divide-staff-line-subtle md:hidden">
             {Array.from({ length: 6 }, (_, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
-              <li key={index} aria-hidden className="flex flex-col gap-2 px-4 py-3">
-                <Skeleton className="h-3.5 w-2/3" />
-                <Skeleton className="h-3 w-1/2" />
-              </li>
+              <PhoneRow
+                // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
+                key={index}
+                {...phoneRow}
+              />
             ))}
           </ul>
         </div>
-        <p aria-live="polite" className="sr-only" />
       </div>
       {footnote ? (
         typeof footnote === "string" ? (

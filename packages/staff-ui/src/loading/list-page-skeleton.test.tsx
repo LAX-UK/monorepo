@@ -2,8 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DataTable } from "../data/data-table.js";
 import {
-  ListPageSkeleton as ClientListPageSkeleton,
-  NeutralPageSkeleton as ClientNeutralPageSkeleton,
+  ListPageSkeleton as KitListPageSkeleton,
+  NeutralPageSkeleton as KitNeutralPageSkeleton,
 } from "../data/list-page-skeleton.js";
 import type { DataColumn } from "../data/types.js";
 import { MetricStrip } from "../display/metric-strip.js";
@@ -76,11 +76,60 @@ describe("loading skeletons", () => {
     expect(heads[2]?.className).toContain("text-right");
   });
 
-  it("ListPageSkeleton draws an action beside the title only with action", () => {
+  it("ListPageSkeleton draws an action beside the title only with action, as wide as its label", () => {
     const without = render(<ListPageSkeleton title="A" columns={["A"]} />).container;
-    expect(without.querySelectorAll(".h-control-md.w-44")).toHaveLength(0);
-    const withAction = render(<ListPageSkeleton title="A" columns={["A"]} action />).container;
-    expect(withAction.querySelectorAll(".h-control-md.w-44")).toHaveLength(1);
+    expect(without.querySelectorAll(".h-lax-control-md")).toHaveLength(0);
+    const action = (label: string) =>
+      render(<ListPageSkeleton title="A" columns={["A"]} action={label} />).container.querySelector(
+        ".h-lax-control-md",
+      );
+    // The placeholder is the real button's size (`buttonVariants` md) with its label kept
+    // invisible, so the width follows the label.
+    expect(action("New artist")?.textContent).toBe("New artist");
+    expect(action("New artist")?.getAttribute("aria-hidden")).toBe("true");
+    expect(action("New artist")?.querySelector(".invisible")).toBeTruthy();
+    expect(action("Reserve original")?.textContent).toBe("Reserve original");
+  });
+
+  it("ListPageSkeleton draws only the toolbar controls it is given", () => {
+    const controls = (list?: readonly ("filter" | "display")[]) =>
+      render(
+        <ListPageSkeleton title="A" columns={["A"]} {...(list ? { controls: list } : {})} />,
+      ).container.querySelectorAll("[data-staff-sticky-toolbar] .h-control-sm");
+    // The search, and by default Filter and Display.
+    expect(controls()).toHaveLength(3);
+    expect(controls(["display"])).toHaveLength(2);
+    expect(controls(["display"])[1]?.className).toContain("md:block");
+    expect(controls([])).toHaveLength(1);
+  });
+
+  it("ListPageSkeleton sets the phone rows' lines and avatar", () => {
+    const rows = (phoneRow?: { lines?: 2 | 3; avatar?: boolean }) =>
+      render(
+        <ListPageSkeleton title="A" columns={["A"]} {...(phoneRow ? { phoneRow } : {})} />,
+      ).container.querySelectorAll("ul li");
+    const first = (phoneRow?: { lines?: 2 | 3; avatar?: boolean }) => rows(phoneRow)[0];
+    expect(first()?.querySelectorAll(".lax-skeleton")).toHaveLength(2);
+    expect(first({ lines: 3 })?.querySelectorAll(".lax-skeleton")).toHaveLength(3);
+    expect(first({ lines: 3, avatar: true })?.querySelectorAll(".lax-skeleton")).toHaveLength(4);
+    expect(first({ lines: 3, avatar: true })?.querySelector(".rounded-full")).toBeTruthy();
+    expect(rows()).toHaveLength(6);
+  });
+
+  it("ListPageSkeleton marks one region busy and announces Loading once, politely", () => {
+    const { container } = render(
+      <ListPageSkeleton title="A" columns={["A"]} metrics={2} selectable action="New a" />,
+    );
+    expect(container.querySelectorAll("[aria-busy]")).toHaveLength(1);
+    expect(container.querySelector("[aria-busy]")).toBe(container.firstElementChild);
+    const loading = [...container.querySelectorAll("output")];
+    expect(loading.map((node) => node.textContent)).toEqual(["Loading"]);
+    expect(container.querySelectorAll("[aria-live]")).toHaveLength(0);
+  });
+
+  it("the kit entry's ListPageSkeleton is this one", () => {
+    expect(KitListPageSkeleton).toBe(ListPageSkeleton);
+    expect(KitNeutralPageSkeleton).toBe(NeutralPageSkeleton);
   });
 
   it("ListPageSkeleton draws a footnote under the table, as a bar or as text", () => {
@@ -96,7 +145,7 @@ describe("loading skeletons", () => {
   it("ListPageSkeleton with string columns and no new props is unchanged", () => {
     const a = render(<ListPageSkeleton title="A" columns={["A", "B"]} />).container;
     const b = render(
-      <ListPageSkeleton title="A" columns={[{ header: "A" }, { header: "B" }]} action={false} />,
+      <ListPageSkeleton title="A" columns={[{ header: "A" }, { header: "B" }]} />,
     ).container;
     expect(a.innerHTML).toBe(b.innerHTML);
   });
@@ -131,6 +180,8 @@ describe("loading skeletons", () => {
       ).container;
       const strip = (root: HTMLElement) => {
         const section = root.querySelector("section")?.cloneNode(true) as HTMLElement | undefined;
+        // The page marks one region busy (see the test below); the real strip marks its own.
+        section?.removeAttribute("aria-busy");
         // The period line holds a bar here and the caption there; compare everything under it.
         section?.querySelector("p")?.replaceChildren();
         return section?.outerHTML;
@@ -165,9 +216,13 @@ describe("loading skeletons", () => {
         />,
       ).container;
     };
+    // The real table and list are each `aria-busy`; the skeleton marks the page busy once, so the
+    // attribute is the one difference and is left out of the comparison.
+    const markup = (node: Element | null | undefined) =>
+      node?.outerHTML.replaceAll(' aria-busy="true"', "");
     const parts = (root: HTMLElement) => ({
-      table: root.querySelector("table")?.outerHTML,
-      list: root.querySelector("ul")?.outerHTML,
+      table: markup(root.querySelector("table")),
+      list: markup(root.querySelector("ul")),
       card: root.querySelector("table")?.closest("[data-staff-sticky-header]")?.parentElement
         ?.className,
     });
@@ -196,48 +251,6 @@ describe("loading skeletons", () => {
       ).container;
       expect(parts(drawn)).toEqual(parts(real(density)));
     });
-  });
-
-  it("draws what the kit's client ListPageSkeleton draws, with and without a toolbar and summary", () => {
-    for (const props of [
-      {},
-      { toolbar: false },
-      { views: false },
-      { metrics: 3, action: true },
-      { footnote: "Quoted above 80 cm." },
-      { footnote: true, density: "compact" as const },
-    ]) {
-      const columns = ["A", { header: "B", width: "120px", numeric: true }];
-      const mine = render(
-        <ListPageSkeleton title="T" description="D" columns={columns} {...props} />,
-      );
-      const kit = render(
-        <ClientListPageSkeleton title="T" description="D" columns={columns} {...props} />,
-      );
-      // Two differences on purpose, both matching the real list a pixel or a row better than the
-      // kit's older client skeleton: its views row is 41px tall (the tabs and the line under them),
-      // and on a phone its search takes a row of its own with the buttons wrapping under it.
-      const normal = (html: string) =>
-        html
-          .replace("h-[41px]", "h-10")
-          .replace(
-            "flex flex-wrap items-center gap-2 px-3 py-2.5 md:flex-nowrap",
-            "flex items-center gap-2 px-3 py-2.5",
-          )
-          .replace(
-            "w-full rounded-staff-sm md:w-auto md:min-w-0 md:flex-1",
-            "min-w-0 flex-1 rounded-staff-sm",
-          );
-      expect(normal(mine.container.innerHTML), JSON.stringify(props)).toBe(
-        normal(kit.container.innerHTML),
-      );
-    }
-  });
-
-  it("NeutralPageSkeleton draws what the kit's client one draws", () => {
-    expect(render(<NeutralPageSkeleton />).container.innerHTML).toBe(
-      render(<ClientNeutralPageSkeleton />).container.innerHTML,
-    );
   });
 
   it("NeutralPageSkeleton has no heading and no title text", () => {

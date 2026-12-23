@@ -1,16 +1,28 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListLoading } from "@/components/loading/list-loading";
 import { FulfilmentList } from "@/components/orders/fulfilment-list.client";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson } from "@/server/application/load-admin-data";
 import { fulfilmentList } from "@/server/domain/sales-lists.vm";
 import type { AdminFulfilmentList } from "@auction/shop-contracts";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: "Fulfilment" };
 
 const EMPTY: AdminFulfilmentList = { items: [], nextCursor: null };
 
-export default async function ShopAdminFulfilmentPage({
+export default function ShopAdminFulfilmentPage(
+  props: Parameters<typeof ShopAdminFulfilmentBody>[0],
+) {
+  return (
+    <Suspense fallback={<ListLoading screen="fulfilment" />}>
+      <ShopAdminFulfilmentBody {...props} />
+    </Suspense>
+  );
+}
+
+async function ShopAdminFulfilmentBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

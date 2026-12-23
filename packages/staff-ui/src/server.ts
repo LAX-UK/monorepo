@@ -11,7 +11,11 @@
  */
 export { cn } from "./lib/cn.js";
 export { ListPageSkeleton, NeutralPageSkeleton } from "./loading/list-page-skeleton.js";
-export type { ListPageSkeletonColumn } from "./loading/list-page-skeleton.js";
+export type {
+  ListPageSkeletonColumn,
+  ListPageSkeletonControl,
+  ListPageSkeletonPhoneRow,
+} from "./loading/list-page-skeleton.js";
 export { DetailPageSkeleton } from "./loading/detail-page-skeleton.js";
 export { PageHeader, STAFF_PAGE_TITLE_CLASS } from "./shell/page-header.js";
 export type { PageHeaderProps } from "./shell/page-header.js";
