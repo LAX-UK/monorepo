@@ -23,13 +23,19 @@ import {
   percent,
   plural,
   saleHeading,
+  withAtgNote,
 } from "./home-chart-shared";
 import { dayLabel, departmentLabel, periodDays, tickLabel } from "./home-format";
 import { HOME_CHART_LISTS, HOME_LOTS_LIST } from "./home-links";
 
+/** Money is LAX invoices only, so a window of only ATG sales says where those are invoiced. */
+export const ATG_PIPELINE_NOTE =
+  "ATG sales are invoiced outside LAX, so they are not in the pipeline.";
+
 export function salesPerformance(
   data: NonNullable<HomeMetricsDto["charts"]["salesPerformance"]>,
   ctx: ChartBuildContext,
+  includesAtg?: boolean,
 ): BuiltChart {
   const weekly = data.grain === "week";
   const days = periodDays(ctx.state.period);
@@ -59,7 +65,7 @@ export function salesPerformance(
     : "Hammer, running total: no sales have closed yet.";
   return {
     title: "Sales performance",
-    caption: "Hammer, running total",
+    caption: withAtgNote("Hammer, running total", includesAtg),
     legend: [
       { label: current, mark: "line" },
       { label: before, mark: "ghost" },
@@ -87,7 +93,10 @@ export function salesColumns(
   const latest = sales[sales.length - 1];
   return {
     title: "Sales performance",
-    caption: "Hammer per sale, last 8 closed",
+    caption: withAtgNote(
+      "Hammer per sale, last 8 closed",
+      sales.some((entry) => entry.sale.platform === "atg"),
+    ),
     legend: [
       { label: "Latest sale", mark: "ink" },
       { label: "Earlier sales", mark: "subtle" },
@@ -121,6 +130,7 @@ export function salesColumns(
 export function sellThroughByDepartment(
   data: NonNullable<HomeMetricsDto["charts"]["sellThroughByDepartment"]>,
   ctx: ChartBuildContext,
+  includesAtg?: boolean,
 ): BuiltChart {
   const rows: BarListRow[] = data.rows.map((row) => ({
     id: row.department,
@@ -142,10 +152,12 @@ export function sellThroughByDepartment(
   }
   return {
     title: "Sell-through and bidding by department",
-    caption:
+    caption: withAtgNote(
       ctx.state.period === "sale"
         ? "Last closed sale in each department"
         : "Closed lots in the period",
+      includesAtg,
+    ),
     legend,
     empty: data.rows.every((row) => row.closedLots === 0),
     body: (
@@ -229,6 +241,7 @@ export function moneyPipeline(
         ? "Sales closed in the last 30 days"
         : "Sales closed in the period",
     empty: fromBuyers.invoicedPence === 0 && toSellers.owedPence === 0,
+    ...(data.atgOnly ? { emptyDetail: ATG_PIPELINE_NOTE } : {}),
     body: <StageBars groups={groups} Link={ctx.Link} />,
   };
 }
@@ -241,10 +254,12 @@ export function sellThroughBySale(
   const latest = sales[sales.length - 1];
   return {
     title: "Sell-through by sale",
-    caption:
+    caption: withAtgNote(
       ctx.state.dept === "all"
         ? "Last 8 closed sales"
         : `Last 8 closed ${departmentLabel(ctx.state.dept)} sales`,
+      sales.some((entry) => entry.sale.platform === "atg"),
+    ),
     legend: [
       { label: "Latest sale", mark: "ink" },
       { label: "Earlier sales", mark: "subtle" },

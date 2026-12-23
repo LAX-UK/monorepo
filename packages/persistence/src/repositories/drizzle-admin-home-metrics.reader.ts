@@ -15,6 +15,7 @@ import type {
   HomeSaleRow,
   IAdminHomeMetricsReader,
 } from "../interfaces/admin-home-metrics.reader.js";
+import { ATG_RESULT_AT, AtgHomeResults, type IAtgHomeResults } from "./atg-home-results.sql.js";
 import { type Rows, departmentOf, list, num, rowsOf } from "./home-sql.js";
 
 const LONDON = "Europe/London";
@@ -59,6 +60,8 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
     private readonly db: Database,
     /** The department slugs from the one registry, passed in so this package stays below it. */
     private readonly departments: readonly string[],
+    /** Where ATG results are read from; see `AtgHomeResults`. */
+    private readonly atg: IAtgHomeResults = new AtgHomeResults(),
   ) {}
 
   private async run(query: SQL): Promise<Rows> {
@@ -82,16 +85,20 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
       WHERE l.status = 'ended' AND l.deleted_at IS NULL
         AND l.end_time >= ${start} AND l.end_time < ${end} ${extra} ${lot.where}`;
 
+    const atgLots = (outcome: "closed" | "sold") =>
+      this.atg.lotEvents({ outcome, start, end, lot });
+
     switch (kind) {
       case "lots_closed":
-        return closedLots(sql``, sql`NULL::bigint`);
+        return sql`${closedLots(sql``, sql`NULL::bigint`)} UNION ALL ${atgLots("closed")}`;
       case "lots_closed_bids":
+        // LAX lots only: ATG gives no LAX bids, so its lots would only dilute the mean.
         return closedLots(sql``, sql`(SELECT count(*) FROM bid b WHERE b.lot_id = l.id)::bigint`);
       case "lots_sold":
-        return closedLots(
+        return sql`${closedLots(
           sql`AND l.winner_id IS NOT NULL`,
           sql`round(l.current_price * 100)::bigint`,
-        );
+        )} UNION ALL ${atgLots("sold")}`;
       case "lots_ending":
         return sql`
           SELECT l.end_time AS ts, NULL::bigint AS amount
@@ -168,7 +175,9 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
           SELECT s.end_time AS ts, NULL::bigint AS amount
           FROM sale s ${filter}
           WHERE s.status = 'ended' AND s.is_test = false AND s.deleted_at IS NULL
-            AND s.end_time >= ${start} AND s.end_time < ${end}`;
+            AND s.end_time >= ${start} AND s.end_time < ${end}
+          UNION ALL
+          ${this.atg.saleEvents({ start, end, filter })}`;
       }
       case "invoiced":
         return sql`
@@ -306,6 +315,10 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
             GROUP BY p.invoice_id
           ) paid ON paid.invoice_id = i.id
           WHERE i.voided_at IS NULL AND i.raised_at <= ${to}
+            AND NOT EXISTS (
+              SELECT 1 FROM lot tl JOIN sale ts ON ts.id = tl.sale_id
+              WHERE tl.id = i.lot_id AND ts.is_test = true
+            )
             AND (paid.at IS NULL OR paid.at > ${from})`;
       case "payouts_due":
         return sql`
@@ -394,18 +407,27 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
     }));
   }
 
+  /** The closed sales of LAX and of ATG, one row each, with where each ran. */
+  private closedSaleRows(departments: readonly string[], department: string | null): SQL {
+    return sql`
+      SELECT s.id, s.title, sd.slug AS department, s.end_time, 'lax' AS platform
+      FROM sale s
+      LEFT JOIN LATERAL ${departmentOf("sale_categories", "sale_id", sql`s.id`, departments)} AS sd(slug) ON true
+      WHERE s.status = 'ended' AND s.is_test = false AND s.deleted_at IS NULL
+        ${department ? sql`AND sd.slug = ${department}` : sql``}
+      UNION ALL
+      ${this.atg.saleRows({ departments, department })}`;
+  }
+
   async closedSales(input: {
     department: string | null;
     departments: readonly string[];
     limit: number;
   }): Promise<HomeSaleRow[]> {
     const rows = await this.run(sql`
-      SELECT s.id, s.title, sd.slug AS department, s.end_time
-      FROM sale s
-      LEFT JOIN LATERAL ${departmentOf("sale_categories", "sale_id", sql`s.id`, input.departments)} AS sd(slug) ON true
-      WHERE s.status = 'ended' AND s.is_test = false AND s.deleted_at IS NULL
-        ${input.department ? sql`AND sd.slug = ${input.department}` : sql``}
-      ORDER BY s.end_time DESC, s.id
+      SELECT id, title, department, end_time, platform
+      FROM (${this.closedSaleRows(input.departments, input.department)}) closed
+      ORDER BY end_time DESC, id
       LIMIT ${input.limit}
     `);
     return rows.map(toSaleRow);
@@ -416,12 +438,11 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
     perDepartment: number;
   }): Promise<HomeSaleRow[]> {
     const rows = await this.run(sql`
-      SELECT id, title, department, end_time FROM (
-        SELECT s.id, s.title, sd.slug AS department, s.end_time,
-          row_number() OVER (PARTITION BY sd.slug ORDER BY s.end_time DESC, s.id) AS rn
-        FROM sale s
-        JOIN LATERAL ${departmentOf("sale_categories", "sale_id", sql`s.id`, input.departments)} AS sd(slug) ON true
-        WHERE s.status = 'ended' AND s.is_test = false AND s.deleted_at IS NULL
+      SELECT id, title, department, end_time, platform FROM (
+        SELECT id, title, department, end_time, platform,
+          row_number() OVER (PARTITION BY department ORDER BY end_time DESC, id) AS rn
+        FROM (${this.closedSaleRows(input.departments, null)}) closed
+        WHERE department IS NOT NULL
       ) ranked
       WHERE rn <= ${input.perDepartment}
       ORDER BY end_time DESC, id
@@ -431,24 +452,46 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
 
   async lotResultsBySale(saleIds: readonly string[]): Promise<HomeSaleResult[]> {
     if (saleIds.length === 0) return [];
-    const rows = await this.run(sql`
-      SELECT l.sale_id,
-        count(*) FILTER (WHERE l.status = 'ended')::int AS closed,
-        count(*) FILTER (WHERE l.status = 'ended' AND l.winner_id IS NOT NULL)::int AS sold,
-        coalesce(sum(round(l.current_price * 100)) FILTER (WHERE l.status = 'ended' AND l.winner_id IS NOT NULL), 0)::bigint AS hammer,
-        coalesce(sum(bc.n) FILTER (WHERE l.status = 'ended'), 0)::bigint AS bids
-      FROM lot l
-      LEFT JOIN LATERAL (SELECT count(*) AS n FROM bid b WHERE b.lot_id = l.id) bc ON true
-      WHERE l.sale_id IN ${list(saleIds)} AND l.deleted_at IS NULL
-      GROUP BY l.sale_id
-    `);
-    return rows.map((r) => ({
-      saleId: String(r.sale_id),
-      closedLots: num(r.closed),
-      soldLots: num(r.sold),
-      hammerPence: num(r.hammer),
-      bids: num(r.bids),
-    }));
+    const [rows, atgRows] = await Promise.all([
+      this.run(sql`
+        SELECT l.sale_id,
+          count(*) FILTER (WHERE l.status = 'ended')::int AS closed,
+          count(*) FILTER (WHERE l.status = 'ended' AND l.winner_id IS NOT NULL)::int AS sold,
+          coalesce(sum(round(l.current_price * 100)) FILTER (WHERE l.status = 'ended' AND l.winner_id IS NOT NULL), 0)::bigint AS hammer,
+          coalesce(sum(bc.n) FILTER (WHERE l.status = 'ended'), 0)::bigint AS bids
+        FROM lot l
+        LEFT JOIN LATERAL (SELECT count(*) AS n FROM bid b WHERE b.lot_id = l.id) bc ON true
+        WHERE l.sale_id IN ${list(saleIds)} AND l.deleted_at IS NULL
+        GROUP BY l.sale_id
+      `),
+      this.run(this.atg.lotResultsBySale(list(saleIds))),
+    ]);
+    const results = new Map<string, HomeSaleResult>();
+    for (const r of rows) {
+      const closedLots = num(r.closed);
+      results.set(String(r.sale_id), {
+        saleId: String(r.sale_id),
+        closedLots,
+        soldLots: num(r.sold),
+        hammerPence: num(r.hammer),
+        bids: num(r.bids),
+        bidLots: closedLots,
+      });
+    }
+    // The ATG path leaves out lots LAX ended itself, so its counts add to LAX's, never repeat them.
+    for (const r of atgRows) {
+      const id = String(r.sale_id);
+      const own = results.get(id);
+      results.set(id, {
+        saleId: id,
+        closedLots: (own?.closedLots ?? 0) + num(r.closed),
+        soldLots: (own?.soldLots ?? 0) + num(r.sold),
+        hammerPence: (own?.hammerPence ?? 0) + num(r.hammer),
+        bids: own?.bids ?? 0,
+        bidLots: own?.bidLots ?? 0,
+      });
+    }
+    return [...results.values()];
   }
 
   async departmentResults(input: {
@@ -457,6 +500,7 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
   }): Promise<HomeDepartmentResult[]> {
     return this.departmentRows(
       sql`l.end_time >= ${input.range.start} AND l.end_time < ${input.range.end}`,
+      sql`${ATG_RESULT_AT} >= ${input.range.start} AND ${ATG_RESULT_AT} < ${input.range.end}`,
       input.departments,
     );
   }
@@ -466,31 +510,72 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
     departments: readonly string[];
   }): Promise<HomeDepartmentResult[]> {
     if (input.saleIds.length === 0) return [];
-    return this.departmentRows(sql`l.sale_id IN ${list(input.saleIds)}`, input.departments);
+    return this.departmentRows(
+      sql`l.sale_id IN ${list(input.saleIds)}`,
+      sql`l.sale_id IN ${list(input.saleIds)}`,
+      input.departments,
+    );
   }
 
   private async departmentRows(
     scope: SQL,
+    atgScope: SQL,
     departments: readonly string[],
   ): Promise<HomeDepartmentResult[]> {
-    const rows = await this.run(sql`
-      SELECT ld.slug AS department,
-        count(*)::int AS closed,
-        count(*) FILTER (WHERE l.winner_id IS NOT NULL)::int AS sold,
-        coalesce(sum(bc.n), 0)::bigint AS bids
-      FROM lot l
-      JOIN sale s ON s.id = l.sale_id AND s.is_test = false AND s.deleted_at IS NULL
-      LEFT JOIN LATERAL ${departmentOf("lot_categories", "lot_id", sql`l.id`, departments)} AS ld(slug) ON true
-      LEFT JOIN LATERAL (SELECT count(*) AS n FROM bid b WHERE b.lot_id = l.id) bc ON true
-      WHERE l.status = 'ended' AND l.deleted_at IS NULL AND ${scope}
-      GROUP BY ld.slug
+    const [rows, atgRows] = await Promise.all([
+      this.run(sql`
+        SELECT ld.slug AS department,
+          count(*)::int AS closed,
+          count(*) FILTER (WHERE l.winner_id IS NOT NULL)::int AS sold,
+          coalesce(sum(bc.n), 0)::bigint AS bids
+        FROM lot l
+        JOIN sale s ON s.id = l.sale_id AND s.is_test = false AND s.deleted_at IS NULL
+        LEFT JOIN LATERAL ${departmentOf("lot_categories", "lot_id", sql`l.id`, departments)} AS ld(slug) ON true
+        LEFT JOIN LATERAL (SELECT count(*) AS n FROM bid b WHERE b.lot_id = l.id) bc ON true
+        WHERE l.status = 'ended' AND l.deleted_at IS NULL AND ${scope}
+        GROUP BY ld.slug
+      `),
+      this.run(this.atg.departmentRows({ scope: atgScope, departments })),
+    ]);
+    const byDepartment = new Map<string | null, HomeDepartmentResult>();
+    for (const r of rows) {
+      const department = r.department === null ? null : String(r.department);
+      byDepartment.set(department, {
+        department,
+        closedLots: num(r.closed),
+        soldLots: num(r.sold),
+        bids: num(r.bids),
+        bidLots: num(r.closed),
+      });
+    }
+    // ATG lots add to closed and sold only: ATG gives no LAX bids, so `bidLots` stays LAX's.
+    for (const r of atgRows) {
+      const department = r.department === null ? null : String(r.department);
+      const own = byDepartment.get(department);
+      byDepartment.set(department, {
+        department,
+        closedLots: (own?.closedLots ?? 0) + num(r.closed),
+        soldLots: (own?.soldLots ?? 0) + num(r.sold),
+        bids: own?.bids ?? 0,
+        bidLots: own?.bidLots ?? 0,
+      });
+    }
+    return [...byDepartment.values()];
+  }
+
+  async atgSalesClosed(input: {
+    range: HomeMetricsRange;
+    department: string | null;
+  }): Promise<number> {
+    const filter = input.department
+      ? sql`JOIN LATERAL ${departmentOf("sale_categories", "sale_id", sql`s.id`, this.departments)} AS sd(slug) ON sd.slug = ${input.department}`
+      : sql``;
+    const [row] = await this.run(sql`
+      SELECT count(*)::int AS n FROM (
+        ${this.atg.saleEvents({ start: input.range.start, end: input.range.end, filter })}
+      ) e
     `);
-    return rows.map((r) => ({
-      department: r.department === null ? null : String(r.department),
-      closedLots: num(r.closed),
-      soldLots: num(r.sold),
-      bids: num(r.bids),
-    }));
+    return num(row?.n);
   }
 
   async pipeline(range: HomeMetricsRange): Promise<HomePipeline> {
@@ -510,7 +595,15 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
       WHERE ${PAYOUT_OWED}
         AND po.created_at >= ${range.start} AND po.created_at < ${range.end}
     `);
+    const [lax] = await this.run(sql`
+      SELECT count(*)::int AS n FROM sale s
+      WHERE s.status = 'ended' AND s.is_test = false AND s.deleted_at IS NULL
+        AND s.end_time >= ${range.start} AND s.end_time < ${range.end}
+    `);
+    const atgSalesClosed = await this.atgSalesClosed({ range, department: null });
     return {
+      laxSalesClosed: num(lax?.n),
+      atgSalesClosed,
       invoicedPence: num(buyers?.invoiced),
       paidPence: num(buyers?.paid),
       owedPence: num(sellers?.owed),
@@ -570,5 +663,6 @@ function toSaleRow(r: Record<string, unknown>): HomeSaleRow {
     title: String(r.title),
     department: r.department === null || r.department === undefined ? null : String(r.department),
     endedAt: new Date(r.end_time as string | Date),
+    platform: r.platform === "atg" ? "atg" : "lax",
   };
 }

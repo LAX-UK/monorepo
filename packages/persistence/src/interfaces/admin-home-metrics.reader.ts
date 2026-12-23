@@ -11,11 +11,11 @@ export type HomeMetricsGrain = "day" | "hour";
 
 /** What a bucketed query counts or adds up. */
 export type HomeFlowKind =
-  /** Lots that closed (ended), by their end time. */
+  /** Lots that closed (ended), by their end time. Includes closed ATG lots, by their ATG result date. */
   | "lots_closed"
-  /** Lots that closed; the amount is the bids each one drew, for bids per lot. */
+  /** Lots that closed; the amount is the bids each one drew, for bids per lot. LAX lots only: ATG has no LAX bids. */
   | "lots_closed_bids"
-  /** Lots that closed with a winner; the amount is the hammer price in pence. */
+  /** Lots that closed with a winner; the amount is the hammer price in pence. Includes sold ATG lots. */
   | "lots_sold"
   /** Lots whose closing time falls in the range, whatever happened to them. */
   | "lots_ending"
@@ -40,7 +40,7 @@ export type HomeFlowKind =
   | "enquiries_answered"
   /** Lots handed over and delivered; the amount is days from the sale closing, in tenths. */
   | "delivered"
-  /** Sales that closed, by their end time. */
+  /** Sales that closed, by their end time. Includes closed ATG sales. */
   | "sales_closed"
   /** Invoices raised; the amount is the invoice total in pence. */
   | "invoiced"
@@ -92,6 +92,8 @@ export type HomeSaleRow = {
   title: string;
   department: string | null;
   endedAt: Date;
+  /** Where the sale ran: `atg` sales are read from the ATG link tables, not from LAX lots. */
+  platform: "lax" | "atg";
 };
 
 export type HomeSaleResult = {
@@ -100,6 +102,11 @@ export type HomeSaleResult = {
   soldLots: number;
   hammerPence: number;
   bids: number;
+  /**
+   * The closed lots whose bids LAX holds (not ATG's): the divisor for bids per lot. 0 for an ATG
+   * sale, so the ratio is unknown rather than 0.
+   */
+  bidLots: number;
 };
 
 export type HomeDepartmentResult = {
@@ -108,6 +115,8 @@ export type HomeDepartmentResult = {
   closedLots: number;
   soldLots: number;
   bids: number;
+  /** The closed lots whose bids LAX holds: the divisor for bids per lot (ATG lots are not in it). */
+  bidLots: number;
 };
 
 export type HomePipeline = {
@@ -116,6 +125,9 @@ export type HomePipeline = {
   owedPence: number;
   paidOutPence: number;
   failedPence: number;
+  /** Sales that closed in the range on LAX, and on ATG (which LAX does not invoice). */
+  laxSalesClosed: number;
+  atgSalesClosed: number;
 };
 
 export type HomeConsignmentFunnel = {
@@ -172,6 +184,9 @@ export interface IAdminHomeMetricsReader {
     saleIds: readonly string[];
     departments: readonly string[];
   }): Promise<HomeDepartmentResult[]>;
+
+  /** How many ATG sales closed in the range (all departments, or one), for "Includes ATG sales". */
+  atgSalesClosed(input: { range: HomeMetricsRange; department: string | null }): Promise<number>;
 
   /** The money pipeline over invoices raised and payouts created in the range. */
   pipeline(range: HomeMetricsRange): Promise<HomePipeline>;

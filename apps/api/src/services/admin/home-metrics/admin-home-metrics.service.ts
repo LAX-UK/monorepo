@@ -55,7 +55,10 @@ const bps = (part: number, whole: number): number | null =>
   whole > 0 ? Math.round((part * 10_000) / whole) : null;
 const mean = (a: Agg | undefined): number | null =>
   a && a.m > 0 ? Math.round(a.total / a.m) : null;
-/** Bids per lot in hundredths, from the bids drawn by `lots` closed lots. */
+/**
+ * Bids per lot in hundredths, from the bids drawn by `lots` closed lots. `lots` counts only lots
+ * whose bids LAX holds: ATG lots are not in it, so a result with none is unknown (null), not 0.
+ */
 const perLotHundredths = (bids: number, lots: number): number | null =>
   lots > 0 ? Math.round((bids * 100) / lots) : null;
 
@@ -155,7 +158,13 @@ function sumRows(rows: Map<string, Agg>, keys: readonly string[]): Agg {
 }
 
 function toRef(s: HomeSaleRow): HomeMetricsSaleRef {
-  return { id: s.id, title: s.title, department: s.department, endedAt: s.endedAt.toISOString() };
+  return {
+    id: s.id,
+    title: s.title,
+    department: s.department,
+    endedAt: s.endedAt.toISOString(),
+    platform: s.platform,
+  };
 }
 
 const AGE_DAYS = [
@@ -255,6 +264,8 @@ export function assertMoneyRule(dto: HomeMetricsDto, plan: HomeMetricsPlan): voi
 
 class Computation {
   private readonly memo = new Map<string, Promise<unknown>>();
+  /** Set when a By sale chart drew an ATG sale the closed-sales list did not carry. */
+  private sawAtg = false;
   private readonly departmentFilter: string | null;
   private readonly slugs = DEPARTMENTS.map((d) => d.slug);
 
@@ -503,6 +514,7 @@ class Computation {
         soldLots: 0,
         hammerPence: 0,
         bids: 0,
+        bidLots: 0,
       };
       switch (def.id) {
         case "hammer_total":
@@ -512,7 +524,7 @@ class Computation {
         case "sell_through":
           return bps(r.soldLots, r.closedLots);
         case "bids_per_lot":
-          return perLotHundredths(r.bids, r.closedLots);
+          return perLotHundredths(r.bids, r.bidLots);
         default:
           return null;
       }
@@ -622,6 +634,8 @@ class Computation {
         const p = await this.reader.pipeline(w.range);
         charts.moneyPipeline = {
           windowDays: 30,
+          // Money is LAX invoices only; a window that closed only ATG sales has none to draw.
+          ...(p.atgSalesClosed > 0 && p.laxSalesClosed === 0 ? { atgOnly: true } : {}),
           fromBuyers: {
             invoicedPence: p.invoicedPence,
             paidPence: p.paidPence,
@@ -857,6 +871,7 @@ class Computation {
       let houseSold = 0;
       let houseClosed = 0;
       let houseBids = 0;
+      let houseBidLots = 0;
       const rows = DEPARTMENTS.map((d) => {
         const own = sales.filter((s) => s.department === d.slug);
         const latest = own[0];
@@ -866,20 +881,22 @@ class Computation {
         houseSold += r?.soldLots ?? 0;
         houseClosed += r?.closedLots ?? 0;
         houseBids += r?.bids ?? 0;
+        houseBidLots += r?.bidLots ?? 0;
+        if (latest?.platform === "atg") this.sawAtg = true;
         return {
           department: d.slug,
           closedLots: r?.closedLots ?? 0,
           soldLots: r?.soldLots ?? 0,
           sellThroughBps: rate(r?.soldLots ?? 0, r?.closedLots ?? 0),
           previousSellThroughBps: p ? rate(p.soldLots, p.closedLots) : null,
-          bidsPerLotHundredths: perLot(r?.bids ?? 0, r?.closedLots ?? 0),
+          bidsPerLotHundredths: perLot(r?.bids ?? 0, r?.bidLots ?? 0),
           ...(latest ? { sale: toRef(latest) } : {}),
         };
       });
       return {
         rows,
         houseSellThroughBps: rate(houseSold, houseClosed),
-        houseBidsPerLotHundredths: perLot(houseBids, houseClosed),
+        houseBidsPerLotHundredths: perLot(houseBids, houseBidLots),
       };
     }
 
@@ -892,7 +909,7 @@ class Computation {
       ),
     ]);
     const of = (rows: typeof now, slug: string) => rows.find((r) => r.department === slug);
-    const sum = (rows: typeof now, field: "soldLots" | "closedLots" | "bids") =>
+    const sum = (rows: typeof now, field: "soldLots" | "closedLots" | "bids" | "bidLots") =>
       rows.reduce((t, r) => t + r[field], 0);
     return {
       rows: DEPARTMENTS.map((d) => {
@@ -904,11 +921,11 @@ class Computation {
           soldLots: r?.soldLots ?? 0,
           sellThroughBps: rate(r?.soldLots ?? 0, r?.closedLots ?? 0),
           previousSellThroughBps: p ? rate(p.soldLots, p.closedLots) : null,
-          bidsPerLotHundredths: perLot(r?.bids ?? 0, r?.closedLots ?? 0),
+          bidsPerLotHundredths: perLot(r?.bids ?? 0, r?.bidLots ?? 0),
         };
       }),
       houseSellThroughBps: rate(sum(now, "soldLots"), sum(now, "closedLots")),
-      houseBidsPerLotHundredths: perLot(sum(now, "bids"), sum(now, "closedLots")),
+      houseBidsPerLotHundredths: perLot(sum(now, "bids"), sum(now, "bidLots")),
     };
   }
 
@@ -931,15 +948,26 @@ class Computation {
           };
         })();
     let sales: HomeMetricsDto["sales"];
+    let includesAtg = this.sawAtg;
     if (inSale) {
       const two = await this.closedSales(8);
+      includesAtg = includesAtg || two.some((s) => s.platform === "atg");
       sales = {
         latest: two[0] ? toRef(two[0]) : null,
         previous: two[1] ? toRef(two[1]) : null,
       };
     }
+    if (!inSale) {
+      const { current, previous } = this.periodWindows();
+      includesAtg =
+        (await this.reader.atgSalesClosed({
+          range: { start: previous.range.start, end: current.range.end },
+          department: this.departmentFilter,
+        })) > 0;
+    }
     return {
       period: this.period,
+      ...(includesAtg ? { includesAtg: true } : {}),
       department: this.departmentFilter ?? HOME_ALL_DEPARTMENTS,
       timeZone: HOME_METRICS_TIME_ZONE,
       generatedAt: this.now.toISOString(),

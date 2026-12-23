@@ -26,11 +26,14 @@ function emptyReader(): IAdminHomeMetricsReader {
       owedPence: 0,
       paidOutPence: 0,
       failedPence: 0,
+      laxSalesClosed: 0,
+      atgSalesClosed: 0,
     }),
     consignmentFunnel: vi
       .fn()
       .mockResolvedValue({ received: 0, reviewed: 0, accepted: 0, converted: 0 }),
     closingSlots: vi.fn().mockResolvedValue([]),
+    atgSalesClosed: vi.fn().mockResolvedValue(0),
   };
 }
 
@@ -206,6 +209,109 @@ describe("AdminHomeMetricsService cache", () => {
     expect(hammer?.series.points).toEqual([]);
     const rate = dto.kpis.find((k) => k.id === "sell_through");
     expect(rate?.value).toBeNull();
+  });
+});
+
+describe("AdminHomeMetricsService ATG results", () => {
+  const ATG_SALE = {
+    id: "sale-atg",
+    title: "ATG sale",
+    department: "paintings",
+    endedAt: new Date("2031-07-10T18:00:00Z"),
+    platform: "atg" as const,
+  };
+
+  it("says a period includes ATG sales only when one closed in it", async () => {
+    const reader = emptyReader();
+    const service = new AdminHomeMetricsService(reader, null, () => NOW);
+    const none = await service.getMetrics({
+      staffRoles: ["administrator"],
+      period: "30d",
+      department: "all",
+    });
+    expect(none.includesAtg).toBeUndefined();
+
+    vi.mocked(reader.atgSalesClosed).mockResolvedValue(2);
+    const some = await new AdminHomeMetricsService(reader, null, () => NOW).getMetrics({
+      staffRoles: ["administrator"],
+      period: "30d",
+      department: "paintings",
+    });
+    expect(some.includesAtg).toBe(true);
+    const call = vi.mocked(reader.atgSalesClosed).mock.calls.at(-1)?.[0];
+    expect(call?.department).toBe("paintings");
+    // The range covers the period and the one before it, as the comparison does.
+    const { current, previous } = buildPeriodWindows(30, NOW);
+    expect(call?.range).toEqual({ start: previous.range.start, end: current.range.end });
+  });
+
+  it("marks an ATG sale in By sale, and draws no bids per lot for it", async () => {
+    const reader = emptyReader();
+    vi.mocked(reader.closedSales).mockResolvedValue([ATG_SALE]);
+    vi.mocked(reader.closedSalesPerDepartment).mockResolvedValue([ATG_SALE]);
+    vi.mocked(reader.lotResultsBySale).mockResolvedValue([
+      { saleId: "sale-atg", closedLots: 4, soldLots: 3, hammerPence: 90_000, bids: 0, bidLots: 0 },
+    ]);
+    const dto = await new AdminHomeMetricsService(reader, null, () => NOW).getMetrics({
+      staffRoles: ["administrator"],
+      period: "sale",
+      department: "all",
+    });
+    expect(dto.includesAtg).toBe(true);
+    expect(dto.sales?.latest?.platform).toBe("atg");
+    const hammer = dto.kpis.find((k) => k.id === "hammer_total");
+    expect(hammer?.value).toBe(90_000);
+    expect(dto.kpis.find((k) => k.id === "sell_through")?.value).toBe(7_500);
+    const paintings = dto.charts.sellThroughByDepartment?.rows.find(
+      (r) => r.department === "paintings",
+    );
+    expect(paintings).toMatchObject({ closedLots: 4, soldLots: 3, sellThroughBps: 7_500 });
+    // ATG gives no LAX bids: unknown, not 0.
+    expect(paintings?.bidsPerLotHundredths).toBeNull();
+    expect(dto.charts.sellThroughByDepartment?.houseBidsPerLotHundredths).toBeNull();
+    expect(dto.charts.salesColumns?.sales[0]?.sale.platform).toBe("atg");
+  });
+
+  it("bids per lot divide by the lots LAX holds bids for, not by ATG lots", async () => {
+    const reader = emptyReader();
+    vi.mocked(reader.departmentResults).mockResolvedValue([
+      { department: "paintings", closedLots: 6, soldLots: 5, bids: 20, bidLots: 2 },
+    ]);
+    const dto = await new AdminHomeMetricsService(reader, null, () => NOW).getMetrics({
+      staffRoles: ["administrator"],
+      period: "30d",
+      department: "all",
+    });
+    const paintings = dto.charts.sellThroughByDepartment?.rows.find(
+      (r) => r.department === "paintings",
+    );
+    expect(paintings?.sellThroughBps).toBe(8_333);
+    expect(paintings?.bidsPerLotHundredths).toBe(1_000);
+  });
+
+  it("flags a money pipeline window that closed only ATG sales", async () => {
+    const pipeline = (atg: number, lax: number) => ({
+      invoicedPence: 0,
+      paidPence: 0,
+      owedPence: 0,
+      paidOutPence: 0,
+      failedPence: 0,
+      laxSalesClosed: lax,
+      atgSalesClosed: atg,
+    });
+    const ask = async (atg: number, lax: number) => {
+      const reader = emptyReader();
+      vi.mocked(reader.pipeline).mockResolvedValue(pipeline(atg, lax));
+      const dto = await new AdminHomeMetricsService(reader, null, () => NOW).getMetrics({
+        staffRoles: ["administrator"],
+        period: "30d",
+        department: "all",
+      });
+      return dto.charts.moneyPipeline?.atgOnly;
+    };
+    expect(await ask(2, 0)).toBe(true);
+    expect(await ask(2, 1)).toBeUndefined();
+    expect(await ask(0, 0)).toBeUndefined();
   });
 });
 

@@ -76,6 +76,10 @@ One row per department with a sell-through bar, lots sold of offered and bids pe
 
 Two groups. From buyers: Invoiced, Paid, Unpaid. To sellers: Owed, Paid out, Due. One segmented bar per group with 2px gaps; amber only on the failed payouts (with a warning icon); every row is a 44px link with a chevron. Bar tracks are --lax-neutral-bg with an inset 1px --lax-line; any non-zero bar is at least 6px.
 
+### H13a. ATG sales count in the results, not in the money
+
+Sales run on ATG stay `draft` on LAX with no winner and no LAX invoice, so Home reads their results from `atg_lot_link` and `atg_auction_link` (`atg-home-results.sql.ts`) and adds them to hammer, lots sold, sell-through, sell-through by department, sales closed and the By sale views. A sale counts once its ATG auction is `closed`; its result date is `closed_at`, else `remote_ends_at`, else the lot's end time. A lot or sale LAX already ended is read from LAX only, so nothing counts twice. Test and deleted sales are left out. ATG gives no LAX bids: bids per lot divide by the lots that have LAX bids, so an ATG-only result shows "—". The money pipeline and unpaid invoices stay LAX-invoice based; unpaid invoices leave out test sales.
+
 ### H14. Role charts, two or three per role
 
 Finance: cash in and out, pipeline, unpaid invoices by age. Specialist: sell-through by sale and consignments funnel for their department. Clerk: where tonight's bidding is (bids so far on the lots closing in each 15 minutes) and registrations. Fulfilment: dispatch by day and waiting by age. Compliance: cases opened and closed, open cases by age. Ageing for Compliance and Fulfilment has no amount column. Column charts: past --lax-subtle, today ink, booked as a --lax-line outline; label the busiest only. Sales readiness stays in the Sales list as progress bars.
@@ -158,6 +162,7 @@ KPIs 2×2 at 104px with sparklines, period switch full width, charts stacked ful
 | Sales performance | Sales performance · Hammer, running total · Last 30 days / Previous 30 days · tooltip "Day 12 · Thu 3 Dec £2,104,500 · Tue 3 Nov £1,738,200 · Change ▲ 21% · Sales closed 3" · By sale: "Hammer per sale, last 8 closed" · Latest sale / Earlier sales |
 | Sell-through | Sell-through and bidding by department · Closed lots in the period · House average 74% · Department / Sell-through / Lots sold / Bids per lot · "▲ 3 pts" · "No lots closed" |
 | Money pipeline | Money pipeline · Sales closed in the period · From buyers: Invoiced, Paid, Unpaid "£1,001,800 unpaid" · To sellers: Owed, Paid out, Due "9 sellers · 2 failed" |
+| ATG sales | Caption "… · Includes ATG sales" on the band and on the charts that count them · By sale: "… · On ATG" in a sale's heading · Money pipeline, only ATG sales closed: "ATG sales are invoiced outside LAX, so they are not in the pipeline." |
 | Chart controls | Show as table / Show as chart (a pressed button) · the table's caption is the chart's title, with no suffix |
 | Chart states | No trend yet · The chart starts after the first sale closes. · Sales performance couldn't load · The figures above are up to date. · Try again |
 | Needs you | Needs you · Your areas (Read-only: Everyone's queues) · "31 payments waiting for manual review · oldest 6 days" · footer "All 50 in Works" · Open Works |

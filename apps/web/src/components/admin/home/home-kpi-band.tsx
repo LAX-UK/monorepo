@@ -11,6 +11,7 @@ import { PlainLink } from "@auction/ui/lax/link";
 import type { LinkComponent } from "@auction/ui/lax/link";
 import { Skeleton } from "@auction/ui/lax/skeleton";
 import type { HomeKpiDto, HomeMetricsDto, HomeMetricsSaleRef } from "@auction/validators";
+import { withAtgNote } from "./home-chart-shared";
 import {
   buildHomeMetrics,
   dayLabel,
@@ -48,6 +49,16 @@ const HEADING_ID = "home-performance";
 
 /** What the figures cover, in words (copy table: "Performance band" and "By sale caption"). */
 export function bandCaption(
+  state: HomeUrlState,
+  periodSwitch: boolean,
+  sales: { latest: HomeMetricsSaleRef | null; previous: HomeMetricsSaleRef | null } | undefined,
+  includesAtg?: boolean,
+): string | null {
+  const caption = bandCaptionBase(state, periodSwitch, sales);
+  return caption && periodSwitch ? withAtgNote(caption, includesAtg) : caption;
+}
+
+function bandCaptionBase(
   state: HomeUrlState,
   periodSwitch: boolean,
   sales: { latest: HomeMetricsSaleRef | null; previous: HomeMetricsSaleRef | null } | undefined,
@@ -226,7 +237,7 @@ export function HomeKpiBandView({
     (state.period === "sale" && block.periodSwitch && !metrics.sales?.latest);
   const caption = empty
     ? "Figures appear after the first sale closes."
-    : bandCaption(state, block.periodSwitch, metrics.sales);
+    : bandCaption(state, block.periodSwitch, metrics.sales, metrics.includesAtg);
   const updated = freshness.updated ?? staleSince(metrics.generatedAt, now);
 
   return (

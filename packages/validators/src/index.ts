@@ -74,6 +74,7 @@ export * from "./admin-failed-jobs.js";
 export * from "./admin-lot.js";
 export * from "./admin-kpi.js";
 export * from "./admin-home-metrics.js";
+export * from "./admin-home-metrics-response.js";
 export * from "./admin-home-summary.js";
 export * from "./admin-works-scope.js";
 export * from "./admin-work-items.js";
