@@ -335,6 +335,8 @@ const CODE_TEXT: Readonly<Record<string, string>> = {
     "The refund this credit note is for failed after the credit note was issued in Books, so the buyer did not get the money. Nothing is reversed automatically: ask the accountant how to reverse it in Books, and check whether it was already refunded from Stripe clearing.",
   accounting_credit_note_refund_refused:
     "Books refused to refund this credit note from Stripe clearing. Refund it by hand in Books from Stripe clearing (see the runbook).",
+  accounting_direct_bank_refund_refused:
+    "Books refused to record the bank refund against this credit note. The money has already left the bank: record the refund by hand in Books against this credit note, from the bank account (see the runbook).",
 };
 
 /** What a person is told about a parked document, by why it is parked. */

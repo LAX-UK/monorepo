@@ -93,6 +93,7 @@ import type { ContainerCatalogAdminReaders } from "./create-catalog-admin-reader
 import type { ContainerComplianceMedia } from "./create-compliance-media.js";
 import type { ConsignmentReplyRuntime } from "./create-consignment-message-services.js";
 import type { ContainerCronServices } from "./create-cron-services.js";
+import type { ContainerDirectBankRefundServices } from "./create-direct-bank-refund-services.js";
 import type { ContainerInfra } from "./create-infra.js";
 import type { ContainerLotCatalogServices } from "./create-lot-catalog-services.js";
 import type { ContainerLotLifecycle } from "./create-lot-lifecycle.js";
@@ -398,6 +399,11 @@ export type ContainerReofferSlice = {
   reoffer: ContainerReofferServices;
 };
 
+/** Bank refunds to the source account, with a second person approving (staff, finance). */
+export type ContainerDirectBankRefundSlice = {
+  directBankRefund: ContainerDirectBankRefundServices;
+};
+
 /** A sold lot's seller proceeds for staff, and recording a seller's signed agreement. */
 export type ContainerSellerProceedsSlice = {
   sellerProceeds: ContainerSellerProceedsServices;
@@ -474,6 +480,7 @@ export type ContainerComposedSlices = ContainerRootSlice &
   ContainerOrganisationBuyingSlice &
   ContainerOrganisationSellingSlice &
   ContainerReofferSlice &
+  ContainerDirectBankRefundSlice &
   ContainerSellerProceedsSlice &
   ContainerOrganisationAccessSlice &
   ContainerOrganisationWorkspaceSlice &
@@ -916,7 +923,8 @@ export type ContainerAdminPlatformRoutesSlice = ContainerAdminRoutesSlice &
   ContainerAdminOnsiteEventRoutesSlice &
   ContainerAdminMarketingEventsRoutesSlice &
   ContainerAdminQueuesRoutesSlice &
-  ContainerReofferSlice;
+  ContainerReofferSlice &
+  ContainerDirectBankRefundSlice;
 
 /** Password step-up middleware minimum deps. */
 export type ContainerPasswordStepUpSlice = {

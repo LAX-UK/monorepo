@@ -312,6 +312,21 @@ describe("api XERO_TOKEN_DEK_KEY", () => {
   });
 });
 
+describe("api BANK_SOURCE_DEK_KEY", () => {
+  const issues = (overrides: Record<string, unknown>) => {
+    const result = envSchema.safeParse(productionEnvBase(overrides));
+    return result.success
+      ? []
+      : result.error.issues.filter((i) => i.path[0] === "BANK_SOURCE_DEK_KEY");
+  };
+
+  it("is optional, but when set must be a 32-byte key", () => {
+    expect(issues({})).toEqual([]);
+    expect(issues({ BANK_SOURCE_DEK_KEY: "short" })).not.toHaveLength(0);
+    expect(issues({ BANK_SOURCE_DEK_KEY: "ab".repeat(32) })).toEqual([]);
+  });
+});
+
 describe("envSchema enquiry inbound replies", () => {
   it("is off by default and needs nothing else", () => {
     const parsed = envSchema.safeParse(productionEnvBase());

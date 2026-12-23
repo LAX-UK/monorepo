@@ -900,7 +900,7 @@ export interface CreditNoteRefundDueList {
 export interface CreditNoteRefundRecord {
   readonly outcome: "refunded" | "already_refunded" | "rejected";
   readonly amountPence: number;
-  readonly account: "stripe_clearing";
+  readonly account: "stripe_clearing" | "bank";
   /** A dry run's rehearsal: nothing was refunded in any books. */
   readonly rehearsal: boolean;
   /** Why it was refused (an adapter or domain code); only for `rejected`. */

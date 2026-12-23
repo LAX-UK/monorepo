@@ -20,12 +20,16 @@ function fromStop(stop: Stop): CreditNoteRefundOutcome {
 }
 
 /** The refunds Books holds on a credit note, in pence with their reference; null when unreadable. */
-function refundsOf(
-  body: unknown,
-): { readonly amountPence: number; readonly reference: string | null }[] | null {
+function refundsOf(body: unknown):
+  | {
+      readonly amountPence: number;
+      readonly reference: string | null;
+      readonly fromAccountId: string | null;
+    }[]
+  | null {
   const rows = asRecord(body)?.creditnote_refunds;
   if (!Array.isArray(rows)) return null;
-  const out: { amountPence: number; reference: string | null }[] = [];
+  const out: { amountPence: number; reference: string | null; fromAccountId: string | null }[] = [];
   for (const raw of rows) {
     const row = asRecord(raw);
     const amountPence = poundsToPence(row?.amount);
@@ -33,14 +37,16 @@ function refundsOf(
     out.push({
       amountPence,
       reference: typeof row.reference_number === "string" ? row.reference_number : null,
+      fromAccountId: typeof row.from_account_id === "string" ? row.from_account_id : null,
     });
   }
   return out;
 }
 
 /**
- * Refunds an issued credit note's money from the Stripe clearing account (Books' "refund" on a
- * credit note), for its whole gross. It is safe to run again: the credit note's refunds are read
+ * Refunds an issued credit note's money (Books' "refund" on a credit note): from the Stripe
+ * clearing account for its whole gross, or, for a direct bank refund, from our bank account for
+ * the amount paid. It is safe to run again: the credit note's refunds are read
  * first, and if Books already holds exactly this refund under the credit note's LAX reference,
  * nothing is sent (`already_refunded`). Any other refund on it (made by hand, or for another
  * amount) is refused for a person, never topped up.
@@ -59,7 +65,7 @@ export class ZohoCreditNoteRefundGateway implements CreditNoteRefundPort {
     refund: CreditNoteRefund,
     fence?: WriteFence,
   ): Promise<CreditNoteRefundOutcome> {
-    if (refund.account !== "stripe_clearing" || !(refund.amountPence > 0)) {
+    if (!(refund.amountPence > 0)) {
       return { status: "rejected", reason: ZOHO_BOOKS_REJECTIONS.creditNoteRefundDiffers };
     }
     const ready = await prepareFor(this.deps, refund, [
@@ -68,6 +74,14 @@ export class ZohoCreditNoteRefundGateway implements CreditNoteRefundPort {
     ]);
     if ("stop" in ready) return fromStop(ready.stop);
     const [, creditNoteId] = ready.ids as [string, string];
+    // Stripe clearing is where card money sits; a direct bank refund leaves our own bank account.
+    const fromAccountId =
+      refund.account === "bank"
+        ? ready.org.stripe?.bankAccountId
+        : ready.org.payments.depositAccountId;
+    if (fromAccountId === undefined) {
+      return { status: "rejected", reason: ZOHO_BOOKS_REJECTIONS.stripeAccountsMissing };
+    }
     const path = `${KIND_SPECS.credit_note.path}/${creditNoteId}/refunds`;
     const held = await this.api.get(ready.org.organizationId, path);
     if (!held.ok) return { status: "unknown", detail: held.error.reason };
@@ -77,6 +91,7 @@ export class ZohoCreditNoteRefundGateway implements CreditNoteRefundPort {
       const [only] = refunds;
       if (
         only?.amountPence === refund.amountPence &&
+        only.fromAccountId === fromAccountId &&
         only.reference === ready.stamp.value(refund.creditNoteReference)
       ) {
         return { status: "already_refunded", rehearsal: false };
@@ -90,10 +105,10 @@ export class ZohoCreditNoteRefundGateway implements CreditNoteRefundPort {
       path,
       ready.stamp.body({
         date: refund.refundedOn,
-        refund_mode: "Stripe",
+        refund_mode: refund.account === "bank" ? "Bank Remittance" : "Stripe",
         reference_number: refund.creditNoteReference,
         amount: penceToPounds(refund.amountPence),
-        from_account_id: ready.org.payments.depositAccountId,
+        from_account_id: fromAccountId,
         description: `Refund of ${refund.creditNoteReference}`,
       }),
       undefined,

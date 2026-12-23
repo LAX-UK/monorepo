@@ -48,6 +48,7 @@ export default async function AdminPaymentsPage({
       summary={page.summary}
       attentionCounts={page.attentionCounts}
       canWritePayments={page.canWritePayments}
+      canBankRefund={page.canBankRefund}
       canOpenLot={page.canOpenLot}
       canOpenClient={page.canOpenClient}
       exportFilters={page.exportFilters}

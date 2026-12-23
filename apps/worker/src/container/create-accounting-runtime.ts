@@ -23,6 +23,7 @@ import type { WorkerEnv } from "../env.js";
 import { createAccountingAlertSink } from "../finance/accounting/accounting-alerts.js";
 import { ACCOUNTING_CRON_MONITORS } from "../finance/accounting/accounting-alerts.js";
 import { AccountingCreditNoteRefund } from "../finance/accounting/accounting-credit-note-refund.service.js";
+import { AccountingDirectBankRefund } from "../finance/accounting/accounting-direct-bank-refund.service.js";
 import { AccountingInvoiceCopy } from "../finance/accounting/accounting-invoice-copy.service.js";
 import { AccountingPayoutBillReconcile } from "../finance/accounting/accounting-payout-bill-reconcile.service.js";
 import { AccountingProjection } from "../finance/accounting/accounting-projection.service.js";
@@ -198,6 +199,15 @@ export function createAccountingRuntime(deps: {
     }),
     creditNoteRefund: new AccountingCreditNoteRefund({
       refunds: repos.creditNoteRefunds,
+      settings: repos.settingReader,
+      portsByMode: Object.fromEntries(
+        Object.entries(adapters.byMode).map(([mode, ports]) => [mode, ports.creditNoteRefunds]),
+      ),
+      log: deps.log,
+      alerts,
+    }),
+    directBankRefund: new AccountingDirectBankRefund({
+      refunds: repos.directBankRefunds,
       settings: repos.settingReader,
       portsByMode: Object.fromEntries(
         Object.entries(adapters.byMode).map(([mode, ports]) => [mode, ports.creditNoteRefunds]),

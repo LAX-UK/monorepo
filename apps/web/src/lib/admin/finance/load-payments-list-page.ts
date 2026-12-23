@@ -21,6 +21,7 @@ import { getAdminUsersByIds } from "@/lib/data/http/admin.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import type { AdminPaymentTableRow } from "@/lib/data/view-models/admin-payments-table.vm";
 import {
+  DIRECT_BANK_REFUND_ACCESS,
   PAYMENT_MANUAL_REVIEW_WRITE_ACCESS,
   PAYMENT_WRITE_ACCESS,
   type UserRole,
@@ -50,6 +51,7 @@ function paymentActionCapabilities(sessionUser: SessionUser) {
   const staffRoles = sessionUser?.staffRoles;
   return {
     canWritePayments: userHasAccessTo(role, staffRoles, PAYMENT_WRITE_ACCESS),
+    canBankRefund: userHasAccessTo(role, staffRoles, DIRECT_BANK_REFUND_ACCESS),
     canResolveManualReview: userHasAccessTo(role, staffRoles, PAYMENT_MANUAL_REVIEW_WRITE_ACCESS),
     ...paymentLinkAccess(role, staffRoles),
   };

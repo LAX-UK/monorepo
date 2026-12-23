@@ -5,6 +5,10 @@ import type {
 import Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
 import {
+  RefundSourceAccountUnknownError,
+  RefundSourceCheckFailedError,
+} from "../stripe/refund-source-guard.js";
+import {
   DELIVERY_REFUND_REQUESTED_EVENT,
   PaymentGroupDeliveryRefundService,
   type RefundDeliveryInput,
@@ -234,6 +238,30 @@ describe("PaymentGroupDeliveryRefundService", () => {
     expect(createRefund).toHaveBeenCalledWith(expect.objectContaining({ amount: 13_000 }));
     // The earlier request learns Stripe's answer from the list.
     expect(rows[0]).toMatchObject({ status: "succeeded", stripeRefundId: "re_old" });
+  });
+
+  it("frees the amount and says to refund by bank when the bank transfer's source account is unknown", async () => {
+    const { service, rows } = setup({ refundThrows: new RefundSourceAccountUnknownError() });
+    const result = await service.refundDelivery(input());
+    expect(result.isErr()).toBe(true);
+    if (result.isErr()) {
+      expect(result.error).toMatchObject({ status: 409, stripeCode: "source_account_unknown" });
+      expect(result.error.message).toMatch(/refund it by bank to the source account/i);
+    }
+    expect(rows[0]).toMatchObject({ status: "failed", stripeRefundId: null });
+  });
+
+  it("reports nothing sent, and holds no money, when the source check could not read Stripe", async () => {
+    const { service, rows } = setup({ refundThrows: new RefundSourceCheckFailedError() });
+    const result = await service.refundDelivery(input());
+    expect(result.isErr()).toBe(true);
+    if (result.isErr()) {
+      expect(result.error).toMatchObject({ status: 503, stripeCode: "source_check_failed" });
+      expect(result.error.message).toMatch(/nothing was refunded/i);
+      expect(result.error.message).not.toMatch(/did not answer|stays held/i);
+    }
+    // The amount is free again at once: no refund exists, so none is waited for.
+    expect(rows[0]).toMatchObject({ status: "failed", stripeRefundId: null, stripeStatus: null });
   });
 
   it("frees a request whose refund Stripe lists as failed or cancelled", async () => {

@@ -26,6 +26,7 @@ import {
 } from "./admin/accounting.routes.js";
 import { attachAdminAtgRoutes } from "./admin/atg.routes.js";
 import { attachAdminAuditRoutes } from "./admin/audit.routes.js";
+import { attachAdminBankRefundRoutes } from "./admin/bank-refunds.routes.js";
 import { attachAdminCatalogRoutes } from "./admin/catalog.routes.js";
 import { attachAdminCollectionDeskRoutes } from "./admin/collection-desk.routes.js";
 import {
@@ -228,6 +229,8 @@ export function createAdminRoutes(
   attachAdminFinanceRoutes(finance, container, guards);
   attachAdminDisputeDeskRoutes(finance, container, guards);
   attachAdminAccountingRoutes(finance, container, guards);
+  // Bank refunds are a finance screen; each route carries its own capability guard.
+  attachAdminBankRefundRoutes(finance, container, guards);
 
   // Private sale deals are worked by sales and finance alike, so like payments they mount here:
   // each route carries its own capability guard and the platform shell is not required.

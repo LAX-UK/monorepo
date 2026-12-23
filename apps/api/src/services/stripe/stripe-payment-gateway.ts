@@ -4,6 +4,7 @@ import type { Env } from "../../env.js";
 import type { IStripeClientFactory } from "../../lib/stripe-client.js";
 import { executeWithStripeRetries } from "../../lib/stripe-retries.js";
 import { buildStripeCheckoutCustomText } from "../payment/stripe-checkout-product-display.js";
+import type { IRefundSourceGuard } from "./refund-source-guard.js";
 import type {
   CreateBankTransferCheckoutSessionInput,
   CreateCheckoutSessionInput,
@@ -124,6 +125,11 @@ export class StripePaymentGateway implements IStripePaymentGateway {
       IPaymentCheckoutSessionStore,
       "listSessions" | "markClosed"
     > | null = null,
+    /**
+     * Refuses a refund of a bank transfer whose sending account Stripe did not report. Every
+     * caller refunds through `createRefund`, so the check is made here once, never per caller.
+     */
+    private readonly refundSources: IRefundSourceGuard | null = null,
   ) {
     this.stripeFactory = stripeFactory;
   }
@@ -168,6 +174,8 @@ export class StripePaymentGateway implements IStripePaymentGateway {
     if (!stripe) {
       throw new Error("StripePaymentGateway: refund called while not configured");
     }
+    // Before anything is made: a bank transfer from an unknown account is never refunded here.
+    await this.refundSources?.assertKnown(input);
     const step = input.sequence === undefined ? "" : `:${input.sequence}`;
     // The charge when there is one; a PaymentIntent keeps its own prefix so the two never collide.
     const source = input.chargeId ?? `pi:${input.paymentIntentId}`;

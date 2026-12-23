@@ -83,6 +83,8 @@ describe.skipIf(!HAS_DB)("admin payments table (integration)", () => {
             amount: "250.00",
             platformFee: "25.00",
             createdAt: now,
+            // The lot in the sale was paid through Stripe (no rail on record): not a bank transfer.
+            ...(lotId === inSale ? { stripePaymentIntentId: `pi_${tag}` } : {}),
           })),
         );
 
@@ -94,6 +96,10 @@ describe.skipIf(!HAS_DB)("admin payments table (integration)", () => {
         const byLot = new Map(rows.map((row) => [row.lotId, row]));
         expect(byLot.get(inSale)).toMatchObject({ lotNumber: 12, saleTitle: `Autumn sale ${tag}` });
         expect(byLot.get(standalone)).toMatchObject({ lotNumber: null, saleTitle: null });
+        // A payment finance recorded (no Stripe id) is a bank transfer; one paid through Stripe is
+        // not, so the list offers no bank refund on it.
+        expect(byLot.get(standalone)?.bankTransfer).toBe(true);
+        expect(byLot.get(inSale)?.bankTransfer).toBe(false);
         throw rollback;
       });
     } catch (error) {

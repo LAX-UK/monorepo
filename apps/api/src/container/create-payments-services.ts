@@ -74,6 +74,7 @@ import { StripePaymentWebhookService } from "../services/stripe-payment-webhook.
 import { StripeRefundReconcileService } from "../services/stripe-webhook/stripe-refund-reconcile.service.js";
 import { UnappliedMoneyRefundHandler } from "../services/stripe-webhook/unapplied-money-refund.handler.js";
 import { StripeCashBalanceGateway } from "../services/stripe/cash-balance-gateway.js";
+import { StripeRefundSourceGuard } from "../services/stripe/refund-source-guard.js";
 import {
   type IChargeRefundsReader,
   StripeChargeRefunds,
@@ -248,7 +249,12 @@ export function createPaymentsServices(
       )
     : null;
 
-  const stripePaymentGateway = new StripePaymentGateway(env, stripeClientFactory, checkoutSessions);
+  const stripePaymentGateway = new StripePaymentGateway(
+    env,
+    stripeClientFactory,
+    checkoutSessions,
+    new StripeRefundSourceGuard(stripeClientFactory),
+  );
 
   const xeroPaymentRecorder = xeroEnvEnabled
     ? new XeroPaymentRecorder(

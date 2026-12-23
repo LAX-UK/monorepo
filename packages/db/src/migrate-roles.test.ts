@@ -13,9 +13,12 @@ import {
   API_ACCOUNTING_REQUEUE_COLUMNS,
   API_ACCOUNTING_REQUEUE_TABLES,
   API_ACCOUNTING_SETTING_TABLES,
+  API_BANK_SOURCE_UPDATE_COLUMNS,
   API_COLLECTION_STORAGE_AUDIT_TABLES,
   API_DELIVERY_REFUND_TABLES,
   API_DENY_TABLES,
+  API_DIRECT_BANK_REFUND_TABLES,
+  API_DIRECT_BANK_REFUND_UPDATE_COLUMNS,
   API_ENQUIRY_INBOUND_QUARANTINE_REVIEW_COLUMNS,
   API_ENQUIRY_INBOUND_QUARANTINE_TABLES,
   API_PAYMENT_REFUND_TABLES,
@@ -77,6 +80,8 @@ import {
   WORKER_COLLECTION_LOT_RELEASE_COLUMNS,
   WORKER_DATA_EXPORT_TABLES,
   WORKER_DENY_TABLES,
+  WORKER_DIRECT_BANK_REFUND_READ_TABLES,
+  WORKER_DIRECT_BANK_REFUND_UPDATE_COLUMNS,
   WORKER_DOMAIN_EVENT_DELIVERY_TABLES,
   WORKER_EMAIL_SUPPRESSION_UPDATE_COLUMNS,
   WORKER_ENQUIRY_INBOUND_QUARANTINE_PURGE_TABLES,
@@ -1136,6 +1141,49 @@ describe("migrate-roles invariants", () => {
     );
     expect(source).toMatch(
       /API_PAYOUT_STATEMENT_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT"\);/,
+    );
+  });
+
+  it("lets the Bid API add and read direct bank refunds and update only an approval or recording; the worker has no access to the sending account", async () => {
+    expect([...API_DIRECT_BANK_REFUND_TABLES]).toEqual([
+      "payment_bank_source",
+      "direct_bank_refund",
+      "direct_bank_refund_audit",
+    ]);
+    for (const name of API_DIRECT_BANK_REFUND_TABLES) {
+      expect([...API_DENY_TABLES]).not.toContain(name);
+      expect([...WORKER_FULL_TABLES]).not.toContain(name);
+    }
+    expect([...WORKER_DENY_TABLES]).toContain("payment_bank_source");
+    expect([...WORKER_READ_TABLES]).not.toContain("payment_bank_source");
+    expect([...WORKER_DIRECT_BANK_REFUND_READ_TABLES]).toEqual([
+      "direct_bank_refund",
+      "direct_bank_refund_audit",
+    ]);
+    // Who asked, how much and where it goes are never rewritten, by either role.
+    for (const never of [
+      "requested_by",
+      "amount_pence",
+      "sort_code",
+      "account_last4",
+      "bank_source_id",
+      "credit_note_document_id",
+      "idempotency_key",
+    ]) {
+      expect([...API_DIRECT_BANK_REFUND_UPDATE_COLUMNS]).not.toContain(never);
+      expect([...WORKER_DIRECT_BANK_REFUND_UPDATE_COLUMNS]).not.toContain(never);
+    }
+    // The worker records the books' answer and nothing of the approval.
+    expect([...WORKER_DIRECT_BANK_REFUND_UPDATE_COLUMNS]).not.toContain("approved_by");
+    // A withdrawal is the API's alone, and a sending account is only ever marked superseded.
+    expect([...API_DIRECT_BANK_REFUND_UPDATE_COLUMNS]).toEqual(
+      expect.arrayContaining(["withdrawn_by", "withdrawn_at"]),
+    );
+    expect([...WORKER_DIRECT_BANK_REFUND_UPDATE_COLUMNS]).not.toContain("withdrawn_by");
+    expect([...API_BANK_SOURCE_UPDATE_COLUMNS]).toEqual(["superseded_at"]);
+    const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
+    expect(source).toMatch(
+      /API_DIRECT_BANK_REFUND_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT"\);/,
     );
   });
 
