@@ -1,5 +1,5 @@
 import { BankRefundRecord } from "@/components/admin/finance/bank-refund-record";
-import { getBankRefund } from "@/lib/data/http/admin-bank-refunds.server";
+import { loadAdminBankRefundPage } from "@/lib/admin/finance/load-bank-refund-page";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -13,7 +13,7 @@ export const metadata: Metadata = metadataForPrivate(
 
 export default async function AdminBankRefundPage({ params }: Props) {
   const { id } = await params;
-  const refund = await getBankRefund(id);
+  const refund = await loadAdminBankRefundPage(id);
   if (!refund) notFound();
   return <BankRefundRecord refund={refund} />;
 }
