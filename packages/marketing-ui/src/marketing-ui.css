@@ -523,3 +523,38 @@ html.lenis {
   --cover-link: var(--cover-link-dark) !important;
   --cover-credit: var(--cover-credit-dark) !important;
 }
+
+/*
+ * Enter timing for five marketing parts, without a class (docs/design/motion-coverage.md, section
+ * 7.1). A chevron that turns, or a bar that fades or settles, when something opens or shows runs on
+ * `--lax-motion-enter` (200ms public, 150ms staff), the token `duration-lax-enter` names. Writing
+ * that utility on each part adds bytes to every route that renders it, so the rule sits here and
+ * the parts only carry their `transition-*` class. Tailwind reads `--tw-duration` for the duration
+ * of a `transition-*` utility, so setting it on the part replaces the hover default for that part
+ * alone. The selectors name the class the part already carries, so no other element changes.
+ */
+/* The header mega-nav chevron (`headerMegaNavChevronClass`). */
+svg[class~="transition-[transform,color]"],
+/* The footer section chevron (`MarketingFooterSection`, the heading's button). */
+h3 > button[aria-expanded] > svg[class~="transition-transform"],
+/* The read-more chevron. */
+button[aria-expanded][aria-controls] > svg[class~="motion-safe:transition-transform"],
+/* The list toolbar's scrolled shadow and the sub-nav bar's show and hide. */
+[data-scrolled][class~="motion-safe:transition-shadow"],
+nav[class~="motion-safe:transition-[opacity,transform,visibility]"] {
+  --tw-duration: var(--lax-motion-enter);
+}
+
+/* The phone tab bar's show and hide is a fade, so it runs on the fade token (120ms public, 100ms
+   staff), not the hover default. Same technique as above: the bar already carries
+   `transition-opacity`, and `data-visible` is the marker it renders. */
+nav[data-visible][class~="transition-opacity"] {
+  --tw-duration: var(--lax-motion-fade);
+}
+
+/* A product door answers a press on the press token (100ms public, 0 staff). Held down, it runs the
+   press duration; letting go returns on the hover default. Its `active:opacity-80` is the class the
+   rule names, so no other link changes. */
+a[data-product][class~="active:opacity-80"]:active {
+  --tw-duration: var(--lax-motion-press);
+}

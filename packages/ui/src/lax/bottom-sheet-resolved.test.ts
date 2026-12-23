@@ -96,7 +96,17 @@ function expected(
       duration: 120,
     };
   }
-  // Staff pages take the public timings until the staff token scope names the vaul sheet.
+  if (who === "staff") {
+    // The staff token scope names the vaul sheet and scrim: the sheet only fades (enter 150ms,
+    // exit 100ms) and its scrim runs the staff panel tokens (200ms, 150ms).
+    if (part === "scrim") {
+      return {
+        name: direction === "in" ? "fadeIn" : "fadeOut",
+        duration: direction === "in" ? 200 : 150,
+      };
+    }
+    return { name: `lax-fade-${direction}`, duration: direction === "in" ? 150 : 100 };
+  }
   const duration = direction === "in" ? 260 : 180;
   if (part === "scrim") return { name: direction === "in" ? "fadeIn" : "fadeOut", duration };
   return { name: direction === "in" ? "slideFromBottom" : "slideToBottom", duration };
@@ -165,6 +175,21 @@ describe("phone bottom sheet resolved in Chromium", () => {
       expect(closed.fill).toBe("forwards");
       expect(closed.pointerEvents).toBe("none");
       expect((await read("scrim-open")).easing).toBe("cubic-bezier(0.2, 0, 0, 1)");
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("moves the staff sheet by opacity alone, never transform", async () => {
+    const page = await pageWith(browser, {
+      css: CSS,
+      body: `${shell("staff")}${parts("open")}${parts("closed")}`,
+    });
+    try {
+      for (const probe of ["sheet-open", "sheet-closed"]) {
+        const resolved = await resolveAnimation(page, probe);
+        expect(resolved.properties, probe).toEqual(["opacity"]);
+      }
     } finally {
       await page.close();
     }

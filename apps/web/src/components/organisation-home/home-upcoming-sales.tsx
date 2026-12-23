@@ -59,7 +59,7 @@ export function HomeUpcomingSales({ sales, seeAllHref }: Props) {
           <li key={sale.id} className="snap-start">
             <Link
               href={sale.href}
-              className="block h-full overflow-hidden rounded-lax-card border border-lax-line bg-lax-surface transition-colors duration-150 hover:border-lax-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus"
+              className="block h-full overflow-hidden rounded-lax-card border border-lax-line bg-lax-surface transition-colors hover:border-lax-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus"
             >
               <SaleMat sale={sale} />
               <span className="block px-5 pt-4 pb-5">

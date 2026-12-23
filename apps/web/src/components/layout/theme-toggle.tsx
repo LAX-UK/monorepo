@@ -55,7 +55,7 @@ export function ThemeToggle({ headerTone = "on-light", surface = "marketing" }: 
   const label = isDark ? "Switch to light theme" : "Switch to dark theme";
   const icon = isDark ? <Sun aria-hidden /> : <Moon aria-hidden />;
   const className = cn(
-    "transition-[color,background-color] duration-300 ease-out motion-reduce:transition-none",
+    "transition-[color,background-color] motion-reduce:transition-none",
     surface === "shell" ? undefined : headerChromeIconClass(headerTone),
   );
 

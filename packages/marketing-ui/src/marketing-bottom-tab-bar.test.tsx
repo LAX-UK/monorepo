@@ -150,7 +150,7 @@ describe("MarketingBottomTabBar", () => {
     expect(screen.getByRole("link", { name: "Account, needs attention" })).toBeInTheDocument();
   });
 
-  it("fades in 150ms and not at all under reduced motion", () => {
+  it("fades on the fade token and not at all under reduced motion", () => {
     render(bar());
     const cls = screen.getByRole("navigation").className;
     expect(cls).toContain("transition-opacity");

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReviewStepProps } from "@/components/dashboard/submission-wizard/step-props";
+import { NativeAccordionItem } from "@/components/ui/native-accordion";
 import { PLATFORM_DEFAULT_CURRENCY, formatMoney } from "@/lib/format-currency";
 import { type WIZARD_STEPS, wizardStepIndex } from "@/lib/forms/submission/step-validation";
 import {
@@ -10,12 +11,6 @@ import {
   SUBMISSION_SUBMIT_LABEL,
 } from "@/lib/marketing/sell-flow-copy";
 import { evaluateSubmissionQuality } from "@auction/domain";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@auction/ui/components/accordion";
 import { Button } from "@auction/ui/lax/button";
 import { Notice } from "@auction/ui/lax/notice";
 import type { ItemSubmissionFormValues } from "@auction/validators";
@@ -138,20 +133,18 @@ export function ReviewStep({
         ))}
       </ul>
 
-      <Accordion type="single" collapsible className="border-lax-line">
-        <AccordionItem value="after-submit" className="border-lax-line">
-          <AccordionTrigger className="font-headline text-sm font-semibold text-lax-fg hover:no-underline">
-            What happens after you send
-          </AccordionTrigger>
-          <AccordionContent>
-            <ul className="list-inside list-disc space-y-2 font-body text-sm text-lax-muted">
-              {SUBMISSION_AFTER_SUBMIT_HINTS.map((hint) => (
-                <li key={hint}>{hint}</li>
-              ))}
-            </ul>
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
+      <NativeAccordionItem
+        name="review-after-submit"
+        title="What happens after you send"
+        className="border-lax-line"
+        titleClassName="font-headline text-sm font-semibold text-lax-fg hover:no-underline"
+      >
+        <ul className="list-inside list-disc space-y-2 font-body text-sm text-lax-muted">
+          {SUBMISSION_AFTER_SUBMIT_HINTS.map((hint) => (
+            <li key={hint}>{hint}</li>
+          ))}
+        </ul>
+      </NativeAccordionItem>
 
       <div className="flex flex-col gap-3">
         {canSubmitForReview ? (

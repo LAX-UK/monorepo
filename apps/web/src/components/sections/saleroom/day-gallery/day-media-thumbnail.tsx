@@ -102,7 +102,7 @@ export function DayMediaThumbnail({
         >
           <div
             className={cn(
-              "rounded-full bg-black/55 backdrop-blur-sm transition-transform duration-200 motion-safe:group-hover:scale-110",
+              "rounded-full bg-black/55 backdrop-blur-sm transition-transform motion-safe:group-hover:scale-110",
               isSheet ? "p-2" : "p-3",
             )}
           >

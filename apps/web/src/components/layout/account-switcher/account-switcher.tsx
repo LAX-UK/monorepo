@@ -42,7 +42,7 @@ export function AccountSwitcher({ account, collapsed = false, showHint = false }
             aria-label={`Account: ${title}, ${caption}. Switch account`}
             data-testid="account-switcher"
             className={cn(
-              "flex h-auto w-full items-center justify-start gap-3 whitespace-normal rounded-lax-menu border border-lax-line bg-lax-surface text-left font-normal transition-colors duration-150",
+              "flex h-auto w-full items-center justify-start gap-3 whitespace-normal rounded-lax-menu border border-lax-line bg-lax-surface text-left font-normal transition-colors",
               "hover:border-lax-line-strong hover:bg-lax-surface",
               "data-[state=open]:border-lax-line-strong",
               collapsed

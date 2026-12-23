@@ -59,7 +59,7 @@ export function LotWayfinding({ backHref, backLabel, prevHref, nextHref, positio
     <div className="flex min-h-9 items-center justify-between gap-4 pt-4 pb-4 md:pt-5">
       <Link
         href={backHref}
-        className="lax-focus inline-flex min-w-0 items-center gap-1.5 rounded-sm text-lax-14 leading-5 font-medium text-lax-muted transition-colors duration-150 hover:text-lax-fg"
+        className="lax-focus inline-flex min-w-0 items-center gap-1.5 rounded-sm text-lax-14 leading-5 font-medium text-lax-muted transition-colors hover:text-lax-fg"
       >
         <ArrowLeft aria-hidden className="size-4 shrink-0" />
         <span className="truncate">{backLabel}</span>

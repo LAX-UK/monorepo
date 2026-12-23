@@ -86,7 +86,7 @@ Regex counts are counts of occurrences, not elements. Section 2.3 explains how t
 | Carousel | A (library) | `components/ui/carousel.tsx:3`. Embla scrolls in JavaScript (its own `duration: 25`). |
 | Countdown colour | A | `components/ui/countdown.tsx:110-112` times a colour change with the editorial `--motion-duration-lg` (520ms). Editorial tokens are for reveals only. |
 | Staff data table row hover | A | `staff-ui/src/data/data-table.tsx:917` (`duration-100` literal) |
-| Underline tab, read more, product door, footer chevron | A | `marketing-underline-tab.ts:3`, `marketing-read-more.tsx:73`, `product-doors/marketing-product-door.tsx:66,92,109`, `marketing-footer-section.tsx:70` (200ms literals) |
+| Underline tab, read more, product door, footer chevron | A | `marketing-underline-tab.ts:3`, `marketing-read-more.tsx`, `product-doors/marketing-product-door.tsx:66,92,109`, `marketing-footer-section.tsx` (200ms literals) |
 | Marketing buttons and legal pages CSS | A | `marketing-ui.css:328`, `legal/legal.css:55,304,370,534` (`150ms ease`) |
 | Hosted sign-in (auth domain) | A / N | `packages/auth/src/hosted-auth/styles.ts:452`: one `150ms ease` on the input border. Its other 9 `:hover` rules switch at once, and buttons have no press. |
 | **Focus ring** | **bug** | `lax/theme.css:156-168` draws the ring as an outline. A `transition-colors` element also transitions `outline-color`, so where the text colour differs from the ring colour the ring fades from one to the other over 150ms (measured, section 5). |
@@ -290,7 +290,7 @@ Every move:
   - Under reduced motion it gets a fade only, which vaul does not do today outside Bid.
   - `will-change` applies only while open.
   - Starts with a short spike: vaul's own 500ms JavaScript timers (`onAnimationEnd`, snap reset, background restore) still run after a shorter animation, so callers relying on `onAnimationEnd` are checked first.
-- **Built (PR 6):** `packages/ui/src/lax/bottom-sheet.css`, CSS only, no component or route change. It replaces only vaul's timing, easing and `will-change`; vaul's keyframes, drag and inline transitions are untouched. The spike found that no caller passes `onAnimationEnd`, snap points or `shouldScaleBackground`, so vaul's 500ms timers have nothing to wait for: they only restore body styles after the sheet is gone. Not in it: staff timings for the sheet (the staff token scope reaches a layer only through `[data-lax-motion]` in `packages/staff-ui/src/theme.css`, so a sheet on a staff page runs the public timings until that selector names the vaul sheet and scrim), and the drag release and swipe-dismiss settle, which stay on vaul's inline 500ms transition.
+- **Built (PR 6):** `packages/ui/src/lax/bottom-sheet.css`, CSS only, no component or route change. It replaces only vaul's timing, easing and `will-change`; vaul's keyframes, drag and inline transitions are untouched. The spike found that no caller passes `onAnimationEnd`, snap points or `shouldScaleBackground`, so vaul's 500ms timers have nothing to wait for: they only restore body styles after the sheet is gone. Not in it: staff timings for the sheet (added in PR 7, below), and the drag release: a release that springs back stays on vaul's inline 500ms transition, while a swipe-dismiss that closes the sheet uses the new exit timing.
 - **Tokens:** `--lax-motion-panel`, `--lax-motion-panel-exit`, `--lax-ease-emphasize`, `--lax-motion-fade`.
 - **Per product:** lax bid (public, client workspace, kit pickers) and lax art.
 - **Risk:** medium. vaul also sets inline transitions while dragging, so the override must not fight the drag. A device test is needed.
@@ -433,21 +433,29 @@ The hover and enter timings are not named in the class strings. A bare `transiti
 
 Five literals are kept as `duration-200` because swapping them for `duration-lax-enter` grew route JS (the utility name is longer than `duration-200`, and MO14 allows no growth on any route):
 
-- `header/header-chrome-tone.ts:80`
-- `marketing-footer-section.tsx:70`
-- `marketing-list-toolbar.tsx:76`
-- `marketing-read-more.tsx:73`
-- `marketing-sub-nav-anchor.tsx:230`
+- `header/header-chrome-tone.ts`
+- `marketing-footer-section.tsx`
+- `marketing-list-toolbar.tsx`
+- `marketing-read-more.tsx`
+- `marketing-sub-nav-anchor.tsx`
 
 They are allow-listed in `KNOWN_ENTER_LITERALS` (`motion-literals.test.ts`), which only shrinks. Everything else in the kit reads the tokens, and the net class-string change for the PR is a reduction, so route JS does not grow. Resting timing is unchanged: the same 150ms public and 100ms staff values apply through the default.
 
 The staff hover default (`--default-transition-duration`) is declared on the same selector list as the staff token block, so the portalled layers (menus, tooltips, dialogs, toasts) and the admin view transition also hover at 100ms.
 
-Follow-ups:
+Follow-ups, done in PR 7:
 
-- The five literals above move to `duration-lax-enter` in the bid public sweep (PR 7), or with a CSS rule instead of a class, so the bytes net out.
-- `marketing-bottom-tab-bar.tsx` fades its show/hide on the hover token for now; it moves to the fade/enter token in the product sweep.
-- The product door's press (`product-doors/marketing-product-door.tsx:66`, `active:opacity-80`) is left for the press pass.
+- The five literals above no longer carry `duration-200`. Each part reads the enter token through a rule in `marketing-ui.css` that sets Tailwind's `--tw-duration` on the part (selected by the classes it already carries), so no class string grew, and `KNOWN_ENTER_LITERALS` is gone from `motion-literals.test.ts`.
+- `marketing-bottom-tab-bar.tsx` fades its show and hide on the fade token, and the product door's press (`active:opacity-80`) runs on `--lax-motion-press`, both by the same kind of rule.
+
+### 7.2 PR 7: lax bid public and client workspace sweep
+
+Built in PR 7, with no component class added and no route growing (the CI step "Route JavaScript base vs head" is the check):
+
+- **Hover** (`apps/web/src/styles/hover-sweep.css`): a part that carries a hover class (`hover:text-link`, `hover:bg-lax-hover` and the other colour, background, border and opacity ones in the file) and no transition of its own now fades that one property on the hover token. The file sits in the components layer, so any `transition-*` utility on a part still wins; it is off on staff pages. `hover-sweep.test.ts` keeps every class named in the file in use. Underline hovers (`hover:underline`, `hover:decoration-2`) stay instant, and so does a ring (`hover:ring-*` is a box-shadow).
+- **Literals:** `duration-150`, `duration-200`, `duration-300`, `ease-out` and the token spellings `duration-[var(--lax-motion-hover)]` leave the class strings of the public site and client workspace. A hover runs on the bare `transition-*` default (the hover token), and the chevrons of the account switcher and user menu and the sticky follow bar take the enter or fade token through rules in `hover-sweep.css`. What stays is listed in `hover-sweep.test.ts`: the hero cross-fade (`duration-1000`, an editorial reveal), the lot fact tint and the countdown slot (MC8, PR 10) and the live saleroom display.
+- **Disclosures (MC3):** Home's role guide, the saleroom overview's terms, the sell page's photo and prepare accordions and the submission review's "What happens after you send" are native `details` (`data-slot="disclosure"`), so their closed content is in the server HTML and the kit's open fade applies. They need no client script. Left as they are: the condition report and the user's own bids (the user's data, fetched when opened), the lot bid history (a live read, and its rows are already in the page as `hidden`; the saleroom stays as it is), the venue map (a consent-gated Google Maps preview, not page content), the "enquiring as" card (a form field), Home's "View all" rows, the sales filter sidebar (its options are already in the HTML, and its Radix open stays instant: a fade from `hidden` needs a start style that would also run at load), and the menus (`aria-expanded` on a popover trigger).
+- **Staff phone sheets:** the staff token scope and the `--default-transition-duration` re-declaration also name `[data-vaul-drawer]` and `[data-vaul-overlay]`, and `bottom-sheet.css` fades a staff sheet only (150ms in, 100ms out) with its scrim on the staff panel tokens.
 
 ## Appendix
 

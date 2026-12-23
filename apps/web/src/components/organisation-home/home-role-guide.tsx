@@ -1,10 +1,3 @@
-"use client";
-
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@auction/ui/components/collapsible";
 import { ChevronRight } from "lucide-react";
 
 type Props = {
@@ -13,21 +6,27 @@ type Props = {
   explanation: string;
 };
 
-/** The member's role in one paragraph, opened on request, at the foot of Home. */
+/**
+ * The member's role in one paragraph, opened on request, at the foot of Home. Native `details`, so
+ * the paragraph is in the page when it is closed and no script runs; the kit's motion.css fades it
+ * in when opened.
+ */
 export function HomeRoleGuide({ question, explanation }: Props) {
   return (
-    <Collapsible className="border-t border-lax-line pt-4" data-testid="home-role-guide">
-      <CollapsibleTrigger className="group inline-flex min-h-11 items-center gap-2 rounded-lax-control text-lax-14 text-lax-muted transition-colors duration-150 hover:text-lax-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus">
+    <details
+      data-slot="disclosure"
+      className="group border-t border-lax-line pt-4"
+      data-testid="home-role-guide"
+    >
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lax-control text-lax-14 text-lax-muted transition-colors marker:content-none hover:text-lax-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus [&::-webkit-details-marker]:hidden">
         <ChevronRight
-          className="size-3.5 transition-transform duration-150 group-data-[state=open]:rotate-90 motion-reduce:transition-none"
+          className="size-3.5 transition-transform group-open:rotate-90 motion-reduce:transition-none"
           strokeWidth={1.75}
           aria-hidden
         />
         {question}
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <p className="max-w-2xl pb-1 pl-5.5 text-lax-14 leading-6 text-lax-muted">{explanation}</p>
-      </CollapsibleContent>
-    </Collapsible>
+      </summary>
+      <p className="max-w-2xl pb-1 pl-5.5 text-lax-14 leading-6 text-lax-muted">{explanation}</p>
+    </details>
   );
 }

@@ -30,7 +30,7 @@ export function DesktopAccountFace({ view, user, onDark = false, open = false }:
       <ChevronDown
         aria-hidden
         className={cn(
-          "size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
+          "size-4 shrink-0 transition-transform motion-reduce:transition-none",
           quiet,
           open && "rotate-180",
         )}
