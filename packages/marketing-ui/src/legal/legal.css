@@ -52,7 +52,8 @@
     color: var(--color-on-surface-variant);
     text-decoration: none;
     white-space: nowrap;
-    transition: color var(--lax-motion-hover) var(--lax-ease-out), background-color var(--lax-motion-hover) var(--lax-ease-out);
+    transition: color var(--lax-motion-hover) var(--lax-ease-out), background-color
+      var(--lax-motion-hover) var(--lax-ease-out);
   }
 
   .lax-legal-hub__link:hover {
@@ -301,7 +302,8 @@
     font-weight: 500;
     color: var(--color-on-surface-variant);
     text-decoration: none;
-    transition: opacity var(--lax-motion-hover) var(--lax-ease-out), color var(--lax-motion-hover) var(--lax-ease-out);
+    transition: opacity var(--lax-motion-hover) var(--lax-ease-out), color var(--lax-motion-hover)
+      var(--lax-ease-out);
   }
 
   .lax-legal__anchor:hover {

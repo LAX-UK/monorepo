@@ -325,10 +325,8 @@ html.lenis {
   text-decoration: none;
   cursor: pointer;
   border-radius: 0.125rem;
-  transition:
-    background-color var(--lax-motion-hover) var(--lax-ease-out),
-    border-color var(--lax-motion-hover) var(--lax-ease-out),
-    color var(--lax-motion-hover) var(--lax-ease-out),
+  transition: background-color var(--lax-motion-hover) var(--lax-ease-out), border-color
+    var(--lax-motion-hover) var(--lax-ease-out), color var(--lax-motion-hover) var(--lax-ease-out),
     opacity var(--lax-motion-hover) var(--lax-ease-out);
 }
 
