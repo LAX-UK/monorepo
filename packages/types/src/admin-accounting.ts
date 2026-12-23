@@ -298,6 +298,10 @@ const CODE_TEXT: Readonly<Record<string, string>> = {
     "The document and what it refers to belong to different companies' books.",
   zoho_books_writes_disabled:
     "Sending to Books is switched off for this company, so this was only rehearsed.",
+  zoho_books_test_stamp_missing:
+    "This test company's Books settings have no test data tag, so nothing was sent. Ask engineering.",
+  zoho_books_validation_test_stamp_missing:
+    "This test company's Books settings have no test data tag, so nothing was sent. Ask engineering.",
   zoho_books_mapping_vat_on_unregistered_entity:
     "A line carries VAT, but this company is not registered for VAT in Books.",
   zoho_books_mapping_no_tax_id: "A line carries VAT, but Books has no VAT rate set up for it.",

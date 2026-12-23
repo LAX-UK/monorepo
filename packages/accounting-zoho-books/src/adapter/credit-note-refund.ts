@@ -77,7 +77,7 @@ export class ZohoCreditNoteRefundGateway implements CreditNoteRefundPort {
       const [only] = refunds;
       if (
         only?.amountPence === refund.amountPence &&
-        only.reference === refund.creditNoteReference
+        only.reference === ready.stamp.value(refund.creditNoteReference)
       ) {
         return { status: "already_refunded", rehearsal: false };
       }
@@ -88,14 +88,14 @@ export class ZohoCreditNoteRefundGateway implements CreditNoteRefundPort {
     const reply = await this.api.post(
       ready.org.organizationId,
       path,
-      {
+      ready.stamp.body({
         date: refund.refundedOn,
         refund_mode: "Stripe",
         reference_number: refund.creditNoteReference,
         amount: penceToPounds(refund.amountPence),
         from_account_id: ready.org.payments.depositAccountId,
         description: `Refund of ${refund.creditNoteReference}`,
-      },
+      }),
       undefined,
       fence ? { fence } : undefined,
     );
