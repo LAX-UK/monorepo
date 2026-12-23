@@ -61,10 +61,11 @@ export const ACCOUNTING_DOCUMENT_TYPE_LABELS: Readonly<Record<AccountingDocument
 export const ACCOUNTING_PRODUCTS = ["bid", "shop", "lax_art"] as const;
 export type AccountingProduct = (typeof ACCOUNTING_PRODUCTS)[number];
 
+/** The names the accounting design uses (`LAX-SHOP-…` and `LAX-ART-…` references): Bid, Shop, Art. */
 export const ACCOUNTING_PRODUCT_LABELS: Readonly<Record<AccountingProduct, string>> = {
   bid: "Bid",
   shop: "Shop",
-  lax_art: "lax.art",
+  lax_art: "Art",
 };
 
 export type AccountingDocumentState =

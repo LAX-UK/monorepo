@@ -117,6 +117,8 @@ describe("Accounting page: payments", () => {
       "Payment · Bid",
     );
     expect(accountingDocumentLabel("invoice", "shop", "LAX-SHOP-INV-123")).toBe("Invoice · Shop");
+    // Shop and Art are named alike, as the design and the LAX-SHOP / LAX-ART references do.
+    expect(accountingDocumentLabel("invoice", "lax_art", "LAX-ART-INV-123")).toBe("Invoice · Art");
   });
 
   it("tells staff a parked buyer-default credit note is ready to release", () => {
