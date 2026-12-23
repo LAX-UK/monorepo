@@ -1,4 +1,10 @@
-import type { ZohoBooksConnectService, ZohoConnectionRegistry } from "@auction/finance-runtime";
+import {
+  type ILegalEntityAccessPolicy,
+  type StaffSurface,
+  type ZohoBooksConnectService,
+  type ZohoConnectionRegistry,
+  mayAccess,
+} from "@auction/finance-runtime";
 import type { IUserRepository } from "@auction/persistence/interfaces";
 import type { AppLogger } from "../../lib/logger.js";
 import type {
@@ -8,9 +14,14 @@ import type {
 import type { IBooksConnectionAuditTrail } from "./books-connection-audit-trail.js";
 
 /**
- * Finance › Accounting's Books connection: what is connected and to which legal entity, and the
- * staff actions that change it. The connect flow is `null` when the Books sign-in settings are
- * missing; the status then still lists what is connected, and nothing can be started.
+ * The Books connections: what is connected and to which legal entity, and the staff actions that
+ * change it. The connect flow is `null` when the Books sign-in settings are missing; the status
+ * then still lists what is connected, and nothing can be started.
+ *
+ * Two reads. `getStatus` is the Accounting page's: only the rows of the companies this surface may
+ * see, and no stored connection that belongs to no company. `getManagement` is Finance ›
+ * Integrations › Zoho Books: every connection of both companies and the orphans, for the
+ * `books_connection.manage` capability, which is the one thing that spans both companies.
  */
 export class AdminBooksConnectionApplicationService implements IBooksConnectionAdminService {
   constructor(
@@ -18,6 +29,8 @@ export class AdminBooksConnectionApplicationService implements IBooksConnectionA
     private readonly registry: ZohoConnectionRegistry,
     private readonly users: Pick<IUserRepository, "findById">,
     private readonly audit: IBooksConnectionAuditTrail,
+    private readonly access: ILegalEntityAccessPolicy,
+    private readonly surface: StaffSurface,
     /** Reports an audit row that could not be written; the connection change itself stands. */
     private readonly onAuditFailure: (event: string, organizationId: string) => void = () => {},
     /** Records who removed which connection, and a removal that failed; ids only. */
@@ -25,6 +38,16 @@ export class AdminBooksConnectionApplicationService implements IBooksConnectionA
   ) {}
 
   async getStatus(): Promise<BooksConnectionStatusPayload> {
+    const all = await this.getManagement();
+    return {
+      configured: all.configured,
+      connections: all.connections.filter(
+        (row) => row.legalEntity !== null && mayAccess(this.access, this.surface, row.legalEntity),
+      ),
+    };
+  }
+
+  async getManagement(): Promise<BooksConnectionStatusPayload> {
     const rows = await this.registry.list();
     const perEntity = new Map<string, number>();
     for (const row of rows) {

@@ -2,6 +2,7 @@ import {
   INVOICE_DELAYED_AFTER_MS,
   type TargetMode,
   booksTargetMode,
+  legalEntityFor,
 } from "@auction/accounting-domain";
 import {
   LONDON_WORKING_CALENDAR,
@@ -140,6 +141,7 @@ export class AccountingWatch {
     const bidInvoiceDelayed = delayed.count > 0 && delayed.oldestSince !== null;
     if (bidInvoiceDelayed) {
       this.deps.alerts.raise(ACCOUNTING_ALERTS.bidInvoiceDelayed, {
+        legalEntity: legalEntityFor("bid"),
         count: delayed.count,
         oldestSince: delayed.oldestSince?.toISOString(),
         modes,
@@ -169,6 +171,7 @@ export class AccountingWatch {
     const remainderDelayed = unsettled.count > 0 && unsettled.oldestSince !== null;
     if (remainderDelayed) {
       this.deps.alerts.raise(ACCOUNTING_ALERTS.shopRemainderDelayed, {
+        legalEntity: legalEntityFor("shop"),
         documentType: "invoice",
         count: unsettled.count,
         oldestSince: unsettled.oldestSince?.toISOString(),

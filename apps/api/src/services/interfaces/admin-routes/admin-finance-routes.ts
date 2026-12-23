@@ -153,7 +153,10 @@ export type BooksConnectFailureCode =
   | "not_configured";
 
 export interface IBooksConnectionAdminService {
+  /** The Accounting page's read: only the company this staff app may see; no orphans. */
   getStatus(): Promise<BooksConnectionStatusPayload>;
+  /** Finance › Integrations › Zoho Books: both companies' connections and the orphans. */
+  getManagement(): Promise<BooksConnectionStatusPayload>;
   buildConsentUrl(input: {
     userId: string;
     /** The staff sign-in session; the callback must come from the same one. */

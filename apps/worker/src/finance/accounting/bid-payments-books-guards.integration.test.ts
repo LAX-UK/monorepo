@@ -25,7 +25,11 @@ import {
   user,
 } from "@auction/db/schema";
 import { SELLER_RULE_VERSION } from "@auction/domain";
-import { AccountingQueueService, InvoiceRaiser } from "@auction/finance-runtime";
+import {
+  AccountingQueueService,
+  InvoiceRaiser,
+  SurfaceLegalEntityAccessPolicy,
+} from "@auction/finance-runtime";
 import type { IAccountingDocumentTransitions } from "@auction/persistence/interfaces";
 import {
   DrizzleBidAccountingFactsReader,
@@ -456,6 +460,8 @@ describe.skipIf(!HAS_DB)(
       const apiRepos = createAccountingRepositories(api, { now: () => new Date() });
       const audits: unknown[] = [];
       const service = new AccountingQueueService({
+        access: new SurfaceLegalEntityAccessPolicy(),
+        surface: "bid_admin",
         browser: apiRepos.browser,
         partFunded: apiRepos.partFunded,
         transitions: apiRepos.transitions,

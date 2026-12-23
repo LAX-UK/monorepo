@@ -190,41 +190,55 @@ describe.skipIf(!HAS_DB)("Finance › Accounting API (integration)", { timeout: 
     expect(state.rows[0]?.state).toBe("failed");
   });
 
-  it("lists by tab and company, words problems, and puts a locked period with Needs a person", async () => {
-    const shop = await refused("shop", "zoho_books_mapping_vat_differs_from_books");
-    const locked = await refused("bid", "zoho_books_validation_period_locked");
+  it("lists London Auction Xchange only, words problems, and puts a locked period with Needs a person", async () => {
     const hono = app(["finance"]);
+    const before = (await read(await hono.request("/finance/accounting?tab=failed&limit=1"))).data;
+    const shop = await refused("shop", "zoho_books_mapping_vat_differs_from_books");
+    const mixed = await refused("bid", "zoho_books_mapping_vat_differs_from_books");
+    const locked = await refused("bid", "zoho_books_validation_period_locked");
 
-    const art = await read(
-      await hono.request(
-        "/finance/accounting?tab=failed&organisation=london_art_exchange&limit=100",
-      ),
+    const bid = await read(await hono.request("/finance/accounting?tab=failed&limit=100"));
+    // By reference, so the row is found however many others the shared test database holds.
+    const found = await read(
+      await hono.request(`/finance/accounting?tab=failed&reference=${mixed.reference}`),
     );
-    const row = art.data.rows.find((r: { id: string }) => r.id === shop.id);
+    const row = found.data.rows.find((r: { id: string }) => r.id === mixed.id);
     expect(row).toMatchObject({
-      reference: shop.reference,
+      reference: mixed.reference,
       documentType: "invoice",
-      product: "shop",
-      organisation: "london_art_exchange",
+      product: "bid",
+      organisation: "london_auction_xchange",
       problem: "Books would work out a different VAT for a line than LAX did.",
       canTryAgain: true,
       lockedPeriod: false,
     });
+    // Never an Art Exchange row, and the count and total are Auction Xchange's alone.
+    expect(bid.data.rows.map((r: { id: string }) => r.id)).not.toContain(shop.id);
     expect(
-      art.data.rows.every(
-        (r: { organisation: string }) => r.organisation === "london_art_exchange",
+      bid.data.rows.every(
+        (r: { organisation: string }) => r.organisation === "london_auction_xchange",
       ),
     ).toBe(true);
-    expect(art.data.total).toBe(art.data.counts.failed);
-
-    const bid = await read(
+    expect(bid.data.total).toBe(bid.data.counts.failed);
+    // The Art Exchange refusal changed no count: only the Auction Xchange one did.
+    expect(bid.data.counts.failed).toBe(before.counts.failed + 1);
+    expect(bid.data.counts.needs_person).toBe(before.counts.needs_person + 1);
+    // A request cannot ask for the other company: the parameter is gone, and a reference search
+    // for an Art Exchange document finds nothing.
+    const asked = await read(
       await hono.request(
-        "/finance/accounting?tab=failed&organisation=london_auction_xchange&limit=100",
+        "/finance/accounting?tab=failed&organisation=london_art_exchange&limit=100",
       ),
     );
-    expect(bid.data.rows.map((r: { id: string }) => r.id)).not.toContain(shop.id);
+    expect(asked.data.rows.map((r: { id: string }) => r.id)).not.toContain(shop.id);
+    const byReference = await read(
+      await hono.request(`/finance/accounting?tab=failed&reference=${shop.reference}`),
+    );
+    expect(byReference.data.rows).toEqual([]);
 
-    const person = await read(await hono.request("/finance/accounting?tab=needs_person&limit=100"));
+    const person = await read(
+      await hono.request(`/finance/accounting?tab=needs_person&reference=${locked.reference}`),
+    );
     const lockedRow = person.data.rows.find((r: { id: string }) => r.id === locked.id);
     expect(lockedRow).toMatchObject({ lockedPeriod: true });
     expect(lockedRow?.problem).toContain("accountant has closed");
@@ -232,5 +246,27 @@ describe.skipIf(!HAS_DB)("Finance › Accounting API (integration)", { timeout: 
     const page = await read(await hono.request("/finance/accounting?tab=failed&limit=1&offset=0"));
     expect(page.data.rows).toHaveLength(1);
     expect(page.data).toMatchObject({ limit: 1, offset: 0 });
+  });
+
+  it("answers 404 for an Art Exchange document on Try again and Release, and changes nothing", async () => {
+    const shop = await refused("shop", "zoho_books_mapping_vat_differs_from_books");
+    // A role that may act on Bid documents still cannot reach the other company's.
+    const hono = app(["administrator", "finance"]);
+    const release = await hono.request(`/finance/accounting/${shop.id}/release`, {
+      method: "POST",
+      headers: { "Idempotency-Key": `key-${newId()}` },
+    });
+    expect(release.status).toBe(404);
+    const retry = await tryAgain(hono, shop.id, `key-${newId()}`);
+    expect(retry.status).toBe(404);
+    expect(await read(retry)).toMatchObject({ code: "not_found" });
+    const state = await owner.execute<{ state: string }>(
+      sql`select state from accounting_document where id = ${shop.id}`,
+    );
+    expect(state.rows[0]?.state).toBe("failed");
+    const events = await owner.execute(
+      sql`select 1 from accounting_document_event where document_id = ${shop.id} and action = 'requeue'`,
+    );
+    expect(events.rows).toEqual([]);
   });
 });

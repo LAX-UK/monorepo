@@ -10,8 +10,7 @@ import type {
 
 export type AccountingQueueRequest = {
   tab: AccountingQueueTab;
-  organisation: AccountingOrganisation | null;
-  /** An exact LAX reference to find within the tab and company; null for the whole tab. */
+  /** An exact LAX reference to find within the tab; null for the whole tab. */
   reference: string | null;
   limit: number;
   offset: number;

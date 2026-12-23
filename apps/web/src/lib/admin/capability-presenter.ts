@@ -120,6 +120,11 @@ const CAPABILITY_PRESENTATION: Record<RoleCapability, CapabilityPresentation> = 
     description: "Claw back or adjust completed payout lines.",
     group: "finance",
   },
+  "books_connection.manage": {
+    label: "Manage Books connections",
+    description: "Connect or disconnect either company's Zoho Books organisation.",
+    group: "finance",
+  },
   "audit.read_pii": {
     label: "View audit PII",
     description: "See unredacted PII in compliance and screening records.",

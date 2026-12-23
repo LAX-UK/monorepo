@@ -25,13 +25,26 @@ const statusSchema: z.ZodType<BooksStatusDto> = z.object({
 });
 const consentUrlSchema = z.object({ url: z.string().url() });
 
-/** The connected Books organisations. A 403 rejects with the message `forbidden`. */
+/** The Books connection of the company this staff app serves. A 403 rejects with `forbidden`. */
 export async function getBooksConnectionStatus(): Promise<BooksStatusDto> {
   const res = await authedServerFetch(`${BASE}/status`);
   return readData(res, statusSchema, {
     context: `GET ${BASE}/status`,
     notOkMessage: (status) =>
       status === 403 ? "forbidden" : `Books status unavailable: ${status}`,
+  });
+}
+
+/**
+ * Both companies' connections and the ones that belong to none (Finance › Integrations › Zoho
+ * Books). A 403 rejects with the message `forbidden`.
+ */
+export async function getBooksManagementStatus(): Promise<BooksStatusDto> {
+  const res = await authedServerFetch(`${BASE}/connections`);
+  return readData(res, statusSchema, {
+    context: `GET ${BASE}/connections`,
+    notOkMessage: (status) =>
+      status === 403 ? "forbidden" : `Books connections unavailable: ${status}`,
   });
 }
 

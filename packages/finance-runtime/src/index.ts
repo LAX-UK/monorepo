@@ -9,6 +9,15 @@ export {
   AccountingQueueService,
   type AccountingQueueDeps,
 } from "./books/accounting-queue.service.js";
+export {
+  ALL_LEGAL_ENTITIES,
+  STAFF_SURFACES,
+  SurfaceLegalEntityAccessPolicy,
+  mayAccess,
+  type ILegalEntityAccessPolicy,
+  type LegalEntity,
+  type StaffSurface,
+} from "./books/legal-entity-access.policy.js";
 export { DrizzleZohoConnectionRegistry } from "./books/drizzle-zoho-connection-registry.js";
 export { DrizzleZohoTokenStore } from "./books/drizzle-zoho-token-store.js";
 export {

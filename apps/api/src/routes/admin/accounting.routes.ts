@@ -47,7 +47,9 @@ const RELEASE_REFUSAL_STATUS: Readonly<Record<AccountingReleaseRefusal, 404 | 40
 };
 
 /**
- * Finance › Accounting: the documents sent to the books for both companies (`finance.read`,
+ * Finance › Accounting: the documents sent to the books for the company this staff app serves
+ * (the service holds every read and action to it; a document of the other company is a 404;
+ * `finance.read`,
  * applied to every `/finance/*` route), trying a refused one again and releasing a parked one
  * whose reason is settled (each needs the platform finance write and an Idempotency-Key). Both
  * queue the same document under the same LAX reference.
@@ -61,7 +63,7 @@ export function attachAdminAccountingRoutes(
     "/finance/accounting",
     zValidator("query", adminAccountingQueueQuerySchema),
     async (c) => {
-      const { tab, organisation, reference, limit, offset } = c.req.valid("query");
+      const { tab, reference, limit, offset } = c.req.valid("query");
       const canAct = userHasAccessTo(
         c.get("userRole") as UserRole,
         c.get("userStaffRoles") as StaffRoles | undefined,
@@ -69,7 +71,6 @@ export function attachAdminAccountingRoutes(
       );
       const page = await container.admin.accountingQueue.list({
         tab,
-        organisation: organisation ?? null,
         reference: reference ?? null,
         limit,
         offset,

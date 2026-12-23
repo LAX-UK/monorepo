@@ -1,4 +1,9 @@
-import { toBooksCardModel } from "@/lib/admin/finance/books-connection.vm";
+import {
+  BID_ADMIN_BOOKS_SCOPE,
+  BOOKS_INTEGRATION_PATH,
+  BOOKS_MANAGEMENT_SCOPE,
+  toBooksCardModel,
+} from "@/lib/admin/finance/books-connection.vm";
 import { StaffTooltipProvider } from "@auction/staff-ui";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -32,7 +37,12 @@ function renderCard(model: ReturnType<typeof toBooksCardModel>) {
 }
 
 const ready = (connections: (typeof connection)[], canAct = true, configured = true) =>
-  toBooksCardModel({ status: { configured, connections }, forbidden: false, canAct });
+  toBooksCardModel({
+    status: { configured, connections },
+    forbidden: false,
+    scope: BOOKS_MANAGEMENT_SCOPE,
+    manage: canAct,
+  });
 
 describe("BooksConnectionCard", () => {
   it("not connected: offers a connect form for each company", () => {
@@ -94,11 +104,16 @@ describe("BooksConnectionCard", () => {
   });
 
   it("no permission: explains and offers nothing", () => {
-    renderCard(toBooksCardModel({ status: null, forbidden: true, canAct: false }));
+    renderCard(
+      toBooksCardModel({
+        status: null,
+        forbidden: true,
+        scope: BOOKS_MANAGEMENT_SCOPE,
+        manage: false,
+      }),
+    );
     expect(screen.getByText("View only")).toBeTruthy();
-    expect(
-      screen.getByText(/Ask someone with finance write access to connect Books\./),
-    ).toBeTruthy();
+    expect(screen.getByText(/Ask someone who can manage Books connections\./)).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -106,9 +121,7 @@ describe("BooksConnectionCard", () => {
     renderCard(ready([connection], false));
     expect(screen.getByText("Sam Finance")).toBeTruthy();
     expect(screen.getByText("View only")).toBeTruthy();
-    expect(
-      screen.getByText(/Ask someone with finance write access to connect Books\./),
-    ).toBeTruthy();
+    expect(screen.getByText(/Ask someone who can manage Books connections\./)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Connect Books" })).toBeNull();
     expect(screen.queryByRole("button", { name: /More actions/ })).toBeNull();
   });
@@ -120,7 +133,14 @@ describe("BooksConnectionCard", () => {
   });
 
   it("unavailable: a notice only", () => {
-    renderCard(toBooksCardModel({ status: null, forbidden: false, canAct: true }));
+    renderCard(
+      toBooksCardModel({
+        status: null,
+        forbidden: false,
+        scope: BOOKS_MANAGEMENT_SCOPE,
+        manage: true,
+      }),
+    );
     expect(screen.getByText("Books connection unavailable")).toBeTruthy();
   });
 
@@ -147,5 +167,68 @@ describe("BooksConnectionCard", () => {
     renderCard(ready([{ ...connection, legalEntity: null, orphan: true }] as never, false));
     expect(screen.getByText("Not in use")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
+  });
+});
+
+describe("BooksConnectionCard on Finance › Accounting (Bid admin)", () => {
+  const art = {
+    ...connection,
+    organizationId: "20111816759",
+    organizationName: "Protected Art Organisation",
+    legalEntity: "london_art_exchange" as const,
+  };
+  const accounting = (manage: boolean, connections = [connection, art]) =>
+    toBooksCardModel({
+      status: { configured: true, connections },
+      forbidden: false,
+      scope: BID_ADMIN_BOOKS_SCOPE,
+      manage,
+      managedAt: BOOKS_INTEGRATION_PATH,
+    });
+
+  it("shows one company's row, and nothing of the other company", () => {
+    const { container } = render(
+      <StaffTooltipProvider>
+        <BooksConnectionCard model={accounting(true)} />
+      </StaffTooltipProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "London Auction Xchange LTD" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(1);
+    expect(container.textContent).not.toMatch(/Art Exchange|Protected Art/);
+  });
+
+  it("only reports status: no connect form, no disconnect, no view-only badge", () => {
+    const none = accounting(true, []);
+    render(
+      <StaffTooltipProvider>
+        <BooksConnectionCard model={none} />
+      </StaffTooltipProvider>,
+    );
+    expect(screen.getByText("Not connected")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText("View only")).toBeNull();
+  });
+
+  it("links to Finance › Integrations › Zoho Books for someone who may manage connections", () => {
+    render(
+      <StaffTooltipProvider>
+        <BooksConnectionCard model={accounting(true)} />
+      </StaffTooltipProvider>,
+    );
+    expect(
+      screen.getByRole("link", { name: "Finance › Integrations › Zoho Books" }),
+    ).toHaveAttribute("href", BOOKS_INTEGRATION_PATH);
+  });
+
+  it("says where it is managed, without a link, to someone who may not open that page", () => {
+    render(
+      <StaffTooltipProvider>
+        <BooksConnectionCard model={accounting(false)} />
+      </StaffTooltipProvider>,
+    );
+    expect(screen.queryByRole("link", { name: /Zoho Books/ })).toBeNull();
+    expect(
+      screen.getByText(/Connections are managed in Finance › Integrations › Zoho Books/),
+    ).toBeTruthy();
   });
 });

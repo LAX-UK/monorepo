@@ -15,6 +15,7 @@ import {
   type ZohoConnectionSummary,
   type ZohoOAuthStateStore,
 } from "@auction/finance-runtime";
+import { SurfaceLegalEntityAccessPolicy } from "@auction/finance-runtime";
 import type { StaffRoles } from "@auction/types";
 import { Hono, type MiddlewareHandler } from "hono";
 import { describe, expect, it, vi } from "vitest";
@@ -126,6 +127,8 @@ function mount(
     registry,
     { findById: async (id: string) => ({ id, name: "Fran Finance" }) as never },
     audit,
+    new SurfaceLegalEntityAccessPolicy(),
+    "bid_admin",
   );
 
   const app = new Hono<{
@@ -326,6 +329,49 @@ describe("Books connection routes", () => {
     },
   );
 
+  describe("both companies", () => {
+    async function connect(
+      app: Hono<never>,
+      zoho: FakeZohoAccountsHost,
+      org: string,
+      entity: string,
+    ) {
+      const consent = await get(app, `/oauth/consent-url?organizationId=${org}&entity=${entity}`);
+      const { url } = ((await consent.json()) as { data: { url: string } }).data;
+      const state = new URL(url).searchParams.get("state") ?? "";
+      const code = zoho.grantCode(new URL(url).searchParams.get("code_challenge"));
+      expect((await post(app, "/oauth/complete", { state, code })).status).toBe(200);
+    }
+
+    it("shows the Accounting page one company's row, and the management page both", async () => {
+      const { app, zoho } = mount({ appEnv: "production" });
+      await connect(app as never, zoho, BID_ORG, BID);
+      await connect(app as never, zoho, ART_ORG, ART);
+      const ids = async (path: string) =>
+        (
+          (await (await get(app as never, path)).json()) as {
+            data: { connections: { organizationId: string; legalEntity: string }[] };
+          }
+        ).data.connections.map((c) => [c.organizationId, c.legalEntity]);
+      expect(await ids("/status")).toEqual([[BID_ORG, BID]]);
+      expect(await ids("/connections")).toEqual([
+        [BID_ORG, BID],
+        [ART_ORG, ART],
+      ]);
+    });
+
+    it("keeps the management read behind books_connection.manage", async () => {
+      for (const staffRole of ["read_only", "saleroom_clerk", "client_services"]) {
+        const { app } = mount({ staffRoles: [staffRole] as StaffRoles, financeGate: passReadGate });
+        expect((await get(app as never, "/connections")).status, staffRole).toBe(403);
+      }
+      for (const staffRole of ["finance", "administrator"]) {
+        const { app } = mount({ staffRoles: [staffRole] as StaffRoles });
+        expect((await get(app as never, "/connections")).status, staffRole).toBe(200);
+      }
+    });
+  });
+
   describe("write access", () => {
     // Finance read gate passed, as for a finance role that can read but not write.
     it.each([["read_only"], ["saleroom_clerk"], ["client_services"]])(
@@ -392,11 +438,16 @@ describe("Books connection routes", () => {
       connectedByUserId: "staff-1",
       refreshTokenSealed: "v1:y",
     });
-    const status = (await (await get(app as never, "/status")).json()) as {
+    const status = (await (await get(app as never, "/connections")).json()) as {
       data: { connections: { organizationId: string; orphan: boolean }[] };
     };
     expect(
       Object.fromEntries(status.data.connections.map((c) => [c.organizationId, c.orphan])),
     ).toEqual({ "20000000009": true, [BID_ORG]: false });
+    // The Accounting page's read never lists a connection that belongs to no company.
+    const scoped = (await (await get(app as never, "/status")).json()) as {
+      data: { connections: { organizationId: string }[] };
+    };
+    expect(scoped.data.connections.map((c) => c.organizationId)).toEqual([BID_ORG]);
   });
 });

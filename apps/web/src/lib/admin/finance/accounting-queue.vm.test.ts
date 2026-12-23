@@ -2,17 +2,14 @@ import { describe, expect, it } from "vitest";
 import { accountingRow } from "./accounting-queue.fixture";
 import {
   ACCOUNTING_EMPTY_COPY,
-  ORGANISATION_SEGMENTS,
+  BID_ADMIN_LEGAL_NAME,
   accountingBooksCell,
   accountingHref,
   accountingRangeSummary,
   accountingStatePresentation,
   accountingTabs,
   activeAccountingTab,
-  activeOrganisation,
   activeReference,
-  legalNameForOrganisation,
-  legalNamesForFilter,
   lockedPeriodTitle,
   rowMetaLine,
   rowMetaParts,
@@ -24,56 +21,43 @@ import {
 const counts = { needs_person: 3, failed: 0, waiting: 12, issued: 40 };
 
 describe("Accounting URL state", () => {
-  it("lands on Needs a person for both companies, and ignores what it does not know", () => {
+  it("lands on Needs a person, and ignores what it does not know", () => {
     expect(activeAccountingTab({})).toBe("needs_person");
     expect(activeAccountingTab({ tab: "issued" })).toBe("issued");
     expect(activeAccountingTab({ tab: "cancelled" })).toBe("needs_person");
-    expect(activeOrganisation({})).toBeNull();
-    expect(activeOrganisation({ organisation: "london_art_exchange" })).toBe("london_art_exchange");
-    expect(activeOrganisation({ organisation: "bid" })).toBeNull();
     expect(activeReference({})).toBe("");
     expect(activeReference({ reference: "  LAX-BID-INV-1  " })).toBe("LAX-BID-INV-1");
   });
 
-  it("builds links that keep the filter and restart paging", () => {
-    expect(
-      accountingHref({ organisation: "london_art_exchange", offset: "50" }, { tab: "failed" }),
-    ).toBe("/admin/finance/accounting?organisation=london_art_exchange&tab=failed");
+  it("builds links that keep the search and restart paging, and drop the retired company filter", () => {
+    expect(accountingHref({ reference: "LAX-BID-INV-1", offset: "50" }, { tab: "failed" })).toBe(
+      "/admin/finance/accounting?reference=LAX-BID-INV-1&tab=failed",
+    );
+    expect(accountingHref({ organisation: "london_art_exchange" }, { tab: "failed" })).toBe(
+      "/admin/finance/accounting?tab=failed",
+    );
     expect(accountingHref({ tab: "failed" }, { offset: 50 })).toBe(
       "/admin/finance/accounting?tab=failed&offset=50",
     );
   });
 
   it("offers the four tabs, counting waiting work and the Issued tab by today's total", () => {
-    const tabs = accountingTabs({ organisation: "london_auction_xchange" }, counts, 7);
+    const tabs = accountingTabs({ reference: "LAX-BID-INV-1" }, counts, 7);
     expect(tabs.map((tab) => [tab.id, tab.label, tab.count])).toEqual([
       ["needs_person", "Needs a person", 3],
       ["failed", "Failed", undefined],
       ["waiting", "Waiting", 12],
       ["issued", "Issued today", 7],
     ]);
-    expect(tabs[0]?.href).toBe("/admin/finance/accounting?organisation=london_auction_xchange");
+    expect(tabs[0]?.href).toBe("/admin/finance/accounting?reference=LAX-BID-INV-1");
     // Nothing issued today leaves the Issued tab without a count.
     expect(accountingTabs({}, counts, 0)[3]?.count).toBeUndefined();
   });
-
-  it("offers the three-way company filter as a segmented control, both first", () => {
-    expect(ORGANISATION_SEGMENTS.map((s) => s.value)).toEqual([
-      "",
-      "london_auction_xchange",
-      "london_art_exchange",
-    ]);
-  });
 });
 
-describe("Company names", () => {
-  it("uses the filed company name with its legal suffix", () => {
-    expect(legalNameForOrganisation("london_auction_xchange")).toBe("London Auction Xchange LTD");
-    expect(legalNameForOrganisation("london_art_exchange")).toBe("London Art Exchange Ltd");
-    expect(legalNamesForFilter(null)).toBe(
-      "London Auction Xchange LTD and London Art Exchange Ltd",
-    );
-    expect(legalNamesForFilter("london_art_exchange")).toBe("London Art Exchange Ltd");
+describe("Company name", () => {
+  it("is London Auction Xchange's filed name with its legal suffix, whatever a row says", () => {
+    expect(BID_ADMIN_LEGAL_NAME).toBe("London Auction Xchange LTD");
   });
 });
 
@@ -83,7 +67,6 @@ describe("Accounting rows", () => {
     expect(row).toMatchObject({
       reference: "LAX-BID-INV-01hx3",
       kind: "Invoice · Bid",
-      company: "London Auction Xchange LTD",
       amount: "£150.00",
       attempts: 2,
       state: { label: "Failed", tone: "danger" },

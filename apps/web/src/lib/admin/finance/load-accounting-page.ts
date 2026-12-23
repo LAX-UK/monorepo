@@ -9,7 +9,6 @@ import {
   accountingHref,
   accountingRangeSummary,
   activeAccountingTab,
-  activeOrganisation,
   activeReference,
   toAccountingStaffRows,
   toPartFundedRows,
@@ -48,7 +47,6 @@ export type AdminAccountingPage = {
   counts: Record<AccountingQueueTab, number>;
   issuedToday: number;
   lastSent: AccountingLastSent | null;
-  organisation: ReturnType<typeof activeOrganisation>;
   /** What is in the toolbar search box, as typed. */
   reference: string;
   /** The search box holds something that is not a LAX reference. */
@@ -69,7 +67,6 @@ export async function loadAdminAccountingPage(sp: AccountingSearch): Promise<Adm
   const limit = parseStaffPageSize(firstString(sp.limit));
   const search = plainSearch(sp);
   const tab = activeAccountingTab(search);
-  const organisation = activeOrganisation(search);
   const typedReference = activeReference(search);
   // Only a well-formed reference reaches the API; anything else is a gentle error, not a 400.
   const parsedReference = typedReference
@@ -82,10 +79,9 @@ export async function loadAdminAccountingPage(sp: AccountingSearch): Promise<Adm
     search,
     tab,
     pageSize: limit,
-    organisation,
     reference: typedReference,
     referenceError,
-    filtered: organisation !== null || typedReference !== "",
+    filtered: typedReference !== "",
   };
 
   // A reference that is not valid narrows to nothing without troubling the service.
@@ -109,7 +105,6 @@ export async function loadAdminAccountingPage(sp: AccountingSearch): Promise<Adm
   try {
     const page = await getAccountingQueuePage({
       tab,
-      organisation,
       reference,
       limit,
       offset: base.offset,

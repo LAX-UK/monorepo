@@ -4,6 +4,8 @@ export type RoleCapability =
   | "finance.read"
   | "finance.platform.write"
   | "finance.entity.write"
+  /** Connect and disconnect either company's Zoho Books organisation (Finance › Integrations). */
+  | "books_connection.manage"
   /** @deprecated Use finance.platform.write for platform-wide writes. */
   | "finance.write"
   | "user.invite"

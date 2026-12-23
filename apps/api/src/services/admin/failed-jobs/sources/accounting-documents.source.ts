@@ -1,4 +1,5 @@
 import { queueTabFor } from "@auction/accounting-domain";
+import type { ILegalEntityAccessPolicy, StaffSurface } from "@auction/finance-runtime";
 import type {
   IAccountingDocumentBrowser,
   StoredAccountingDocument,
@@ -19,6 +20,9 @@ import type {
 
 export type AccountingDocumentsSourceDeps = {
   browser: IAccountingDocumentBrowser;
+  /** The companies this staff app may see: only their documents are listed. */
+  access: ILegalEntityAccessPolicy;
+  surface: StaffSurface;
 };
 
 /** The one "Job type" this source offers. */
@@ -48,7 +52,7 @@ function reasonOf(document: StoredAccountingDocument): string {
 
 /**
  * Books documents that were refused or need a person, shown beside the other failures so nothing
- * is missed. They are read here only: trying one again is done on Finance › Accounting, which keeps
+ * is missed. Only the companies this staff app may see (`ILegalEntityAccessPolicy`). They are read here only: trying one again is done on Finance › Accounting, which keeps
  * the same LAX reference. So rows carry no retry or discard, and only "Needs review" has any.
  */
 export class AccountingDocumentsSource implements FailedJobSourceAdapter {
@@ -70,9 +74,10 @@ export class AccountingDocumentsSource implements FailedJobSourceAdapter {
     }
     // Both tabs are read up to the end of the requested window, merged, then cut to the window.
     const window = query.offset + query.limit;
+    const legalEntities = this.deps.access.entitiesFor(this.deps.surface);
     const [failed, person] = await Promise.all(
       (["failed", "needs_person"] as const).map((tab) =>
-        this.deps.browser.list({ tab, legalEntity: null, limit: window, offset: 0 }),
+        this.deps.browser.list({ tab, legalEntities, limit: window, offset: 0 }),
       ),
     );
     const waiting = (failed?.counts.failed ?? 0) + (failed?.counts.needs_person ?? 0);

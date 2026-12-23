@@ -17,6 +17,29 @@ export const BOOKS_ENTITIES = [
 
 export type BooksEntity = (typeof BOOKS_ENTITIES)[number]["entity"];
 
+/** Finance › Integrations › Zoho Books: where both companies' connections are managed. */
+export const BOOKS_INTEGRATION_PATH = "/admin/integrations/zoho-books";
+export const BOOKS_INTEGRATION_LABEL = "Finance › Integrations › Zoho Books";
+
+/** Which connections a card lists: the companies it names, and whether it lists the orphans. */
+export type BooksCardScope = {
+  entities: readonly BooksEntity[];
+  /** Stored connections that belong to no company: only where they can be removed. */
+  orphans: boolean;
+};
+
+/** The Integrations page: both companies and the connections that belong to none. */
+export const BOOKS_MANAGEMENT_SCOPE: BooksCardScope = {
+  entities: BOOKS_ENTITIES.map((e) => e.entity),
+  orphans: true,
+};
+
+/** Bid admin's Accounting page names London Auction Xchange only. */
+export const BID_ADMIN_BOOKS_SCOPE: BooksCardScope = {
+  entities: ["london_auction_xchange"],
+  orphans: false,
+};
+
 export type BooksConnectionDto = {
   organizationId: string;
   organizationName: string | null;
@@ -58,7 +81,11 @@ export type BooksOrphanRow = {
   connectedAt: string | null;
 };
 
-/** What the card shows. `no_permission` and `unavailable` carry no rows. */
+/**
+ * What the card shows. `no_permission` and `unavailable` carry no rows. `managedElsewhere` is set
+ * where the card only reports status (the Accounting page) and says where it is changed: `href`
+ * is the link when the person may open that page, null when they may not.
+ */
 export type BooksCardModel =
   | { kind: "no_permission" }
   | { kind: "unavailable"; message: string }
@@ -66,12 +93,14 @@ export type BooksCardModel =
       kind: "ready";
       configured: boolean;
       canManage: boolean;
+      description: string;
+      managedElsewhere: { href: string | null } | null;
       rows: BooksEntityRow[];
       orphans: BooksOrphanRow[];
     };
 
 export const BOOKS_NO_PERMISSION_COPY =
-  "You can see Accounting but not change the Books connection. Ask someone with finance write access to connect Books.";
+  "You can see the Books connection but not change it. Ask someone who can manage Books connections.";
 export const BOOKS_UNAVAILABLE_COPY =
   "The Books connection could not be loaded. Try again in a moment.";
 
@@ -112,8 +141,10 @@ function orphanFor(connection: BooksConnectionDto): BooksOrphanRow {
 function rowFor(
   entity: (typeof BOOKS_ENTITIES)[number],
   connection: BooksConnectionDto | undefined,
+  /** A card that names one company calls it by its name alone. */
+  single: boolean,
 ): BooksEntityRow {
-  const title = `${entity.product} · ${entity.legalName}`;
+  const title = single ? entity.legalName : `${entity.product} · ${entity.legalName}`;
   if (!connection) {
     return {
       entity: entity.entity,
@@ -145,28 +176,48 @@ function rowFor(
   };
 }
 
+const MANAGED_DESCRIPTION =
+  "Which Zoho Books organisation each company sends to. Renewing access happens by itself.";
+
+function descriptionFor(entities: readonly (typeof BOOKS_ENTITIES)[number][]): string {
+  const [only] = entities;
+  return entities.length === 1 && only
+    ? `Which Zoho Books organisation ${only.legalName} sends to. Renewing access happens by itself.`
+    : MANAGED_DESCRIPTION;
+}
+
 /**
- * The card's model. A 403 from the status route, or a viewer who cannot act on Accounting, sees
- * the read-only explanation; any other failure is a short notice that leaves the queue alone.
+ * The card's model for the companies in `scope`. A 403 from the API shows the read-only
+ * explanation; any other failure is a short notice that leaves the page under it alone.
+ * `manage` says whether the person may change connections; where they are changed on another page
+ * (`managedAt`), the card reports status only and links there.
  */
 export function toBooksCardModel(input: {
   status: BooksStatusDto | null;
   forbidden: boolean;
-  canAct: boolean;
+  scope: BooksCardScope;
+  manage: boolean;
+  /** Set on a card that only reports status: where the connections are managed. */
+  managedAt?: string;
 }): BooksCardModel {
   if (input.forbidden) return { kind: "no_permission" };
   if (!input.status) return { kind: "unavailable", message: BOOKS_UNAVAILABLE_COPY };
-  const { status } = input;
+  const { status, scope } = input;
+  const entities = BOOKS_ENTITIES.filter((e) => scope.entities.includes(e.entity));
   return {
     kind: "ready",
     configured: status.configured,
-    canManage: input.canAct,
-    rows: BOOKS_ENTITIES.map((entity) =>
+    canManage: input.managedAt === undefined && input.manage,
+    description: descriptionFor(entities),
+    managedElsewhere:
+      input.managedAt === undefined ? null : { href: input.manage ? input.managedAt : null },
+    rows: entities.map((entity) =>
       rowFor(
         entity,
         status.connections.find((c) => c.legalEntity === entity.entity && !c.orphan),
+        entities.length === 1,
       ),
     ),
-    orphans: status.connections.filter((c) => c.orphan).map(orphanFor),
+    orphans: scope.orphans ? status.connections.filter((c) => c.orphan).map(orphanFor) : [],
   };
 }

@@ -326,7 +326,11 @@ describe("Shop invoice email: what it says, and when it is refused", () => {
       // Not settled: it goes once the address is set.
       expect(copies.copies.get("doc-1")?.skipped).toBeUndefined();
       expect(log.error).toHaveBeenCalledWith(
-        { reason: expect.stringMatching(/^SHOP_STOREFRONT_URL /), product: "shop" },
+        {
+          reason: expect.stringMatching(/^SHOP_STOREFRONT_URL /),
+          product: "shop",
+          legalEntity: "london_art_exchange",
+        },
         "accounting_shop_invoice_email_refused",
       );
     }
@@ -352,7 +356,11 @@ describe("Shop invoice email refused (no storefront address)", () => {
     expect(listed.mock.calls[0]).toEqual([10, ["bid"]]);
     expect(raise).toHaveBeenCalledWith(
       { message: "accounting_shop_invoice_email_refused", level: "error" },
-      { reason: expect.stringMatching(/^SHOP_STOREFRONT_URL /), product: "shop" },
+      {
+        reason: expect.stringMatching(/^SHOP_STOREFRONT_URL /),
+        product: "shop",
+        legalEntity: "london_art_exchange",
+      },
     );
   });
 

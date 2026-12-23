@@ -7,6 +7,7 @@ export const STAFF_CAPABILITIES: readonly RoleCapability[] = [
   "finance.read",
   "finance.platform.write",
   "finance.entity.write",
+  "books_connection.manage",
   "finance.write",
   "user.invite",
   "auction.manage",
@@ -80,6 +81,7 @@ const STAFF_ROLE_PERMISSIONS: Record<UserStaffRole, ReadonlySet<RoleCapability>>
   finance: new Set([
     "finance.read",
     "finance.platform.write",
+    "books_connection.manage",
     "payout.read",
     "payout.process",
     "legal_entity.read",

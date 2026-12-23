@@ -168,6 +168,7 @@ describe("AccountingWatch", () => {
       [
         ACCOUNTING_ALERTS.bidInvoiceDelayed.message,
         {
+          legalEntity: "london_auction_xchange",
           count: 2,
           oldestSince: oldest.toISOString(),
           modes: ["dry_run"],
@@ -223,6 +224,7 @@ describe("AccountingWatch", () => {
       [
         ACCOUNTING_ALERTS.shopRemainderDelayed.message,
         {
+          legalEntity: "london_art_exchange",
           documentType: "invoice",
           count: 1,
           oldestSince: oldest.toISOString(),

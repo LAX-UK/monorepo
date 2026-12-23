@@ -29,13 +29,13 @@ vi.mock("@/lib/auth/assert-admin-action-capability", () => ({
 }));
 vi.mock("@/lib/data/http/admin-books-connection.server", () => ({
   getBooksConsentUrl: mocks.consentUrl,
-  getBooksConnectionStatus: mocks.status,
+  getBooksManagementStatus: mocks.status,
 }));
 vi.mock("@/lib/data/http/authed-server-fetch", () => ({
   authedServerFetch: (...args: unknown[]) => mocks.fetch(...args),
 }));
 
-const { ACCOUNTING_QUEUE_WRITE_ACCESS } = await import("@/lib/navigation/staff-nav-access");
+const { BOOKS_CONNECTION_MANAGE_ACCESS } = await import("@/lib/navigation/staff-nav-access");
 const { connectBooksAction, disconnectBooksAction } = await import("./admin-books-connection");
 
 const form = (fields: Record<string, string>) => {
@@ -105,11 +105,11 @@ describe("connectBooksAction", () => {
     await expect(connectBooksAction(form(goodConnect))).rejects.toThrow("books=error_rejected");
   });
 
-  it("does nothing for a person without finance write access", async () => {
+  it("does nothing for a person who may not manage Books connections", async () => {
     mocks.allowed.mockResolvedValue({ ok: false, message: "no" });
     await expect(connectBooksAction(form(goodConnect))).rejects.toThrow("error_not_authorised");
     expect(mocks.consentUrl).not.toHaveBeenCalled();
-    expect(mocks.capability).toHaveBeenCalledWith(ACCOUNTING_QUEUE_WRITE_ACCESS);
+    expect(mocks.capability).toHaveBeenCalledWith(BOOKS_CONNECTION_MANAGE_ACCESS);
   });
 
   it("asks to disconnect first when the company already has a different organisation", async () => {
@@ -131,23 +131,26 @@ describe("connectBooksAction", () => {
 });
 
 describe("disconnectBooksAction", () => {
-  it("posts the organisation id and returns to Accounting", async () => {
+  it("posts the organisation id and returns to Finance › Integrations › Zoho Books", async () => {
     mocks.fetch.mockResolvedValue(new Response("{}", { status: 200 }));
     await expect(disconnectBooksAction(form({ organizationId: "20121345788" }))).rejects.toThrow(
       "books=disconnected",
+    );
+    expect(mocks.redirect).toHaveBeenCalledWith(
+      "/admin/integrations/zoho-books?books=disconnected",
     );
     const [path, init] = mocks.fetch.mock.calls[0] as [string, { body: string }];
     expect(path).toBe("/admin/finance/integrations/books/disconnect");
     expect(JSON.parse(init.body)).toEqual({ organizationId: "20121345788" });
   });
 
-  it("does nothing for a person without finance write access", async () => {
+  it("does nothing for a person who may not manage Books connections", async () => {
     mocks.allowed.mockResolvedValue({ ok: false, message: "no" });
     await expect(disconnectBooksAction(form({ organizationId: "20121345788" }))).rejects.toThrow(
       "error_not_authorised",
     );
     expect(mocks.fetch).not.toHaveBeenCalled();
-    expect(mocks.capability).toHaveBeenCalledWith(ACCOUNTING_QUEUE_WRITE_ACCESS);
+    expect(mocks.capability).toHaveBeenCalledWith(BOOKS_CONNECTION_MANAGE_ACCESS);
   });
 
   it("goes to sign in again on a stale sign-in", async () => {

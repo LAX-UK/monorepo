@@ -165,16 +165,15 @@ export type AccountingLastSent = { at: string; rehearsal: boolean };
 
 export type AccountingQueuePage = {
   tab: AccountingQueueTab;
-  organisation: AccountingOrganisation | null;
   /** The LAX reference search in force, as validated; null when there is none. */
   reference: string | null;
   rows: AccountingQueueRow[];
-  /** Documents in this tab under the filter. */
+  /** Documents in this tab under the search. */
   total: number;
   counts: Record<AccountingQueueTab, number>;
-  /** Documents that reached Books today (London), under the same filters. */
+  /** Documents that reached Books today (London). */
   issuedToday: number;
-  /** The latest document issued for the company (or both), whatever the search; null for none. */
+  /** The latest document issued for the company, whatever the search; null for none. */
   lastSent: AccountingLastSent | null;
   limit: number;
   offset: number;

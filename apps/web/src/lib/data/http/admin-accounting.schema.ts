@@ -49,7 +49,6 @@ export const accountingQueueRowSchema: z.ZodType<AccountingQueueRow> = z.object(
 
 export const accountingQueuePageSchema: z.ZodType<AccountingQueuePage> = z.object({
   tab,
-  organisation: organisation.nullable(),
   reference: z.string().nullable(),
   rows: z.array(accountingQueueRowSchema),
   total: z.number().int(),

@@ -290,6 +290,13 @@ export const ACCOUNTING_QUEUE_READ_ACCESS: CapabilityRequirement = FINANCE_ACCES
 export const ACCOUNTING_QUEUE_WRITE_ACCESS: CapabilityRequirement = "finance.platform.write";
 
 /**
+ * Connect, reconnect and disconnect either company's Zoho Books organisation, and remove a stored
+ * connection that belongs to no company (Finance › Integrations › Zoho Books). A capability of its
+ * own, not part of the Accounting view: the Accounting page names one company, this page names both.
+ */
+export const BOOKS_CONNECTION_MANAGE_ACCESS: CapabilityRequirement = "books_connection.manage";
+
+/**
  * Approve or decline a seller's request to withdraw a lot. Withdrawing cancels the lot and
  * can pull it out of a sale, so it follows `auction.manage`, not the wider catalogue access.
  */

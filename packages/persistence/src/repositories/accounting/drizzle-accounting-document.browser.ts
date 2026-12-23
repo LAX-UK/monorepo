@@ -29,7 +29,8 @@ export class DrizzleAccountingDocumentBrowser implements IAccountingDocumentBrow
   ) {}
 
   async list(query: AccountingQueueQuery): Promise<AccountingQueuePage> {
-    const entity = query.legalEntity === null ? undefined : eq(d.legalEntity, query.legalEntity);
+    const entity =
+      query.legalEntities === null ? undefined : inArray(d.legalEntity, [...query.legalEntities]);
     const reference =
       query.reference === null || query.reference === undefined
         ? undefined

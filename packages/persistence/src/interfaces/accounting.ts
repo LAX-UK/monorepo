@@ -561,8 +561,8 @@ export interface IShopInvoiceEmailFactsReader {
 
 export interface AccountingQueueQuery {
   readonly tab: QueueTab;
-  /** One company's books, or both when null. */
-  readonly legalEntity: LegalEntity | null;
+  /** The companies' books to read; null for every company (never from a staff request). */
+  readonly legalEntities: readonly LegalEntity[] | null;
   /** A single document by its exact LAX reference, within the tab and company; null for all. */
   readonly reference?: string | null;
   readonly limit: number;

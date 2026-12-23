@@ -1,17 +1,18 @@
-import { ACCOUNTING_PATH } from "@/lib/admin/finance/accounting-queue.vm";
 import {
   BOOKS_CONNECTED,
   booksCallbackErrorCode,
   booksCallbackErrorParam,
 } from "@/lib/admin/finance/books-callback-error";
+import { BOOKS_INTEGRATION_PATH } from "@/lib/admin/finance/books-connection.vm";
 import { isStaffStepUpResponse } from "@/lib/auth/step-up/staff-step-up.server";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 import { getSiteUrl } from "@/lib/site-url";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
+/** Back to Finance › Integrations › Zoho Books. This route keeps its path: it is the redirect URI registered with Zoho. */
 function accountingUrl(books: string): URL {
-  const url = new URL(ACCOUNTING_PATH, getSiteUrl());
+  const url = new URL(BOOKS_INTEGRATION_PATH, getSiteUrl());
   url.searchParams.set("books", books);
   return url;
 }

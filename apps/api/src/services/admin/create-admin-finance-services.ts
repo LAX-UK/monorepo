@@ -9,6 +9,7 @@ import type {
   IXeroConnectionRepository,
   IXeroWebhookEventRepository,
 } from "@auction/persistence/interfaces";
+import type { AccountingScope } from "../../container/create-accounting-queue.js";
 import type { ContainerBooksConnection } from "../../container/create-books-connection.js";
 import type { Env } from "../../env.js";
 import { createBooksConnectionAuditFailureAlert } from "../../infrastructure/books-connection-audit-alerts.js";
@@ -37,6 +38,8 @@ import { DomainEventBooksConnectionAuditTrail } from "./books-connection-audit-t
 
 export type CreateAdminFinanceServicesInput = {
   accountingQueue: IAccountingQueueService;
+  /** Which company this API's staff app may see; applied to the Books connection status too. */
+  accountingScope: AccountingScope;
   booksConnection: ContainerBooksConnection;
   paymentService: IPaymentAdminService;
   unappliedMoneyHandling: IUnappliedMoneyHandling;
@@ -94,6 +97,8 @@ export function createAdminFinanceServices(
       input.booksConnection.registry,
       input.userRepository,
       new DomainEventBooksConnectionAuditTrail(input.domainEventSink),
+      input.accountingScope.access,
+      input.accountingScope.surface,
       createBooksConnectionAuditFailureAlert(booksLog),
       booksLog,
     ),

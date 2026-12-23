@@ -30,6 +30,7 @@ const ROLE_TABLE: Record<
       "finance.read",
       "finance.platform.write",
       "finance.entity.write",
+      "books_connection.manage",
       "finance.write",
       "user.invite",
       "auction.manage",
@@ -124,6 +125,7 @@ const ROLE_TABLE: Record<
     capabilities: [
       "finance.read",
       "finance.platform.write",
+      "books_connection.manage",
       "payout.read",
       "payout.process",
       "legal_entity.read",
@@ -197,6 +199,10 @@ describe("Bid staff role table", () => {
     ] as const) {
       expect(staffRolesGranting([capability])).toEqual(["administrator"]);
     }
+  });
+
+  it("grants Books connection management to Finance and Administrator only", () => {
+    expect(staffRolesGranting(["books_connection.manage"])).toEqual(["administrator", "finance"]);
   });
 
   it("grants data requests to Compliance and Administrator only", () => {

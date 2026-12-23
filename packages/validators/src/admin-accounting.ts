@@ -1,4 +1,4 @@
-import { ACCOUNTING_ORGANISATIONS, ACCOUNTING_QUEUE_TABS } from "@auction/types";
+import { ACCOUNTING_QUEUE_TABS } from "@auction/types";
 import { z } from "zod";
 
 /**
@@ -13,10 +13,12 @@ export const adminAccountingReferenceSchema = z
   .max(128)
   .regex(/^LAX-[A-Za-z0-9-]+$/, "Enter a LAX reference, e.g. LAX-BID-INV-….");
 
-/** Finance › Accounting: one tab, one company or both, an optional reference, a page of documents. */
+/**
+ * Finance › Accounting: one tab, an optional reference, a page of documents. The company is not a
+ * parameter: the staff app the request came through fixes it.
+ */
 export const adminAccountingQueueQuerySchema = z.object({
   tab: z.enum(ACCOUNTING_QUEUE_TABS).default("needs_person"),
-  organisation: z.enum(ACCOUNTING_ORGANISATIONS).optional(),
   reference: adminAccountingReferenceSchema.optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).max(50_000).default(0),

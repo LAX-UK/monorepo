@@ -1,3 +1,4 @@
+import { SurfaceLegalEntityAccessPolicy } from "@auction/finance-runtime";
 import type {
   AccountingQueueQuery,
   IAccountingDocumentBrowser,
@@ -7,6 +8,9 @@ import type { FailedJobSource } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import { AccountingDocumentsSource, BOOKS_QUEUE_ID } from "./accounting-documents.source.js";
 import type { SourceListQuery } from "./failed-job-source.js";
+
+const BID_ADMIN = { access: new SurfaceLegalEntityAccessPolicy(), surface: "bid_admin" } as const;
+const LAX_ADMIN = { access: new SurfaceLegalEntityAccessPolicy(), surface: "lax_admin" } as const;
 
 function doc(
   id: string,
@@ -63,7 +67,7 @@ function query(read: FailedJobSource[], extra: Partial<SourceListQuery> = {}): S
 
 describe("AccountingDocumentsSource", () => {
   it("lists refused and waiting-for-a-person Books documents, newest first, read-only", async () => {
-    const source = new AccountingDocumentsSource({ browser: browser() });
+    const source = new AccountingDocumentsSource({ browser: browser(), ...BID_ADMIN });
     const result = await source.list(query(["integrations.books"]));
     expect(result.readable).toBe(true);
     expect(result.total).toBe(2);
@@ -90,16 +94,35 @@ describe("AccountingDocumentsSource", () => {
     });
   });
 
+  it("reads only the company its staff app may see, on both tabs", async () => {
+    const reader = browser();
+    await new AccountingDocumentsSource({ browser: reader, ...BID_ADMIN }).list(
+      query(["integrations.books"]),
+    );
+    expect(reader.list.mock.calls.map(([q]) => q.legalEntities)).toEqual([
+      ["london_auction_xchange"],
+      ["london_auction_xchange"],
+    ]);
+    const other = browser();
+    await new AccountingDocumentsSource({ browser: other, ...LAX_ADMIN }).list(
+      query(["integrations.books"]),
+    );
+    expect(other.list.mock.calls.map(([q]) => q.legalEntities)).toEqual([
+      ["london_art_exchange"],
+      ["london_art_exchange"],
+    ]);
+  });
+
   it("hides itself from someone who cannot read Books documents", async () => {
     const reader = browser();
-    const source = new AccountingDocumentsSource({ browser: reader });
+    const source = new AccountingDocumentsSource({ browser: reader, ...BID_ADMIN });
     const result = await source.list(query(["integrations.xero"]));
     expect(result).toMatchObject({ readable: false, rows: [], total: 0 });
     expect(reader.list).not.toHaveBeenCalled();
   });
 
   it("has nothing retried or discarded, and filters by text", async () => {
-    const source = new AccountingDocumentsSource({ browser: browser() });
+    const source = new AccountingDocumentsSource({ browser: browser(), ...BID_ADMIN });
     expect((await source.list(query(["integrations.books"], { view: "retried" }))).rows).toEqual(
       [],
     );
@@ -111,7 +134,7 @@ describe("AccountingDocumentsSource", () => {
   });
 
   it("owns only its ids and queue, opens nothing and acts on nothing", async () => {
-    const source = new AccountingDocumentsSource({ browser: browser() });
+    const source = new AccountingDocumentsSource({ browser: browser(), ...BID_ADMIN });
     expect(source.owns("accounting:x")).toBe(true);
     expect(source.owns("delivery:1")).toBe(false);
     expect(source.ownsQueue(BOOKS_QUEUE_ID)).toBe(true);

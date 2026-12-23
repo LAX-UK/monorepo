@@ -415,6 +415,7 @@ export class AccountingProjection {
       count += 1;
       this.deps.alerts?.raise(ACCOUNTING_ALERTS.refundReversedAfterCredit, {
         documentId: document.id,
+        legalEntity: document.legalEntity,
         reference,
         mode: target?.mode ?? null,
         providerNumber: record.issued?.number ?? null,
