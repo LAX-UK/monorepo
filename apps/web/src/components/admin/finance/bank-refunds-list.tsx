@@ -13,6 +13,7 @@ import {
   BANK_REFUNDS_DESCRIPTION,
   BANK_REFUND_COPY,
   BANK_REFUND_EMPTY_COPY,
+  bankRefundHref,
   bankRefundStatus,
   bankRefundTabs,
   bankRefundsHref,
@@ -113,7 +114,7 @@ export function BankRefundsList(props: BankRefundsListProps) {
         mobile: "title",
         truncate: false,
         cell: (row) => (
-          <PrimaryCell secondary={row.reason} wrap>
+          <PrimaryCell href={bankRefundHref(row.id)} Link={ListLink} secondary={row.reason} wrap>
             {row.creditNoteReference}
           </PrimaryCell>
         ),
@@ -187,7 +188,7 @@ export function BankRefundsList(props: BankRefundsListProps) {
         ),
       },
     ],
-    [canAct],
+    [canAct, ListLink],
   );
 
   const empty = BANK_REFUND_EMPTY_COPY[status];
@@ -226,6 +227,7 @@ export function BankRefundsList(props: BankRefundsListProps) {
           columns,
           data: refunds,
           getRowId: (row) => row.id,
+          rowHref: (row) => bankRefundHref(row.id),
           defaultDensity: "comfortable",
         }}
       />

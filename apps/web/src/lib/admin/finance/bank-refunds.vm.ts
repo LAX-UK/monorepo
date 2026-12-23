@@ -2,10 +2,12 @@ import { buildListHref } from "@/lib/admin/admin-list-params";
 import {
   type DataView as StaffDataView,
   type StatusPresentation,
+  type TimelineEvent,
   formatStaffMoney,
 } from "@auction/staff-ui";
 import {
   DIRECT_BANK_REFUND_STATUSES,
+  type DirectBankRefundDetailDto,
   type DirectBankRefundDto,
   type DirectBankRefundStatusDto,
   type EligibleBankRefundDto,
@@ -13,6 +15,11 @@ import {
 } from "@auction/validators";
 
 export const BANK_REFUNDS_PATH = "/admin/finance/bank-refunds";
+
+/** The record page of one bank refund. */
+export function bankRefundHref(id: string): string {
+  return `${BANK_REFUNDS_PATH}/${encodeURIComponent(id)}`;
+}
 
 export const BANK_REFUNDS_DESCRIPTION =
   "Money paid back by bank to the account it came from. One person asks, a different person approves, then it is recorded in Books.";
@@ -148,4 +155,31 @@ export function approveFacts(
 /** The message a row's panel shows when the signed-in person asked for it themselves. */
 export function ownRequestNotice(refund: DirectBankRefundDto): string | null {
   return refund.status === "requested" && !refund.canApprove ? refund.approveRefusal : null;
+}
+
+const AUDIT_TITLES: Readonly<Record<DirectBankRefundDetailDto["audit"][number]["action"], string>> =
+  {
+    requested: "Refund requested",
+    approved: "Refund approved",
+    refused: "Refused",
+    recorded_in_books: "Marked paid and recorded",
+    books_refunded: "Refunded in Books",
+    books_rejected: "Books did not accept the refund",
+  };
+
+/** The refund's audit trail as timeline events, oldest first; a refusal carries its sentence. */
+export function bankRefundTimeline(refund: DirectBankRefundDetailDto): TimelineEvent[] {
+  return refund.audit.map((entry) => ({
+    id: String(entry.id),
+    title: AUDIT_TITLES[entry.action],
+    at: entry.occurredAt,
+    actor: entry.actor?.name ?? "System",
+    ...(entry.message ? { detail: entry.message } : {}),
+    tone:
+      entry.action === "refused" || entry.action === "books_rejected"
+        ? ("danger" as const)
+        : entry.action === "books_refunded"
+          ? ("success" as const)
+          : ("neutral" as const),
+  }));
 }
