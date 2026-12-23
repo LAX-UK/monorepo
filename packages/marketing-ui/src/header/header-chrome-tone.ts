@@ -77,7 +77,7 @@ export function headerMegaNavChevronClass(
 ): string {
   return cn(
     MARKETING_HEADER_CHROME,
-    "text-base! transition-[transform,color] duration-[var(--lax-motion-enter)] motion-reduce:transition-none",
+    "text-base! transition-[transform,color] duration-lax-enter motion-reduce:transition-none",
     tone === "on-dark" ? "text-hero-foreground" : "text-brand-900 dark:text-on-surface",
     open ? "rotate-180" : "rotate-0",
     extra,

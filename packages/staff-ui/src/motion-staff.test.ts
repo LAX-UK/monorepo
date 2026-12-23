@@ -62,6 +62,14 @@ describe("staff kit motion (docs/design/motion.md, MO11)", () => {
     expect(theme).toMatch(/--lax-motion-hover: 100ms;/);
   });
 
+  it("leaves the hover duration to the bare transition and names enter as duration-lax-enter", () => {
+    const redundant = /duration-\[var\(--lax-motion-hover\)\]|ease-\[var\(--lax-ease-out\)\]/;
+    const arbitraryEnter = /duration-\[var\(--lax-motion-enter\)\]/;
+    const tsx = files.filter((f) => /\.tsx?$/.test(f));
+    expect(tsx.filter((f) => redundant.test(readFileSync(f, "utf8"))).map(rel)).toEqual([]);
+    expect(tsx.filter((f) => arbitraryEnter.test(readFileSync(f, "utf8"))).map(rel)).toEqual([]);
+  });
+
   it("adds no new literal duration; motion runs on the --lax-motion-* tokens", () => {
     const literal = files.filter((f) => LITERAL.test(readFileSync(f, "utf8"))).map(rel);
     expect(literal.sort()).toEqual(KNOWN_LITERALS);

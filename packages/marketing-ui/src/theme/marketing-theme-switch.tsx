@@ -89,7 +89,7 @@ export function MarketingThemeSwitch({ label = "Theme", className }: MarketingTh
           >
             <span
               className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-full px-3 transition-colors duration-[var(--lax-motion-hover)] motion-reduce:transition-none",
+                "inline-flex h-8 items-center gap-1.5 rounded-full px-3 transition-colors motion-reduce:transition-none",
                 checked
                   ? "bg-on-surface text-surface"
                   : "text-on-surface-variant group-hover:bg-surface-container-high group-hover:text-on-surface",

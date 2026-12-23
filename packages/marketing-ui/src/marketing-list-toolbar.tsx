@@ -73,7 +73,7 @@ export function MarketingListToolbar({
       <div
         data-scrolled={scrolled ? "true" : undefined}
         className={cn(
-          "sticky z-30 border-b border-border-hairline bg-surface/85 backdrop-blur-md motion-safe:transition-shadow motion-safe:duration-[var(--lax-motion-enter)]",
+          "sticky z-30 border-b border-border-hairline bg-surface/85 backdrop-blur-md motion-safe:transition-shadow motion-safe:duration-lax-enter",
           stickyTopClassName,
           scrolled &&
             "shadow-[0_4px_12px_-12px_rgba(0,0,0,0.15)] dark:shadow-[0_4px_12px_-12px_rgba(0,0,0,0.35)]",

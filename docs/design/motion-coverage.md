@@ -426,6 +426,20 @@ Kit first, then products, two at a time. Every PR carries the MO14 proof:
 | 10 | Lot page feedback | MC8 | alone |
 | 11 | Page transitions | MC10 | after the Next 16.5 upgrade, if approved |
 
+### 7.1 Route JS note for PR 5 (kit hover tokens)
+
+The hover and enter timings are not named in the class strings. A bare `transition-*` already runs on `--lax-motion-hover` with `--lax-ease-out` (150ms public, 100ms in the staff scope), so the kit classes carry no `duration-*` or `ease-*` for a hover change, and the enter duration is the `duration-lax-enter` utility. The `motion-literals` and `motion-staff` tests flag `duration-[var(--lax-motion-hover)]` and `ease-[var(--lax-ease-out)]` as redundant, and `duration-[var(--lax-motion-enter)]` as needing `duration-lax-enter`.
+
+Class-string bytes on the 15 files this PR touches in marketing-ui and staff-ui (duration and ease classes, one separator each, before minification and gzip):
+
+| | Duration and ease class bytes | Whole-file bytes |
+|---|---|---|
+| main (`duration-150`, `duration-200`, `ease-out`) | 335 | 111,376 |
+| first PR head (`duration-[var(--lax-motion-...)]`) | 745 (+410) | 111,786 (+410) |
+| this fix | 131 (-204) | 111,172 (-204) |
+
+`artwork-viewer/slides/image-slide.tsx` (not in the PR, already on the enter token on main) also moves to `duration-lax-enter`, 32 bytes less. Net against main: 236 bytes smaller before compression (204 in the 15 files, 32 in image-slide), so the route JS does not grow. Resting timing is unchanged: the same 150ms public and 100ms staff values apply through the default.
+
 ## Appendix
 
 Full file lists behind the counts in section 2.

@@ -12,6 +12,14 @@ const SRC = import.meta.dirname;
 
 const LITERAL_CLASS =
   /(?<![\w-])(?:duration-(?:\d+|\[\d[^\]]*\])|ease-(?:in|out|in-out|linear))(?![\w-])/g;
+/**
+ * A bare `transition-*` already runs on `--lax-motion-hover` with `--lax-ease-out`, so naming either
+ * in a class is redundant. The enter duration is the `duration-lax-enter` utility, which names no
+ * number, so the class adds no bytes to the client bundle (MO14, theme.css).
+ */
+const REDUNDANT_HOVER_CLASS =
+  /duration-\[var\(--lax-motion-hover\)\]|ease-\[var\(--lax-ease-out\)\]/g;
+const ARBITRARY_ENTER_CLASS = /duration-\[var\(--lax-motion-enter\)\]/g;
 const LITERAL_TRANSITION = /transition:[^;]*\b\d+(?:\.\d+)?m?s\b[^;]*;/g;
 
 function stripComments(text: string): string {
@@ -32,6 +40,30 @@ describe("marketing kit hover and press timings", () => {
     const offenders: string[] = [];
     for (const file of sources(SRC, /\.tsx?$/)) {
       for (const match of stripComments(readFileSync(file, "utf8")).matchAll(LITERAL_CLASS)) {
+        offenders.push(`${relative(SRC, file).split(sep).join("/")}: ${match[0]}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("leaves the hover duration and ease to the bare transition default", () => {
+    const offenders: string[] = [];
+    for (const file of sources(SRC, /\.tsx?$/)) {
+      for (const match of stripComments(readFileSync(file, "utf8")).matchAll(
+        REDUNDANT_HOVER_CLASS,
+      )) {
+        offenders.push(`${relative(SRC, file).split(sep).join("/")}: ${match[0]}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("names the enter duration as duration-lax-enter, not an arbitrary value", () => {
+    const offenders: string[] = [];
+    for (const file of sources(SRC, /\.tsx?$/)) {
+      for (const match of stripComments(readFileSync(file, "utf8")).matchAll(
+        ARBITRARY_ENTER_CLASS,
+      )) {
         offenders.push(`${relative(SRC, file).split(sep).join("/")}: ${match[0]}`);
       }
     }

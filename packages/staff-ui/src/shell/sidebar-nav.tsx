@@ -78,7 +78,7 @@ export function SidebarNav({
                     {...(collapsed ? { "aria-label": item.label } : {})}
                     {...(onNavigate ? { onClick: onNavigate } : {})}
                     className={cn(
-                      "staff-focus staff-target group/nav relative flex h-control-sm items-center gap-2.5 rounded-staff-sm px-2 text-staff-sm transition-colors duration-[var(--lax-motion-hover)]",
+                      "staff-focus staff-target group/nav relative flex h-control-sm items-center gap-2.5 rounded-staff-sm px-2 text-staff-sm transition-colors",
                       collapsed && "justify-center px-0",
                       isActive
                         ? "bg-staff-selected font-medium text-staff-fg"
