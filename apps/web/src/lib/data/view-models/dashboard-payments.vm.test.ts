@@ -17,8 +17,9 @@ function row(overrides: Partial<MyPaymentRow> = {}): MyPaymentRow {
     currency: "GBP",
     status: "captured",
     createdAt: "2026-04-01T10:00:00.000Z",
-    invoiceUrl: "https://invoice.xero.example/abc",
+    invoiceDocumentId: "33333333-3333-4333-8333-333333333333",
     invoiceNumber: "INV-001",
+    invoiceLink: "books_copy",
     checkoutRail: null,
     manualReviewReason: null,
     ...overrides,
@@ -66,7 +67,8 @@ describe("toPaymentDisplayRows", () => {
       row({
         status: "requires_manual_review",
         lotId: "abc-123",
-        invoiceUrl: null,
+        invoiceDocumentId: null,
+        invoiceLink: null,
         manualReviewReason: "high_value",
       }),
     ]);
@@ -77,24 +79,45 @@ describe("toPaymentDisplayRows", () => {
     });
   });
 
-  it("non-pending status with invoice URL yields an invoice action with a labelled aria-label", () => {
+  it("non-pending status with LAX's invoice copy yields an invoice action with a labelled aria-label", () => {
     const [out] = toPaymentDisplayRows([
       row({
         status: "captured",
-        invoiceUrl: "https://example/inv",
+        lotId: "lot-9",
+        invoiceDocumentId: "doc-7",
         lotTitle: "Two figures",
       }),
     ]);
     expect(out?.primaryAction).toEqual({
       kind: "invoice",
-      href: "https://example/inv",
+      href: "/purchases/lot-9/documents/doc-7",
       label: "View invoice",
-      ariaLabel: "Open invoice for Two figures (opens in a new tab)",
+      ariaLabel: "View invoice for Two figures (opens in a new tab)",
     });
   });
 
-  it("non-pending status without invoice URL yields no action", () => {
-    const [out] = toPaymentDisplayRows([row({ status: "captured", invoiceUrl: null })]);
+  it("while Books is not live, LAX's own invoice is the action", () => {
+    const [out] = toPaymentDisplayRows([
+      row({
+        status: "captured",
+        lotId: "lot-9",
+        invoiceDocumentId: null,
+        invoiceLink: "lax_invoice",
+        lotTitle: "Two figures",
+      }),
+    ]);
+    expect(out?.primaryAction).toEqual({
+      kind: "invoice",
+      href: "/purchases/lot-9/invoice",
+      label: "View invoice",
+      ariaLabel: "View invoice for Two figures (opens in a new tab)",
+    });
+  });
+
+  it("non-pending status without an invoice copy yields no action", () => {
+    const [out] = toPaymentDisplayRows([
+      row({ status: "captured", invoiceDocumentId: null, invoiceLink: null }),
+    ]);
     expect(out?.primaryAction).toEqual({ kind: "none" });
   });
 

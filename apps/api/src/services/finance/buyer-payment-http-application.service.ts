@@ -1,3 +1,4 @@
+import type { EntityActor } from "@auction/domain";
 import type { IAttributionStore } from "@auction/marketing-events";
 import type { Redis } from "ioredis";
 import { AuthzError, LotError, PaymentProviderError } from "../../lib/errors.js";
@@ -97,6 +98,8 @@ export class BuyerPaymentHttpApplicationService implements IBuyerPaymentHttpAppl
     options: { status?: import("@auction/types").PaymentStatus },
   ) {
     const { data } = await this.paymentBuyerService.listMyPaymentsForBuyerApi(buyerUserId, {
+      // The personal list shows invoices; an organisation's are downloaded from its own list.
+      invoices: { userId: buyerUserId, membership: null },
       ...(options.status !== undefined ? { status: options.status } : {}),
     });
     return { kind: "ok" as const, data };
@@ -104,9 +107,17 @@ export class BuyerPaymentHttpApplicationService implements IBuyerPaymentHttpAppl
 
   async listEntityPayments(
     legalEntityId: string,
-    options: { status?: import("@auction/types").PaymentStatus },
+    options: {
+      status?: import("@auction/types").PaymentStatus;
+      viewer: { userId: string; role: EntityActor["role"]; isImpersonation: boolean };
+    },
   ) {
+    const { viewer } = options;
     const { data } = await this.paymentBuyerService.listEntityPaymentsForBuyerApi(legalEntityId, {
+      invoices: {
+        userId: viewer.userId,
+        membership: { role: viewer.role, isImpersonation: viewer.isImpersonation },
+      },
       ...(options.status !== undefined ? { status: options.status } : {}),
     });
     return { kind: "ok" as const, data };

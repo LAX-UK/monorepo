@@ -3,6 +3,7 @@ import { ZohoBooksConfigError } from "../config.js";
 import { BID_ORG_ID, SHOP_ORG_ID, rawOrgSettings } from "../testing/org-fixtures.js";
 import { parseBooksDestinationBinding } from "./destination-binding.js";
 import { type ZohoOrgConfigs, parseOrgConfigs } from "./org-config.js";
+import { TEST_SHARED_ORGANISATION_ID } from "./organisations.js";
 import {
   ART_LIVE_ORGANISATION_ID,
   type ZohoProcessEnvironment,
@@ -354,8 +355,8 @@ describe("parseBooksDestinationBinding and the Art organisation", () => {
     );
   });
 
-  it("accepts the same binding for ordinary organisations on test", () => {
-    const binding = { test_org: { shop: SHOP_ORG_ID } };
+  it("accepts the same binding for the test deployment's own organisation on test", () => {
+    const binding = { test_org: { shop: TEST_SHARED_ORGANISATION_ID } };
     expect(parseBooksDestinationBinding(binding, unconfigured, { appEnv: "test" })).toEqual(
       binding,
     );

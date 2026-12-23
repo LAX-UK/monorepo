@@ -11,6 +11,7 @@ import { parseLotStaffRead } from "@/lib/data/http/lot-staff-read.schema";
 import { lotSchema } from "@/lib/data/http/lot.schema";
 import { isIndexableObject, toObjectRecord } from "@/lib/data/http/object-guards";
 import { zCoerceDate, zNullableStringFromEmpty } from "@/lib/data/http/schema-coerce";
+import { saleStatuses } from "@auction/types";
 import { z } from "zod";
 
 export const lotDeleteEligibilitySchema = z
@@ -38,6 +39,8 @@ const adminLotLifecycleSummarySchema = z
     };
   });
 
+const saleStatusSchema = z.enum(saleStatuses);
+
 export const adminLotListRowSchema = z
   .preprocess((raw) => raw, z.unknown())
   .transform((raw): AdminLotListRow => {
@@ -48,9 +51,23 @@ export const adminLotListRowSchema = z
     const connectRequired =
       row.connectRequired === true ? true : row.connectRequired === false ? false : undefined;
     const staff = parseLotStaffRead(row.staff, row.id);
+    const featuredRank =
+      typeof row.featuredRank === "number" && row.featuredRank >= 1
+        ? row.featuredRank
+        : row.featuredRank === null
+          ? null
+          : undefined;
+    const saleFeaturedCount =
+      typeof row.saleFeaturedCount === "number" && row.saleFeaturedCount >= 0
+        ? row.saleFeaturedCount
+        : undefined;
+    const saleStatus = saleStatusSchema.safeParse(row.saleStatus);
     return {
       ...lot,
       ...(staff ? { staff } : {}),
+      ...(featuredRank !== undefined ? { featuredRank } : {}),
+      ...(saleFeaturedCount !== undefined ? { saleFeaturedCount } : {}),
+      ...(saleStatus.success ? { saleStatus: saleStatus.data } : {}),
       ...(lifecycleSummary ? { lifecycleSummary } : {}),
       ...(deleteEligibility != null ? { deleteEligibility } : {}),
       ...(connectRequired !== undefined ? { connectRequired } : {}),

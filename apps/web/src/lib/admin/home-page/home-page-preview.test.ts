@@ -227,6 +227,27 @@ describe("explainHomePage", () => {
     ]);
   });
 
+  it("reads pin order in the hero and the lots turn order when pin 2 closes sooner", async () => {
+    serve({
+      rows: [
+        liveRow("one", "2026-11-28T12:00:00.000Z", { homePinOrder: 1 }),
+        liveRow("two", "2026-11-25T12:00:00.000Z", { homePinOrder: 2 }),
+        liveRow("free", "2026-11-26T12:00:00.000Z"),
+      ],
+      lots: { one: openLots("one", 20), two: openLots("two", 20), free: openLots("free", 20) },
+    });
+    const composition = await buildHomeComposition(NOW);
+    expect(composition.homeState.leadSaleId).toBe("one");
+    const { blocks } = explainHomePage(composition, NOW);
+    expect(
+      block(blocks, "bidNow").sales.map((sale) => [sale.title, sale.turn, sale.pinned]),
+    ).toEqual([
+      ["Sale one", 1, 1],
+      ["Sale two", 2, 2],
+      ["Sale free", 3, undefined],
+    ]);
+  });
+
   it("names the department-balance pick, and the featured lot the cap left out", async () => {
     serve(fixtures["three live sales with featured lots and a pin"]?.() as Fixture);
     const composition = await buildHomeComposition(NOW);

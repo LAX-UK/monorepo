@@ -1,5 +1,6 @@
+import { type EntityActor, buyerPaymentAuthority } from "@auction/domain";
 import type { PaymentRecord } from "@auction/persistence/interfaces";
-import type { PaymentStatus } from "@auction/types";
+import type { Lot, PaymentStatus } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
 import { type AuthzError, LotError } from "../../lib/errors.js";
 import { type MyPaymentRowDTO, presentMyPayments } from "../payment-me-presenter.js";
@@ -15,11 +16,23 @@ export async function listForBuyer(
   return deps.payments.listByBuyerId(buyerId);
 }
 
+/**
+ * Who is looking at the list, when it shows invoices. Only the two list routes that show them pass
+ * one; every other caller (amounts owed, the dashboard) leaves invoices unread.
+ */
+export type BuyerInvoiceViewer = {
+  userId: string;
+  /** The viewer's active membership of the account being listed, or null (the personal list). */
+  membership: EntityActor | null;
+};
+
+export type BuyerPaymentListOptions = { status?: PaymentStatus; invoices?: BuyerInvoiceViewer };
+
 /** Buyer dashboard: list, optional status filter, lot hydration, presentation. */
 export async function listMyPaymentsForBuyerApi(
   deps: PaymentServiceDeps,
   userId: string,
-  options: { status?: PaymentStatus },
+  options: BuyerPaymentListOptions,
 ): Promise<{ data: MyPaymentRowDTO[] }> {
   return presentBuyerPayments(deps, await listForBuyer(deps, userId), options);
 }
@@ -32,7 +45,7 @@ export async function listMyPaymentsForBuyerApi(
 export async function listEntityPaymentsForBuyerApi(
   deps: PaymentServiceDeps,
   legalEntityId: string,
-  options: { status?: PaymentStatus },
+  options: BuyerPaymentListOptions,
 ): Promise<{ data: MyPaymentRowDTO[] }> {
   const payments = await deps.payments.listByBuyerLegalEntityId(legalEntityId);
   return presentBuyerPayments(deps, payments, options);
@@ -41,7 +54,7 @@ export async function listEntityPaymentsForBuyerApi(
 async function presentBuyerPayments(
   deps: PaymentServiceDeps,
   all: PaymentRecord[],
-  options: { status?: PaymentStatus },
+  options: BuyerPaymentListOptions,
 ): Promise<{ data: MyPaymentRowDTO[] }> {
   const filtered = options.status ? all.filter((p) => p.status === options.status) : all;
   const lotIds = Array.from(new Set(filtered.map((p) => p.lotId)));
@@ -67,12 +80,53 @@ async function presentBuyerPayments(
       }),
     );
   }
+  // Invoices are read only for the lists that show them, in one batch, and offered for download
+  // only to a member who may take them (the payer rule, as for the purchase page).
+  const viewer = options.invoices;
+  const invoiceCopies =
+    viewer && deps.buyerInvoiceCopies
+      ? await deps.buyerInvoiceCopies.forPayments(filtered)
+      : undefined;
+  const mayDownloadInvoice = invoiceCopies?.size
+    ? await payerRuleFor(deps, filtered, viewer)
+    : undefined;
   const data = await presentMyPayments(filtered, lotById, deps.mediaUrlResolver, {
+    ...(invoiceCopies ? { invoiceCopies } : {}),
+    ...(mayDownloadInvoice ? { mayDownloadInvoice } : {}),
     paymentTierPolicy: deps.paymentTierPolicy,
     sellerArchivedByEntityId,
     settlementCompliance: deps.settlementCompliance,
   });
   return { data };
+}
+
+/**
+ * The payer rule for a list: the same rule as the purchase page's invoice download
+ * (`buyerPaymentAuthority`): the individual buyer for their own purchase, and for an
+ * organisation's only a member who moves its money (`entity.finance.write`). An account whose
+ * kind cannot be read is refused.
+ */
+async function payerRuleFor(
+  deps: PaymentServiceDeps,
+  rows: PaymentRecord[],
+  viewer: BuyerInvoiceViewer | undefined,
+): Promise<((row: PaymentRecord, lot: Lot | undefined) => boolean) | undefined> {
+  if (!viewer || !deps.legalEntityRepository) return undefined;
+  const ids = [
+    ...new Set(rows.map((p) => p.buyerLegalEntityId).filter((id): id is string => !!id)),
+  ];
+  const kindById = new Map(
+    (await deps.legalEntityRepository.findByIds(ids)).map((entity) => [entity.id, entity.kind]),
+  );
+  return (row, lot) => {
+    const kind = row.buyerLegalEntityId ? kindById.get(row.buyerLegalEntityId) : undefined;
+    if (!kind || !lot) return false;
+    return buyerPaymentAuthority({
+      payerUserId: viewer.userId,
+      lot: { winnerId: lot.winnerId ?? null, buyerAccountKind: kind },
+      membership: viewer.membership,
+    }).allowed;
+  };
 }
 
 /**

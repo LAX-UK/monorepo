@@ -56,7 +56,7 @@ export function MarketingEditorialListRow({
         </p>
         {meta ? <p className={cn("m-0 text-sm", secondary)}>{meta}</p> : null}
       </div>
-      <MarketingArrowRightIcon className="motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-1" />
+      <MarketingArrowRightIcon className="motion-safe:transition-transform group-hover:translate-x-1" />
     </div>
   );
 }

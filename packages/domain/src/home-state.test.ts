@@ -59,6 +59,30 @@ describe("live", () => {
     expect(r.leadSaleId).toBe("late");
   });
 
+  it("leads with pin 1 when two live sales are pinned, even if pin 2 closes sooner", () => {
+    const r = resolve([live("first", 5 * DAY), live("second", DAY), live("other", 2 * DAY)], {
+      pinnedSaleIds: ["first", "second"],
+    });
+    expect(r.leadSaleId).toBe("first");
+  });
+
+  it("skips a pin that is not live and leads with the next live pin", () => {
+    const r = resolve([live("a", 5 * DAY), live("b", DAY), scheduled("next", DAY)], {
+      pinnedSaleIds: ["next", "a"],
+    });
+    expect(r.leadSaleId).toBe("a");
+  });
+
+  it("leads with the pinned sale over an unpinned sale closing sooner", () => {
+    const r = resolve([live("pinned", 5 * DAY), live("soon", DAY)], { pinnedSaleIds: ["pinned"] });
+    expect(r.leadSaleId).toBe("pinned");
+  });
+
+  it("keeps the soonest close when no pin applies", () => {
+    const r = resolve([live("late", 5 * DAY), live("soon", DAY)], { pinnedSaleIds: [] });
+    expect(r.leadSaleId).toBe("soon");
+  });
+
   it("ignores a pin on a sale that is not live", () => {
     const r = resolve([live("soon", DAY), scheduled("next", DAY)], { pinnedSaleIds: ["next"] });
     expect(r.leadSaleId).toBe("soon");

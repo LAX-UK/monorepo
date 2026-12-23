@@ -1,5 +1,5 @@
 import type { LotStaffRead } from "@auction/domain";
-import type { Lot } from "@auction/types";
+import type { Lot, SaleStatus } from "@auction/types";
 
 export type AdminLotLifecycleSummary = {
   lastEventType: string;
@@ -64,6 +64,12 @@ export type AdminLotListRow = Lot & {
   deleteEligibility?: LotDeleteEligibility | null;
   /** A lot on ATG: what the staff state rule reads of it. */
   staff?: LotStaffRead;
+  /** Where the lot sits in its sale's featured lots (1 is first); null when it is not featured. */
+  featuredRank?: number | null;
+  /** How many lots its sale features, stale ids included. */
+  saleFeaturedCount?: number;
+  /** Its sale's status. */
+  saleStatus?: SaleStatus;
 };
 
 export class AdminLotBrowseError extends Error {

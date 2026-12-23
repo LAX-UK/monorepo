@@ -41,7 +41,7 @@ export function toAdminLotTableRow(
     artistLabel: artistId ? (options?.artistNameById?.get(artistId) ?? null) : null,
     saleId,
     saleTitle: saleContext?.title ?? null,
-    saleStatus: saleContext?.status ?? null,
+    saleStatus: a.saleStatus ?? saleContext?.status ?? null,
     saleDeliveryMode: saleContext?.deliveryMode ?? null,
     auctionType: a.auctionType,
     status: a.status,
@@ -51,6 +51,8 @@ export function toAdminLotTableRow(
     canDelete: deleteEligibility?.canDelete === true,
     hasWinner: a.hasWinner === true,
     createdAtIso: toRequiredIsoString(a.createdAt),
+    featuredRank: a.featuredRank ?? null,
+    saleFeaturedCount: a.saleFeaturedCount ?? 0,
     ...(a.staff ? { staff: a.staff } : {}),
   };
 }

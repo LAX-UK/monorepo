@@ -100,6 +100,46 @@ describe("CatalogLotReadHttpApplicationService", () => {
       expect(listLotsForPublicApi).toHaveBeenCalledTimes(1);
     });
 
+    it("tells staff where each lot sits in its sale's featured lots, with no extra read", async () => {
+      const findByIds = vi.fn().mockResolvedValue([
+        {
+          id: "sale_1",
+          timeZone: "UTC",
+          status: "scheduled",
+          featuredLotIds: ["stale_1", "lot_2", "lot_1"],
+        },
+      ]);
+      const lotReadHttp = createCatalogLotReadHttpFixture({
+        lotService: {
+          listLotsForPublicApi: vi.fn().mockResolvedValue({
+            data: [
+              { id: "lot_1", saleId: "sale_1", status: "draft" },
+              { id: "lot_3", saleId: "sale_1", status: "draft" },
+              { id: "lot_4", saleId: null, status: "draft" },
+            ],
+          }),
+          getById: vi.fn(),
+          countMatching: vi.fn(),
+        },
+        saleService: { findByIds },
+        cachedCatalogueListService: new CachedCatalogueListService(createMemoryCache(), 60),
+        now: () => NOW,
+      });
+      const response = await lotReadHttp.listLots({
+        query: { limit: 20, offset: 0, resolveImages: "0" },
+        viewer: staffViewer,
+      });
+      const rows = (response.body as { data: Array<Record<string, unknown>> }).data;
+      expect(rows[0]).toMatchObject({
+        featuredRank: 3,
+        saleFeaturedCount: 3,
+        saleStatus: "scheduled",
+      });
+      expect(rows[1]).toMatchObject({ featuredRank: null, saleFeaturedCount: 3 });
+      expect(rows[2]).not.toHaveProperty("featuredRank");
+      expect(findByIds).toHaveBeenCalledTimes(1);
+    });
+
     it("counts by the staff reading for staff only", async () => {
       const { lotReadHttp, countMatching } = setup();
       const query = { limit: 20, offset: 0, status: "draft" as const, staffStatus: "1" as const };
