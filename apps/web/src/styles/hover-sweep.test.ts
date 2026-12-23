@@ -93,15 +93,14 @@ describe("literal durations on the public site", () => {
 });
 
 describe("hand-rolled disclosures that carry their content", () => {
-  it("draws the converted ones as native details, with the closed content in the page", () => {
+  it("draws the converted ones through the native disclosure, with the closed content in the page", () => {
     for (const path of [
       "components/organisation-home/home-role-guide.tsx",
       "components/sections/saleroom/saleroom-overview-terms.tsx",
       "components/ui/native-accordion.tsx",
     ]) {
       const text = FILES.find((file) => file.path === path)?.text ?? "";
-      expect(text, path).toContain('data-slot="disclosure"');
-      expect(text, path).toContain("<details");
+      expect(text, path).toContain("MarketingDisclosure");
       expect(text, path).not.toMatch(
         /from "radix-ui"|components\/(?:collapsible|accordion)|"use client"|useState/,
       );

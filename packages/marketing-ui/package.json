@@ -302,6 +302,10 @@
       "types": "./dist/marketing-detail-accordion.d.ts",
       "default": "./dist/marketing-detail-accordion.js"
     },
+    "./marketing-disclosure": {
+      "types": "./dist/marketing-disclosure.d.ts",
+      "default": "./dist/marketing-disclosure.js"
+    },
     "./marketing-detail-shell": {
       "types": "./dist/marketing-detail-shell.d.ts",
       "default": "./dist/marketing-detail-shell.js"
