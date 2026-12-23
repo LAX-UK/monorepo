@@ -1,70 +1,121 @@
-[
-	{
-		"name": "artist-record-1440-light",
-		"busyDuringLoading": 2,
-		"shifts": 0,
-		"cls": 0,
-		"geometryDelta_xywh": {
-			"h1": "missing",
-			"action": "-",
-			"toolbar": "-",
-			"th0": "-",
-			"thLast": "-",
-			"row0": "-",
-			"phoneRow0": "-",
-			"phoneRow1": "-",
-			"cards": ["1,82,-2,20", "1,161,-2,44", "-764.3,580,368.6,-4"]
-		}
-	},
-	{
-		"name": "artist-record-375-dark",
-		"busyDuringLoading": 2,
-		"shifts": 0,
-		"cls": 0,
-		"geometryDelta_xywh": {
-			"h1": "missing",
-			"action": "-",
-			"toolbar": "-",
-			"th0": "-",
-			"thLast": "-",
-			"row0": "-",
-			"phoneRow0": "-",
-			"phoneRow1": "-",
-			"cards": ["1,154,-2,20", "1,233,-2,64", "1,356,-2,16"]
-		}
-	},
-	{
-		"name": "client-record-1440-light",
-		"busyDuringLoading": 2,
-		"shifts": 0,
-		"cls": 0,
-		"geometryDelta_xywh": {
-			"h1": "missing",
-			"action": "missing",
-			"toolbar": "-",
-			"th0": "-",
-			"thLast": "-",
-			"row0": "-",
-			"phoneRow0": "-",
-			"phoneRow1": "-",
-			"cards": ["0,24,0,-56", "n/a"]
-		}
-	},
-	{
-		"name": "client-record-375-dark",
-		"busyDuringLoading": 2,
-		"shifts": 0,
-		"cls": 0,
-		"geometryDelta_xywh": {
-			"h1": "missing",
-			"action": "missing",
-			"toolbar": "-",
-			"th0": "-",
-			"thLast": "-",
-			"row0": "-",
-			"phoneRow0": "-",
-			"phoneRow1": "-",
-			"cards": ["0,72,0,31", "n/a"]
-		}
-	}
-]
+{
+  "about": "Landmark boxes, loaded minus loading, in px (negative: the loaded box is smaller). 'after' is this head; 'before' is e8cdf3a2, the previous head, measured the same way. firstCardTop is the vertical difference of the first card below the header (the summary tiles on the client page); the loaded pages are the seeded artist 'Elias Moore', client 'Juno Frost' and one seeded order, signed in as shop_admin; the loading screens are the real RecordLoading with each page's own props, in the same staff shell. Dev server layout, Chromium, 700ms after load.",
+  "records": {
+    "artist-1440": {
+      "href": "/artists/e20bc50f-c3cf-4874-935b-a4fece6a495f",
+      "before_firstCardTop": 24,
+      "after_firstCardTop": 0,
+      "after_headerHeight": 0,
+      "loaded_firstCard": {
+        "top": 200,
+        "height": 225
+      },
+      "loading_firstCard": {
+        "top": 200,
+        "height": 146
+      }
+    },
+    "client-1440": {
+      "href": "/clients/ac76ed2b-8dc2-44e3-91f5-fdbf17a8e082",
+      "before_firstCardTop": 24,
+      "after_firstCardTop": 0,
+      "after_headerHeight": 0,
+      "loaded_firstCard": {
+        "top": 200,
+        "height": 90
+      },
+      "loading_firstCard": {
+        "top": 200,
+        "height": 90
+      },
+      "after_ordersCardTop": 0
+    },
+    "order-1440": {
+      "href": "/orders/2a35f1b7-5ecd-404a-bdff-8a4392bbdc81",
+      "before_firstCardTop": 12,
+      "after_firstCardTop": 0,
+      "after_headerHeight": 0,
+      "loaded_firstCard": {
+        "top": 188,
+        "height": 119
+      },
+      "loading_firstCard": {
+        "top": 188,
+        "height": 146
+      }
+    },
+    "artist-375": {
+      "href": "/artists/e20bc50f-c3cf-4874-935b-a4fece6a495f",
+      "before_firstCardTop": 96,
+      "after_firstCardTop": 0,
+      "after_headerHeight": 0,
+      "loaded_firstCard": {
+        "top": 268,
+        "height": 225
+      },
+      "loading_firstCard": {
+        "top": 268,
+        "height": 146
+      }
+    },
+    "client-375": {
+      "href": "/clients/ac76ed2b-8dc2-44e3-91f5-fdbf17a8e082",
+      "before_firstCardTop": 72,
+      "after_firstCardTop": 0,
+      "after_headerHeight": 0,
+      "loaded_firstCard": {
+        "top": 244,
+        "height": 177
+      },
+      "loading_firstCard": {
+        "top": 244,
+        "height": 177
+      },
+      "after_ordersCardTop": 0
+    },
+    "order-375": {
+      "href": "/orders/2a35f1b7-5ecd-404a-bdff-8a4392bbdc81",
+      "before_firstCardTop": 84,
+      "after_firstCardTop": 0,
+      "after_headerHeight": 0,
+      "loaded_firstCard": {
+        "top": 256,
+        "height": 163
+      },
+      "loading_firstCard": {
+        "top": 256,
+        "height": 146
+      }
+    }
+  },
+  "lists_after": {
+    "artists-list-1440": {
+      "headerHeight": 0,
+      "firstCardTop": 0
+    },
+    "clients-list-1440": {
+      "headerHeight": 0,
+      "firstCardTop": 0
+    },
+    "orders-list-1440": {
+      "headerHeight": 0,
+      "firstCardTop": 0
+    },
+    "artists-list-375": {
+      "headerHeight": 0,
+      "firstCardTop": 0
+    },
+    "clients-list-375": {
+      "headerHeight": 0,
+      "firstCardTop": 0
+    },
+    "orders-list-375": {
+      "headerHeight": 44,
+      "firstCardTop": 44,
+      "note": "the Orders page has an Export page button that wraps under the title on a phone; the Orders list screen does not draw it (not fixed here)"
+    },
+    "note": "Table card heights differ by design: the skeleton draws 8 rows, the loaded list has as many as the data."
+  },
+  "ariaBusyElementsInLoadingScreen": 1,
+  "unmeasuredRecords": "leads, production task, artist application, enquiry and From Zoho record: no seeded rows in the local stack, so their flags (withMeta, metaWraps, withActions, plainBreadcrumbs, railWidth) come from reading their components, not from a box measurement."
+}
