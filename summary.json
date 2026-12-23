@@ -1,0 +1,134 @@
+{
+  "shots": [
+    {
+      "file": "quick-look__375-light__rest.png",
+      "identical": true
+    },
+    {
+      "file": "quick-look__375-light__open.png",
+      "identical": true
+    },
+    {
+      "file": "quick-look__375-dark__rest.png",
+      "identical": true
+    },
+    {
+      "file": "quick-look__375-dark__open.png",
+      "identical": true
+    },
+    {
+      "file": "filters__375-light__rest.png",
+      "identical": true
+    },
+    {
+      "file": "filters__375-light__open.png",
+      "identical": true
+    },
+    {
+      "file": "filters__375-dark__rest.png",
+      "identical": true
+    },
+    {
+      "file": "filters__375-dark__open.png",
+      "identical": true
+    },
+    {
+      "file": "side-sheet__375-light__rest.png",
+      "identical": true
+    },
+    {
+      "file": "side-sheet__375-light__open.png",
+      "identical": true
+    },
+    {
+      "file": "side-sheet__375-dark__rest.png",
+      "identical": true
+    },
+    {
+      "file": "side-sheet__375-dark__open.png",
+      "identical": true
+    },
+    {
+      "file": "picker__375-light__rest.png",
+      "identical": true
+    },
+    {
+      "file": "picker__375-light__open.png",
+      "identical": true
+    },
+    {
+      "file": "picker__375-dark__rest.png",
+      "identical": true
+    },
+    {
+      "file": "picker__375-dark__open.png",
+      "identical": true
+    }
+  ],
+  "timings": {
+    "before": {
+      "openComputed": {
+        "duration": "0.5s",
+        "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "willChange": "transform"
+      },
+      "open": {
+        "scrim": {
+          "ms": 527,
+          "name": "fadeIn"
+        },
+        "sheet": {
+          "ms": 528,
+          "name": "slideFromBottom"
+        }
+      },
+      "closeComputed": {
+        "duration": "0.5s",
+        "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "willChange": "transform"
+      },
+      "close": {
+        "scrim": {
+          "ms": 510,
+          "name": "fadeOut"
+        },
+        "sheet": {
+          "ms": 511,
+          "name": "slideToBottom"
+        }
+      }
+    },
+    "after": {
+      "openComputed": {
+        "duration": "0.26s",
+        "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "willChange": "transform"
+      },
+      "open": {
+        "scrim": {
+          "ms": 287,
+          "name": "fadeIn"
+        },
+        "sheet": {
+          "ms": 287,
+          "name": "slideFromBottom"
+        }
+      },
+      "closeComputed": {
+        "duration": "0.18s",
+        "easing": "cubic-bezier(0.3, 0, 1, 1)",
+        "willChange": "auto"
+      },
+      "close": {
+        "scrim": {
+          "ms": 186,
+          "name": "fadeOut"
+        },
+        "sheet": {
+          "ms": 187,
+          "name": "slideToBottom"
+        }
+      }
+    }
+  }
+}

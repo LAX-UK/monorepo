@@ -1,0 +1,15 @@
+import { createRequire } from "node:module";
+import path from "node:path";
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
+const ROOT = path.resolve(import.meta.dirname, "..");
+const WEB = path.join(ROOT, "apps/web");
+const require = createRequire(path.join(WEB, "package.json"));
+const postcss = require("postcss");
+const tailwind = require("@tailwindcss/postcss");
+const out = process.argv[2];
+mkdirSync(out, { recursive: true });
+const globals = path.join(WEB, "src/app/globals.css");
+const css = `${readFileSync(globals, "utf8")}\n@source "${path.join(ROOT, ".shots-harness/entry.tsx")}";\n`;
+const result = await postcss([tailwind()]).process(css, { from: globals });
+writeFileSync(path.join(out, "fixture.css"), result.css);
+console.log("css", result.css.length, "has bottom-sheet rules:", result.css.includes("data-vaul-drawer"));
