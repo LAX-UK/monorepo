@@ -5,11 +5,14 @@ import type {
   IBidReinvoiceReader,
   IBidReinvoiceRepository,
   ReinvoiceBooksMode,
+  ReinvoiceLateMoney,
 } from "@auction/persistence/interfaces";
 import { REINVOICE_ACCESS, type StaffRoles, type UserRole, userHasAccessTo } from "@auction/types";
 import type { ReinvoiceResult, ReinvoiceStatus } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import { AuthzError, LotError } from "../../lib/errors.js";
+import { captureBlockForPayment } from "../payment/payment-capture-block.js";
+import type { IPaymentCaptureGate } from "../payment/payment-eligibility.gate.js";
 import { runAfterCapture } from "../payment/run-after-capture.js";
 import { ReofferError } from "../reoffer/reoffer-errors.js";
 import type {
@@ -26,10 +29,14 @@ export type BidReinvoiceDeps = {
   atg: IReofferAtgGuard;
   place: IReofferArtworkPlaceGuard;
   moneyPause: IReofferMoneyPauseGuard;
+  /** The hold check every capture makes: late money is applied only when it passes. */
+  captureGate: IPaymentCaptureGate;
   now?: () => Date;
 };
 
 type Actor = { userId: string; role: UserRole; staffRoles: StaffRoles | undefined };
+
+const LATE_MONEY_HELD_MESSAGE = "This money is on hold. Clear the hold before re-invoicing.";
 
 /** Every refusal is a conflict with how the sale stands now. */
 const REFUSAL_STATUS = 409;
@@ -104,6 +111,15 @@ export class BidReinvoiceService {
         reason: view.lateMoneyRefusal.message,
       });
     }
+    if (view.lateMoney && (await this.lateMoneyHeld(view.lateMoney.payer))) {
+      return ok({
+        state: "not_available",
+        canAct,
+        invoiceId,
+        code: "late_money_held",
+        reason: LATE_MONEY_HELD_MESSAGE,
+      });
+    }
     const other = await this.otherRefusal(view.lotId, invoiceId);
     if (other) {
       return ok({
@@ -155,6 +171,8 @@ export class BidReinvoiceService {
       booksMode: mode,
       raisedAt,
       dueAt: invoiceDueAt(raisedAt),
+      // Asked by the repository under its locks, and only when late money is to be applied.
+      lateMoneyHeld: (payer) => this.lateMoneyHeld(payer),
     });
     switch (outcome.kind) {
       case "not_found":
@@ -172,6 +190,16 @@ export class BidReinvoiceService {
           paid: outcome.afterCommit !== undefined,
         });
     }
+  }
+
+  /** Whether the payer's money must not be captured now: an AML hold, sanctions, a closed account. */
+  private async lateMoneyHeld(payer: ReinvoiceLateMoney["payer"]): Promise<boolean> {
+    const block = await captureBlockForPayment(this.deps.captureGate, {
+      buyerLegalEntityId: payer.buyerLegalEntityId,
+      paidByUserId: payer.buyerId,
+      buyerId: payer.buyerId,
+    });
+    return block !== null;
   }
 
   private async booksMode(): Promise<ReinvoiceBooksMode | null> {

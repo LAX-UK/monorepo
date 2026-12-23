@@ -24,7 +24,9 @@ export type ReinvoiceStoredRefusalCode =
   | "late_money_overpaid"
   | "late_money_part_paid"
   | "late_money_already_recorded"
-  | "late_money_booked";
+  | "late_money_booked"
+  | "late_money_refunded"
+  | "late_money_held";
 
 export type ReinvoiceRepositoryRefusalCode = ReinvoiceRefusalCode | ReinvoiceStoredRefusalCode;
 
@@ -33,6 +35,11 @@ export type ReinvoiceRepositoryRefusalCode = ReinvoiceRefusalCode | ReinvoiceSto
  * the payment's checkout and kept as unapplied money), still open as a finance task.
  */
 export type ReinvoiceLateMoney = {
+  /** The payer of the cancelled payment: whose account and holds the capture gate is asked about. */
+  readonly payer: {
+    readonly buyerId: string;
+    readonly buyerLegalEntityId: string;
+  };
   readonly amountPence: number;
   readonly stripePaymentIntentId: string | null;
   readonly stripeChargeId: string | null;
@@ -76,6 +83,12 @@ export type ReinvoiceInput = {
   readonly raisedAt: Date;
   /** When the new invoice falls due. */
   readonly dueAt: Date;
+  /**
+   * Whether late money for this payer is held (an AML hold, sanctions, a closed or unverified
+   * account) and so must not be captured. Asked after the locks are taken, only when late money
+   * is to be applied; it may throw, which refuses nothing and rolls everything back.
+   */
+  readonly lateMoneyHeld: (payer: ReinvoiceLateMoney["payer"]) => Promise<boolean>;
 };
 
 export type ReinvoiceOutcome =

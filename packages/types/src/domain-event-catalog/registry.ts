@@ -295,6 +295,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "payment.refund_reversed",
   "payment.requires_manual_review",
   "payment.unapplied_money_received",
+  "payment.unapplied_money_refund_seen",
   "payment.unapplied_money_resolved",
   "payment_group.created",
   "payment_group.delivery_refund_requested",

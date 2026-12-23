@@ -143,11 +143,12 @@ export function attachAdminReofferRoutes(
 
   /**
    * GET /admin/invoices/:invoiceId/reinvoice: whether a new invoice can be raised for a sale whose
-   * invoice a credit note cancelled, and if not, why. Anyone who can read lots may look.
+   * invoice a credit note cancelled, and if not, why. It names the buyer's account and the money
+   * that arrived, so it takes the same finance access as raising the invoice.
    */
   platform.get(
     "/invoices/:invoiceId/reinvoice",
-    requireLotsRead,
+    requireReinvoice,
     zValidator("param", invoiceIdParamSchema),
     async (c) => {
       const result = await reoffer.reinvoice.status(

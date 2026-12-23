@@ -1,7 +1,6 @@
 # Re-invoice after a credit note: what is built
 
-Plan PR 7 of `books-go-live-and-xero-removal.md` (row 7, D5) builds rule 2 of
-`buyer-default-and-refunds.md`. That document is unchanged: it is the approved design, and this one
+This builds rule 2 of `buyer-default-and-refunds.md`. That document is unchanged: it is the approved design, and this one
 only records how it was built and where the build stops.
 
 ## What staff do
@@ -15,7 +14,12 @@ end time as a re-award does, and writes `invoice.raised` and `invoice.reinvoiced
 
 Only the invoice the lot's **latest** buyer default cancelled can be re-invoiced. The payment it was
 made with must be cancelled and its seller terms must still exist; otherwise the action is refused
-with the reason.
+with the reason. One other status is accepted: a payment that finance's refund of the blocked
+capture moved from cancelled to refunded (see "Money refunded before the re-invoice"). A refunded
+payment that ever captured (it has a `payment.captured` event) is never followed.
+
+The status read (`GET /admin/invoices/:id/reinvoice`) names the buyer's account and the amounts that
+arrived, so it takes the same finance access as the action (`REINVOICE_ACCESS`), not lot read.
 
 ## Money the buyer paid after the default
 
@@ -48,7 +52,54 @@ Refused, with the reason shown on the card, and left as they are for a refund (r
   another amount is kept as `amount_mismatch`; it is read the same way and refused as overpaid or
   part paid;
 - money with no charge id recorded (`late_money_no_charge`): the capture would have to ask Stripe
-  for it inside the locked transaction, which is never done.
+  for it inside the locked transaction, which is never done;
+- money on hold (`late_money_held`, see below);
+- money refunded in part or pending (`late_money_refunded`, see below).
+
+The reasons the action reads are one list, `UNAPPLIED_MONEY_LATE_AFTER_CANCEL` in
+`@auction/domain` (`invoice_cancelled` and `amount_mismatch`). The list a capture closes tasks by
+(`UNAPPLIED_MONEY_CLOSED_BY_CAPTURE`) is built from it, so money the action applies always closes
+its task. One consequence: a finance user can no longer mark an `amount_mismatch` task handled by
+hand while its invoice is unpaid; they refund or capture first, as for the other invoice money.
+
+### Money on hold
+
+No way of capturing may skip the capture gate. `BidReinvoiceService` is given the same
+`IPaymentCaptureGate` the webhook and the staff paths use (`captureBlockForPayment`). When late
+money is present and the payer (the cancelled payment's buyer and account) is on an AML hold,
+sanctions block, or has a closed or unverified account, the action refuses with `late_money_held`
+and the card says: "This money is on hold. Clear the hold before re-invoicing." The card read asks
+the gate too, so staff see it before pressing. The action asks again inside the repository,
+after the lot, invoice, payment and task locks are held and before anything is written, so a hold
+placed in between is seen. The gate fails closed: a gate that cannot answer throws, the transaction
+rolls back and nothing is raised. With no late money the gate is not asked.
+
+### Money refunded before the re-invoice
+
+A part refund leaves the unapplied-money task open with its full amount, and a full refund that is
+still pending (Stripe has not reported it succeeded) closes nothing either. Applying the task's
+amount would then record money as paid that already went back. `UnappliedMoneyRefundHandler`
+therefore writes a `payment.unapplied_money_refund_seen` event (the key, the charge and the pence
+counted so far) under every open task's key whenever it handles a refund of an unapplied charge, in
+part, pending or in full, in the same transaction as the event claim and under the same locks. No
+new table or migration: the marker is a domain event beside the task's own. The re-invoice reads it
+(`IUnappliedMoneyReader.hasRefundSeen`, under the held key lock) and refuses with
+`late_money_refunded`: "Some of this money was refunded. Refund the rest from the payments page, then
+re-invoice." A refund that is later reported failed leaves the marker, so the sale is refused until
+finance closes the task; that is the safe side.
+
+Either order is covered: the webhook first (the re-invoice refuses), or the re-invoice holding its
+locks while the webhook waits (the money is applied first; the webhook then finds the charge on a
+paid invoice and steps aside to the invoice's refund path, writing no marker).
+
+### Money refunded before the re-invoice: the blocked-capture refund
+
+The card tells finance to "Refund it from the payments page". That refund
+(`refundBlockedCapture`) moves the cancelled payment to `refunded`
+(`applyRefundedFromCancelledInTransaction`). The re-invoice accepts that status: the money is back
+with the buyer, nothing is applied, and the buyer pays the new invoice. Every other status except
+cancelled is still refused (`payment_not_cancelled`). The `charge.refunded` webhook that follows
+closes the finance task and never touches the new invoice.
 
 After a re-invoice that applied late money, the charge belongs to the new payment: the "Payment
 taken on a closed payment" inbox item is dropped, and a `charge.refunded` for that charge is
@@ -74,9 +125,13 @@ The webhook takes the same locks. `UnappliedMoneyRefundHandler` used to read "is
 invoice's" and "was it ever unapplied" with no lock, so a `charge.refunded` that arrived while a
 re-invoice was still open (new payment not yet committed) claimed the event as a refund of
 unapplied money, and the refund was then recorded nowhere. Now, in its transaction, it takes the
-lock order the re-invoice uses (lot, invoice, payment, then the task keys: here the payment the
-money was taken on, then each open task's key), asks again whether the charge pays an invoice, and
-only then claims the event. If the re-invoice committed first, the charge now pays the new invoice,
+lock order the re-invoice uses (lot, invoice, payments, then the task keys): the distinct payments
+the open tasks were taken on, sorted, as one lock each, then the task keys, sorted (the re-invoice
+sorts its payments and keys the same way, so two tasks on one charge cannot deadlock), asks again whether the charge pays an invoice, and
+only then claims the event. (It asks "is this charge an invoice's" twice on purpose: once as a fast
+path before any lock, and again under the locks, where the answer is final.) The recorder's own
+reads (`resolveRefundedCharge`, `resolveApplied`) run in the handler's transaction, under those
+locks. If the re-invoice committed first, the charge now pays the new invoice,
 the handler steps aside, and the single-invoice refund path records the refund and the seller
 clawback on the new payment. Both sides take the locks in the same order, so neither waits on the
 other for the lock it holds.

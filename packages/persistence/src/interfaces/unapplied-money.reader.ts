@@ -59,6 +59,12 @@ export interface IUnappliedMoneyReader {
    * at once cannot both open a task. Released when the transaction ends.
    */
   lockKey(tx: Database, dedupeKey: string): Promise<void>;
+  /**
+   * Whether a refund of the task's charge was ever reported (in part, pending or in full), so a
+   * task still open may no longer hold all of its money. Pass the caller's transaction to read it
+   * under the task's lock.
+   */
+  hasRefundSeen(dedupeKey: string, tx?: Database): Promise<boolean>;
   /** Open tasks, newest first. Pass the caller's transaction to read what it has locked. */
   listOpen(
     input: OpenUnappliedMoneyFilter & { limit: number },

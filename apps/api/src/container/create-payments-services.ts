@@ -55,6 +55,7 @@ import { LateCaptureGate } from "../services/payment/late-capture-gate.js";
 import { LegalEntityBuyerPaymentAuthority } from "../services/payment/legal-entity-buyer-payment-authority.js";
 import { PaymentCaptureService } from "../services/payment/payment-capture.service.js";
 import {
+  type IPaymentCaptureGate,
   type IPaymentEligibilityGate,
   createPaymentEligibilityGate,
   paymentsAreLive,
@@ -114,7 +115,7 @@ export type ContainerPaymentsServices = {
   /** Expires unpaid invoices only once Stripe confirms no money can still reach them. */
   stalePaymentMaintenance: IStalePaymentMaintenance;
   /** The account checks both ways of paying share (closed organisations, unverified buyers). */
-  paymentEligibility: IPaymentEligibilityGate;
+  paymentEligibility: IPaymentEligibilityGate & IPaymentCaptureGate;
   invoiceRecipients: IInvoiceRecipients;
   /** Finance closing an unapplied-money task by hand. */
   unappliedMoneyHandling: IUnappliedMoneyHandling;

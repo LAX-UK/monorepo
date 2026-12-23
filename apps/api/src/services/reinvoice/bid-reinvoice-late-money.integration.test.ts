@@ -55,6 +55,7 @@ import { PurchaseCandidateReader } from "../organisation-buying/purchase-candida
 import { PurchaseInvoiceBooksService } from "../organisation-buying/purchase-invoice-books.service.js";
 import { refundBlockedCapture } from "../payment/payment-blocked-capture-ops.js";
 import { PaymentCaptureService } from "../payment/payment-capture.service.js";
+import type { PaymentCaptureBlock } from "../payment/payment-eligibility.gate.js";
 import { UnappliedMoneyRecorder } from "../payment/unapplied-money.recorder.js";
 import { PayoutAdjustmentService } from "../payout/payout-adjustment.service.js";
 import { StripePaymentWebhookService } from "../stripe-payment-webhook.service.js";
@@ -195,8 +196,11 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     atg: { soldOnAtg: async () => false },
     place: { check: async () => ({ ok: true }) },
     moneyPause: { assertNotPaused: async () => {} },
+    // The hold check every capture makes: nothing is held unless a case says so.
+    captureGate: { captureBlock: async () => captureBlock },
     now: () => new Date("2026-12-22T10:00:00Z"),
   });
+  let captureBlock: PaymentCaptureBlock | null = null;
 
   let gate: { reached: () => void; proceed: Promise<void> } | null = null;
   const run = randomUUID().slice(0, 8);
@@ -1046,5 +1050,178 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
       proceed();
       gate = null;
     }
+  });
+
+  const partRefundedCharge = (sale: { charge: string; intentId: string; oldPaymentId: string }) =>
+    ({ ...refundedCharge(sale), amount_refunded: 50_000 }) as unknown as Stripe.Charge;
+  const seenFor = async (key: string) =>
+    (
+      await db.execute<{ n: string }>(sql`
+        select count(*)::text as n from domain_events
+         where event_type = 'payment.unapplied_money_refund_seen' and payload->>'dedupeKey' = ${key}`)
+    ).rows[0]?.n;
+  const noNewInvoice = async (invoiceId: string) =>
+    expect(
+      await db.select().from(bidInvoice).where(eq(bidInvoice.followsInvoiceId, invoiceId)),
+    ).toHaveLength(0);
+
+  it("refuses money that is on hold (an AML hold) on the card and in the action, and raises nothing", async () => {
+    const sale = await lateSale();
+    captureBlock = { kind: "held", reason: "aml_hold" };
+    try {
+      const status = (await service.status(finance, sale.invoiceId))._unsafeUnwrap();
+      expect(status).toMatchObject({
+        state: "not_available",
+        code: "late_money_held",
+        reason: "This money is on hold. Clear the hold before re-invoicing.",
+      });
+      const refused = await service.reinvoice(finance, sale.invoiceId, { reason: "Paid late" });
+      expect(refused._unsafeUnwrapErr()).toMatchObject({ status: 409, code: "late_money_held" });
+      await noNewInvoice(sale.invoiceId);
+      // Money of the same sale stays an open task, to clear the hold and try again.
+      expect(await unapplied.listOpen({ paymentIntentId: sale.intentId, limit: 5 })).toHaveLength(
+        1,
+      );
+    } finally {
+      captureBlock = null;
+    }
+    const cleared = await service.reinvoice(finance, sale.invoiceId, { reason: "Hold cleared" });
+    expect(cleared.isOk()).toBe(true);
+  });
+
+  it("a closed account is held too", async () => {
+    const sale = await lateSale();
+    captureBlock = { kind: "refused", reason: "organisation_closed" };
+    try {
+      expect(
+        (await service.reinvoice(finance, sale.invoiceId, { reason: "Closed" }))._unsafeUnwrapErr(),
+      ).toMatchObject({ code: "late_money_held" });
+    } finally {
+      captureBlock = null;
+    }
+  });
+
+  it("a part refund the webhook saw first refuses the re-invoice: the money is not applied as a full payment", async () => {
+    const sale = await lateSale();
+    chargeRefunds.show(sale.charge, 50_000);
+    const handled = await webhooks.handleChargeRefunded(stripeEvent(), partRefundedCharge(sale));
+    expect(handled).toMatchObject({ processed: true, action: "unapplied_money_refunded" });
+    // The task stays open, with a marker under its key.
+    const open = await unapplied.listOpen({ paymentIntentId: sale.intentId, limit: 5 });
+    expect(open).toHaveLength(1);
+    expect(await seenFor(open[0]?.dedupeKey as string)).toBe("1");
+
+    const status = (await service.status(finance, sale.invoiceId))._unsafeUnwrap();
+    expect(status).toMatchObject({
+      state: "not_available",
+      code: "late_money_refunded",
+      reason:
+        "Some of this money was refunded. Refund the rest from the payments page, then re-invoice.",
+    });
+    const refused = await service.reinvoice(finance, sale.invoiceId, { reason: "Paid late" });
+    expect(refused._unsafeUnwrapErr()).toMatchObject({ status: 409, code: "late_money_refunded" });
+    await noNewInvoice(sale.invoiceId);
+    expect(await unapplied.listOpen({ paymentIntentId: sale.intentId, limit: 5 })).toHaveLength(1);
+  });
+
+  it("a full refund that is still pending is a refund seen too", async () => {
+    const sale = await lateSale();
+    // Stripe has the refund but it has not succeeded: nothing counted, nothing closed.
+    chargeRefunds.show(sale.charge, 0);
+    chargeRefunds.add({ chargeId: sale.charge, amountPence: 120_000, status: "pending" });
+    const handled = await webhooks.handleChargeRefunded(stripeEvent(), refundedCharge(sale));
+    expect(handled).toMatchObject({ processed: true, reason: "refunded_in_part" });
+    expect(await unapplied.listOpen({ paymentIntentId: sale.intentId, limit: 5 })).toHaveLength(1);
+    expect(
+      (await service.reinvoice(finance, sale.invoiceId, { reason: "Pending" }))._unsafeUnwrapErr(),
+    ).toMatchObject({ code: "late_money_refunded" });
+    await noNewInvoice(sale.invoiceId);
+  });
+
+  it("a part refund that arrives while the re-invoice holds its locks waits, then is the new invoice's refund and leaves no marker", async () => {
+    const sale = await lateSale();
+    chargeRefunds.show(sale.charge, 50_000);
+    let reached: () => void = () => {};
+    let proceed: () => void = () => {};
+    const atGate = new Promise<void>((resolve) => {
+      reached = resolve;
+    });
+    gate = {
+      reached,
+      proceed: new Promise<void>((resolve) => {
+        proceed = resolve;
+      }),
+    };
+    try {
+      const raising = service.reinvoice(finance, sale.invoiceId, { reason: "Paid the day after" });
+      await atGate;
+      const eventId = `evt_lm_${run}_${randomUUID()}`;
+      let settled = false;
+      const handling = webhooks
+        .handleChargeRefunded({ id: eventId } as unknown as Stripe.Event, partRefundedCharge(sale))
+        .finally(() => {
+          settled = true;
+        });
+      await new Promise((resolve) => setTimeout(resolve, 750));
+      expect(settled).toBe(false);
+
+      proceed();
+      const result = (await raising)._unsafeUnwrap();
+      expect(result.paid).toBe(true);
+      const handled = await handling;
+      // The money was applied first: the part refund is the new invoice's, not a marker on a task.
+      expect(handled).toMatchObject({ processed: true, action: "refund_received" });
+      const [fresh] = await db
+        .select()
+        .from(payment)
+        .where(eq(payment.invoiceId, result.newInvoiceId));
+      const refunds = await refundsOf([fresh?.id as string, sale.oldPaymentId]);
+      expect(refunds.records).toEqual([{ paymentId: fresh?.id, amount: 50_000 }]);
+      expect(
+        (
+          await db.execute<{ n: string }>(sql`
+            select count(*)::text as n from domain_events
+             where event_type = 'payment.unapplied_money_refund_seen'
+               and aggregate_id = ${sale.oldPaymentId}`)
+        ).rows[0]?.n,
+      ).toBe("0");
+    } finally {
+      proceed();
+      gate = null;
+    }
+  });
+
+  it("finance refunds the blocked capture as the card advises, and the sale can then be re-invoiced with nothing applied", async () => {
+    const sale = await lateSale();
+    createRefund.mockResolvedValueOnce({ kind: "created", refundId: `re_${sale.charge}` });
+    const refunded = await refundBlockedCapture(
+      blockedDeps,
+      staffId,
+      "staff",
+      sale.oldPaymentId,
+      ["finance"],
+      "Refund it",
+    );
+    expect(refunded.isOk()).toBe(true);
+    const [old] = await db.select().from(payment).where(eq(payment.id, sale.oldPaymentId));
+    expect(old?.status).toBe("refunded");
+
+    const status = (await service.status(finance, sale.invoiceId))._unsafeUnwrap();
+    expect(status).toMatchObject({ state: "available", lateMoneyMinor: null });
+    const result = (
+      await service.reinvoice(finance, sale.invoiceId, { reason: "Refunded, buyer pays again" })
+    )._unsafeUnwrap();
+    // Nothing is applied: the buyer pays the new invoice.
+    expect(result.paid).toBe(false);
+    const [fresh] = await db
+      .select()
+      .from(payment)
+      .where(eq(payment.invoiceId, result.newInvoiceId));
+    expect(fresh?.status).toBe("pending");
+    // The refund webhook that follows closes the finance task, never touching the new invoice.
+    chargeRefunds.show(sale.charge, 120_000);
+    const handled = await webhooks.handleChargeRefunded(stripeEvent(), refundedCharge(sale));
+    expect(handled).toMatchObject({ processed: true, reason: "refunded_in_full" });
+    expect(await unapplied.listOpen({ paymentIntentId: sale.intentId, limit: 5 })).toHaveLength(0);
   });
 });

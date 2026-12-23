@@ -22,6 +22,13 @@ const readyFacts: ReinvoiceFacts = {
   lot: "free",
 };
 
+const LATE = {
+  payer: { buyerId: "buyer-1", buyerLegalEntityId: "ent-buyer" },
+  amountPence: 120_000,
+  stripePaymentIntentId: "pi_late",
+  stripeChargeId: "ch_late",
+};
+
 function view(
   over: Partial<ReinvoiceView> = {},
   facts: Partial<ReinvoiceFacts> = {},
@@ -64,6 +71,7 @@ function setup(
     atg: { soldOnAtg: vi.fn().mockResolvedValue(false) },
     place: { check: vi.fn().mockResolvedValue({ ok: true }) },
     moneyPause: { assertNotPaused: vi.fn().mockResolvedValue(undefined) },
+    captureGate: { captureBlock: vi.fn().mockResolvedValue(null) },
     now: () => new Date("2026-12-22T10:00:00Z"),
     ...over,
   };
@@ -107,17 +115,35 @@ describe("BidReinvoiceService.status", () => {
   it("says what the buyer has already paid, which the new invoice takes", async () => {
     const { service } = setup(
       view({
-        lateMoney: {
-          amountPence: 120_000,
-          stripePaymentIntentId: "pi_late",
-          stripeChargeId: "ch_late",
-        },
+        lateMoney: LATE,
       }),
     );
     expect((await service.status(finance, INVOICE))._unsafeUnwrap()).toMatchObject({
       state: "available",
       lateMoneyMinor: 120_000,
     });
+  });
+
+  it("is not available while the money is on hold, asking the capture gate for its payer", async () => {
+    const captureBlock = vi.fn().mockResolvedValue({ kind: "held", reason: "aml_hold" });
+    const { service } = setup(view({ lateMoney: LATE }), { captureGate: { captureBlock } });
+    expect((await service.status(finance, INVOICE))._unsafeUnwrap()).toMatchObject({
+      state: "not_available",
+      code: "late_money_held",
+      reason: "This money is on hold. Clear the hold before re-invoicing.",
+    });
+    expect(captureBlock).toHaveBeenCalledWith({
+      payerUserId: "buyer-1",
+      buyerLegalEntityId: "ent-buyer",
+      alsoUserIds: ["buyer-1"],
+    });
+  });
+
+  it("does not ask the gate when no money arrived", async () => {
+    const captureBlock = vi.fn().mockResolvedValue(null);
+    const { service } = setup(view(), { captureGate: { captureBlock } });
+    await service.status(finance, INVOICE);
+    expect(captureBlock).not.toHaveBeenCalled();
   });
 
   it("is not available for an earlier default's invoice", async () => {
@@ -189,6 +215,24 @@ describe("BidReinvoiceService.status", () => {
 });
 
 describe("BidReinvoiceService.reinvoice", () => {
+  it("hands the repository the hold check, which asks the capture gate for the payer and fails closed", async () => {
+    const captureBlock = vi
+      .fn()
+      .mockResolvedValueOnce({ kind: "held", reason: "aml_hold" })
+      .mockResolvedValueOnce({ kind: "refused", reason: "organisation_closed" })
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(new Error("hold store unreadable"));
+    const { service, reinvoice } = setup(view(), { captureGate: { captureBlock } });
+    await service.reinvoice(finance, INVOICE, { reason: "Paid" });
+    const { lateMoneyHeld } = reinvoice.mock.calls[0]?.[0] as {
+      lateMoneyHeld: (p: typeof LATE.payer) => Promise<boolean>;
+    };
+    expect(await lateMoneyHeld(LATE.payer)).toBe(true);
+    expect(await lateMoneyHeld(LATE.payer)).toBe(true);
+    expect(await lateMoneyHeld(LATE.payer)).toBe(false);
+    await expect(lateMoneyHeld(LATE.payer)).rejects.toThrow("hold store unreadable");
+  });
+
   it("raises the new invoice for finance, with the reason, the mode and a seven day due date", async () => {
     const { service, reinvoice } = setup();
     const result = await service.reinvoice(finance, INVOICE, {

@@ -262,6 +262,8 @@ const ROUTES = [
   ...[
     ["available", null],
     ["not-available", null],
+    ["money-on-hold", null],
+    ["money-refunded", null],
     ["no-permission", null],
     ["done", null],
     ["confirm", "reinvoice-confirm"],

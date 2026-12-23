@@ -5,6 +5,12 @@
 export const UNAPPLIED_MONEY_EVENT = "payment.unapplied_money_received";
 /** Recorded when that money is refunded in full, which closes the finance task. */
 export const UNAPPLIED_MONEY_RESOLVED_EVENT = "payment.unapplied_money_resolved";
+/**
+ * Recorded under a task's key when Stripe reports any refund of its charge (in part, pending or
+ * in full). A part refund leaves the task open, so this marker is what tells a re-invoice that the
+ * money is no longer all there to apply.
+ */
+export const UNAPPLIED_MONEY_REFUND_SEEN_EVENT = "payment.unapplied_money_refund_seen";
 
 export const UNAPPLIED_MONEY_REASONS = [
   /**
@@ -140,10 +146,23 @@ export const UNAPPLIED_MONEY_REASONS = [
 
 export type UnappliedMoneyReason = (typeof UNAPPLIED_MONEY_REASONS)[number];
 
-/** Reasons that close once the money is captured for its invoice (recorded, or reinstated). */
+/**
+ * Money that reached an invoice's payment after the invoice was cancelled by a buyer default: at
+ * its own amount (`invoice_cancelled`) or at another (`amount_mismatch`, which the payment webhook
+ * checks before the status). A re-invoice reads and applies both.
+ */
+export const UNAPPLIED_MONEY_LATE_AFTER_CANCEL: readonly UnappliedMoneyReason[] = [
+  "invoice_cancelled",
+  "amount_mismatch",
+];
+
+/**
+ * Reasons that close once the money is captured for its invoice (recorded, reinstated, or applied
+ * to a re-invoice). Every late-money reason is in it, so applied money never leaves its task open.
+ */
 export const UNAPPLIED_MONEY_CLOSED_BY_CAPTURE: readonly UnappliedMoneyReason[] = [
   "paid_not_recorded",
-  "invoice_cancelled",
+  ...UNAPPLIED_MONEY_LATE_AFTER_CANCEL,
 ];
 
 /** Reasons finance handles from another inbox item (the closed-payment item), not this one. */

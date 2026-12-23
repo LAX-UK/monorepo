@@ -20,6 +20,7 @@ import {
   payment,
   saleSellerTerms,
 } from "@auction/db/schema";
+import { UNAPPLIED_MONEY_LATE_AFTER_CANCEL } from "@auction/domain";
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type {
   IBidReinvoiceReader,
@@ -117,12 +118,10 @@ async function creditedBy(
 /**
  * The open tasks that hold money which reached the cancelled payment: the payment webhook checks
  * the amount before the status, so late money of the wrong amount is kept as `amount_mismatch`,
- * not `invoice_cancelled`, and must be read the same way.
+ * not `invoice_cancelled`, and must be read the same way. The domain's list is the one a capture
+ * closes by, so money applied here always closes its task.
  */
-const LATE_MONEY_REASONS: ("invoice_cancelled" | "amount_mismatch")[] = [
-  "invoice_cancelled",
-  "amount_mismatch",
-];
+const LATE_MONEY_REASONS = UNAPPLIED_MONEY_LATE_AFTER_CANCEL;
 
 type LateMoneyRead = {
   readonly money: ReinvoiceLateMoney | null;
@@ -161,6 +160,14 @@ async function lateMoneyOf(
     return lateMoneyRefusal(
       "late_money_more_than_one",
       "More than one payment arrived for the cancelled invoice. Refund the extra ones from the payments page first.",
+    );
+  }
+  // A refund of this money (in part, or a full one still pending) was reported under its key:
+  // the task stays open with its full amount, but not all of it is there to apply.
+  if (await new DrizzleUnappliedMoneyReader(db).hasRefundSeen(item.dedupeKey, db)) {
+    return lateMoneyRefusal(
+      "late_money_refunded",
+      "Some of this money was refunded. Refund the rest from the payments page, then re-invoice.",
     );
   }
   if (item.paymentGroupId) {
@@ -244,12 +251,32 @@ async function lateMoneyOf(
   }
   return {
     money: {
+      payer: {
+        buyerId: paid.buyerId,
+        buyerLegalEntityId: paid.buyerLegalEntityId,
+      },
       amountPence: amount,
       stripePaymentIntentId: item.stripePaymentIntentId,
       stripeChargeId: item.stripeChargeId,
     },
     refusal: null,
   };
+}
+
+/** Whether the payment ever captured (a `payment.captured` event), i.e. ever held a sale's money. */
+async function everCaptured(db: Database, paymentId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: domainEvent.id })
+    .from(domainEvent)
+    .where(
+      and(
+        eq(domainEvent.aggregateType, "payment"),
+        eq(domainEvent.aggregateId, paymentId),
+        eq(domainEvent.eventType, "payment.captured"),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
 }
 
 async function lotStanding(
@@ -402,15 +429,19 @@ export class DrizzleBidReinvoiceRepository implements IBidReinvoiceRepository {
         .select({ id: payment.id })
         .from(payment)
         .where(eq(payment.invoiceId, input.creditedInvoiceId))
+        .orderBy(asc(payment.id))
         .for("update");
       const unapplied = new DrizzleUnappliedMoneyReader(database);
+      // Sorted keys: the refund webhook takes the same payments, then keys, in the same order.
+      const keys: string[] = [];
       for (const row of lockedPayments) {
         const open = await unapplied.listOpen(
           { paymentId: row.id, reasons: LATE_MONEY_REASONS, limit: 5 },
           database,
         );
-        for (const task of open) await unapplied.lockKey(database, task.dedupeKey);
+        keys.push(...open.map((task) => task.dedupeKey));
       }
+      for (const key of keys.sort()) await unapplied.lockKey(database, key);
 
       const read = await snapshot(database, input.creditedInvoiceId, input.booksMode);
       if (!read) return { kind: "not_found" } as const;
@@ -432,7 +463,11 @@ export class DrizzleBidReinvoiceRepository implements IBidReinvoiceRepository {
       if (!paid) {
         return refuse("payment_record_missing", "This invoice has no payment record to follow.");
       }
-      if (paid.status !== "cancelled") {
+      // A payment a blocked-capture refund moved cancelled -> refunded is accepted too: its money is
+      // back with the buyer, so the new invoice is paid with nothing applied. A refunded payment
+      // that ever captured held a sale's money and is never followed.
+      const refundedUnheld = paid.status === "refunded" && !(await everCaptured(database, paid.id));
+      if (paid.status !== "cancelled" && !refundedUnheld) {
         return refuse(
           "payment_not_cancelled",
           "The payment for this invoice is not cancelled, so a new invoice cannot follow it.",
@@ -444,6 +479,14 @@ export class DrizzleBidReinvoiceRepository implements IBidReinvoiceRepository {
         return refuse(read.view.lateMoneyRefusal.code, read.view.lateMoneyRefusal.message);
       }
       const late = read.view.lateMoney;
+      // The hold check every capture makes (AML hold, sanctions, a closed account), asked under
+      // the locks: no way of capturing skips it, and a re-invoice that applies money is one.
+      if (late && (await input.lateMoneyHeld(late.payer))) {
+        return refuse(
+          "late_money_held",
+          "This money is on hold. Clear the hold before re-invoicing.",
+        );
+      }
       if (late && !this.lateMoney) {
         return refuse(
           "late_money_not_supported_here",

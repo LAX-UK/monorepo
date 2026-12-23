@@ -45,6 +45,31 @@ export const REINVOICE_SCENARIOS: readonly ReinvoiceScenario[] = [
     outcome: "raised",
   },
   {
+    id: "money-on-hold",
+    title: "Not available, the buyer's money is on hold",
+    status: {
+      state: "not_available",
+      canAct: true,
+      invoiceId: INVOICE,
+      code: "late_money_held",
+      reason: "This money is on hold. Clear the hold before re-invoicing.",
+    },
+    outcome: "raised",
+  },
+  {
+    id: "money-refunded",
+    title: "Not available, some of the money was refunded",
+    status: {
+      state: "not_available",
+      canAct: true,
+      invoiceId: INVOICE,
+      code: "late_money_refunded",
+      reason:
+        "Some of this money was refunded. Refund the rest from the payments page, then re-invoice.",
+    },
+    outcome: "raised",
+  },
+  {
     id: "no-permission",
     title: "No permission",
     status: { ...available, canAct: false },

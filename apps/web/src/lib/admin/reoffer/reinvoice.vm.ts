@@ -139,4 +139,6 @@ export const REINVOICE_STATE_CHANGED_CODES: ReadonlySet<string> = new Set([
   "late_money_part_paid",
   "late_money_already_recorded",
   "late_money_booked",
+  "late_money_refunded",
+  "late_money_held",
 ]);

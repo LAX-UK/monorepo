@@ -85,6 +85,8 @@ export const REINVOICE_NOT_AVAILABLE_CODES = [
   "late_money_part_paid",
   "late_money_already_recorded",
   "late_money_booked",
+  "late_money_refunded",
+  "late_money_held",
 ] as const;
 
 /**

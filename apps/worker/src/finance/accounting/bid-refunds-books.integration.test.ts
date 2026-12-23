@@ -779,6 +779,7 @@ describe.skipIf(!HAS_DB)(
           booksMode: "test_org",
           raisedAt: new Date("2031-12-02T10:00:00Z"),
           dueAt: new Date("2031-12-09T23:59:59Z"),
+          lateMoneyHeld: async () => false,
         });
         expect(outcome.kind).toBe("raised");
         if (outcome.kind !== "raised") return;

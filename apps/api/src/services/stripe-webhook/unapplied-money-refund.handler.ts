@@ -28,7 +28,7 @@ export class UnappliedMoneyRefundHandler {
       >;
       /** The payment lock every refund and the re-invoice take; held here in the same order. */
       paymentRefunds: Pick<IPaymentRefundLedger, "lockPaymentInTransaction">;
-      recorder: Pick<IUnappliedMoneyRecorder, "resolveRefundedCharge">;
+      recorder: Pick<IUnappliedMoneyRecorder, "resolveRefundedCharge" | "markRefundSeen">;
       /** Stripe's refunds for the charge: only succeeded ones count as money returned. */
       chargeRefunds: Pick<IChargeRefundsReader, "listChargeRefunds">;
     },
@@ -40,8 +40,9 @@ export class UnappliedMoneyRefundHandler {
       typeof charge.payment_intent === "string"
         ? charge.payment_intent
         : (charge.payment_intent?.id ?? null);
-    // The charge pays an invoice (a task raised before the payment was recorded, then closed by
-    // the capture): this is that invoice's refund, with its handling and clawback. Matched by
+    // A fast path, asked before any lock is taken (and asked again under the locks below, where
+    // the answer is final): the charge pays an invoice (a task raised before the payment was
+    // recorded, then closed by the capture): this is that invoice's refund, with its handling and clawback. Matched by
     // intent too when the invoice recorded no charge, as wide as the unapplied match below.
     if (await this.deps.reader.isChargeOfPaidInvoice({ chargeId: charge.id, paymentIntentId })) {
       return null;
@@ -60,12 +61,18 @@ export class UnappliedMoneyRefundHandler {
     // finished or waiting for us once they are ours.
     const open = await this.deps.reader.listOpenByChargeId(charge.id);
     return this.deps.transactionRunner.runInTransaction(async (tx) => {
-      // The re-invoice's lock order: the payment the money was taken on, then the task's key. A
-      // re-invoice already past those locks has committed by the time we hold them.
-      for (const task of open) {
-        if (task.paymentId)
-          await this.deps.paymentRefunds.lockPaymentInTransaction(tx, task.paymentId);
-        await this.deps.reader.lockKey(tx, task.dedupeKey);
+      // The re-invoice's lock order (lot, invoice, payments, task keys): the distinct payments the
+      // money was taken on, sorted, then the tasks' keys, sorted. A fixed order means two tasks
+      // on one charge, or two refunds at once, can never wait on each other. A re-invoice already
+      // past those locks has committed by the time we hold them.
+      const paymentIds = [
+        ...new Set(open.flatMap((task) => (task.paymentId ? [task.paymentId] : []))),
+      ];
+      for (const paymentId of paymentIds.sort()) {
+        await this.deps.paymentRefunds.lockPaymentInTransaction(tx, paymentId);
+      }
+      for (const key of open.map((task) => task.dedupeKey).sort()) {
+        await this.deps.reader.lockKey(tx, key);
       }
       // Asked again under the locks: the money may have been applied to a new invoice meanwhile.
       // It is then that invoice's money, and its refund is recorded, with the seller's clawback,
@@ -82,6 +89,13 @@ export class UnappliedMoneyRefundHandler {
       );
       if (!claimed) return { processed: false, action: "skipped", reason: "duplicate_event" };
       const fullyRefunded = countedPence >= (charge.amount ?? 0);
+      // Any refund (in part, still pending, or in full) is written under each task's key first, so
+      // a task that stays open is known to be refunded at least in part and is never applied to a
+      // new invoice as if it were whole. Read under the held locks, as the resolve below is.
+      await this.deps.recorder.markRefundSeen(tx, open, {
+        chargeId: charge.id,
+        refundedPence: countedPence,
+      });
       if (fullyRefunded) await this.deps.recorder.resolveRefundedCharge(tx, charge.id);
       return {
         processed: true,

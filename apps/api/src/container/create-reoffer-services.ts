@@ -54,7 +54,7 @@ export function createReofferServices(input: {
   repos: Pick<ContainerRepositories, "lotRepo">;
   payments: Pick<
     ContainerPaymentsServices,
-    "lotInvoiceInitiationService" | "invoiceRaiser" | "paymentCaptureService"
+    "lotInvoiceInitiationService" | "invoiceRaiser" | "paymentCaptureService" | "paymentEligibility"
   >;
 }): ContainerReofferServices {
   const { db, platform, payments } = input;
@@ -147,6 +147,8 @@ export function createReofferServices(input: {
       atg: links,
       place,
       moneyPause,
+      // The same account, AML hold and sanctions check the webhook and every staff capture ask.
+      captureGate: payments.paymentEligibility,
     }),
   };
 }

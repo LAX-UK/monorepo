@@ -364,6 +364,20 @@ describe("Re-invoice contracts", () => {
         code: "late_money_overpaid",
         reason: "More than the invoice.",
       },
+      {
+        state: "not_available",
+        canAct: true,
+        invoiceId,
+        code: "late_money_held",
+        reason: "This money is on hold. Clear the hold before re-invoicing.",
+      },
+      {
+        state: "not_available",
+        canAct: true,
+        invoiceId,
+        code: "late_money_refunded",
+        reason: "Some of this money was refunded.",
+      },
       { state: "done", canAct: true, invoiceId, newInvoiceId: invoiceId, newInvoiceNumber: null },
     ]) {
       expect(reinvoiceStatusSchema.safeParse(status).success).toBe(true);

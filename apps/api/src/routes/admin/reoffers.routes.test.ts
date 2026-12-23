@@ -396,13 +396,20 @@ describe("admin re-invoice routes", () => {
     });
   });
 
-  it("lets anyone who can read lots see where the action stands", async () => {
-    const { app, reoffer } = build({ role: "staff", staffRoles: ["read_only"] });
+  it("lets finance see where the action stands", async () => {
+    const { app, reoffer } = build({ role: "staff", staffRoles: ["administrator"] });
     const res = await app.request(`http://test/admin${path}`);
     expect(res.status).toBe(200);
     expect(reoffer.reinvoice.status).toHaveBeenCalledWith(
       expect.objectContaining({ role: "staff" }),
       INVOICE,
     );
+  });
+
+  it("does not show the buyer's account or the money to someone who can only read lots", async () => {
+    const { app, reoffer } = build({ role: "staff", staffRoles: ["read_only"] });
+    const res = await app.request(`http://test/admin${path}`);
+    expect(res.status).toBe(403);
+    expect(reoffer.reinvoice.status).not.toHaveBeenCalled();
   });
 });

@@ -159,6 +159,8 @@ describe("Re-invoice on the Buyer default card", () => {
     "money_paused",
     "not_latest_default",
     "late_money_overpaid",
+    "late_money_held",
+    "late_money_refunded",
   ])(
     "reads the page again when the sale moved on (%s), and keeps the words in the dialog",
     async (code) => {

@@ -2,6 +2,7 @@ import type { Database } from "@auction/db";
 import { domainEvent, payment } from "@auction/db/schema";
 import {
   UNAPPLIED_MONEY_EVENT,
+  UNAPPLIED_MONEY_REFUND_SEEN_EVENT,
   UNAPPLIED_MONEY_RESOLVED_EVENT,
   type UnappliedMoneyPayload,
 } from "@auction/domain";
@@ -88,6 +89,20 @@ export class DrizzleUnappliedMoneyReader implements IUnappliedMoneyReader {
               ? sql`${field("stripePaymentIntentId")} = ${charge.paymentIntentId}`
               : undefined,
           ),
+        ),
+      )
+      .limit(1);
+    return Boolean(row);
+  }
+
+  async hasRefundSeen(dedupeKey: string, tx?: Database): Promise<boolean> {
+    const [row] = await (tx ?? this.db)
+      .select({ id: domainEvent.id })
+      .from(domainEvent)
+      .where(
+        and(
+          eq(domainEvent.eventType, UNAPPLIED_MONEY_REFUND_SEEN_EVENT),
+          sql`${field("dedupeKey")} = ${dedupeKey}`,
         ),
       )
       .limit(1);
