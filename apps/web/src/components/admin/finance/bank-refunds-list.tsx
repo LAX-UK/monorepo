@@ -2,11 +2,12 @@
 
 import {
   type BankRefundActions,
+  REAL_BANK_REFUND_ACTIONS,
+} from "@/components/admin/finance/bank-refund-actions";
+import {
   BankRefundApproveDialog,
   BankRefundRecordDialog,
-  BankRefundRequestDialog,
-  REAL_BANK_REFUND_ACTIONS,
-  type RequestDialogStart,
+  BankRefundWithdrawDialog,
 } from "@/components/admin/finance/bank-refund-dialogs";
 import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
 import {
@@ -14,7 +15,6 @@ import {
   BANK_REFUND_COPY,
   BANK_REFUND_EMPTY_COPY,
   bankRefundHref,
-  bankRefundStatus,
   bankRefundTabs,
   bankRefundsHref,
   destinationLabel,
@@ -26,7 +26,6 @@ import {
   PrimaryCell,
   StaffButton,
   StaffDate,
-  StatusBadge,
   formatStaffMoney,
 } from "@auction/staff-ui";
 import type { DirectBankRefundDto, DirectBankRefundStatusDto } from "@auction/validators";
@@ -41,43 +40,66 @@ export type BankRefundsListProps = {
   loadError: string | null;
   /** The fixture page passes stand-ins and opens a dialog; everywhere else the real actions run. */
   actions?: BankRefundActions;
-  startWithRequest?: RequestDialogStart;
   startWithApprove?: { refund: DirectBankRefundDto; failure: string | null };
+  startWithWithdraw?: DirectBankRefundDto;
 };
 
-/** What a row offers next: Approve, the reason you cannot, Record, or what Books answered. */
+/** What a row offers next: Approve, the reason you cannot, Record, Withdraw, or what Books answered. */
 function NextStep({
   refund,
   canAct,
   onApprove,
   onRecord,
+  onWithdraw,
 }: {
   refund: DirectBankRefundDto;
   canAct: boolean;
   onApprove: (refund: DirectBankRefundDto) => void;
   onRecord: (refund: DirectBankRefundDto) => void;
+  onWithdraw: (refund: DirectBankRefundDto) => void;
 }) {
+  const withdraw =
+    canAct && refund.canWithdraw ? (
+      <StaffButton size="sm" variant="danger-secondary" onClick={() => onWithdraw(refund)}>
+        {BANK_REFUND_COPY.withdrawLabel}
+      </StaffButton>
+    ) : null;
   if (refund.status === "requested") {
-    if (canAct && refund.canApprove) {
-      return (
-        <StaffButton size="sm" variant="secondary" onClick={() => onApprove(refund)}>
-          Approve
-        </StaffButton>
-      );
-    }
     return (
-      <span className="whitespace-normal text-staff-xs text-staff-muted">
-        {refund.approveRefusal ?? "A member of staff with finance access approves this."}
-      </span>
+      <div className="flex flex-wrap items-center gap-2">
+        {canAct && refund.canApprove ? (
+          <StaffButton size="sm" variant="secondary" onClick={() => onApprove(refund)}>
+            Approve
+          </StaffButton>
+        ) : (
+          <span className="whitespace-normal text-staff-xs text-staff-muted">
+            {refund.approveRefusal ?? "A member of staff with finance access approves this."}
+          </span>
+        )}
+        {withdraw}
+      </div>
     );
   }
   if (refund.status === "approved") {
-    return canAct && refund.canRecord ? (
-      <StaffButton size="sm" variant="secondary" onClick={() => onRecord(refund)}>
-        Record in Books
-      </StaffButton>
-    ) : (
-      <span className="text-staff-xs text-staff-muted">Waiting to be paid and recorded.</span>
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        {canAct && refund.canRecord ? (
+          <StaffButton size="sm" variant="secondary" onClick={() => onRecord(refund)}>
+            Record in Books
+          </StaffButton>
+        ) : (
+          <span className="text-staff-xs text-staff-muted">Waiting to be paid and recorded.</span>
+        )}
+        {withdraw}
+      </div>
+    );
+  }
+  if (refund.status === "withdrawn") {
+    return (
+      <span className="whitespace-normal text-staff-xs text-staff-muted">
+        Withdrawn{refund.withdrawnBy ? ` by ${refund.withdrawnBy.name}` : ""}. Its credit note can
+        be asked for again.
+      </span>
     );
   }
   return (
@@ -92,18 +114,21 @@ function NextStep({
 
 /**
  * Finance › Bank refunds on the staff list template: refunds paid by bank to the account the money
- * came from. One tab per stage. Asking opens the request dialog; the approve and record dialogs
+ * came from. One tab per stage, so a row carries no status of its own. A request starts from the
+ * payment (Payments › Request bank refund), not from here; the approve, record and withdraw dialogs
  * are the same confirm dialog the other money actions use, each behind "Confirm it's you".
  */
 export function BankRefundsList(props: BankRefundsListProps) {
   const { search, status, refunds, canAct } = props;
   const actions = props.actions ?? REAL_BANK_REFUND_ACTIONS;
   const { pending, navigate, Link: ListLink } = useStaffListNavigation();
-  const [requesting, setRequesting] = useState(Boolean(props.startWithRequest));
   const [approving, setApproving] = useState<DirectBankRefundDto | null>(
     props.startWithApprove?.refund ?? null,
   );
   const [recording, setRecording] = useState<DirectBankRefundDto | null>(null);
+  const [withdrawing, setWithdrawing] = useState<DirectBankRefundDto | null>(
+    props.startWithWithdraw ?? null,
+  );
 
   const columns = useMemo<DataColumn<DirectBankRefundDto>[]>(
     () => [
@@ -164,27 +189,19 @@ export function BankRefundsList(props: BankRefundsListProps) {
         cell: (row) => <StaffDate value={row.requestedAt} withTime className="whitespace-normal" />,
       },
       {
-        id: "status",
-        header: "Status",
-        width: "188px",
-        mobile: "meta",
-        truncate: false,
-        cell: (row) => (
-          <span className="inline-block pr-3">
-            <StatusBadge tone={bankRefundStatus(row.status).tone}>
-              {bankRefundStatus(row.status).label}
-            </StatusBadge>
-          </span>
-        ),
-      },
-      {
         id: "next",
         header: "Next step",
         minWidth: "200px",
         mobile: "actions",
         truncate: false,
         cell: (row) => (
-          <NextStep refund={row} canAct={canAct} onApprove={setApproving} onRecord={setRecording} />
+          <NextStep
+            refund={row}
+            canAct={canAct}
+            onApprove={setApproving}
+            onRecord={setRecording}
+            onWithdraw={setWithdrawing}
+          />
         ),
       },
     ],
@@ -201,13 +218,6 @@ export function BankRefundsList(props: BankRefundsListProps) {
         Link={ListLink}
         listKey="bid-admin.bank-refunds"
         access={canAct ? "full" : "read-only"}
-        primaryAction={
-          canAct ? (
-            <StaffButton variant="primary" onClick={() => setRequesting(true)}>
-              {BANK_REFUND_COPY.requestLabel}
-            </StaffButton>
-          ) : undefined
-        }
         views={<DataViews views={bankRefundTabs(search)} activeId={status} Link={ListLink} />}
         loading={pending}
         filtered={false}
@@ -231,12 +241,6 @@ export function BankRefundsList(props: BankRefundsListProps) {
           defaultDensity: "comfortable",
         }}
       />
-      <BankRefundRequestDialog
-        open={requesting}
-        onOpenChange={setRequesting}
-        actions={actions}
-        {...(props.startWithRequest ? { start: props.startWithRequest } : {})}
-      />
       <BankRefundApproveDialog
         refund={approving}
         onOpenChange={(open) => {
@@ -244,6 +248,13 @@ export function BankRefundsList(props: BankRefundsListProps) {
         }}
         actions={actions}
         initialFailure={props.startWithApprove?.failure ?? null}
+      />
+      <BankRefundWithdrawDialog
+        refund={withdrawing}
+        onOpenChange={(open) => {
+          if (!open) setWithdrawing(null);
+        }}
+        actions={actions}
       />
       <BankRefundRecordDialog
         refund={recording}

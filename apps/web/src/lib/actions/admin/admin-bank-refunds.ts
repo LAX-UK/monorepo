@@ -18,15 +18,20 @@ import {
 } from "@/lib/navigation/staff-nav-access";
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
 import {
+  type BankSourceRecordedDto,
   type DirectBankRefundDto,
   type EligibleBankRefundDto,
   approveDirectBankRefundBodySchema,
   bankRefundPaymentIdParamSchema,
+  bankSourceRecordedSchema,
+  correctBankSourceBodySchema,
   directBankRefundIdParamSchema,
   directBankRefundSchema,
   eligibleBankRefundSchema,
+  recordBankSourceBodySchema,
   recordDirectBankRefundBodySchema,
   requestDirectBankRefundBodySchema,
+  withdrawDirectBankRefundBodySchema,
 } from "@auction/validators";
 import { revalidatePath } from "next/cache";
 
@@ -61,6 +66,24 @@ export type RecordBankRefundInput = {
   paidOn: string;
   idempotencyKey: string;
 };
+
+export type WithdrawBankRefundInput = {
+  refundId: string;
+  reason: string;
+  idempotencyKey: string;
+};
+
+/**
+ * The account is typed here and nowhere else, sent to the API once and never returned or kept: the
+ * answer carries the sort code and last four digits only.
+ */
+export type RecordBankSourceInput = {
+  paymentId: string;
+  sortCode: string;
+  accountNumber: string;
+  idempotencyKey: string;
+};
+export type CorrectBankSourceInput = RecordBankSourceInput & { reason: string };
 
 async function send(
   path: string,
@@ -168,5 +191,96 @@ export async function lookUpBankRefundResultAction(
         "GET /admin/finance/bank-refunds/eligible",
       ),
     );
+  });
+}
+
+/** Takes a mistaken request back, with a reason; its credit note can then be asked for again. */
+export async function withdrawBankRefundResultAction(
+  input: WithdrawBankRefundInput,
+): Promise<ActionResult<DirectBankRefundDto>> {
+  return instrumentServerAction("withdrawBankRefundResultAction", async () => {
+    const denied = await denyUnlessAdminCapability(DIRECT_BANK_REFUND_ACCESS);
+    if (denied) return denied;
+    const id = directBankRefundIdParamSchema.safeParse({ refundId: input.refundId });
+    if (!id.success) return actionFailure("That bank refund could not be found.");
+    const body = withdrawDirectBankRefundBodySchema.safeParse({ reason: input.reason });
+    if (!body.success) return actionFailure(firstZodErrorMessage(body.error));
+    return send(
+      `${BANK_REFUNDS}/${encodeURIComponent(id.data.refundId)}/withdraw`,
+      body.data,
+      input.idempotencyKey,
+      "POST /admin/finance/bank-refunds/:refundId/withdraw",
+    );
+  });
+}
+
+async function sendSource(
+  paymentId: string,
+  suffix: "" | "/correction",
+  method: "PUT" | "POST",
+  body: unknown,
+  idempotencyKey: string,
+): Promise<ActionResult<BankSourceRecordedDto>> {
+  const path = `/admin/payments/${encodeURIComponent(paymentId)}/bank-source${suffix}`;
+  const res = await authedServerFetch(path, {
+    method,
+    headers: { "Content-Type": "application/json", ...idempotencyHeader(idempotencyKey) },
+    body: JSON.stringify(body),
+  });
+  if (await isStaffStepUpResponse(res)) return stepUpRequiredFailure();
+  if (!res.ok) {
+    const refusal = await refusalOf(res);
+    return actionFailure(refusal.message, undefined, res.status, refusal.code);
+  }
+  const recorded = readDataEnvelope(
+    await readJsonBody(res),
+    bankSourceRecordedSchema,
+    `${method} /admin/payments/:paymentId/bank-source${suffix}`,
+  );
+  revalidatePath("/admin/payments");
+  revalidatePath(BANK_REFUNDS);
+  return actionSuccess(recorded);
+}
+
+/** Records where a bank payment's money came from (the only place an account number is typed). */
+export async function recordBankSourceResultAction(
+  input: RecordBankSourceInput,
+): Promise<ActionResult<BankSourceRecordedDto>> {
+  return instrumentServerAction("recordBankSourceResultAction", async () => {
+    const denied = await denyUnlessAdminCapability(DIRECT_BANK_REFUND_ACCESS);
+    if (denied) return denied;
+    const id = bankRefundPaymentIdParamSchema.safeParse({ paymentId: input.paymentId });
+    if (!id.success) return actionFailure("That payment could not be found.");
+    const body = recordBankSourceBodySchema.safeParse({
+      sortCode: input.sortCode,
+      accountNumber: input.accountNumber,
+    });
+    if (!body.success) {
+      return actionFailure("Enter a six-digit sort code and an eight-digit account number.");
+    }
+    return sendSource(id.data.paymentId, "", "PUT", body.data, input.idempotencyKey);
+  });
+}
+
+/** The reviewed correction of an account already on record: a reason, and the old record is kept. */
+export async function correctBankSourceResultAction(
+  input: CorrectBankSourceInput,
+): Promise<ActionResult<BankSourceRecordedDto>> {
+  return instrumentServerAction("correctBankSourceResultAction", async () => {
+    const denied = await denyUnlessAdminCapability(DIRECT_BANK_REFUND_ACCESS);
+    if (denied) return denied;
+    const id = bankRefundPaymentIdParamSchema.safeParse({ paymentId: input.paymentId });
+    if (!id.success) return actionFailure("That payment could not be found.");
+    const body = correctBankSourceBodySchema.safeParse({
+      sortCode: input.sortCode,
+      accountNumber: input.accountNumber,
+      reason: input.reason,
+    });
+    if (!body.success) {
+      return actionFailure(
+        "Enter a six-digit sort code, an eight-digit account number and a reason.",
+      );
+    }
+    return sendSource(id.data.paymentId, "/correction", "POST", body.data, input.idempotencyKey);
   });
 }

@@ -3,6 +3,7 @@ import {
   type DataView as StaffDataView,
   type StatusPresentation,
   type TimelineEvent,
+  formatStaffDateWithYear,
   formatStaffMoney,
 } from "@auction/staff-ui";
 import {
@@ -33,6 +34,7 @@ const TAB_LABELS: Readonly<Record<DirectBankRefundStatusDto, string>> = {
   requested: "Waiting for approval",
   approved: "Approved, to pay",
   recorded: "Recorded in Books",
+  withdrawn: "Withdrawn",
 };
 
 export function activeBankRefundStatus(search: BankRefundsSearch): DirectBankRefundStatusDto {
@@ -63,6 +65,7 @@ const STATUS_PRESENTATION: Readonly<Record<DirectBankRefundStatusDto, StatusPres
   requested: { label: "Waiting for approval", tone: "warning" },
   approved: { label: "Approved, to pay", tone: "info" },
   recorded: { label: "Recorded", tone: "success" },
+  withdrawn: { label: "Withdrawn", tone: "neutral" },
 };
 
 export function bankRefundStatus(status: DirectBankRefundStatusDto): StatusPresentation {
@@ -83,7 +86,7 @@ export const BANK_REFUND_EMPTY_COPY: Readonly<
   requested: {
     title: "No bank refunds are waiting for approval",
     description:
-      "When someone asks to refund a payment by bank, it appears here for a different member of staff to approve. Refunds go only to the account the money came from.",
+      "To ask for one, open the payment in Payments and choose Request bank refund. It then appears here for a different member of staff to approve. Refunds go only to the account the money came from.",
   },
   approved: {
     title: "Nothing is waiting to be recorded",
@@ -94,6 +97,10 @@ export const BANK_REFUND_EMPTY_COPY: Readonly<
     title: "No bank refunds have been recorded yet",
     description: "Refunds recorded in Books appear here with what Books answered.",
   },
+  withdrawn: {
+    title: "No requests have been withdrawn",
+    description: "A request taken back before it was paid appears here, with who withdrew it.",
+  },
 };
 
 export const BANK_REFUND_COPY = {
@@ -101,24 +108,54 @@ export const BANK_REFUND_COPY = {
   requestTitle: "Request a bank refund",
   requestDescription:
     "The refund goes to the account the money came from. A different member of staff approves it before it is paid.",
-  paymentLabel: "Payment ID",
-  paymentHelp: "The payment the money came in on. Open it from Payments to copy its ID.",
-  lookUp: "Look up",
+  lookingUp: "Checking what this payment can give back…",
   amountLabel: "Amount to refund",
   reasonLabel: "Reason",
   reasonHelp: "Kept in the audit trail for the person who approves it.",
   reasonPlaceholder: "Why this payment is being refunded by bank",
   destinationNote: "This is the account the money came from. It cannot be changed here.",
+  recordedByLabel: "Account recorded by",
+  paymentLeftLabel: "Left on the payment to refund",
   noCreditNotes: "This payment has no credit note that a bank refund can go against.",
   requestSuccess: "Bank refund requested. A different member of staff must approve it.",
   approveSuccess: "Bank refund approved. Pay it from the bank, then record the day it was paid.",
   recordSuccess: "Bank refund recorded. It will reach Books shortly.",
+  withdrawLabel: "Withdraw",
+  withdrawTitle: "Withdraw this bank refund request?",
+  withdrawDescription:
+    "Nothing is paid. The credit note is free to be asked for again. This is kept in the audit trail.",
+  withdrawReasonLabel: "Why it is being withdrawn",
+  withdrawReasonHelp: "Kept in the audit trail with your name.",
+  withdrawSuccess: "Request withdrawn. Its credit note can be asked for again.",
   failureTitle: "Nothing was changed",
   recordTitle: "Record the bank refund",
   recordDescription:
     "Record this once the money has left the bank. It is then recorded in Books against the credit note.",
   paidOnLabel: "Day paid",
   paidOnMissing: "Enter the day the refund left the bank.",
+} as const;
+
+export const BANK_SOURCE_COPY = {
+  recordLabel: "Record sending account",
+  correctLabel: "Correct sending account",
+  recordTitle: "Record the account this payment came from",
+  correctTitle: "Correct the sending account",
+  recordDescription:
+    "A bank refund goes only to this account. Enter it exactly as it appears on the bank statement. It is stored encrypted and shown as the sort code and last four digits only.",
+  correctDescription:
+    "Adds a corrected record. The earlier one stays in the history. A correction is not possible while a bank refund request is waiting on this payment: withdraw it first.",
+  sortCodeLabel: "Sort code",
+  sortCodeHelp: "Six digits, for example 12-34-56.",
+  accountNumberLabel: "Account number",
+  accountNumberHelp: "Eight digits. It is not shown again once saved.",
+  onRecordLabel: "On record",
+  reasonLabel: "Why it is being corrected",
+  reasonHelp: "Kept in the audit trail with your name.",
+  recordedSuccess: "Sending account recorded.",
+  unchangedSuccess: "That sending account was already on record.",
+  correctedSuccess: "Sending account corrected. The earlier record is kept in the history.",
+  invalid: "Enter a six-digit sort code and an eight-digit account number.",
+  failureTitle: "Nothing was changed",
 } as const;
 
 export function requestFacts(
@@ -148,8 +185,17 @@ export function approveFacts(
     { label: "Refund to", value: destinationLabel(refund.destination) },
     { label: "Credit note", value: refund.creditNoteReference },
     { label: "Asked by", value: refund.requestedBy.name },
+    {
+      label: BANK_REFUND_COPY.recordedByLabel,
+      value: `${refund.sourceRecordedBy.name}, ${formatSourceDay(refund.sourceRecordedAt)}`,
+    },
     { label: "Reason", value: refund.reason },
   ];
+}
+
+/** The day an account was recorded, as "Mon 21 Dec 2026" (London). */
+export function formatSourceDay(iso: string): string {
+  return formatStaffDateWithYear(iso);
 }
 
 /** The message a row's panel shows when the signed-in person asked for it themselves. */
@@ -161,10 +207,13 @@ const AUDIT_TITLES: Readonly<Record<DirectBankRefundDetailDto["audit"][number]["
   {
     requested: "Refund requested",
     approved: "Refund approved",
+    withdrawn: "Request withdrawn",
     refused: "Refused",
     recorded_in_books: "Marked paid and recorded",
     books_refunded: "Refunded in Books",
     books_rejected: "Books did not accept the refund",
+    source_recorded: "Sending account recorded",
+    source_superseded: "Sending account corrected",
   };
 
 /** The refund's audit trail as timeline events, oldest first; a refusal carries its sentence. */

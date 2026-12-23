@@ -1,5 +1,6 @@
 "use client";
 
+import { usePaymentBankRefundActions } from "@/components/admin/payments/payment-bank-refund-actions";
 import { usePaymentMoneyActions } from "@/components/admin/payments/payment-money-actions";
 import { PaymentQuickView } from "@/components/admin/payments/payment-quick-view";
 import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
@@ -54,6 +55,11 @@ export type PaymentsStaffListProps = {
   summary: AdminPaymentsSummary;
   attentionCounts: { manualReviewCount: number; disputesOpen: number };
   canWritePayments: boolean;
+  /** Finance write access: may record a payment's sending account and ask for a bank refund. */
+  canBankRefund?: boolean;
+  /** The fixture page passes stand-ins and opens a bank-refund dialog; elsewhere the real ones run. */
+  bankRefund?: Parameters<typeof usePaymentBankRefundActions>[0]["actions"];
+  bankRefundStart?: Parameters<typeof usePaymentBankRefundActions>[0]["initial"];
   /** Lot and client pages need their own capability; without it names show as plain text. */
   canOpenLot: boolean;
   canOpenClient: boolean;
@@ -79,6 +85,11 @@ export function PaymentsStaffList(props: PaymentsStaffListProps) {
   const teamViews = useMemo(() => paymentsTeamViews(), []);
   const currentQuery = paymentsListHref(search, {}).split("?")[1] ?? "";
   const money = usePaymentMoneyActions({ canWritePayments: props.canWritePayments });
+  const bank = usePaymentBankRefundActions({
+    canBankRefund: props.canBankRefund ?? false,
+    ...(props.bankRefund ? { actions: props.bankRefund } : {}),
+    ...(props.bankRefundStart ? { initial: props.bankRefundStart } : {}),
+  });
   const q = typeof search.q === "string" ? search.q : "";
   const status = typeof search.status === "string" ? search.status : "";
   const fulfilment =
@@ -306,6 +317,7 @@ export function PaymentsStaffList(props: PaymentsStaffListProps) {
                 ? [{ id: "lot", label: "Open lot", href: `/admin/lots/${row.lotId}` }]
                 : []),
               ...money.actionsFor(row),
+              ...bank.actionsFor(row),
             ],
           },
         }}
@@ -323,9 +335,10 @@ export function PaymentsStaffList(props: PaymentsStaffListProps) {
         panelProps={panel.panelProps}
         onCapture={money.capture}
         onRefund={money.refund}
-        moneyActions={openRow ? money.actionsFor(openRow) : []}
+        moneyActions={openRow ? [...money.actionsFor(openRow), ...bank.actionsFor(openRow)] : []}
       />
       {money.dialogs}
+      {bank.dialogs}
     </>
   );
 }

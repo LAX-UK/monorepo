@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { APPROVED, FIXTURE_ACCOUNT_NUMBER, OWN_REQUEST, WAITING } from "./bank-refunds.fixtures";
+import {
+  APPROVED,
+  FIXTURE_ACCOUNT_NUMBER,
+  OWN_REQUEST,
+  OWN_SOURCE,
+  WAITING,
+  WITHDRAWN,
+} from "./bank-refunds.fixtures";
 import {
   activeBankRefundStatus,
   approveFacts,
+  bankRefundStatus,
   bankRefundTabs,
   bankRefundTimeline,
   destinationLabel,
@@ -29,6 +37,58 @@ describe("bank refunds view model", () => {
     const [first, second] = bankRefundTabs({});
     expect(first?.href).toBe("/admin/finance/bank-refunds");
     expect(second?.href).toContain("status=approved");
+  });
+
+  it("has a tab, a status and a timeline title for a withdrawn request and for the source's history", () => {
+    expect(bankRefundTabs({}).map((tab) => tab.label)).toContain("Withdrawn");
+    expect(bankRefundStatus("withdrawn").label).toBe("Withdrawn");
+    const timeline = bankRefundTimeline({
+      ...WITHDRAWN,
+      audit: [
+        {
+          id: 1,
+          action: "requested",
+          actor: null,
+          message: null,
+          occurredAt: "2026-12-22T10:00:00.000Z",
+        },
+        {
+          id: 2,
+          action: "withdrawn",
+          actor: null,
+          message: null,
+          occurredAt: "2026-12-22T11:00:00.000Z",
+        },
+        {
+          id: 3,
+          action: "source_recorded",
+          actor: null,
+          message: null,
+          occurredAt: "2026-12-21T09:00:00.000Z",
+        },
+        {
+          id: 4,
+          action: "source_superseded",
+          actor: null,
+          message: null,
+          occurredAt: "2026-12-21T10:00:00.000Z",
+        },
+      ],
+    });
+    expect(timeline.map((event) => event.title)).toEqual([
+      "Refund requested",
+      "Request withdrawn",
+      "Sending account recorded",
+      "Sending account corrected",
+    ]);
+  });
+
+  it("names who recorded the account on the approve facts, and says why they cannot approve", () => {
+    expect(approveFacts(WAITING)).toContainEqual({
+      label: "Account recorded by",
+      value: "Chloe Martin, Mon 21 Dec 2026",
+    });
+    expect(OWN_SOURCE.approveRefusal).toMatch(/You recorded the account/);
   });
 
   it("gives the person who asked the reason they cannot approve", () => {

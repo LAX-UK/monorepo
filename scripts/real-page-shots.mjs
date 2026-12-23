@@ -284,21 +284,33 @@ const ROUTES = [
   // The buyer's purchase page for a re-invoiced sale: the new invoice and the replaced one, on
   // fixture data built with the page's own view models.
   { id: "reinvoice-purchase", app: "web", path: "/dev/reinvoice/purchase", standalone: true },
-  // Bank refunds (Finance): the request form, the approve screen, a refused self-approval and the
-  // empty state, on fixture data. The dialogs open on the page; the setup only waits for them.
+  // Bank refunds, on fixture data. The request and the sending-account dialogs open from a payment
+  // on the Payments page; the approve, withdraw and refused dialogs open on Finance > Bank refunds.
+  // The dialogs open on the page; the setup only waits for them.
   ...[
-    "request-form",
+    "payment-request",
+    "payment-source",
     "approve-screen",
+    "withdraw-dialog",
     "self-approval-refused",
+    "source-recorder-refused",
     "empty-state",
     "list",
+    "withdrawn",
     "recorded",
   ].map((state) => ({
     id: `bank-refunds-${state}`,
     app: "web",
     path: `/dev/bank-refunds?only=${state}`,
     standalone: true,
-    ...(["request-form", "approve-screen", "self-approval-refused"].includes(state)
+    ...([
+      "payment-request",
+      "payment-source",
+      "approve-screen",
+      "withdraw-dialog",
+      "self-approval-refused",
+      "source-recorder-refused",
+    ].includes(state)
       ? { setup: "bank-refunds-dialog" }
       : {}),
   })),
@@ -1034,6 +1046,22 @@ async function dismissCookieBanner(page) {
     await reject.click().catch(() => {});
     await banner.waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
   }
+  // A modal dialog takes everything behind it out of the accessibility tree, so the role lookup
+  // above misses a banner that is still on screen behind an open dialog. Press its "Reject all"
+  // directly (the page's own handler runs), so a dialog shot never carries the banner.
+  await page
+    .evaluate(() => {
+      const bar = document.querySelector("[data-cookie-banner]");
+      const button = [...(bar?.querySelectorAll("button") ?? [])].find((b) =>
+        /reject all/i.test(b.textContent ?? ""),
+      );
+      button?.click();
+    })
+    .catch(() => {});
+  await page
+    .locator("[data-cookie-banner]")
+    .waitFor({ state: "detached", timeout: 3000 })
+    .catch(() => {});
 }
 
 async function settle(page) {
@@ -1115,6 +1143,8 @@ async function capture({ chromium, route, url, baseURL, stateFile, side }) {
           await page.addStyleTag({ content: QUIET_CSS });
           await settle(page);
           if (route.setup) await SETUPS[route.setup](page);
+          // The banner mounts after hydration, which can be after the dialog a setup waited for.
+          await dismissCookieBanner(page);
           await page.addStyleTag({ content: QUIET_CSS });
           await page.waitForTimeout(300);
           // Next's dev badge lives in a shadow root that stylesheets do not reach; drop it.
