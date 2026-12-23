@@ -427,6 +427,28 @@ Kit first, then products, two at a time. Every PR carries the MO14 proof:
 | 10 | Lot page feedback | MC8 | alone |
 | 11 | Page transitions | MC10 | after the Next 16.5 upgrade, if approved |
 
+### 7.1 Route JS note for PR 5 (kit hover tokens)
+
+The hover and enter timings are not named in the class strings. A bare `transition-*` already runs on `--lax-motion-hover` with `--lax-ease-out` (150ms public, 100ms in the staff scope), so the kit classes carry no `duration-*` or `ease-*` for a hover change, and the enter duration is the `duration-lax-enter` utility. The `motion-literals` and `motion-staff` tests flag `duration-[var(--lax-motion-hover)]` and `ease-[var(--lax-ease-out)]` as redundant, and `duration-[var(--lax-motion-enter)]` as needing `duration-lax-enter`.
+
+Five literals are kept as `duration-200` because swapping them for `duration-lax-enter` grew route JS (the utility name is longer than `duration-200`, and MO14 allows no growth on any route):
+
+- `header/header-chrome-tone.ts:80`
+- `marketing-footer-section.tsx:70`
+- `marketing-list-toolbar.tsx:76`
+- `marketing-read-more.tsx:73`
+- `marketing-sub-nav-anchor.tsx:230`
+
+They are allow-listed in `KNOWN_ENTER_LITERALS` (`motion-literals.test.ts`), which only shrinks. Everything else in the kit reads the tokens, and the net class-string change for the PR is a reduction, so route JS does not grow. Resting timing is unchanged: the same 150ms public and 100ms staff values apply through the default.
+
+The staff hover default (`--default-transition-duration`) is declared on the same selector list as the staff token block, so the portalled layers (menus, tooltips, dialogs, toasts) and the admin view transition also hover at 100ms.
+
+Follow-ups:
+
+- The five literals above move to `duration-lax-enter` in the bid public sweep (PR 7), or with a CSS rule instead of a class, so the bytes net out.
+- `marketing-bottom-tab-bar.tsx` fades its show/hide on the hover token for now; it moves to the fade/enter token in the product sweep.
+- The product door's press (`product-doors/marketing-product-door.tsx:66`, `active:opacity-80`) is left for the press pass.
+
 ## Appendix
 
 Full file lists behind the counts in section 2.

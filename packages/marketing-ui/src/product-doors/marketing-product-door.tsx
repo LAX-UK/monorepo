@@ -63,7 +63,7 @@ export function MarketingProductDoor({ door, sizes }: MarketingProductDoorProps)
         // The lockup tag takes this door's product accent, never the host's.
         "[--color-product-accent:var(--door-accent)] dark:[--color-product-accent:var(--door-accent-dark)]",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
-        "motion-safe:transition-opacity motion-safe:duration-150 active:opacity-80",
+        "motion-safe:transition-opacity active:opacity-80",
       )}
     >
       <MarketingCardMedia className="aspect-[3/2] bg-surface-container md:aspect-[4/3]">
@@ -89,7 +89,7 @@ export function MarketingProductDoor({ door, sizes }: MarketingProductDoorProps)
           <LaxLockup kind={brand.lockup} className="block h-full w-auto" />
         </span>
         <h3 className="m-0 mt-4 font-headline text-2xl font-medium leading-[1.25] text-balance md:text-[1.75rem]">
-          <span className="underline decoration-transparent decoration-1 underline-offset-[6px] motion-safe:transition-[text-decoration-color] motion-safe:duration-200 group-hover:decoration-[var(--color-product-accent,currentColor)]">
+          <span className="underline decoration-transparent decoration-1 underline-offset-[6px] motion-safe:transition-[text-decoration-color] group-hover:decoration-[var(--color-product-accent,currentColor)]">
             {door.title}
           </span>
         </h3>
@@ -106,7 +106,7 @@ export function MarketingProductDoor({ door, sizes }: MarketingProductDoorProps)
           <span className="underline decoration-1 underline-offset-4 group-hover:decoration-2">
             {door.actionLabel}
           </span>
-          <MarketingArrowUpRightIcon className="size-4 motion-safe:transition-transform motion-safe:duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          <MarketingArrowUpRightIcon className="size-4 motion-safe:transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </span>
       </div>
     </a>
