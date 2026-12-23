@@ -8,7 +8,10 @@ import {
   ACCOUNTING_UNATTRIBUTED_REFUNDS_TEXT,
   ACCOUNTING_UNATTRIBUTED_REFUNDS_TITLE,
 } from "@auction/types";
-import { Notice, RelativeTime, StaffButton, TextLink } from "../index.js";
+import { Notice } from "@auction/ui/lax";
+import { RelativeTime } from "../display/relative-time.js";
+import { TextLink } from "../display/text-link.js";
+import { StaffButton } from "../primitives/button.js";
 import {
   type AccountingPartFundedRow,
   type AccountingStaffRow,

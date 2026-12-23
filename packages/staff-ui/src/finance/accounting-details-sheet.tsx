@@ -1,14 +1,11 @@
 "use client";
 
 import { ACCOUNTING_NO_REASON_TEXT, ACCOUNTING_QUEUED_TITLE } from "@auction/types";
-import {
-  DetailPanel,
-  KeyValueList,
-  Notice,
-  StaffButton,
-  StaffDate,
-  StatusBadge,
-} from "../index.js";
+import { Notice, StatusBadge } from "@auction/ui/lax";
+import { StaffDate } from "../data/cells.js";
+import { KeyValueList } from "../display/key-value-list.js";
+import { DetailPanel } from "../panels/detail-panel.js";
+import { StaffButton } from "../primitives/button.js";
 import type { AccountingStaffRow } from "./accounting-queue.vm.js";
 
 /** Everything about one document, opened from a row: the full problem, dates and the action. */

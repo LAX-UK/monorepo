@@ -17,13 +17,9 @@ import {
   type AccountingUnattributedRefund,
   isAccountingQueueTab,
 } from "@auction/types";
-import {
-  type DataView as StaffDataView,
-  type StatusPresentation,
-  formatStaffDateTime,
-  formatStaffMoney,
-  formatStaffNumber,
-} from "../index.js";
+import type { StatusPresentation } from "@auction/ui/lax";
+import type { DataView as StaffDataView } from "../data/toolbar.js";
+import { formatStaffDateTime, formatStaffMoney, formatStaffNumber } from "../lib/format.js";
 
 export type AccountingSearch = Record<string, string | string[] | undefined>;
 

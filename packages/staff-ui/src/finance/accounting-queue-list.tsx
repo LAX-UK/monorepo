@@ -8,23 +8,16 @@ import {
   type AccountingReleaseResult,
   type AccountingTryAgainResult,
 } from "@auction/types";
+import { Notice, type LinkComponent as StaffLinkComponent, StatusBadge } from "@auction/ui/lax";
 import { type ReactNode, useCallback, useId, useMemo, useState, useTransition } from "react";
-import {
-  ChoiceRow,
-  ConfirmActionDialog,
-  type DataColumn,
-  DataViews,
-  ListPage,
-  Notice,
-  PrimaryCell,
-  RelativeTime,
-  StaffCheckbox,
-  StaffDate,
-  type StaffLinkComponent,
-  StatusBadge,
-  TableSearch,
-  type useStaffStepUp,
-} from "../index.js";
+import { PrimaryCell, StaffDate } from "../data/cells.js";
+import { DataViews, TableSearch } from "../data/toolbar.js";
+import type { DataColumn } from "../data/types.js";
+import { RelativeTime } from "../display/relative-time.js";
+import { ConfirmActionDialog } from "../panels/staff-dialog.js";
+import type { useStaffStepUp } from "../panels/step-up.js";
+import { ChoiceRow, StaffCheckbox } from "../primitives/choice.js";
+import { ListPage } from "../templates/list-page.js";
 import { AccountingDetailsSheet } from "./accounting-details-sheet.js";
 import {
   type AccountingNotifier,
