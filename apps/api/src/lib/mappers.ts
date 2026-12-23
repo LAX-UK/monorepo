@@ -1,7 +1,14 @@
 import type { lot, payment } from "@auction/db/schema";
 import type { LotStaffRead } from "@auction/domain";
 import { mapBidRow, mapItemSubmissionRow, mapLotRow, mapSaleRow } from "@auction/persistence/lib";
-import type { Lot, LotSummary, Payment, PaymentStatus, WithSaleZone } from "@auction/types";
+import type {
+  Lot,
+  LotSummary,
+  Payment,
+  PaymentStatus,
+  SaleStatus,
+  WithSaleZone,
+} from "@auction/types";
 import type { InferSelectModel } from "drizzle-orm";
 import type { ReadableAnyLot } from "./public-lot-parties.js";
 
@@ -74,6 +81,12 @@ export type LotStaffListExtras = {
   connectRequired?: boolean;
   /** A lot on ATG: what the staff state rule reads of it. Staff reads only. */
   staff?: LotStaffRead;
+  /** Where the lot sits in its sale's featured list (1 is first); null when it is not featured. */
+  featuredRank?: number | null;
+  /** How many lots its sale features, stale ids included: the list is full at 12. */
+  saleFeaturedCount?: number;
+  /** Its sale's status, so the list can hide "Featured" once the sale is over. */
+  saleStatus?: SaleStatus;
 };
 
 /** Staff catalogue list row — table fields without checkout pricing or heavy catalogue payload. */
@@ -112,6 +125,9 @@ export function mapLotToStaffListRow(lot: WithSaleZone<Lot> & LotStaffListExtras
     ...(lot.deleteEligibility ? { deleteEligibility: lot.deleteEligibility } : {}),
     ...(lot.connectRequired !== undefined ? { connectRequired: lot.connectRequired } : {}),
     ...(lot.staff ? { staff: lot.staff } : {}),
+    ...(lot.featuredRank !== undefined ? { featuredRank: lot.featuredRank } : {}),
+    ...(lot.saleFeaturedCount !== undefined ? { saleFeaturedCount: lot.saleFeaturedCount } : {}),
+    ...(lot.saleStatus !== undefined ? { saleStatus: lot.saleStatus } : {}),
   };
 }
 

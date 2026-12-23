@@ -24,6 +24,10 @@ export type AdminLotTableRow = {
   /** Ended with a winning bid (list rows carry no buyer, only this flag). */
   hasWinner: boolean;
   createdAtIso: string;
+  /** Where the lot sits in its sale's featured lots (1 is first); null when it is not featured. */
+  featuredRank: number | null;
+  /** How many lots its sale features: the list is full at 12. */
+  saleFeaturedCount: number;
   /** A lot on ATG: what the staff state rule reads of it. */
   staff?: LotStaffRead;
 };

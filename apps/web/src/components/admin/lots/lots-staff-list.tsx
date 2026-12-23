@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  type FeatureOnHomeTarget,
+  FeaturedOnHomeBadge,
+  useFeatureOnHome,
+} from "@/components/admin/lots/use-feature-on-home";
 import { type LotActionTarget, useLotActions } from "@/components/admin/lots/use-lot-actions";
 import { SaleSegments } from "@/components/admin/sales/sale-state-line";
 import { StaffBulkOperations } from "@/components/admin/staff/staff-bulk-operations";
@@ -17,6 +22,7 @@ import {
   lotsSortState,
   lotsTeamViews,
 } from "@/lib/admin/lots/lots-staff-list.vm";
+import type { SaleSegment } from "@/lib/admin/sales/sale-state-line";
 import { createSavedViewsPort } from "@/lib/admin/saved-views-port";
 import {
   type AttentionStripItem,
@@ -94,6 +100,22 @@ export function lotActionTarget(row: LotsStaffRow): LotActionTarget {
   };
 }
 
+/** The row as "Feature on home" sees it. */
+export function featureOnHomeTarget(row: LotsStaffRow): FeatureOnHomeTarget {
+  return {
+    lotId: row.id,
+    lotNumber: row.lotNumber,
+    title: row.title,
+    photos: row.photos,
+    sale:
+      row.saleId && row.saleTitle && row.saleStatus
+        ? { id: row.saleId, title: row.saleTitle, status: row.saleStatus }
+        : null,
+    featuredRank: row.featuredRank,
+    saleFeaturedCount: row.saleFeaturedCount,
+  };
+}
+
 /**
  * Bid's lots on the staff list template: lenses (and the seller withdrawal requests) as views
  * with counts, saved and team views, search, a filter sheet for status, sale, artist and
@@ -115,6 +137,11 @@ export function LotsStaffList(props: LotsStaffListProps) {
     canManageAuction: props.canManageAuction,
     canDecideWithdrawals: props.canDecideWithdrawals,
   });
+  const { itemFor, badgeFor } = useFeatureOnHome({ canManage: props.canManageAuction });
+  const featureItem = (row: LotsStaffRow) => {
+    const item = itemFor(featureOnHomeTarget(row));
+    return item ? [item] : [];
+  };
   const port = useMemo(() => createSavedViewsPort("bid-admin.lots"), []);
   const saved = useSavedViews("bid-admin.lots", port, { legacyStorageKey: "staff.views.bid-lots" });
   const teamViews = useMemo(() => lotsTeamViews(), []);
@@ -161,20 +188,35 @@ export function LotsStaffList(props: LotsStaffListProps) {
         header: "Lot",
         phoneOnly: true,
         mobile: "detail",
-        cell: (row) =>
-          row.line.length > 0 ? (
+        cell: (row) => {
+          // On a phone a row carries one badge, so "Featured #2" joins this line.
+          const featured = badgeFor(featureOnHomeTarget(row));
+          const segments: SaleSegment[] = [
+            ...row.line,
+            ...(featured ? [{ text: featured, tone: "muted" as const }] : []),
+          ];
+          return segments.length > 0 ? (
             <span className={STACKED_TEXT}>
-              <SaleSegments segments={row.line} />
+              <SaleSegments segments={segments} />
             </span>
-          ) : null,
+          ) : null;
+        },
       },
       {
         id: "status",
         header: "Status",
-        width: "132px",
+        width: "220px",
         mobile: "badge",
         truncate: false,
-        cell: (row) => <StaffStatusBadge status={row.status} />,
+        cell: (row) => {
+          const featured = badgeFor(featureOnHomeTarget(row));
+          return (
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              <StaffStatusBadge status={row.status} />
+              {featured ? <FeaturedOnHomeBadge text={featured} className="max-md:hidden" /> : null}
+            </span>
+          );
+        },
       },
       {
         id: "sale",
@@ -231,7 +273,7 @@ export function LotsStaffList(props: LotsStaffListProps) {
         cell: (row) => <StaffDate value={row.addedAt} />,
       },
     ],
-    [recordHref],
+    [recordHref, badgeFor],
   );
 
   const activeFilters = props.filterChips.map((chip) => ({
@@ -416,6 +458,7 @@ export function LotsStaffList(props: LotsStaffListProps) {
                 ? [{ id: "edit", label: "Edit lot", href: row.editHref }]
                 : []),
               ...(row.saleHref ? [{ id: "sale", label: "Open sale", href: row.saleHref }] : []),
+              ...featureItem(row),
               ...lotActions.actionsFor(lotActionTarget(row)),
             ],
           },

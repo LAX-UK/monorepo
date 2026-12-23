@@ -51,23 +51,24 @@ export class AdminSaleCoverService implements IAdminSaleCoverService {
     return `/admin/sales/${encodeURIComponent(saleId)}/featured-lots/${encodeURIComponent(lotId)}`;
   }
 
+  /** The API answers `{ data: ... }`; the screen wants what is inside. */
+  private async unwrapped<T>(path: string, method: "PUT" | "DELETE"): Promise<ServiceResult<T>> {
+    const result = await this.api.json<{ data: T }>(path, { method });
+    return result.ok ? { ...result, data: result.data.data } : result;
+  }
+
   featureLot(
     saleId: string,
     lotId: string,
   ): Promise<ServiceResult<{ featuredLotIds: string[]; rank: number }>> {
-    return this.api.json<{ featuredLotIds: string[]; rank: number }>(
-      this.featuredLotPath(saleId, lotId),
-      { method: "PUT" },
-    );
+    return this.unwrapped(this.featuredLotPath(saleId, lotId), "PUT");
   }
 
   unfeatureLot(
     saleId: string,
     lotId: string,
   ): Promise<ServiceResult<{ featuredLotIds: string[] }>> {
-    return this.api.json<{ featuredLotIds: string[] }>(this.featuredLotPath(saleId, lotId), {
-      method: "DELETE",
-    });
+    return this.unwrapped(this.featuredLotPath(saleId, lotId), "DELETE");
   }
 
   replacePins(body: ReplaceHomePinsBody): Promise<ServiceResult<Record<string, unknown>>> {
