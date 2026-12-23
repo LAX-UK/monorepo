@@ -1,4 +1,10 @@
 import { updateNotificationPreferencesFromValuesAction } from "@/lib/actions/user-notification-preferences";
+import {
+  ALERT_ROWS,
+  type AlertRow,
+  alertCell,
+  withAlertCell,
+} from "@/lib/notifications/alert-matrix";
 import { DEFAULT_NOTIFICATION_PREFERENCES_FORM_VALUES } from "@/lib/notifications/notification-preferences-registry";
 import type { NotificationPreference } from "@auction/types";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -91,20 +97,29 @@ describe("AlertsSettings identity and registration rows", () => {
 });
 
 describe("AlertsSettings alerts that are not emailed", () => {
-  it("says so under Lot closing soon and A lot sold to someone else, and keeps their Email switches", () => {
+  it("shows a dash with Not sent by email, not an Email switch, for Lot closing soon and A lot sold to someone else", () => {
     render(<AlertsSettings initial={prefs} initialEngine={engine} />);
     for (const label of ["Lot closing soon", "A lot sold to someone else"]) {
-      const row = screen.getByRole("rowheader", { name: new RegExp(label) });
-      expect(row).toHaveTextContent("Not sent by email");
-      expect(screen.getByRole("switch", { name: `${label} by email` })).toBeInTheDocument();
+      expect(screen.queryByRole("switch", { name: `${label} by email` })).not.toBeInTheDocument();
+      expect(screen.getByRole("switch", { name: `${label} by app` })).toBeInTheDocument();
     }
+    expect(screen.getAllByRole("img", { name: "Not sent by email" })).toHaveLength(2);
   });
 
-  it("does not say it under an alert that is emailed", () => {
+  it("keeps the stored preference when the cell is a dash", () => {
+    const row = ALERT_ROWS.find((r) => r.id === "closing") as AlertRow;
+    expect(alertCell(row, "email", DEFAULT_NOTIFICATION_PREFERENCES_FORM_VALUES)).toEqual({
+      kind: "none",
+    });
+    expect(
+      withAlertCell(DEFAULT_NOTIFICATION_PREFERENCES_FORM_VALUES, row, "email", false)
+        .endingSoonEmail,
+    ).toBe(false);
+  });
+
+  it("still shows the Email switch of an alert that is emailed", () => {
     render(<AlertsSettings initial={prefs} initialEngine={engine} />);
-    expect(screen.getByRole("rowheader", { name: /^Outbid/ })).not.toHaveTextContent(
-      "Not sent by email",
-    );
+    expect(screen.getByRole("switch", { name: "Outbid by email" })).toBeInTheDocument();
   });
 });
 

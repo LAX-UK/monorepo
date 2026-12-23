@@ -60,11 +60,6 @@ export interface IPaymentInvoiceDetails {
    * skip: retrying cannot fix it. Only transient read errors throw, and those are retried.
    */
   forPayment(request: PaymentInvoiceRequest): Promise<PaymentInvoiceLookup>;
-  /**
-   * When the buying account's live invoice for a lot is due, as stored: the date the buyer's
-   * invoice page shows. `null` while there is no invoice yet; nothing is worked out or guessed.
-   */
-  dueAtForLot(lotId: string, buyerLegalEntityId: string): Promise<Date | null>;
 }
 
 export const INVOICE_EMAIL_INVOICE_MISSING_EVENT = "invoice_email_invoice_missing";
@@ -72,7 +67,7 @@ export const INVOICE_EMAIL_SKIPPED_EVENT = "invoice_email_skipped";
 export const INVOICE_EMAIL_LINES_MISMATCH_EVENT = "invoice_email_lines_mismatch";
 
 export type PaymentInvoiceDetailsDeps = {
-  invoices: Pick<IBidInvoiceReader, "findByPaymentIds" | "findLiveByLotAndBuyerAccount">;
+  invoices: Pick<IBidInvoiceReader, "findByPaymentIds">;
   lots: Pick<ILotRepository, "findById">;
   accounts: Pick<ILegalEntityRepository, "findById">;
   memberships: Pick<IBidMembershipReader, "findActiveMemberRole">;
@@ -157,14 +152,6 @@ export class PaymentInvoiceDetailsReader implements IPaymentInvoiceDetails {
         payWith: this.payWithFor(invoice.totalPence),
       },
     };
-  }
-
-  async dueAtForLot(lotId: string, buyerLegalEntityId: string): Promise<Date | null> {
-    const invoice = await this.deps.invoices.findLiveByLotAndBuyerAccount(
-      lotId,
-      buyerLegalEntityId,
-    );
-    return invoice?.dueAt ?? null;
   }
 
   private payWithFor(totalPence: number): PaymentInvoiceDetails["payWith"] {

@@ -4,6 +4,7 @@ import {
   buildNotificationPreset,
 } from "@/lib/notifications/notification-preferences-registry";
 import {
+  EMAIL_NOT_SENT_PREFERENCES,
   LOCKED_NOTIFICATION_PREFERENCE_REASON,
   notificationPreferenceLocked,
 } from "@auction/domain";
@@ -30,12 +31,6 @@ export type AlertRow = {
    * it on and held, with this reason, and there is nothing to switch.
    */
   emailAlways?: string;
-  /**
-   * The Email switch is kept, but no worker or job sends an email for this alert yet (its
-   * notification types have no email template in `notification-preference-keys.ts`), so the row
-   * says so. Remove this once a sender exists.
-   */
-  emailNotSent?: true;
 };
 
 /** What the alert engine holds for the signed-in client, per topic. */
@@ -59,7 +54,6 @@ export const ALERT_ROWS: readonly AlertRow[] = [
     id: "closing",
     ...ALERT_ROW_COPY.closing,
     email: "endingSoonEmail",
-    emailNotSent: true,
     app: ["endingSoonInApp", "endingSoonPush"],
   },
   {
@@ -72,7 +66,6 @@ export const ALERT_ROWS: readonly AlertRow[] = [
     id: "lost",
     ...ALERT_ROW_COPY.lost,
     email: "lostEmail",
-    emailNotSent: true,
     app: ["lostInApp"],
   },
   {
@@ -149,6 +142,13 @@ export type AlertCell =
       disabledReason?: string;
     };
 
+/** No email is sent for this alert, so its Email cell is a dash; the stored preference is kept. */
+export function alertEmailNotSent(row: AlertRow): boolean {
+  return (
+    row.email !== null && (EMAIL_NOT_SENT_PREFERENCES as readonly string[]).includes(row.email)
+  );
+}
+
 export function alertCell(
   row: AlertRow,
   channel: AlertChannel,
@@ -172,6 +172,7 @@ export function alertCell(
       lockedReason: null,
     };
   }
+  if (channel === "email" && alertEmailNotSent(row)) return { kind: "none" };
   if (channel === "email" && row.emailAlways) {
     return { kind: "switch", checked: true, lockedReason: row.emailAlways };
   }

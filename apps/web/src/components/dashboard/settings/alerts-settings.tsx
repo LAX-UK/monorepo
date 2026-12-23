@@ -180,9 +180,6 @@ export function AlertsSettings({
                     <span className="block text-lax-13 text-lax-muted max-md:hidden">
                       {row.description}
                     </span>
-                    {row.emailNotSent ? (
-                      <span className="block text-lax-13 text-lax-muted">{NOT_SENT_BY_EMAIL}</span>
-                    ) : null}
                   </th>
                   {CHANNELS.map((channel) => (
                     <td key={channel.id} className="px-1 py-3 text-center">

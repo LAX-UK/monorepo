@@ -65,7 +65,6 @@ function setup(
   const log = { warn: vi.fn() };
   const reader = new PaymentInvoiceDetailsReader({
     invoices: {
-      findLiveByLotAndBuyerAccount: async () => found,
       findByPaymentIds: async () => {
         if (options.readFails) throw new Error("db down");
         return new Map(found ? [[PAYMENT, found]] : []);
@@ -251,18 +250,5 @@ describe("PaymentInvoiceDetailsReader ways to pay", () => {
     expect(found).toMatchObject({
       details: { payWith: { card: false, bankTransfer: true, checkedFirst: true } },
     });
-  });
-});
-
-describe("PaymentInvoiceDetailsReader dueAtForLot", () => {
-  it("gives the stored due date of the lot's live invoice", async () => {
-    const { reader } = setup();
-    expect(await reader.dueAtForLot(LOT, ACCOUNT)).toEqual(new Date("2026-11-18T23:59:59Z"));
-  });
-
-  it("gives nothing while the lot has no invoice, rather than a worked-out date", async () => {
-    const { reader, metrics } = setup({ invoice: null });
-    expect(await reader.dueAtForLot(LOT, ACCOUNT)).toBeNull();
-    expect(metrics.record).not.toHaveBeenCalled();
   });
 });

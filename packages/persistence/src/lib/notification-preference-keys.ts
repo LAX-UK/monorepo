@@ -379,3 +379,18 @@ export function inAppPreferenceKey(type: string): keyof NotificationPreference |
 export function pushPreferenceKey(type: string): keyof NotificationPreference | null {
   return NOTIFICATION_TYPE_CONFIG[type]?.push ?? null;
 }
+
+/**
+ * Email preference keys whose notification types all have no email template, so switching
+ * them on or off changes nothing. Sorted, for comparing with the shared list.
+ */
+export function emailPreferenceKeysWithoutTemplate(): (keyof NotificationPreference)[] {
+  const keys = new Set<keyof NotificationPreference>();
+  const templated = new Set<keyof NotificationPreference>();
+  for (const config of Object.values(NOTIFICATION_TYPE_CONFIG)) {
+    if (!config.email) continue;
+    keys.add(config.email);
+    if (config.template) templated.add(config.email);
+  }
+  return [...keys].filter((key) => !templated.has(key)).sort();
+}
