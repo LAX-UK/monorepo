@@ -6,6 +6,7 @@ import {
 import { lotCardGridAction } from "@/components/lot-card/lot-card-action";
 import { LotCardBidderState } from "@/components/lot-card/lot-card-bidder-state";
 import { LotCardFigures } from "@/components/lot-card/lot-card-figures";
+import { LotCardSaleLine } from "@/components/lot-card/lot-card-sale-line";
 import { LotListRow } from "@/components/marketing/lot-list-row";
 import { catalogLotCardExtras } from "@/components/marketing/lot-quick-look/catalog-lot-card-extras";
 import { LotStatusBadge } from "@/components/marketing/lot-status-badge";
@@ -47,6 +48,11 @@ export type CatalogLotViewsProps = {
   treatments?: LotMediaTreatmentIndex;
   /** Optional query params to preserve catalogue context (e.g. `view=list`). */
   catalogLinkParams?: CatalogLinkParams;
+  /**
+   * Sale title by sale id, set only when the lots come from more than one sale: each card then
+   * names its sale under its figures, the way the home lots section does.
+   */
+  saleTitles?: Readonly<Record<string, string>>;
 };
 
 function resolveLotHref(lot: CatalogLotVM, catalogLinkParams?: CatalogLinkParams): string {
@@ -118,6 +124,7 @@ function CatalogLotCard({
   canParticipate,
   treatments,
   catalogLinkParams,
+  saleTitles,
   sizes,
 }: CatalogLotCardProps) {
   const href = resolveLotHref(lot, catalogLinkParams);
@@ -131,6 +138,7 @@ function CatalogLotCard({
     canParticipate,
   });
   const status = <LotStatusOverlay lot={lot} />;
+  const saleTitle = lot.saleId ? saleTitles?.[lot.saleId] : undefined;
   return (
     <AdaptiveMediaFrame
       src={lot.images[0]}
@@ -170,6 +178,7 @@ function CatalogLotCard({
               estimate={lotEstimateLine(lot)}
               model={lotCardLineModel(lot, new Date())}
             />
+            {saleTitle ? <LotCardSaleLine title={saleTitle} /> : null}
             <LotCardBidderState lotId={lot.id} lotHref={href} lotTitle={lot.title} />
           </>
         }

@@ -485,3 +485,31 @@ describe("artist page: the same lot card", () => {
     expect(action).toHaveTextContent("Bid");
   });
 });
+
+describe("search lot cards: the sale line", () => {
+  const inSale = (id: string, saleId: string) =>
+    ({ ...catalogLot, id, saleId, lotNumber: 1 }) as unknown as CatalogLotVM;
+  const renderMixed = (saleTitles?: Record<string, string>) =>
+    render(
+      <CatalogLotGridView
+        lots={[inSale("a", "s1"), inSale("b", "s2")]}
+        currentUserId={null}
+        isAuthenticated
+        watchedLotIds={[]}
+        loginNextPath="/search"
+        canParticipate
+        {...(saleTitles ? { saleTitles } : {})}
+      />,
+    );
+
+  it("names each lot's sale when the results mix sales", () => {
+    renderMixed({ s1: "Winter Evening Sale", s2: "Photographs & Fine Prints" });
+    expect(screen.getByText("Winter Evening Sale")).toBeInTheDocument();
+    expect(screen.getByText("Photographs & Fine Prints")).toBeInTheDocument();
+  });
+
+  it("draws no sale line when the results come from one sale", () => {
+    renderMixed();
+    expect(screen.queryByText("Winter Evening Sale")).toBeNull();
+  });
+});

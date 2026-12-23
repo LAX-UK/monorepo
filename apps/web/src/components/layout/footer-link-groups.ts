@@ -62,6 +62,7 @@ export function buildBidFooterColumns(
     terms: "/terms",
     privacy: "/privacy",
     cookies: "/cookies",
+    shipping: "/shipping",
     cookiePreferences: BID_COOKIE_PREFERENCES_HREF,
   });
   if (legal) columns.push(legal);
