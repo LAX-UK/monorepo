@@ -100,7 +100,11 @@ async function pageContains(app, pattern, file, depth = 0, seen = new Set()) {
 }
 
 const usesListPage = (app, file) =>
-  pageContains(app, new RegExp(`${LIST_PAGE_IMPORT.source}|${KIT_LIST_SCREEN_IMPORT.source}`), file);
+  pageContains(
+    app,
+    new RegExp(`${LIST_PAGE_IMPORT.source}|${KIT_LIST_SCREEN_IMPORT.source}`),
+    file,
+  );
 const declaresRowOpen = (app, file) => pageContains(app, ROW_OPEN_DECLARATION, file);
 
 const config = JSON.parse(await readFile(CONFIG_PATH, "utf8"));
