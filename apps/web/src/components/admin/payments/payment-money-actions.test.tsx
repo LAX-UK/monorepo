@@ -43,6 +43,7 @@ const payment: PaymentsStaffRow = {
   xero: { invoiceNumber: null, invoiceUrl: null, syncStatus: null, lastError: null },
   canCapture: false,
   canRefund: true,
+  paidByCard: false,
 };
 
 function Harness({ row, canWrite = true }: { row: PaymentsStaffRow; canWrite?: boolean }) {

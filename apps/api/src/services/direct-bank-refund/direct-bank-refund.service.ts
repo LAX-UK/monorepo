@@ -629,8 +629,8 @@ export class DirectBankRefundService {
 
   /**
    * Takes a mistaken request back, so its credit note is free to be asked for again. The person who
-   * asked, or finance, may do it, until the money has left the bank (a recorded refund stays). The
-   * reason is kept in the audit trail. Withdrawing again leaves it as it is.
+   * asked, or finance, may do it, only while it is still requested: an approved refund may already
+   * have been paid, so it can no longer be withdrawn. The reason is kept in the audit trail. Withdrawing again leaves it as it is.
    */
   async withdraw(
     actor: DirectBankRefundActor,
@@ -665,6 +665,9 @@ export class DirectBankRefundService {
     const row = await this.lockRefund(tx, refundId);
     if (row.status === "withdrawn") return row;
     if (row.status === "recorded") throw new DirectBankRefundError("already_recorded");
+    // Once approved the money may already have left the bank: withdrawing then could let the
+    // credit note be refunded a second time. Only a request nobody has approved is taken back.
+    if (row.status === "approved") throw new DirectBankRefundError("approved_cannot_withdraw");
     // The requester or a finance approver; access to this action is finance, so both qualify.
     if (!same(row.requestedBy, actor.userId) && !hasAccess(actor)) {
       throw new DirectBankRefundError("bad_actor");
@@ -887,7 +890,7 @@ export class DirectBankRefundService {
         : null,
       canApprove: finance && waiting && !own && !recordedSource,
       canRecord: finance && row.status === "approved",
-      canWithdraw: finance && (waiting || row.status === "approved"),
+      canWithdraw: finance && waiting,
       approveRefusal:
         finance && waiting
           ? own
@@ -922,7 +925,8 @@ type Lookups = { names: NameCache; sources: SourceCache };
 function basisOf(payment: PaymentRefundFacts, otherRefundsPence: number) {
   return {
     receivedPence: payment.receivedPence,
-    otherRefundsPence,
+    // Other bank refunds, and what Stripe has given back (a part refund leaves no refund id).
+    otherRefundsPence: otherRefundsPence + payment.stripeRefundedPence,
     movedToReinvoicePence: payment.movedToReinvoicePence,
   };
 }
@@ -933,7 +937,7 @@ function refusalForPayment(
   basis: ReturnType<typeof basisOf>,
 ): DirectBankRefundRefusalCode | null {
   if (!payment.bankTransfer) return "payment_not_bank_transfer";
-  if (payment.stripeRefunded) return "payment_already_refunded";
+  if (payment.stripeRefunded || payment.refundedInOtherCurrency) return "payment_already_refunded";
   if (payment.receivedPence <= 0 || paymentRefundablePence(basis) <= 0) {
     return "payment_not_received";
   }
@@ -976,6 +980,7 @@ const CODES = Object.freeze(
         "source_unchanged",
         "source_sealing_unavailable",
         "bad_withdrawal",
+        "approved_cannot_withdraw",
       ] satisfies (DirectBankRefundRefusalCode | DirectBankRefundCode)[]
     ).map((c) => [c, true]),
   ),

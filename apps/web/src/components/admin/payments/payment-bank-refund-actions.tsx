@@ -40,7 +40,8 @@ export function usePaymentBankRefundActions({
 
   const actionsFor = useCallback(
     (row: PaymentsStaffRow): OverflowAction[] => {
-      if (!canBankRefund) return [];
+      // A card payment goes back to the card, so a bank refund is never offered on it.
+      if (!canBankRefund || row.paidByCard) return [];
       const blocked = row.status === "refunded" ? "This payment was refunded already" : null;
       return [
         {

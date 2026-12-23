@@ -9,12 +9,14 @@ import {
 import { closeDb, createDb } from "@auction/db";
 import {
   DrizzleDirectBankRefundRepository,
+  DrizzlePaymentRefundRepository,
   DrizzleTransactionRunner,
   DrizzleUserRepository,
   createAccountingRepositories,
 } from "@auction/persistence/repositories";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { staffRefundablePence } from "../payment/refund-execution.js";
 import { BankSourceSealer } from "./bank-source-sealer.js";
 import { DirectBankRefundService } from "./direct-bank-refund.service.js";
 
@@ -170,6 +172,55 @@ describe.skipIf(!HAS_DB)("bank refunds against the database", { timeout: 60_000 
          set xero_mode = case product when 'bid' then 'live' else 'off' end, books_mode = 'off'`);
     await closeDb(owner);
     await closeDb(api);
+  });
+
+  it("takes a part refund Stripe made off a bank refund, though the payment is still captured", async () => {
+    const w = await world();
+    // £40 of the £100 went back through Stripe: the payment stays captured with no refund id.
+    await owner.execute(sql`
+      insert into payment_refund (payment_id, idempotency_key, stripe_refund_id, amount_pence, currency, source)
+      values (${w.paymentId}, ${`k-${randomUUID()}`}, ${`re_${randomUUID()}`}, 4000, 'GBP', 'staff')`);
+    await expect(ask(w, 10_000)).rejects.toMatchObject({ code: "exceeds_refundable" });
+    const refund = await ask(w, 6_000);
+    expect(refund.amountPence).toBe(6_000);
+  });
+
+  it("keeps the Stripe refund button off money a bank refund is already returning", async () => {
+    const w = await world();
+    const stripe = new DrizzlePaymentRefundRepository(api);
+    const transactionRunner = new DrizzleTransactionRunner(api);
+    const record = {
+      id: w.paymentId,
+      amount: "100.00",
+      status: "captured",
+      stripeChargeId: `ch_${randomUUID()}`,
+      transferReceivedPence: 0,
+      heldMoneyReceivedAt: null,
+      paymentGroupId: null,
+    } as never;
+    const before = await staffRefundablePence(
+      { paymentRefunds: stripe, transactionRunner },
+      record,
+    );
+    expect(before).toMatchObject({ kind: "refundable", pence: 10_000, bankRefundPence: 0 });
+    const refund = await ask(w, 4_000);
+    await service.approve(actor(ben), refund.id);
+    const after = await staffRefundablePence({ paymentRefunds: stripe, transactionRunner }, record);
+    expect(after).toMatchObject({ kind: "refundable", pence: 6_000, bankRefundPence: 4_000 });
+    // Recorded as paid, it still counts; withdrawn (only possible while requested) it would not.
+    await service.record(actor(anna), refund.id, { paidOn: "2026-12-23" });
+    const paid = await staffRefundablePence({ paymentRefunds: stripe, transactionRunner }, record);
+    expect(paid).toMatchObject({ pence: 6_000, bankRefundPence: 4_000 });
+  });
+
+  it("will not withdraw an approved refund, and keeps it approved", async () => {
+    const w = await world();
+    const refund = await ask(w, 3_000);
+    await service.approve(actor(ben), refund.id);
+    await expect(
+      service.withdraw(actor(cat), refund.id, { reason: "The buyer paid by another route." }),
+    ).rejects.toMatchObject({ code: "approved_cannot_withdraw" });
+    expect((await service.get(actor(ben), refund.id)).status).toBe("approved");
   });
 
   it("goes request, approve by someone else, record, with the audit trail of every step", async () => {

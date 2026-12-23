@@ -66,6 +66,12 @@ export interface IPaymentRefundLedger {
     tx: Database,
     payment: { id: string; stripeChargeId: string | null; paymentGroupId: string | null },
   ): Promise<number>;
+  /**
+   * Pence of direct bank refunds on the payment that are live (requested, approved or recorded; not
+   * withdrawn): money already being sent back to the buyer's bank, so a Stripe refund must not
+   * return it again. Read it under the payment's lock.
+   */
+  sumLiveBankRefundPenceInTransaction(tx: Database, paymentId: string): Promise<number>;
   /** Whether a refund with this Stripe id is already on the payment's record. */
   hasStripeRefundInTransaction(
     tx: Database,

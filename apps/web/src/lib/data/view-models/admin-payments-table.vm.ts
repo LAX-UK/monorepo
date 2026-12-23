@@ -24,6 +24,8 @@ export type AdminPaymentTableRow = {
   xeroLastError: string | null;
   /** When the payment was created, ISO; null when the API sent no valid date. */
   createdAt: string | null;
+  /** Paid by bank transfer, so a bank refund can apply; false for a card payment. */
+  bankTransfer?: boolean;
 };
 
 export function buildAdminPaymentAmountDisplay(amount: string): AdminTableMoneyDisplay {

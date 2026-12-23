@@ -193,7 +193,7 @@ describe("BankRefundsList", () => {
       ),
     );
     expect(screen.getByText("Account recorded by")).toBeTruthy();
-    expect(screen.getByText(/Chloe Martin, Mon 21 Dec 2026/)).toBeTruthy();
+    expect(screen.getByText(/Chloe Martin, Mon 21 Dec, 09:40 GMT/)).toBeTruthy();
   });
 
   it("says why the person who recorded the account cannot approve", () => {
@@ -215,7 +215,7 @@ describe("BankRefundsList", () => {
     fireEvent.change(screen.getByLabelText(/Why it is being withdrawn/), {
       target: { value: "Asked on the wrong payment." },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Withdraw £4,500.00" }));
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw request" }));
     await waitFor(() => expect(withdraw).toHaveBeenCalledTimes(1));
     expect(withdraw.mock.calls[0]?.[0]).toMatchObject({
       refundId: WAITING.id,
@@ -223,6 +223,39 @@ describe("BankRefundsList", () => {
     });
     expect(withdraw.mock.calls[0]?.[0].idempotencyKey.length).toBeGreaterThanOrEqual(8);
     await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it("offers withdraw as a quiet action on a request, and not at all once it is approved", () => {
+    render(wrap(<BankRefundsList {...props([WAITING])} actions={actions()} />));
+    const quiet = screen.getAllByRole("button", { name: "Withdraw" })[0] as HTMLElement;
+    expect(quiet.className).not.toMatch(/danger|red/);
+    cleanup();
+    render(
+      wrap(<BankRefundsList {...props([APPROVED], { status: "approved" })} actions={actions()} />),
+    );
+    expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
+    expect(
+      screen.getAllByText(/Waiting to be paid and recorded|Record in Books/).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("turns Approve off after a final refusal, and leaves it on for a failure that may pass", async () => {
+    const sentence = "Someone else has already approved this refund.";
+    const approve = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false as const, error: "Try again shortly.", status: 503 })
+      .mockResolvedValueOnce({ ok: false as const, error: sentence, status: 409 });
+    render(wrap(<BankRefundsList {...props([WAITING])} actions={actions({ approve })} />));
+    fireEvent.click(screen.getAllByRole("button", { name: "Approve" })[0] as HTMLElement);
+    const confirm = () => screen.getByRole("button", { name: "Approve £4,500.00" });
+    fireEvent.click(confirm());
+    await screen.findByText("Try again shortly.");
+    expect((confirm() as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(confirm());
+    await screen.findByText(sentence);
+    expect((confirm() as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(confirm());
+    expect(approve).toHaveBeenCalledTimes(2);
   });
 
   it("notes a withdrawn request and offers it no action", () => {

@@ -639,6 +639,20 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
         refOnlineUrl: paymentExternalRef.onlineInvoiceUrl,
         refSyncStatus: paymentExternalRef.syncStatus,
         refLastError: paymentExternalRef.lastError,
+        // The rail the way the books read it: the group's rail, else the one rail every checkout
+        // session of the payment used; with none, a payment with no Stripe id was recorded by finance.
+        bankTransfer: sql<boolean>`coalesce(
+          case
+            when ${payment.paymentGroupId} is not null then (
+              select g.checkout_rail in ('gb_bank_transfer', 'bank')
+                from payment_group g where g.id = ${payment.paymentGroupId})
+            when (select count(distinct s.rail) from payment_checkout_session s
+                   where s.payment_id = ${payment.id} and s.rail is not null) = 1 then (
+              select max(s.rail) in ('gb_bank_transfer', 'bank')
+                from payment_checkout_session s
+               where s.payment_id = ${payment.id} and s.rail is not null)
+          end,
+          (${payment.stripePaymentIntentId} is null and ${payment.stripeChargeId} is null))`,
       })
       .from(payment)
       .innerJoin(lot, eq(payment.lotId, lot.id))
@@ -667,6 +681,7 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
         saleTitle: r.saleTitle ?? null,
         buyerLabel,
         fulfilmentStatus: r.fulfilmentStatus ?? null,
+        bankTransfer: r.bankTransfer === true,
       };
     });
   }

@@ -86,7 +86,7 @@ describe("bank refunds view model", () => {
   it("names who recorded the account on the approve facts, and says why they cannot approve", () => {
     expect(approveFacts(WAITING)).toContainEqual({
       label: "Account recorded by",
-      value: "Chloe Martin, Mon 21 Dec 2026",
+      value: "Chloe Martin, Mon 21 Dec, 09:40 GMT",
     });
     expect(OWN_SOURCE.approveRefusal).toMatch(/You recorded the account/);
   });

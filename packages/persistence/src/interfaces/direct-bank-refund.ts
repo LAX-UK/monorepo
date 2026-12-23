@@ -135,7 +135,19 @@ export interface PaymentRefundFacts {
   readonly stripeRefunded: boolean;
   /** Captured (the full amount), or a part-payment's `transfer_received_pence`; 0 when none arrived. */
   readonly receivedPence: number;
-  /** Pence a re-invoice moved from this payment to the following invoice's payment. */
+  /**
+   * Pence Stripe has given back on this payment, counted as a staff refund counts them: the
+   * buyer's refund record (net of reversals) plus refunds asked of Stripe that are pending or not
+   * recorded yet. A part refund leaves the payment captured with no `stripe_refund_id`, so this
+   * is what keeps it from being refunded again by bank.
+   */
+  readonly stripeRefundedPence: number;
+  /** A refund in another currency is on the record, so what is left cannot be measured. */
+  readonly refundedInOtherCurrency: boolean;
+  /**
+   * Pence a re-invoice moved from this payment to the following invoice's payment: only money
+   * that `receivedPence` included (never the late money of a cancelled part-payment).
+   */
   readonly movedToReinvoicePence: number;
 }
 
@@ -224,7 +236,7 @@ export interface IDirectBankRefundRepository {
     input: { readonly approverId: string; readonly at: Date },
     tx: Database,
   ): Promise<DirectBankRefundRow>;
-  /** Frees the credit note: only a refund that is still requested or approved can be withdrawn. */
+  /** Frees the credit note: only a refund that is still requested can be withdrawn (an approved one may already be paid). */
   markWithdrawn(
     id: string,
     input: { readonly actorId: string; readonly at: Date },

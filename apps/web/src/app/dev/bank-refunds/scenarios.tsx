@@ -85,6 +85,7 @@ const PAYMENT_ROW: PaymentsStaffRow = {
   xero: { invoiceNumber: null, invoiceUrl: null, syncStatus: null, lastError: null },
   canCapture: false,
   canRefund: true,
+  paidByCard: false,
 };
 
 const PAYMENT_PAGE: PaymentsStaffListProps = {
@@ -180,8 +181,13 @@ export const BANK_REFUND_SCENARIOS: readonly BankRefundScenario[] = [
     render: list({ ...BASE, refunds: [] }),
   },
   {
+    id: "requested-list",
+    title: "List: waiting for approval, own request, own account",
+    render: list(BASE),
+  },
+  {
     id: "list",
-    title: "List: waiting, own request, approved",
+    title: "List: approved",
     render: list({ ...BASE, status: "approved", refunds: [APPROVED] }),
   },
   {

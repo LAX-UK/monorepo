@@ -5,7 +5,12 @@ import { InMemoryPaymentRefunds } from "../../test/in-memory-payment-refunds.js"
 import type { IDomainEventSink } from "../domain-event-sink.js";
 import type { IPayoutAdjustmentService } from "../interfaces/payout-adjustment.js";
 import type { PaymentRefundReconcileService } from "./payment-refund-reconcile.service.js";
-import { type RefundLedgerDeps, executePaymentRefundLedger } from "./refund-execution.js";
+import {
+  type RefundLedgerDeps,
+  executePaymentRefundLedger,
+  staffRefundBlocked,
+  staffRefundablePence,
+} from "./refund-execution.js";
 
 const payment: PaymentRecord = {
   id: "pay-1",
@@ -440,6 +445,7 @@ describe("executePaymentRefundLedger", () => {
           }),
           sumRefundedPenceInTransaction: vi.fn(async () => ({ pence: 0, otherCurrencies: [] })),
           sumUnrecordedRefundPenceInTransaction: vi.fn(async () => 0),
+          sumLiveBankRefundPenceInTransaction: vi.fn(async () => 0),
           hasStripeRefundInTransaction: vi.fn(async () => false),
         },
         domainEventSink: mockDomainEventSink(
@@ -595,5 +601,36 @@ describe("executePaymentRefundLedger caps", () => {
         payload: expect.objectContaining({ amount: "100.00" }),
       }),
     );
+  });
+});
+
+describe("staffRefundablePence and direct bank refunds", () => {
+  it("takes live direct bank refunds off what Stripe may refund, under the payment's lock", async () => {
+    const deps = baseDeps();
+    refundsOf(deps).bankRefundPence.set(payment.id, 4_000);
+    const refundable = await staffRefundablePence(deps, payment);
+    expect(refundable).toEqual({
+      kind: "refundable",
+      pence: 6_000,
+      unrecordedPence: 0,
+      bankRefundPence: 4_000,
+    });
+    const calls = refundsOf(deps).calls;
+    expect(calls.indexOf(`lock:${payment.id}`)).toBeLessThan(calls.indexOf(`bank:${payment.id}`));
+  });
+
+  it("refuses a Stripe refund of money a bank refund already covers, and says why", async () => {
+    const deps = baseDeps();
+    refundsOf(deps).bankRefundPence.set(payment.id, 10_000);
+    const refundable = await staffRefundablePence(deps, payment);
+    const blocked = staffRefundBlocked(refundable);
+    expect(blocked?.status).toBe(409);
+    expect(blocked?.message).toMatch(/bank refund of this payment/);
+  });
+
+  it("leaves the whole amount refundable when no bank refund is live", async () => {
+    const refundable = await staffRefundablePence(baseDeps(), payment);
+    expect(refundable).toMatchObject({ kind: "refundable", pence: 10_000, bankRefundPence: 0 });
+    expect(staffRefundBlocked(refundable)).toBeNull();
   });
 });

@@ -78,6 +78,11 @@ export type AdminPaymentTableRowDto = PaymentRecord & {
   fulfilmentStatus: string | null;
   buyerId: string;
   sellerId: string;
+  /**
+   * Paid by bank transfer (a Stripe bank transfer or one finance recorded), read the way the books
+   * read the rail; false for a card payment, which goes back to the card. Only the admin table sets it.
+   */
+  bankTransfer?: boolean;
 };
 
 /** One day's payment amounts in pence, by the status the payments are in now. */

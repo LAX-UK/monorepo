@@ -39,6 +39,7 @@ export const adminPaymentTableRowSchema = z
       xeroSyncStatus: base.xeroSyncStatus,
       xeroLastError: base.xeroLastError,
       createdAt: Number.isNaN(base.createdAt.getTime()) ? null : base.createdAt.toISOString(),
+      ...(typeof row.bankTransfer === "boolean" ? { bankTransfer: row.bankTransfer } : {}),
     };
   });
 

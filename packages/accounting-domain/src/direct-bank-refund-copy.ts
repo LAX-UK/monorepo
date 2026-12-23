@@ -32,7 +32,9 @@ export type DirectBankRefundStoredRefusalCode =
   /** A correction that names the account already on record. */
   | "source_unchanged"
   | "source_sealing_unavailable"
-  | "bad_withdrawal";
+  | "bad_withdrawal"
+  /** An approved refund may already be paid, so only a request nobody has approved is withdrawn. */
+  | "approved_cannot_withdraw";
 
 export type DirectBankRefundRefusalCode = DirectBankRefundCode | DirectBankRefundStoredRefusalCode;
 
@@ -83,6 +85,8 @@ export const DIRECT_BANK_REFUND_COPY: Readonly<Record<DirectBankRefundRefusalCod
   source_unchanged: "That is the sending account already on record.",
   source_sealing_unavailable:
     "Bank accounts cannot be stored or read right now because the encryption key is not set up. Nothing was changed.",
+  approved_cannot_withdraw:
+    "This refund has been approved, so the money may already have left the bank. It can no longer be withdrawn.",
   bad_withdrawal: "Give a reason of 10 to 1,000 characters for withdrawing the request.",
   different_account_on_record:
     "This payment already has a different sending account on record. To change it, correct it with a reason; the earlier record stays in the history.",

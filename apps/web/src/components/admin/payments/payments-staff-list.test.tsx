@@ -48,6 +48,7 @@ const row: PaymentsStaffRow = {
   xero: { invoiceNumber: null, invoiceUrl: null, syncStatus: null, lastError: null },
   canCapture: false,
   canRefund: true,
+  paidByCard: false,
 };
 
 function payment(id: string, lotTitle: string, createdAt: string): PaymentsStaffRow {
@@ -219,6 +220,17 @@ describe("PaymentsStaffList bank refunds", () => {
     const menu = queuePanel.openMenu();
     expect(menu.getByRole("menuitem", { name: "Record sending account" })).toBeInTheDocument();
     expect(menu.getByRole("menuitem", { name: "Request bank refund" })).toBeInTheDocument();
+  });
+
+  it("offers no bank action on a card payment, which goes back to the card", () => {
+    renderList(
+      { canOpenLot: true, canOpenClient: true },
+      { canBankRefund: true, bankRefund, rows: [{ ...row, paidByCard: true }] },
+    );
+    fireEvent.click(screen.getAllByText("Golden Hour")[0] as HTMLElement);
+    const menu = queuePanel.openMenu();
+    expect(menu.queryByRole("menuitem", { name: "Record sending account" })).toBeNull();
+    expect(menu.queryByRole("menuitem", { name: "Request bank refund" })).toBeNull();
   });
 
   it("offers neither to someone without finance write access", () => {

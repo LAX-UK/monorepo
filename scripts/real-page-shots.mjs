@@ -295,6 +295,7 @@ const ROUTES = [
     "self-approval-refused",
     "source-recorder-refused",
     "empty-state",
+    "requested-list",
     "list",
     "withdrawn",
     "recorded",

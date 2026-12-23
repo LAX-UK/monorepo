@@ -48,10 +48,29 @@ Migration `0447_direct_bank_refund` adds three tables.
 **bank-transfer payment** (the rail read the way the books read it; a card payment is refused), with **money
 received** (captured, or a part-payment's `transfer_received_pence`) and **no Stripe refund**. The amount is
 capped at the smaller of the credit note's remainder and `received − other live bank refunds on the payment −
-money a re-invoice moved off it` (`refundCapPence` in `@auction/accounting-domain`). A part-payment of 1,000 on
-a 4,500 invoice can be refunded 1,000 at most. Approval re-checks all of it. "Moved to a re-invoice" is the
-captured payments of the invoices that follow this one and were paid from the same Stripe intent or charge
-(late money applied to the new invoice).
+what Stripe has already given back − money a re-invoice moved off it` (`refundCapPence` in
+`@auction/accounting-domain`). A part-payment of 1,000 on a 4,500 invoice can be refunded 1,000 at most.
+Approval re-checks all of it.
+
+**What Stripe has given back** is counted the way the staff refund counts it: the buyer's refund record
+(`payment_refund`, GBP, net of reversals) plus refunds asked of Stripe that are pending or not recorded yet
+(`stripe_refund_watch`). A part refund leaves the payment `captured` with no `stripe_refund_id`, so the flag
+alone is not enough: a £500 Stripe refund of a £4,500 known-sender payment leaves £4,000 for the bank, not
+£4,500. A refund in another currency on the record cannot be measured, so the request is refused. The
+payout-line backfill that the refund path runs under the lock runs here too, so the sum is complete.
+
+**"Moved to a re-invoice"** is the captured payments of the invoices that follow this one and were paid from the
+same Stripe intent or charge (late money applied to the new invoice), but only the part this payment's
+`receivedPence` included: it is never more than what the payment received, and it is nothing for a payment that
+is not captured. Late money that arrived after a part-payment was cancelled was never in `receivedPence`, so a
+genuine part-payment refund is not shown as £0.
+
+**The other direction.** The Stripe refund button (`staffRefundablePence`) takes the live bank refunds
+(requested, approved or recorded; not withdrawn) off what Stripe may refund, read under the payment's lock
+(`sumLiveBankRefundPenceInTransaction`), so the same money cannot go back twice. When a bank refund covers what is
+left, the button's refusal says so. The settle step that records a refund Stripe has already made is unchanged:
+money that left is recorded, not refused. The window is a Stripe refund created after the check and before it is
+recorded; the bank request counts pending Stripe refunds once they are watched.
 
 ### Locks
 
@@ -67,16 +86,25 @@ record or correct a source; `finance.read` to view. Every write needs a recent s
 an `Idempotency-Key`; the correction has the same step-up as the original (`payment.bank-source.correct`,
 category `refund`). The approver must differ from the requester **and from whoever recorded the source
 account**, in the service and in the database. The approve screen and the API show who recorded the account
-and when. A request can be **withdrawn** by the person who asked or by finance, with a reason, until the money
-has left the bank; that frees the credit note to be asked for again, and it is audited. A source can be
+and when. A request can be **withdrawn** by the person who asked or by finance, with a reason, **only while it is still
+requested**; that frees the credit note to be asked for again, and it is audited. Once approved, the money may
+already have left the bank, so withdrawing could let the credit note be refunded a second time: an approved
+refund can no longer be withdrawn (`approved_cannot_withdraw`, 409, in the service and the repository; the table's
+status trigger still allows the move, so the rule is not a database one). An approved refund that will not be
+paid has no screen yet (see below). A source can be
 **corrected** (reason, audited) only while no live request exists for the payment.
 
 ### The screens
 
 Bid admin: the request and "Record sending account" start from a payment (Payments, the row's `…` menu or the
-record panel), so there is no payment ID to paste. The Bank refunds list has one tab per stage (including
+record panel), so there is no payment ID to paste. A card (Stripe) payment shows neither: the payments table
+carries whether the payment is a bank transfer, read the way the books read the rail. The Bank refunds list has one tab per stage (including
 Withdrawn), rows open the refund's record page, and the approve, withdraw and record dialogs are on the list.
-No row repeats its tab's name as a status pill.
+No row repeats its tab's name as a status pill. Withdraw is a quiet action on a waiting request (the red
+confirm is inside the dialog, "Withdraw request"); Approve is switched off after a refusal the record gave
+(the same person, someone else approved first), and stays on for a failure that may pass. Dates use the shared
+one-date style ("Mon 21 Dec, 14:02 GMT"). On a phone the Next step sentence wraps in a fixed measure so it
+cannot squeeze the credit note.
 
 ## The Stripe source check
 
@@ -101,10 +129,15 @@ nothing reaches Zoho.
   so it cannot be refunded by bank until it is captured. A part-paid single invoice can.
 - Approving and withdrawing are on Finance › Bank refunds, not on the payment record; the payment page starts a
   request and records the account.
-- A mistaken request can be withdrawn until it is recorded. Once the money has left the bank, the refund stays.
+- A mistaken request can be withdrawn only while it is requested. An approved refund that will not be paid
+  (the bank refused it, the buyer's account is closed) cannot be taken back yet: it needs the approver plus an
+  explicit "not paid" confirmation, audited, which is not built. Until then it stays approved and holds its credit
+  note and its share of the payment.
 - The Zoho request shape for a bank refund (`refund_mode`, from account) is unconfirmed against real Books.
 - Stripe's sender fields (`gb_bank_transfer.sort_code`, `account_number_last4`) are read from the SDK types,
   not yet confirmed on a live transfer.
 - Only the Bid product's credit notes are handled. One live bank refund per credit note.
+- `BANK_SOURCE_DEK_KEY` (32-byte key, API secret) must be set on each environment, test included, for recording
+  an account to work; without it the routes answer 503.
 - `docs/openapi.yaml` is not updated: it lists a handful of admin routes (Xero) and not the re-invoice, payout or
   refund routes, so it is not kept in step for admin endpoints.

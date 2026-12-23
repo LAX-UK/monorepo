@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
 import {
+  directBankRefund,
   payment,
   paymentRefund,
   stripeRefundReversal,
@@ -81,6 +82,19 @@ export class DrizzlePaymentRefundRepository
                 ),
               ),
           ),
+        ),
+      );
+    return Number.parseInt(row?.pence ?? "0", 10);
+  }
+
+  async sumLiveBankRefundPenceInTransaction(tx: Database, paymentId: string): Promise<number> {
+    const [row] = await tx
+      .select({ pence: sql<string>`COALESCE(SUM(${directBankRefund.amountPence}), 0)::text` })
+      .from(directBankRefund)
+      .where(
+        and(
+          eq(directBankRefund.paymentId, paymentId),
+          inArray(directBankRefund.status, ["requested", "approved", "recorded"]),
         ),
       );
     return Number.parseInt(row?.pence ?? "0", 10);

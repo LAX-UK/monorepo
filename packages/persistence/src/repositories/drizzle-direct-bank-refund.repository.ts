@@ -24,6 +24,7 @@ import type {
   PaymentCreditNotes,
   PaymentRefundFacts,
 } from "../interfaces/direct-bank-refund.js";
+import { DrizzlePaymentRefundRepository } from "./drizzle-payment-refund.repository.js";
 
 const r = directBankRefund;
 const s = paymentBankSource;
@@ -98,6 +99,7 @@ export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepos
         .from(payment)
         .where(eq(payment.id, paymentId))
         .for("update");
+      await this.backfillRefunds(paymentId, tx);
       return true;
     }
     await tx
@@ -111,7 +113,17 @@ export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepos
       .where(eq(payment.invoiceId, located.invoiceId))
       .orderBy(asc(payment.id))
       .for("update");
+    await this.backfillRefunds(paymentId, tx);
     return true;
+  }
+
+  /**
+   * A refund the previous release handled has a payout line and no `payment_refund` row until it
+   * is copied. Copied under the lock (idempotent, as the Stripe refund path does), it is part of
+   * the sum the cap reads.
+   */
+  private async backfillRefunds(paymentId: string, tx: Database): Promise<void> {
+    await tx.execute(sql`SELECT payment_refund_backfill_from_payout_lines(${paymentId}::uuid)`);
   }
 
   async findBankSource(paymentId: string, tx: Database = this.db): Promise<BankSourceRow | null> {
@@ -207,6 +219,7 @@ export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepos
         stripePaymentIntentId: payment.stripePaymentIntentId,
         stripeChargeId: payment.stripeChargeId,
         stripeRefundId: payment.stripeRefundId,
+        paymentGroupId: payment.paymentGroupId,
       })
       .from(payment)
       .where(eq(payment.id, paymentId));
@@ -254,6 +267,7 @@ export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepos
       stripePaymentIntentId: string | null;
       stripeChargeId: string | null;
       stripeRefundId: string | null;
+      paymentGroupId: string | null;
     },
     tx: Database,
   ): Promise<PaymentRefundFacts> {
@@ -283,20 +297,36 @@ export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepos
       : partReceived
         ? paid.transferReceivedPence
         : 0;
+    // What Stripe already gave back, counted as the staff refund counts it: the buyer's refund
+    // record (net of reversals), and refunds asked of Stripe that are pending or not recorded yet.
+    const ledger = new DrizzlePaymentRefundRepository(this.db);
+    const recorded = await ledger.sumRefundedPenceInTransaction(tx, paymentId);
+    const pending = await ledger.sumUnrecordedRefundPenceInTransaction(tx, {
+      id: paymentId,
+      stripeChargeId: paid.stripeChargeId,
+      paymentGroupId: paid.paymentGroupId,
+    });
     return {
       paymentId,
       status: paid.status,
       bankTransfer,
       stripeRefunded: paid.stripeRefundId !== null,
       receivedPence,
-      movedToReinvoicePence: await this.movedToReinvoicePence(paymentId, paid, tx),
+      stripeRefundedPence: Math.max(0, recorded.pence) + pending,
+      refundedInOtherCurrency: recorded.otherCurrencies.length > 0,
+      movedToReinvoicePence: captured
+        ? await this.movedToReinvoicePence(paymentId, paid, receivedPence, tx)
+        : 0,
     };
   }
 
   /**
    * Money a re-invoice moved off this payment: the captured payments of the invoices that follow
-   * this one and were paid from the same Stripe intent or charge (late money applied to the new
-   * invoice). A follow-up paid with fresh money shares neither id and takes nothing.
+   * this one and were paid from the same Stripe intent or charge, but only the part that this
+   * payment's `receivedPence` included, so it is never more than what it received. Late money
+   * that arrived after a part-payment was cancelled was never in `receivedPence`, so the caller
+   * asks only for a captured payment (the part-payment's own money stays refundable), and a
+   * follow-up paid with fresh money shares neither id and takes nothing.
    */
   private async movedToReinvoicePence(
     paymentId: string,
@@ -305,6 +335,7 @@ export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepos
       stripePaymentIntentId: string | null;
       stripeChargeId: string | null;
     },
+    receivedPence: number,
     tx: Database,
   ): Promise<number> {
     if (!paid.invoiceId || (!paid.stripePaymentIntentId && !paid.stripeChargeId)) return 0;
@@ -324,7 +355,7 @@ export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepos
             or ${payment.stripeChargeId} = ${paid.stripeChargeId ?? null})`,
         ),
       );
-    return Number(row?.total ?? 0);
+    return Math.min(Number(row?.total ?? 0), Math.max(0, receivedPence));
   }
 
   async findCreditNote(
@@ -448,7 +479,7 @@ export class DrizzleDirectBankRefundRepository implements IDirectBankRefundRepos
         withdrawnAt: input.at,
         updatedAt: input.at,
       })
-      .where(and(eq(r.id, id), inArray(r.status, ["requested", "approved"])))
+      .where(and(eq(r.id, id), eq(r.status, "requested")))
       .returning();
     if (!row) throw new Error(`direct_bank_refund ${id} cannot be withdrawn`);
     return toDirectBankRefundRow(row);

@@ -78,7 +78,7 @@ export function BankRefundWithdrawDialog({
         }}
         title={BANK_REFUND_COPY.withdrawTitle}
         description={BANK_REFUND_COPY.withdrawDescription}
-        confirmLabel={refund ? `Withdraw ${formatStaffMoney(refund.amountPence)}` : "Withdraw"}
+        confirmLabel={BANK_REFUND_COPY.withdrawConfirmLabel}
         tone="danger"
         loading={busy}
         onConfirm={confirm}
@@ -132,14 +132,21 @@ export function BankRefundApproveDialog({
   const stepUp = useAdminStepUp();
   const key = useDialogKey(refund !== null);
   const [failure, setFailure] = useState<string | null>(initialFailure);
+  // A refusal the record gave (not the same person, someone else approved, no longer waiting) is
+  // final: asking again cannot change it, so Approve stays off. A failure that may pass (the
+  // network, the server) leaves it on for another try.
+  const [refused, setRefused] = useState(initialFailure !== null);
   const [busy, startTransition] = useTransition();
 
   useEffect(() => {
-    if (refund === null) setFailure(null);
+    if (refund === null) {
+      setFailure(null);
+      setRefused(false);
+    }
   }, [refund]);
 
   const confirm = () => {
-    if (!refund) return;
+    if (!refund || refused) return;
     setFailure(null);
     startTransition(async () => {
       const result = await actions.approve({ refundId: refund.id, idempotencyKey: key.current });
@@ -154,6 +161,7 @@ export function BankRefundApproveDialog({
         return;
       }
       setFailure(result.error);
+      setRefused(typeof result.status === "number" && result.status >= 400 && result.status < 500);
     });
   };
 
@@ -164,6 +172,7 @@ export function BankRefundApproveDialog({
         onOpenChange={(next) => {
           if (!next && !busy) onOpenChange(false);
         }}
+        confirmDisabled={refused}
         title={refund ? approveTitle(refund) : "Approve a bank refund?"}
         description="The money is paid from the bank to the account it came from. You cannot approve a refund you asked for."
         confirmLabel={refund ? `Approve ${formatStaffMoney(refund.amountPence)}` : "Approve"}

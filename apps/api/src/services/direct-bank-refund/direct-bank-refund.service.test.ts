@@ -35,6 +35,8 @@ const BANK_PAYMENT: PaymentRefundFacts = {
   bankTransfer: true,
   stripeRefunded: false,
   receivedPence: 10_000,
+  stripeRefundedPence: 0,
+  refundedInOtherCurrency: false,
   movedToReinvoicePence: 0,
 };
 
@@ -382,6 +384,41 @@ describe("DirectBankRefundService", () => {
       await expect(requested(ctx, { amountPence: 3_000 }, "key-0002-abcdef")).resolves.toBeTruthy();
     });
 
+    it("takes a part refund Stripe made off the cap, though the payment is still captured", async () => {
+      // £500 refunded through Stripe leaves the payment captured with no Stripe refund id.
+      const ctx = setup({
+        notes: bigNote,
+        payment: { receivedPence: 4_500, stripeRefundedPence: 500 },
+      });
+      expect((await ctx.service.eligible(PAYMENT)).creditNotes[0]?.refundablePence).toBe(4_000);
+      await expect(requested(ctx, { amountPence: 4_500 })).rejects.toMatchObject({
+        code: "exceeds_refundable",
+      });
+      expect(ctx.rows.size).toBe(0);
+      await expect(requested(ctx, { amountPence: 4_000 }, "key-0002-abcdef")).resolves.toBeTruthy();
+    });
+
+    it("refuses once Stripe's part refunds, or a refund in another currency, leave nothing", async () => {
+      const gone = setup({ payment: { receivedPence: 4_500, stripeRefundedPence: 4_500 } });
+      await expect(requested(gone)).rejects.toMatchObject({ code: "payment_not_received" });
+      const mixed = setup({ payment: { refundedInOtherCurrency: true } });
+      await expect(requested(mixed)).rejects.toMatchObject({ code: "payment_already_refunded" });
+    });
+
+    it("re-checks Stripe's part refunds at approval", async () => {
+      const ctx = setup({ notes: bigNote, payment: { receivedPence: 4_500 } });
+      const refund = await requested(ctx, { amountPence: 4_500 });
+      (ctx.repo.findCreditNotesForPayment as ReturnType<typeof vi.fn>).mockResolvedValue({
+        paymentFound: true,
+        payment: { ...BANK_PAYMENT, receivedPence: 4_500, stripeRefundedPence: 500 },
+        notes: [],
+      });
+      await expect(ctx.service.approve(BEN, refund.id)).rejects.toMatchObject({
+        code: "exceeds_refundable",
+      });
+      expect(ctx.rows.get(refund.id)?.status).toBe("requested");
+    });
+
     it("refuses a card payment, and keeps the refusal in the trail", async () => {
       const ctx = setup({ payment: { bankTransfer: false } });
       await expect(requested(ctx)).rejects.toMatchObject({
@@ -599,15 +636,28 @@ describe("DirectBankRefundService", () => {
       expect(again.status).toBe("requested");
     });
 
-    it("lets finance other than the requester withdraw, and an approved one too", async () => {
+    it("lets finance other than the requester withdraw a request", async () => {
       const ctx = setup({ sourceRecordedBy: "user-cat" });
       const refund = await requested(ctx);
-      await ctx.service.approve(BEN, refund.id);
       const withdrawn = await ctx.service.withdraw(CAT, refund.id, {
         reason: "The buyer paid by another route.",
       });
       expect(withdrawn.status).toBe("withdrawn");
-      expect(ctx.audit.at(-1)?.detail).toMatchObject({ wasStatus: "approved" });
+      expect(ctx.audit.at(-1)?.detail).toMatchObject({ wasStatus: "requested" });
+    });
+
+    it("refuses to withdraw an approved refund, because the money may already have left the bank", async () => {
+      const ctx = setup({ sourceRecordedBy: "user-cat" });
+      const refund = await requested(ctx);
+      const approved = await ctx.service.approve(BEN, refund.id);
+      expect(approved.canWithdraw).toBe(false);
+      await expect(
+        ctx.service.withdraw(CAT, refund.id, { reason: "The buyer paid by another route." }),
+      ).rejects.toMatchObject({ code: "approved_cannot_withdraw", status: 409 });
+      expect(ctx.rows.get(refund.id)?.status).toBe("approved");
+      expect(ctx.audit.some((a) => a.action === "withdrawn")).toBe(false);
+      // The refusal is audited, and a refund still awaiting approval can still be withdrawn.
+      expect(ctx.audit.at(-1)?.detail).toMatchObject({ code: "approved_cannot_withdraw" });
     });
 
     it("refuses a recorded refund, a withdrawn one's approval or recording, and a person without access", async () => {

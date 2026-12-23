@@ -55,7 +55,7 @@ export const APPROVED: DirectBankRefundDto = {
   approvedAt: "2026-12-22T14:00:00.000Z",
   canApprove: false,
   canRecord: true,
-  canWithdraw: true,
+  canWithdraw: false,
 };
 
 export const RECORDED: DirectBankRefundDto = {

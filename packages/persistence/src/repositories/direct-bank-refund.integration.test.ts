@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { holdAccountingTablesLock } from "../testing/accounting-tables-lock.js";
 import { createAccountingRepositories } from "./accounting/create-accounting-repositories.js";
 import { DrizzleDirectBankRefundRepository } from "./drizzle-direct-bank-refund.repository.js";
+import { DrizzlePaymentRefundRepository } from "./drizzle-payment-refund.repository.js";
 
 const OWNER_URL = process.env.DATABASE_URL;
 const WORKER_URL = process.env.DATABASE_URL_WORKER;
@@ -262,12 +263,202 @@ describe.skipIf(!HAS_DB)("direct bank refunds (integration)", { timeout: 60_000 
       bankTransfer: true,
       stripeRefunded: false,
       receivedPence: 10_000,
+      stripeRefundedPence: 0,
+      refundedInOtherCurrency: false,
       movedToReinvoicePence: 0,
     });
     expect(await refunds.findCreditNotesForPayment(randomUUID())).toMatchObject({
       paymentFound: false,
       payment: null,
     });
+  });
+
+  describe("what Stripe and a re-invoice already took off the payment", () => {
+    const factsOf = async (paymentId: string) =>
+      (await refunds.findCreditNotesForPayment(paymentId)).payment;
+
+    it("counts a part Stripe refund in the buyer's record, net of reversals, and refunds pending at Stripe", async () => {
+      const w = await world();
+      // A £40 part refund leaves the payment captured with no Stripe refund id on it.
+      await owner.execute(sql`
+        insert into payment_refund (payment_id, idempotency_key, stripe_refund_id, amount_pence, currency, source)
+        values (${w.paymentId}, ${`k-${randomUUID()}`}, ${`re_${newId()}`}, 4000, 'GBP', 'staff')`);
+      expect(await factsOf(w.paymentId)).toMatchObject({
+        status: "captured",
+        stripeRefunded: false,
+        stripeRefundedPence: 4_000,
+        refundedInOtherCurrency: false,
+      });
+      // One asked of Stripe and still pending is already spoken for.
+      await owner.execute(sql`
+        insert into stripe_refund_watch (stripe_refund_id, stripe_charge_id, status, amount_pence, payment_id)
+        values (${`re_${newId()}`}, ${`ch_${newId()}`}, 'pending', 1500, ${w.paymentId})`);
+      expect((await factsOf(w.paymentId))?.stripeRefundedPence).toBe(5_500);
+      // A failed one returned nothing; a reversal takes a counted refund back.
+      await owner.execute(sql`
+        insert into stripe_refund_watch (stripe_refund_id, stripe_charge_id, status, amount_pence, payment_id)
+        values (${`re_${newId()}`}, ${`ch_${newId()}`}, 'failed', 900, ${w.paymentId})`);
+      await owner.execute(sql`
+        insert into payment_refund (payment_id, idempotency_key, stripe_refund_id, amount_pence, currency, source)
+        values (${w.paymentId}, ${`k-${randomUUID()}`}, ${`re_${newId()}`}, -1000, 'GBP', 'refund_reversal')`);
+      expect((await factsOf(w.paymentId))?.stripeRefundedPence).toBe(4_500);
+    });
+
+    it("flags a refund in another currency, which cannot be measured", async () => {
+      const w = await world();
+      await owner.execute(sql`
+        insert into payment_refund (payment_id, idempotency_key, stripe_refund_id, amount_pence, currency, source)
+        values (${w.paymentId}, ${`k-${randomUUID()}`}, ${`re_${newId()}`}, 700, 'EUR', 'staff')`);
+      expect(await factsOf(w.paymentId)).toMatchObject({
+        refundedInOtherCurrency: true,
+        stripeRefundedPence: 0,
+      });
+    });
+
+    /** A voided first invoice paid for by `first`, and a following invoice paid for by `follower`. */
+    async function reinvoiced(opts: {
+      first: { status: string; received?: number };
+      followerPence: number;
+      sharedIntent: boolean;
+    }) {
+      const w = await world();
+      const [{ lot_id: lotId }] = (
+        await owner.execute<{ lot_id: string }>(
+          sql`select lot_id from payment where id = ${w.paymentId}`,
+        )
+      ).rows;
+      // The follower's buyer is another legal entity, so a captured first payment and a captured
+      // follower may share the lot (the open-payment index is per buyer).
+      const followerEntity = randomUUID();
+      await owner.execute(sql`
+        insert into legal_entity (id, display_name, kind, subkind, created_by_user_id, status)
+        values (${followerEntity}, 'Follower entity', 'individual', 'private_collector', ${approver}, 'approved')`);
+      const intent = `pi_${newId()}`;
+      const firstInvoice = randomUUID();
+      const nextInvoice = randomUUID();
+      await owner.execute(sql`
+        insert into bid_invoice (id, lot_id, buyer_legal_entity_id, seller_legal_entity_id, total_pence, raised_at, due_at, voided_at)
+        values (${firstInvoice}, ${lotId}, ${entity}, ${entity}, 10000, now(), now(), now())`);
+      await owner.execute(sql`
+        insert into bid_invoice (id, lot_id, buyer_legal_entity_id, seller_legal_entity_id, total_pence, raised_at, due_at, follows_invoice_id)
+        values (${nextInvoice}, ${lotId}, ${followerEntity}, ${entity}, ${opts.followerPence}, now(), now(), ${firstInvoice})`);
+      await owner.execute(sql`
+        update payment
+           set invoice_id = ${firstInvoice}, stripe_payment_intent_id = ${intent},
+               status = ${opts.first.status}::payment_status,
+               transfer_received_pence = ${opts.first.received ?? 0}
+         where id = ${w.paymentId}`);
+      await owner.execute(sql`
+        insert into payment (lot_id, buyer_id, buyer_legal_entity_id, seller_legal_entity_id, amount,
+           platform_fee, status, invoice_id, stripe_payment_intent_id)
+        values (${lotId}, ${approver}, ${followerEntity}, ${entity}, ${opts.followerPence / 100}, 0,
+           'captured'::payment_status, ${nextInvoice},
+           ${opts.sharedIntent ? intent : `pi_${newId()}`})`);
+      return w;
+    }
+
+    it("takes off the follower's money only when this payment's received money included it", async () => {
+      const captured = await reinvoiced({
+        first: { status: "captured" },
+        followerPence: 4_000,
+        sharedIntent: true,
+      });
+      expect(await factsOf(captured.paymentId)).toMatchObject({
+        receivedPence: 10_000,
+        movedToReinvoicePence: 4_000,
+      });
+      // A follow-up paid with fresh money (its own intent) takes nothing.
+      const fresh = await reinvoiced({
+        first: { status: "captured" },
+        followerPence: 4_000,
+        sharedIntent: false,
+      });
+      expect((await factsOf(fresh.paymentId))?.movedToReinvoicePence).toBe(0);
+    });
+
+    it("never takes off more than this payment received, and leaves a genuine part-payment refundable", async () => {
+      // A captured payment of £100 cannot lose more than its £100 to a follower paid £150.
+      const over = await reinvoiced({
+        first: { status: "captured" },
+        followerPence: 15_000,
+        sharedIntent: true,
+      });
+      expect(await factsOf(over.paymentId)).toMatchObject({
+        receivedPence: 10_000,
+        movedToReinvoicePence: 10_000,
+      });
+      // A £30 part-payment, cancelled, whose late money paid the follower on the same intent: the
+      // late money was never in what this payment received, so the £30 is still refundable.
+      const part = await reinvoiced({
+        first: { status: "cancelled", received: 3_000 },
+        followerPence: 10_000,
+        sharedIntent: true,
+      });
+      expect(await factsOf(part.paymentId)).toMatchObject({
+        receivedPence: 3_000,
+        movedToReinvoicePence: 0,
+      });
+    });
+  });
+
+  it("sums the live direct bank refunds a Stripe refund must leave alone", async () => {
+    const ledger = new DrizzlePaymentRefundRepository(api);
+    const sum = (paymentId: string) =>
+      api.transaction(async (tx) =>
+        ledger.sumLiveBankRefundPenceInTransaction(tx as unknown as typeof api, paymentId),
+      );
+    const w = await world();
+    expect(await sum(w.paymentId)).toBe(0);
+    const { refund } = await request(w, 4_000);
+    expect(await sum(w.paymentId)).toBe(4_000);
+    await api.transaction(async (tx) =>
+      refunds.markApproved(
+        refund.id,
+        { approverId: approver, at: new Date() },
+        tx as unknown as typeof api,
+      ),
+    );
+    expect(await sum(w.paymentId)).toBe(4_000);
+    await api.transaction(async (tx) =>
+      refunds.markRecorded(
+        refund.id,
+        { actorId: approver, paidOn: "2031-03-06", at: new Date() },
+        tx as unknown as typeof api,
+      ),
+    );
+    expect(await sum(w.paymentId)).toBe(4_000);
+    // A withdrawn request counts for nothing.
+    const other = await world();
+    const second = await request(other, 2_000);
+    await api.transaction(async (tx) =>
+      refunds.markWithdrawn(
+        second.refund.id,
+        { actorId: approver, at: new Date() },
+        tx as unknown as typeof api,
+      ),
+    );
+    expect(await sum(other.paymentId)).toBe(0);
+  });
+
+  it("will not withdraw an approved refund at the repository either", async () => {
+    const w = await world();
+    const { refund } = await request(w);
+    await api.transaction(async (tx) =>
+      refunds.markApproved(
+        refund.id,
+        { approverId: approver, at: new Date() },
+        tx as unknown as typeof api,
+      ),
+    );
+    await expect(
+      api.transaction(async (tx) =>
+        refunds.markWithdrawn(
+          refund.id,
+          { actorId: approver, at: new Date() },
+          tx as unknown as typeof api,
+        ),
+      ),
+    ).rejects.toThrow(/cannot be withdrawn/);
   });
 
   it("withdraws a request, which frees its credit note and counts for nothing", async () => {

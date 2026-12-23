@@ -44,7 +44,21 @@ export type BankRefundsListProps = {
   startWithWithdraw?: DirectBankRefundDto;
 };
 
-/** What a row offers next: Approve, the reason you cannot, Record, Withdraw, or what Books answered. */
+/**
+ * A sentence in the Next step column. On a phone the card's action slot does not shrink, so a long
+ * sentence would take the whole row and squeeze the credit note to a letter a line: it wraps in a
+ * fixed measure there, and runs free in the table's own column from the medium width up.
+ */
+const NOTE_CLASS = "block max-w-36 whitespace-normal text-staff-xs text-staff-muted md:max-w-none";
+
+/** The step and its quiet Withdraw: stacked on a phone, side by side in the table. */
+const NEXT_STEP_CLASS =
+  "flex flex-col items-start gap-1 md:flex-row md:flex-wrap md:items-center md:gap-2";
+
+/**
+ * What a row offers next: Approve, the reason you cannot, Record, Withdraw (a quiet action, only
+ * until it is approved: after that the money may already have left the bank), or what Books answered.
+ */
 function NextStep({
   refund,
   canAct,
@@ -60,19 +74,19 @@ function NextStep({
 }) {
   const withdraw =
     canAct && refund.canWithdraw ? (
-      <StaffButton size="sm" variant="danger-secondary" onClick={() => onWithdraw(refund)}>
+      <StaffButton size="sm" variant="ghost" onClick={() => onWithdraw(refund)}>
         {BANK_REFUND_COPY.withdrawLabel}
       </StaffButton>
     ) : null;
   if (refund.status === "requested") {
     return (
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={NEXT_STEP_CLASS}>
         {canAct && refund.canApprove ? (
           <StaffButton size="sm" variant="secondary" onClick={() => onApprove(refund)}>
             Approve
           </StaffButton>
         ) : (
-          <span className="whitespace-normal text-staff-xs text-staff-muted">
+          <span className={NOTE_CLASS}>
             {refund.approveRefusal ?? "A member of staff with finance access approves this."}
           </span>
         )}
@@ -82,28 +96,27 @@ function NextStep({
   }
   if (refund.status === "approved") {
     return (
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={NEXT_STEP_CLASS}>
         {canAct && refund.canRecord ? (
           <StaffButton size="sm" variant="secondary" onClick={() => onRecord(refund)}>
             Record in Books
           </StaffButton>
         ) : (
-          <span className="text-staff-xs text-staff-muted">Waiting to be paid and recorded.</span>
+          <span className={NOTE_CLASS}>Waiting to be paid and recorded.</span>
         )}
-        {withdraw}
       </div>
     );
   }
   if (refund.status === "withdrawn") {
     return (
-      <span className="whitespace-normal text-staff-xs text-staff-muted">
+      <span className={NOTE_CLASS}>
         Withdrawn{refund.withdrawnBy ? ` by ${refund.withdrawnBy.name}` : ""}. Its credit note can
         be asked for again.
       </span>
     );
   }
   return (
-    <span className="whitespace-normal text-staff-xs text-staff-muted">
+    <span className={NOTE_CLASS}>
       {refund.books
         ? (refund.books.message ??
           (refund.books.outcome === "rejected" ? "Books refused it." : "In Books."))

@@ -3,7 +3,7 @@ import {
   type DataView as StaffDataView,
   type StatusPresentation,
   type TimelineEvent,
-  formatStaffDateWithYear,
+  formatStaffDateTime,
   formatStaffMoney,
 } from "@auction/staff-ui";
 import {
@@ -121,9 +121,10 @@ export const BANK_REFUND_COPY = {
   approveSuccess: "Bank refund approved. Pay it from the bank, then record the day it was paid.",
   recordSuccess: "Bank refund recorded. It will reach Books shortly.",
   withdrawLabel: "Withdraw",
+  withdrawConfirmLabel: "Withdraw request",
   withdrawTitle: "Withdraw this bank refund request?",
   withdrawDescription:
-    "Nothing is paid. The credit note is free to be asked for again. This is kept in the audit trail.",
+    "Nothing is paid. The credit note is free to be asked for again. This is kept in the audit trail. Once a request is approved it cannot be withdrawn, because the money may already have left the bank.",
   withdrawReasonLabel: "Why it is being withdrawn",
   withdrawReasonHelp: "Kept in the audit trail with your name.",
   withdrawSuccess: "Request withdrawn. Its credit note can be asked for again.",
@@ -193,9 +194,9 @@ export function approveFacts(
   ];
 }
 
-/** The day an account was recorded, as "Mon 21 Dec 2026" (London). */
+/** When an account was recorded, in the one date style staff read everywhere: "Mon 21 Dec, 14:02 GMT". */
 export function formatSourceDay(iso: string): string {
-  return formatStaffDateWithYear(iso);
+  return formatStaffDateTime(iso);
 }
 
 /** The message a row's panel shows when the signed-in person asked for it themselves. */
