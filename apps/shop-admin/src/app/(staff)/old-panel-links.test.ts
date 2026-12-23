@@ -54,10 +54,20 @@ async function landsOn(
   params?: Record<string, string>,
 ): Promise<string | null> {
   try {
-    await page({
+    const rendered = await page({
       searchParams: Promise.resolve(searchParams),
       ...(params ? { params: Promise.resolve(params) } : {}),
     });
+    // A list page returns <ListBoundary><XPageBody/></ListBoundary>: the redirect is in the body,
+    // which only runs under the boundary, so run it here as `src/test/page-body.ts` does.
+    const body = (rendered as { props?: { screen?: string; children?: unknown } } | null)?.props;
+    if (body?.screen !== undefined) {
+      const child = body.children as {
+        type: (props: unknown) => Promise<unknown>;
+        props: unknown;
+      };
+      await child.type(child.props);
+    }
     return null;
   } catch (error) {
     const match = /^redirect:(.*)$/.exec((error as Error).message);

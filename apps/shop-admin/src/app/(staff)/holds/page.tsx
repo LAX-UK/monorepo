@@ -1,4 +1,5 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { HoldsList } from "@/components/sales/holds-list.client";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
@@ -13,9 +14,18 @@ const EMPTY: AdminStockHoldList = { items: [], nextCursor: null };
 export default async function HoldsPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = holdsList.parse(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="holds" searchParams={params}>
+      <HoldsPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function HoldsPageBody({ params }: { params: SearchParams }) {
+  const state = holdsList.parse(params);
   const [result, session] = await Promise.all([
     fetchAdminJson<AdminStockHoldList>(
       adminListPath("stock-holds", { cursor: state.cursor, query: holdsList.apiQuery(state) }),

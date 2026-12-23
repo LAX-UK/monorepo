@@ -1,4 +1,5 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { RecordLoading } from "@/components/loading/record-loading";
 import { ProductionTaskPage } from "@/components/production/production-task-page.client";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import type {
@@ -6,12 +7,21 @@ import type {
   AdminProductionTaskDetail,
 } from "@auction/shop-contracts";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: "Production task" };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function ProductionTaskRoute({ params }: { params: Promise<{ id: string }> }) {
+export default function ProductionTaskRoute(props: Parameters<typeof ProductionTaskRouteBody>[0]) {
+  return (
+    <Suspense fallback={<RecordLoading withSummary withMeta withActions />}>
+      <ProductionTaskRouteBody {...props} />
+    </Suspense>
+  );
+}
+
+async function ProductionTaskRouteBody({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
 

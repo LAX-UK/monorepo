@@ -1,4 +1,5 @@
 import type { StaffToolsAnswer } from "@/server/ports/staff-tools-access";
+import { pageBody } from "@/test/page-body";
 import { describe, expect, it, vi } from "vitest";
 
 const { fetchAdminJson, loadAdminSession, toolsFor, redirect, notFound } = vi.hoisted(() => ({
@@ -99,7 +100,9 @@ function respond(status: { status: string; data?: unknown }) {
 }
 
 async function zohoMirrorProp() {
-  const element = (await OrderDetailPage({ params: Promise.resolve({ orderId: ORDER_ID }) })) as {
+  const element = (await pageBody(OrderDetailPage, {
+    params: Promise.resolve({ orderId: ORDER_ID }),
+  })) as {
     props: { zohoMirror: { state: string; failedJobsHref: string | null } | null };
   };
   return element.props.zohoMirror;

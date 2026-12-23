@@ -5,6 +5,7 @@ import {
   AgreementsSectionSkeleton,
 } from "@/components/consignor-agreements/agreements-section";
 import { ConsignorAgreementsPage } from "@/components/consignor-agreements/consignor-agreements-page.client";
+import { RecordLoading } from "@/components/loading/record-loading";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { getShopAdminContainer } from "@/server/container";
 import type { AdminClientDetail, AdminConsignorAgreementList } from "@auction/shop-contracts";
@@ -13,7 +14,15 @@ import { Suspense } from "react";
 
 export const metadata = { title: "Client" };
 
-export default async function ClientDetailPage({
+export default function ClientDetailPage(props: Parameters<typeof ClientDetailBody>[0]) {
+  return (
+    <Suspense fallback={<RecordLoading withRail={false} withMeta withActions withTiles />}>
+      <ClientDetailBody {...props} />
+    </Suspense>
+  );
+}
+
+async function ClientDetailBody({
   params,
 }: {
   params: Promise<{ partyId: string }>;

@@ -1,4 +1,5 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { PayoutList } from "@/components/payouts/payout-list.client";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
@@ -13,9 +14,18 @@ const EMPTY: AdminPayoutList = { items: [], nextCursor: null };
 export default async function PayoutsPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = payoutsList.parse(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="payouts" searchParams={params}>
+      <PayoutsPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function PayoutsPageBody({ params }: { params: SearchParams }) {
+  const state = payoutsList.parse(params);
   const [result, session] = await Promise.all([
     fetchAdminJson<AdminPayoutList>(
       adminListPath("payouts", { cursor: state.cursor, query: payoutsList.apiQuery(state) }),

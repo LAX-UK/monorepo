@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { ClientsList } from "@/components/clients/clients-list.client";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { getShopAdminContainer } from "@/server/container";
@@ -16,9 +17,18 @@ const EMPTY: AdminPartyList = { items: [], nextCursor: null };
 export default async function ClientsPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = clientsList.parse(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="clients" searchParams={params}>
+      <ClientsPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function ClientsPageBody({ params }: { params: SearchParams }) {
+  const state = clientsList.parse(params);
   // A link to the client panel that used to be here now opens the client's page.
   if (state.open) redirect(clientsList.recordHref(state, clientPageHref(state.open)));
   const [result, session] = await Promise.all([

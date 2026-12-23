@@ -210,6 +210,10 @@
   --lax-motion-page-in: 200ms;
   --lax-motion-morph: 360ms;
   --lax-motion-media: 700ms;
+  /* How long a "this just changed" tint stays before it fades out: the staff list's returned row
+     today, a new high bid on a timed lot later. Staff hold it longer (2000ms), so a person who
+     looks away for a moment still finds the row they came back from. */
+  --lax-motion-highlight: 1200ms;
   /* Loading skeletons (MO12): hidden for the first 150ms, so a fast load shows nothing, then one
      opacity pulse every 1.6s. Not overridden for staff: a loader is the same on every product. */
   --lax-motion-skeleton-delay: 150ms;
@@ -275,6 +279,7 @@
     --lax-motion-page-in: 0ms;
     --lax-motion-morph: 0ms;
     --lax-motion-media: 0ms;
+    --lax-motion-highlight: 0ms;
     --lax-motion-settle: 0ms;
     --lax-motion-reveal: 0ms;
     --lax-motion-reveal-slow: 0ms;
@@ -294,6 +299,7 @@
   --lax-motion-page-in: 0ms;
   --lax-motion-morph: 0ms;
   --lax-motion-media: 0ms;
+  --lax-motion-highlight: 0ms;
   --lax-motion-settle: 0ms;
   --lax-motion-reveal: 0ms;
   --lax-motion-reveal-slow: 0ms;

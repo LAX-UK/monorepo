@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { HelpArticlesList } from "@/components/help/help-articles-list.client";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { fetchAdminJson } from "@/server/application/load-admin-data";
 import {
   helpArticlesApiPath,
@@ -18,9 +19,18 @@ export const metadata: Metadata = { title: "Help centre" };
 export default async function HelpCentrePage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = parseHelpArticlesState(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="helpArticles" searchParams={params}>
+      <HelpCentrePageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function HelpCentrePageBody({ params }: { params: SearchParams }) {
+  const state = parseHelpArticlesState(params);
   // A link to the question panel that used to be here now opens the question's editor.
   if (state.open) {
     redirect(helpArticlesList.recordHref(state, `/help/${encodeURIComponent(state.open)}`));

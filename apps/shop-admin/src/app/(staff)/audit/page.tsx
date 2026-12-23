@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { AuditLogList } from "@/components/audit/audit-log-list.client";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson } from "@/server/application/load-admin-data";
 import { auditList } from "@/server/domain/people-lists.vm";
@@ -14,9 +15,18 @@ const NO_FACETS: AdminAuditFacets = { actions: [], targetTypes: [], actors: [] }
 export default async function AuditLogPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = auditList.parse(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="audit" searchParams={params}>
+      <AuditLogPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function AuditLogPageBody({ params }: { params: SearchParams }) {
+  const state = auditList.parse(params);
   const [result, facets] = await Promise.all([
     fetchAdminJson<AdminAuditList>(
       adminListPath("audit", { cursor: state.cursor, query: auditList.apiQuery(state) }),

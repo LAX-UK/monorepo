@@ -24,6 +24,7 @@ Defined once in `packages/branding/public/lax-system.css`; staff values under th
 | `--lax-motion-page` | 140 out / 200 in | 100 out / 150 in | page cross-fade (later, MO5) |
 | `--lax-motion-morph` | 360ms | n/a | artwork image card → page |
 | `--lax-motion-media` | 700ms | n/a | slow card image zoom |
+| `--lax-motion-highlight` | 1200ms | 2000ms | how long a "this just changed" tint holds before it fades (the staff list's returned row; later a new high bid) |
 | `--lax-motion-skeleton-delay` | 150ms | same | how long a skeleton stays hidden (MO12) |
 | `--lax-motion-pulse` | 1600ms | same | one skeleton pulse (MO12) |
 | `--lax-motion-settle` | 320ms | n/a | editorial: watch tick, outbid shake, a reveal's second step |

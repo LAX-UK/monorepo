@@ -6,9 +6,10 @@ import { useRouter } from "next/navigation";
 import { type MouseEvent, createElement, useCallback, useMemo, useTransition } from "react";
 
 /**
- * Navigation for a list whose state lives in the URL. Moves run in a transition, so the table can
- * dim its current rows while the next page loads instead of jumping to a skeleton, and the links
- * stay real links (middle-click and open-in-new-tab keep working).
+ * Navigation for a list whose state lives in the URL. Moves run in a transition, so `pending` is true
+ * while the next state loads, for the controls that show it. The page's keyed `ListBoundary`
+ * remounts on every query move, so the list's loading screen shows while the rows load (the table
+ * does not keep its old rows). The links stay real links (middle-click and open-in-new-tab keep working).
  */
 export function useListNavigation() {
   const router = useRouter();

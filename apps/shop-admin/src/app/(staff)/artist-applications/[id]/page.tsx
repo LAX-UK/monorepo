@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { ArtistApplicationRecord } from "@/components/artist-applications/artist-application-record.client";
+import { RecordLoading } from "@/components/loading/record-loading";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { applicationTitle } from "@/server/domain/artist-application.vm";
 import type {
@@ -8,6 +9,7 @@ import type {
 } from "@auction/shop-contracts";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -20,7 +22,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: detail.status === "ok" ? applicationTitle(detail.data) : "Application" };
 }
 
-export default async function ArtistApplicationPage({ params }: Props) {
+export default function ArtistApplicationPage(props: Parameters<typeof ArtistApplicationBody>[0]) {
+  return (
+    <Suspense fallback={<RecordLoading withMeta metaWraps withActions />}>
+      <ArtistApplicationBody {...props} />
+    </Suspense>
+  );
+}
+
+async function ArtistApplicationBody({ params }: Props) {
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
 

@@ -1,4 +1,5 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { StaffList } from "@/components/staff/staff-list.client";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
@@ -14,9 +15,18 @@ const EMPTY: AdminStaffMemberList = { items: [], nextCursor: null };
 export default async function StaffPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = staffList.parse(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="staff" searchParams={params}>
+      <StaffPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function StaffPageBody({ params }: { params: SearchParams }) {
+  const state = staffList.parse(params);
   // The staff panel is gone (roles are in the row, managed in Bid admin): an old link to it
   // (`?staff=`) shows the list as it was.
   if (state.open) redirect(staffList.href(state));
