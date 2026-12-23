@@ -8,7 +8,7 @@ import type { SaleListRow } from "@/lib/sale-list-row";
  * Most lots read for one sale: the API's page limit. An open sale's featured lots are found among
  * them; an ended sale is read dearest first (see below), so its page holds the sale's top prices.
  */
-const LOTS_PER_SALE = 100;
+export const LOTS_PER_SALE = 100;
 
 /**
  * Reads the lots of the sales the hang needs (chosen from the home state). A sale that cannot be
