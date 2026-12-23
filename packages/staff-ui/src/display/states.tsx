@@ -194,7 +194,7 @@ export function SectionSkeleton({
   className,
 }: {
   rows?: number | readonly number[];
-  body?: "facts" | "table" | "choice" | "list" | "orderedList" | "picker";
+  body?: "facts" | "table" | "choice" | "list" | "blocks" | "orderedList" | "picker";
   /**
    * Whether the real card has a description line under its title. Pass the description itself
    * when the page knows it, to draw it as text so it wraps exactly as the real one does.
@@ -294,6 +294,32 @@ export function SectionSkeleton({
               <div className="flex flex-1 flex-col gap-1.5">
                 <Skeleton className="h-3.5 w-40 max-w-full" />
                 <Skeleton className="h-3 w-24" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : body === "blocks" ? (
+        // A header line, then headed blocks of two-column rows: `rows` is each block's row count.
+        <div className={cn("flex flex-col gap-5", pad)}>
+          <Skeleton className="h-3.5 w-64 max-w-full" />
+          {lines.map((count, block) => (
+            <div
+              // biome-ignore lint/suspicious/noArrayIndexKey: placeholder blocks have no identity
+              key={block}
+              className="flex flex-col gap-3 border-t border-staff-line-subtle pt-4 first:border-t-0 first:pt-0"
+            >
+              <Skeleton className="h-4 w-28" />
+              <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                {Array.from({ length: count }, (_, row) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
+                  <div key={row} className="flex items-start gap-3">
+                    <Skeleton className="size-10 shrink-0" />
+                    <div className="flex flex-1 flex-col gap-1.5 pt-0.5">
+                      <Skeleton className="h-3.5 w-40 max-w-full" />
+                      <Skeleton className="h-3 w-28" />
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           ))}

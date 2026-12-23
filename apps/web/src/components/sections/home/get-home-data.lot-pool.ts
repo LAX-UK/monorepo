@@ -1,5 +1,6 @@
 import type { HangSale } from "@/lib/hang/home-hang";
 import { alsoLiveShows } from "@/lib/home-sections/also-live";
+import { HOME_HANG_MIN_WORKS, type HomeLotSlot } from "@/lib/home-sections/home-composition.types";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
 import type { LotPoolTrace } from "@/lib/home-sections/lot-pool";
 import type { HomeStateResult } from "@auction/domain";
@@ -34,8 +35,7 @@ export type HomePageLotsInput = {
   heroLots?: readonly Lot[];
 };
 
-/** The hang needs two works with photographs: one is already the hero's work. */
-export const HOME_HANG_MIN_WORKS = 2;
+export { HOME_HANG_MIN_WORKS };
 
 /** Sale ids pinned to the home page, in `homePinOrder`. */
 export function homePinnedSaleIds(
@@ -138,8 +138,7 @@ export function placedPoolTrace(trace: LotPoolTrace, railLots: readonly Lot[]): 
   };
 }
 
-/** The place on the page that took a lot. */
-export type HomeLotSlot = "hero" | "hang" | "rail" | "notable";
+export type { HomeLotSlot };
 
 /**
  * Which place took each lot the page shows. The hero is placed first, then the hang, the rail and

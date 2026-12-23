@@ -31,6 +31,15 @@ describe("SectionsPageSkeleton", () => {
     expect(screen.getByText("Not delivered to")).toBeTruthy();
   });
 
+  it("draws the blocks body as a header line and one headed block per row count", () => {
+    const { container } = render(
+      <SectionsPageSkeleton title="Page" sections={[{ body: "blocks", rows: [4, 4, 4] }]} />,
+    );
+    // Three blocks of 4 two-column rows, each with a 40px picture.
+    expect(container.querySelectorAll(".grid.sm\\:grid-cols-2")).toHaveLength(3);
+    expect(container.querySelectorAll(".grid.sm\\:grid-cols-2 > div")).toHaveLength(12);
+  });
+
   it("takes SectionSkeleton's own props: rows, with 3 when left out", () => {
     const { container } = render(
       <SectionsPageSkeleton
