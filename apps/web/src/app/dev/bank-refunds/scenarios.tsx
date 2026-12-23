@@ -20,7 +20,9 @@ import {
   WITHDRAWN,
 } from "@/lib/admin/finance/bank-refunds.fixtures";
 import type { PaymentsStaffRow } from "@/lib/admin/finance/payments-staff-list.vm";
+import { ViewerCapabilitiesProvider } from "@/lib/auth/capabilities";
 import { StaffProductProvider, StaffTooltipProvider } from "@auction/staff-ui";
+import { normalizeStaffRoles } from "@auction/types";
 import type { ReactNode } from "react";
 
 const FALLBACK = { sortCode: "123456", accountLast4: "5678" };
@@ -101,6 +103,13 @@ const PAYMENT_PAGE: PaymentsStaffListProps = {
   pagination: null,
   loadError: null,
 };
+
+/** The signed-in person the fixture pages stand for: a finance staff member. */
+const FIXTURE_VIEWER = {
+  role: "staff",
+  staffRoles: normalizeStaffRoles(["finance"]),
+  name: "Finance fixture",
+} as const;
 
 const PAYMENT_PAYMENT = { id: PAYMENT_ROW.id, title: "Golden Hour · Ada Lovelace · £4,500.00" };
 
@@ -192,21 +201,23 @@ export function BankRefundScenarios({ only }: { only?: string }) {
   return (
     <StaffProductProvider product="bid">
       <StaffTooltipProvider>
-        <ExportJobsProvider>
-          <div
-            data-staff-ui=""
-            data-staff-product="bid"
-            className="min-h-dvh bg-staff-canvas p-4 text-staff-fg md:p-8"
-          >
-            <div className="flex flex-col gap-12">
-              {BANK_REFUND_SCENARIOS.filter((s) => !only || s.id === only).map((scenario) => (
-                <section key={scenario.id} id={scenario.id} aria-label={scenario.title}>
-                  {scenario.render()}
-                </section>
-              ))}
+        <ViewerCapabilitiesProvider user={FIXTURE_VIEWER}>
+          <ExportJobsProvider>
+            <div
+              data-staff-ui=""
+              data-staff-product="bid"
+              className="min-h-dvh bg-staff-canvas p-4 text-staff-fg md:p-8"
+            >
+              <div className="flex flex-col gap-12">
+                {BANK_REFUND_SCENARIOS.filter((s) => !only || s.id === only).map((scenario) => (
+                  <section key={scenario.id} id={scenario.id} aria-label={scenario.title}>
+                    {scenario.render()}
+                  </section>
+                ))}
+              </div>
             </div>
-          </div>
-        </ExportJobsProvider>
+          </ExportJobsProvider>
+        </ViewerCapabilitiesProvider>
       </StaffTooltipProvider>
     </StaffProductProvider>
   );
