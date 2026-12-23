@@ -5,6 +5,7 @@ import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { salePath } from "@/lib/seo/url";
 import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { Lot, PublicLotView, Sale, WithSaleZone } from "@auction/types";
+import type { ReactNode } from "react";
 import { resolveLotHref, sortSaleLotsForNav } from "./shared";
 
 export type LotRailCardVM = {
@@ -31,6 +32,8 @@ export type LotRailCardVM = {
   saleId: string | null;
   /** The lot's sale by name, on a seller rail only: its lots come from different sales. */
   saleTitle?: string;
+  /** `saleTitle` as a card line, built on the server (`withRailServerNodes`); the rail only places it. */
+  saleName?: ReactNode;
   sellerId: string;
   deliveryMode?: Sale["deliveryMode"] | null;
   /**
