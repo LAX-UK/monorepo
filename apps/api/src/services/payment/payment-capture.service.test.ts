@@ -63,6 +63,7 @@ describe("PaymentCaptureService server conversion", () => {
         order.push("stage");
         return enqueue;
       }),
+      privateSalePaymentSettled: vi.fn(),
       identityCheckApproved: vi.fn(),
     } satisfies IServerConversions;
     const transactionRunner = {
@@ -120,6 +121,22 @@ describe("PaymentCaptureService server conversion", () => {
     if (!result.captured || !result.afterCommit) throw new Error("expected an afterCommit");
     await result.afterCommit();
     expect(enqueue).toHaveBeenCalledOnce();
+  });
+
+  it("still commits the capture when the port throws, and sends nothing", async () => {
+    const { svc, serverConversions, enqueue, order } = setup();
+    serverConversions.purchaseCaptured.mockRejectedValue(new Error("marketing down"));
+    await expect(
+      svc.capture({ paymentId: "pay1", via: "stripe_checkout_webhook" }),
+    ).resolves.toEqual({ captured: true });
+    expect(order).toEqual(["begin", "commit"]);
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it("enqueues last, after the receipt and fulfilment", async () => {
+    const { svc, order } = setup();
+    await svc.capture({ paymentId: "pay1", via: "stripe_checkout_webhook" });
+    expect(order.at(-1)).toBe("enqueue");
   });
 
   it("captures as before when nothing was staged", async () => {

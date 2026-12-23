@@ -37,7 +37,6 @@ export class CarriedConsentConversions implements IServerConversions {
   ): Promise<AfterCommit | null> {
     const actions: MarketingConsentAction[] = [{ kind: "payment", id: facts.paymentId }];
     if (facts.paymentGroupId) actions.push({ kind: "payment_group", id: facts.paymentGroupId });
-    actions.push({ kind: "private_sale_payment", id: facts.paymentId });
     return this.convert("Purchase", actions, tx, (base) => ({
       ...base,
       name: "Purchase",
@@ -49,6 +48,27 @@ export class CarriedConsentConversions implements IServerConversions {
         currencyCode: facts.currency,
       },
     }));
+  }
+
+  privateSalePaymentSettled(
+    facts: Parameters<IServerConversions["privateSalePaymentSettled"]>[0],
+    tx: Database,
+  ): Promise<AfterCommit | null> {
+    return this.convert(
+      "Purchase",
+      [{ kind: "private_sale_payment", id: facts.dealPaymentId }],
+      tx,
+      (base) => ({
+        ...base,
+        name: "Purchase",
+        eventId: `private_sale_paid_${facts.dealPaymentId}`,
+        customData: {
+          paymentId: facts.dealPaymentId,
+          valueMinor: facts.valueMinor,
+          currencyCode: facts.currency,
+        },
+      }),
+    );
   }
 
   identityCheckApproved(
@@ -68,7 +88,28 @@ export class CarriedConsentConversions implements IServerConversions {
     );
   }
 
+  /**
+   * Never throws. The caller is a payment capture, a group settlement or an identity approval,
+   * and none of them may be undone by marketing. The database work runs in a savepoint, so a
+   * failed statement is rolled back alone and the caller's transaction stays usable.
+   */
   private async convert(
+    name: ConversionName,
+    actions: MarketingConsentAction[],
+    tx: Database,
+    build: (base: Omit<MarketingEventBase, "eventId">) => MarketingEvent,
+  ): Promise<AfterCommit | null> {
+    try {
+      return await tx.transaction((savepoint) => this.convertIn(name, actions, savepoint, build));
+    } catch {
+      // Event name and action kinds only: the error text can carry ids and values.
+      recordMarketingCarriedConversionOutcome(name, "failed");
+      this.log.warn({ name, actionKind: actions[0]?.kind }, "marketing_carried_conversion_failed");
+      return null;
+    }
+  }
+
+  private async convertIn(
     name: ConversionName,
     actions: MarketingConsentAction[],
     tx: Database,
@@ -98,18 +139,27 @@ export class CarriedConsentConversions implements IServerConversions {
     // counted, and never leaves a skipped row behind that would block a later send.
     if (!isMarketingConsentGranted(event)) return this.stop(name, "expired", found.action.kind);
 
-    await this.marketingEvents.stage(event, tx);
+    // A row with this event id already exists (a repeat): nothing new to send, record stays unused.
+    if (!(await this.marketingEvents.stage(event, tx))) {
+      return this.stop(name, "duplicate", found.action.kind);
+    }
     await records.markUsed(found.action);
     recordMarketingCarriedConversionOutcome(name, "staged");
     return () => this.marketingEvents.enqueue(event);
   }
 
+  /**
+   * Each record is read with its row locked until the transaction ends. A withdrawal that comes
+   * while the capture is open waits for it, and then also skips the event staged here (it runs
+   * after this commit and matches the pending row). A withdrawal that came first is seen here as
+   * `revoked_at`, because the read after the lock sees the committed revoke.
+   */
   private async firstRecord(
     records: IMarketingConsentRecordRepository,
     actions: MarketingConsentAction[],
   ): Promise<{ action: MarketingConsentAction; record: MarketingConsentRecord } | null> {
     for (const action of actions) {
-      const record = await records.findByAction(action);
+      const record = await records.findByActionForUpdate(action);
       if (record) return { action, record };
     }
     return null;
@@ -118,7 +168,7 @@ export class CarriedConsentConversions implements IServerConversions {
   /** Counts why nothing was staged. The log has the event name, the action kind and the reason only. */
   private stop(
     name: ConversionName,
-    outcome: Exclude<MarketingCarriedConversionOutcome, "staged" | "flag_off">,
+    outcome: Exclude<MarketingCarriedConversionOutcome, "staged" | "flag_off" | "failed">,
     actionKind?: string,
   ): null {
     recordMarketingCarriedConversionOutcome(name, outcome);
@@ -138,6 +188,11 @@ function clickIdsOf(record: MarketingConsentRecord): { clickIds?: ClickIds } {
 /** Used when the flag is not `send`: nothing is read or staged, and each skipped event is counted. */
 export class DisabledServerConversions implements IServerConversions {
   async purchaseCaptured(): Promise<null> {
+    recordMarketingCarriedConversionOutcome("Purchase", "flag_off");
+    return null;
+  }
+
+  async privateSalePaymentSettled(): Promise<null> {
     recordMarketingCarriedConversionOutcome("Purchase", "flag_off");
     return null;
   }

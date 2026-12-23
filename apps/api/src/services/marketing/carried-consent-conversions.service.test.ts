@@ -20,7 +20,10 @@ vi.mock("../../lib/marketing-carried-conversion-metrics.js", () => ({
 }));
 
 const NOW = new Date("2026-12-23T10:00:00Z");
-const tx = { tx: true } as unknown as Database;
+/** What the conversion works in: a savepoint opened on the caller's transaction. */
+const savepoint = { savepoint: true } as unknown as Database;
+const transaction = vi.fn(async (work: (sp: Database) => Promise<unknown>) => work(savepoint));
+const tx = { transaction } as unknown as Database;
 const DAY = 24 * 60 * 60 * 1000;
 
 const facts = {
@@ -51,13 +54,13 @@ function record(over: Partial<MarketingConsentRecord> = {}): MarketingConsentRec
 
 function setup(stored: Record<string, MarketingConsentRecord | undefined> = {}) {
   const records = {
-    findByAction: vi.fn(
+    findByActionForUpdate: vi.fn(
       async (a: { kind: string; id: string }) => stored[`${a.kind}:${a.id}`] ?? null,
     ),
     markUsed: vi.fn().mockResolvedValue(true),
   };
   const events = {
-    stage: vi.fn().mockResolvedValue(undefined),
+    stage: vi.fn().mockResolvedValue(true),
     emit: vi.fn(),
     enqueue: vi.fn().mockResolvedValue(undefined),
   } satisfies IMarketingEventService;
@@ -66,11 +69,13 @@ function setup(stored: Record<string, MarketingConsentRecord | undefined> = {}) 
   );
   const log = createBaseLogger({ LOG_LEVEL: "fatal", NODE_ENV: "test" });
   const debug = vi.spyOn(log, "debug");
+  vi.spyOn(log, "warn").mockImplementation(() => undefined);
   const service = new CarriedConsentConversions(recordsIn, events, log);
-  return { service, records, events, recordsIn, debug };
+  return { service, records, events, recordsIn, debug, log };
 }
 
 beforeEach(() => {
+  transaction.mockClear();
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   vi.mocked(recordMarketingCarriedConversionOutcome).mockClear();
@@ -83,7 +88,8 @@ describe("CarriedConsentConversions.purchaseCaptured", () => {
 
     const afterCommit = await service.purchaseCaptured(facts, tx);
 
-    expect(recordsIn).toHaveBeenCalledWith(tx);
+    expect(transaction).toHaveBeenCalledOnce();
+    expect(recordsIn).toHaveBeenCalledWith(savepoint);
     const expected = {
       name: "Purchase",
       eventId: "payment_captured_pay-1",
@@ -100,7 +106,7 @@ describe("CarriedConsentConversions.purchaseCaptured", () => {
       clickIds: { fbp: "fb.1.1.2", fbc: "fb.1.1.abc" },
       customData: { lotId: "lot-1", paymentId: "pay-1", valueMinor: 12345, currencyCode: "GBP" },
     };
-    expect(events.stage).toHaveBeenCalledExactlyOnceWith(expected, tx);
+    expect(events.stage).toHaveBeenCalledExactlyOnceWith(expected, savepoint);
     expect(records.markUsed).toHaveBeenCalledWith({ kind: "payment", id: "pay-1" });
     expect(recordMarketingCarriedConversionOutcome).toHaveBeenCalledWith("Purchase", "staged");
 
@@ -137,15 +143,18 @@ describe("CarriedConsentConversions.purchaseCaptured", () => {
     expect(records.markUsed).toHaveBeenCalledWith({ kind: "payment_group", id: "grp-1" });
   });
 
-  it("uses the private sale payment's record when neither the payment nor a group has one", async () => {
+  it("never reads a private sale payment's record: those payments settle elsewhere", async () => {
     const { service, events, records } = setup({
       "private_sale_payment:pay-1": record({
         action: { kind: "private_sale_payment", id: "pay-1" },
       }),
     });
-    await service.purchaseCaptured(facts, tx);
-    expect(events.stage).toHaveBeenCalledOnce();
-    expect(records.markUsed).toHaveBeenCalledWith({ kind: "private_sale_payment", id: "pay-1" });
+    await expect(service.purchaseCaptured(facts, tx)).resolves.toBeNull();
+    expect(events.stage).not.toHaveBeenCalled();
+    expect(records.findByActionForUpdate).not.toHaveBeenCalledWith({
+      kind: "private_sale_payment",
+      id: "pay-1",
+    });
   });
 
   it("prefers the payment's own record over its group's", async () => {
@@ -233,12 +242,12 @@ describe("CarriedConsentConversions.purchaseCaptured", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn(),
-      skipPendingCarriedFor: vi.fn(),
+      skipUnsentCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
     const events = new MarketingEventService(outbox, queue, new EventMarketingConsentGate());
     const repo = {
-      findByAction: vi.fn().mockResolvedValue(record()),
+      findByActionForUpdate: vi.fn().mockResolvedValue(record()),
       markUsed: vi.fn().mockResolvedValue(true),
     } as unknown as IMarketingConsentRecordRepository;
     const service = new CarriedConsentConversions(
@@ -250,12 +259,113 @@ describe("CarriedConsentConversions.purchaseCaptured", () => {
     const afterCommit = await service.purchaseCaptured(facts, tx);
     expect(outbox.append).toHaveBeenCalledWith(
       expect.objectContaining({ eventId: "payment_captured_pay-1" }),
-      tx,
+      savepoint,
     );
     expect(outbox.markSkipped).not.toHaveBeenCalled();
     expect(queue.enqueue).not.toHaveBeenCalled();
     await afterCommit?.();
     expect(queue.enqueue).toHaveBeenCalledOnce();
+  });
+});
+
+describe("CarriedConsentConversions.privateSalePaymentSettled", () => {
+  const settled = { dealPaymentId: "dp-1", valueMinor: 4_800_000, currency: "GBP" };
+  const psRecord = (id = "dp-1", over: Partial<MarketingConsentRecord> = {}) =>
+    record({ action: { kind: "private_sale_payment", id }, ...over });
+
+  it("stages a lot-free Purchase for the payment id recorded at POST /private-sales/:ref/payment", async () => {
+    const { service, events, records } = setup({
+      "private_sale_payment:dp-1": psRecord(),
+    });
+    const afterCommit = await service.privateSalePaymentSettled(settled, tx);
+    const expected = expect.objectContaining({
+      name: "Purchase",
+      eventId: "private_sale_paid_dp-1",
+      userIdOrAnon: { kind: "user", userId: "user-7" },
+      customData: { paymentId: "dp-1", valueMinor: 4_800_000, currencyCode: "GBP" },
+    });
+    expect(events.stage).toHaveBeenCalledExactlyOnceWith(expected, savepoint);
+    expect(records.markUsed).toHaveBeenCalledWith({ kind: "private_sale_payment", id: "dp-1" });
+    expect(events.enqueue).not.toHaveBeenCalled();
+    await afterCommit?.();
+    expect(events.enqueue).toHaveBeenCalledExactlyOnceWith(expected);
+  });
+
+  it("finds nothing under another payment's id", async () => {
+    const { service, events } = setup({ "private_sale_payment:dp-2": psRecord("dp-2") });
+    await expect(service.privateSalePaymentSettled(settled, tx)).resolves.toBeNull();
+    expect(events.stage).not.toHaveBeenCalled();
+    expect(recordMarketingCarriedConversionOutcome).toHaveBeenCalledExactlyOnceWith(
+      "Purchase",
+      "no_record",
+    );
+  });
+
+  it("stops when the record was revoked", async () => {
+    const { service, events } = setup({
+      "private_sale_payment:dp-1": psRecord("dp-1", { revokedAt: NOW, revokedReason: "withdrawn" }),
+    });
+    await expect(service.privateSalePaymentSettled(settled, tx)).resolves.toBeNull();
+    expect(events.stage).not.toHaveBeenCalled();
+  });
+});
+
+describe("CarriedConsentConversions failures", () => {
+  it("contains a failed read: counts failed, logs the event name and action kind only, returns null", async () => {
+    const { service, records, events, log } = setup({ "payment:pay-1": record() });
+    records.findByActionForUpdate.mockRejectedValueOnce(new Error("boom user-7 pay-1"));
+    await expect(service.purchaseCaptured(facts, tx)).resolves.toBeNull();
+    expect(events.stage).not.toHaveBeenCalled();
+    expect(recordMarketingCarriedConversionOutcome).toHaveBeenCalledExactlyOnceWith(
+      "Purchase",
+      "failed",
+    );
+    expect(log.warn).toHaveBeenCalledExactlyOnceWith(
+      { name: "Purchase", actionKind: "payment" },
+      "marketing_carried_conversion_failed",
+    );
+  });
+
+  it("contains a failed staging and a failed mark, both inside the savepoint", async () => {
+    const { service, events, records } = setup({ "payment:pay-1": record() });
+    events.stage.mockRejectedValueOnce(new Error("db"));
+    await expect(service.purchaseCaptured(facts, tx)).resolves.toBeNull();
+    records.markUsed.mockRejectedValueOnce(new Error("db"));
+    await expect(service.purchaseCaptured(facts, tx)).resolves.toBeNull();
+    expect(transaction).toHaveBeenCalledTimes(2);
+    expect(recordMarketingCarriedConversionOutcome).toHaveBeenCalledTimes(2);
+    expect(recordMarketingCarriedConversionOutcome).toHaveBeenLastCalledWith("Purchase", "failed");
+  });
+
+  it("returns null when the savepoint itself cannot be opened", async () => {
+    const { service } = setup({ "payment:pay-1": record() });
+    const broken = {
+      transaction: vi.fn().mockRejectedValue(new Error("savepoint")),
+    } as unknown as Database;
+    await expect(
+      service.identityCheckApproved({ kycSessionId: "k", userId: "u" }, broken),
+    ).resolves.toBeNull();
+    expect(recordMarketingCarriedConversionOutcome).toHaveBeenCalledExactlyOnceWith(
+      "CompleteRegistration",
+      "failed",
+    );
+  });
+
+  it("counts duplicate and leaves the record unused when the event id already has a row", async () => {
+    const { service, events, records } = setup({ "payment:pay-1": record() });
+    events.stage.mockResolvedValueOnce(false);
+    await expect(service.purchaseCaptured(facts, tx)).resolves.toBeNull();
+    expect(records.markUsed).not.toHaveBeenCalled();
+    expect(recordMarketingCarriedConversionOutcome).toHaveBeenCalledExactlyOnceWith(
+      "Purchase",
+      "duplicate",
+    );
+  });
+
+  it("locks the record it reads, so a withdrawal waits for the capture", async () => {
+    const { service, records } = setup({ "payment:pay-1": record() });
+    await service.purchaseCaptured(facts, tx);
+    expect(records.findByActionForUpdate).toHaveBeenCalledWith({ kind: "payment", id: "pay-1" });
   });
 });
 
@@ -269,7 +379,7 @@ describe("CarriedConsentConversions.identityCheckApproved", () => {
 
     const afterCommit = await service.identityCheckApproved(approval, tx);
 
-    expect(records.findByAction).toHaveBeenCalledExactlyOnceWith({
+    expect(records.findByActionForUpdate).toHaveBeenCalledExactlyOnceWith({
       kind: "kyc_session",
       id: "kyc-1",
     });
@@ -289,7 +399,7 @@ describe("CarriedConsentConversions.identityCheckApproved", () => {
       clickIds: { fbp: "fb.1.1.2", fbc: "fb.1.1.abc" },
       customData: { kycStatus: "approved" },
     };
-    expect(events.stage).toHaveBeenCalledExactlyOnceWith(expected, tx);
+    expect(events.stage).toHaveBeenCalledExactlyOnceWith(expected, savepoint);
     expect(records.markUsed).toHaveBeenCalledWith({ kind: "kyc_session", id: "kyc-1" });
     expect(recordMarketingCarriedConversionOutcome).toHaveBeenCalledWith(
       "CompleteRegistration",
@@ -319,6 +429,7 @@ describe("DisabledServerConversions", () => {
   it("stages nothing and counts flag_off for each event", async () => {
     const service = new DisabledServerConversions();
     await expect(service.purchaseCaptured()).resolves.toBeNull();
+    await expect(service.privateSalePaymentSettled()).resolves.toBeNull();
     await expect(service.identityCheckApproved()).resolves.toBeNull();
     expect(recordMarketingCarriedConversionOutcome).toHaveBeenCalledWith("Purchase", "flag_off");
     expect(recordMarketingCarriedConversionOutcome).toHaveBeenCalledWith(
@@ -345,7 +456,7 @@ describe("serverConversionsForMode", () => {
         conversions.identityCheckApproved({ kycSessionId: "kyc-1", userId: "user-7" }, tx),
       ).resolves.toBeNull();
       expect(recordsIn).not.toHaveBeenCalled();
-      expect(records.findByAction).not.toHaveBeenCalled();
+      expect(records.findByActionForUpdate).not.toHaveBeenCalled();
       expect(events.stage).not.toHaveBeenCalled();
       expect(recordMarketingCarriedConversionOutcome).toHaveBeenCalledWith("Purchase", "flag_off");
       expect(recordMarketingCarriedConversionOutcome).toHaveBeenCalledWith(

@@ -20,6 +20,7 @@ import type {
   IPaymentCaptureService,
 } from "../interfaces/payment-capture.js";
 import type { IServerConversions } from "../interfaces/server-conversions.js";
+import { containConversion } from "../marketing/contain-conversion.js";
 import type { NotificationDispatcher } from "../notification.dispatcher.js";
 import type { NotificationFactory } from "../notification.factory.js";
 import { chargeIdFromPaymentIntent } from "../stripe/stripe-charge-id.js";
@@ -158,20 +159,25 @@ export class PaymentCaptureService implements IPaymentCaptureService, IPaymentCa
       actorUserId: input.actorUserId ?? null,
       actingLegalEntityId: p.sellerLegalEntityId ?? null,
     });
-    const enqueueConversion = await this.serverConversions?.purchaseCaptured(
-      {
-        paymentId: p.id,
-        paymentGroupId: p.paymentGroupId ?? null,
-        lotId: p.lotId,
-        valueMinor: gbpAmountToPence(p.amount),
-        currency: "GBP",
-      },
-      tx,
+    const conversions = this.serverConversions;
+    const enqueueConversion = await containConversion(
+      "Purchase",
+      conversions &&
+        (() =>
+          conversions.purchaseCaptured(
+            {
+              paymentId: p.id,
+              paymentGroupId: p.paymentGroupId ?? null,
+              lotId: p.lotId,
+              valueMinor: gbpAmountToPence(p.amount),
+              currency: "GBP",
+            },
+            tx,
+          )),
     );
 
     const afterCommit = async () => {
       try {
-        await enqueueConversion?.();
         const after = (await this.payments.findById(input.paymentId)) ?? p;
         await dispatchPaymentReceived({
           payment: after,
@@ -197,6 +203,8 @@ export class PaymentCaptureService implements IPaymentCaptureService, IPaymentCa
             recordMoneyPathEvent("xero_payment_record_failed");
           }
         }
+        // Last, so the receipt and fulfilment never wait on marketing. Never throws.
+        await enqueueConversion?.();
       } finally {
         // After the receipt and fulfilment, so a slow or failing Stripe call never delays them.
         // Never throws: a failure is reported by the cleanup and must not undo the capture.

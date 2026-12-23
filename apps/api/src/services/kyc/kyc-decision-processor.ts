@@ -4,6 +4,7 @@ import type { InvoiceDueDateExtender } from "@auction/finance-runtime";
 import type { IKycSessionRepository } from "@auction/persistence/interfaces";
 import type { KycVerification, UserKycStatus } from "@auction/types";
 import type { AfterCommit, IServerConversions } from "../interfaces/server-conversions.js";
+import { containConversion } from "../marketing/contain-conversion.js";
 import type {
   KycDecisionApplyResult,
   KycOutcomeNotice,
@@ -119,10 +120,16 @@ export class KycDecisionProcessor {
         if (!userAlreadyApproved) {
           await this.repo.setUserKycStatus(existing.userId, setStatus, verifiedAt, tx);
           if (input.isApproved) {
+            const conversions = this.serverConversions;
             conversionAfterCommit =
-              (await this.serverConversions?.identityCheckApproved(
-                { kycSessionId: existing.id, userId: existing.userId },
-                tx,
+              (await containConversion(
+                "CompleteRegistration",
+                conversions &&
+                  (() =>
+                    conversions.identityCheckApproved(
+                      { kycSessionId: existing.id, userId: existing.userId },
+                      tx,
+                    )),
               )) ?? undefined;
           }
         }

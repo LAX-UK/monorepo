@@ -30,7 +30,7 @@ const tx = { tx: true } as never;
 
 /** The withdrawal runs the revoke and the outbox skip in one transaction, here a fake one. */
 function withdrawalFor(records: IMarketingConsentRecordRepository, skipped = 0) {
-  const outbox = { skipPendingCarriedFor: vi.fn().mockResolvedValue(skipped) };
+  const outbox = { skipUnsentCarriedFor: vi.fn().mockResolvedValue(skipped) };
   const recordsIn = vi.fn((_tx: unknown) => records);
   const transactions = {
     runInTransaction: vi.fn(async (fn: (t: never) => Promise<unknown>) => fn(tx)),
@@ -43,6 +43,7 @@ function setup(mode: MarketingConsentCarryMode = "record") {
   const records = {
     upsert: vi.fn().mockResolvedValue({ revokedAt: null }),
     findByAction: vi.fn(),
+    findByActionForUpdate: vi.fn(),
     revokeAllFor: vi.fn().mockResolvedValue(2),
     revokeForAction: vi.fn().mockResolvedValue(true),
     markUsed: vi.fn(),
@@ -149,26 +150,21 @@ describe("MarketingConsentRecorder.revokeAllFor", () => {
     expect(records.revokeAllFor).toHaveBeenCalledWith("user-1", "withdrawn", chosenBefore);
   });
 
-  it("revokes the records and skips the pending carried events in one transaction", async () => {
+  it("revokes the records and skips the person's unsent carried events (pending and claimed, of any age) in one transaction", async () => {
     const { recorder, records, outbox, recordsIn, transactions } = setup();
-    outbox.skipPendingCarriedFor.mockResolvedValue(3);
+    outbox.skipUnsentCarriedFor.mockResolvedValue(3);
     await recorder.revokeAllFor("user-1", "withdrawn", chosenBefore);
     expect(transactions.runInTransaction).toHaveBeenCalledTimes(1);
     expect(recordsIn).toHaveBeenCalledWith(tx);
     expect(records.revokeAllFor).toHaveBeenCalledWith("user-1", "withdrawn", chosenBefore);
-    expect(outbox.skipPendingCarriedFor).toHaveBeenCalledWith(
-      "user-1",
-      chosenBefore,
-      "consent_withdrawn",
-      tx,
-    );
+    expect(outbox.skipUnsentCarriedFor).toHaveBeenCalledWith("user-1", "consent_withdrawn", tx);
     expect(recordMarketingConsentRecordOutcome).toHaveBeenCalledWith("all", "pending_skipped", 3);
   });
 
   it("does not count the skip when the transaction fails, and rethrows", async () => {
     vi.mocked(recordMarketingConsentRecordOutcome).mockClear();
     const { recorder, outbox } = setup();
-    outbox.skipPendingCarriedFor.mockRejectedValue(new Error("db down"));
+    outbox.skipUnsentCarriedFor.mockRejectedValue(new Error("db down"));
     await expect(recorder.revokeAllFor("user-1", "withdrawn", chosenBefore)).rejects.toThrow(
       "db down",
     );
@@ -211,6 +207,7 @@ describe("two browsers with different choices", () => {
         return { revokedAt: rows.get(input.action.id)?.revokedAt ?? null } as never;
       }),
       findByAction: vi.fn(),
+      findByActionForUpdate: vi.fn(),
       revokeAllFor: vi.fn(async (_s: string, _r: string, before: Date) => {
         let count = 0;
         for (const row of rows.values()) {

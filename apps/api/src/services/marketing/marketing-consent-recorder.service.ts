@@ -19,9 +19,18 @@ export type MarketingConsentCarryMode = "off" | "record" | "send";
 
 /**
  * What a withdrawal also has to reach: events already staged from the person's carried consent.
- * They are skipped in the transaction that revokes the records, so the two cannot disagree. The
- * alternative, a worker that re-reads the record before it sends, needs a link from the event to
- * its record (the event carries none) and leaves a send in flight to race the revoke.
+ * Every unsent carried row of the person is skipped in the transaction that revokes the records
+ * (the age of the consent behind a row is not compared: skipping more is the safe side).
+ *
+ * A row the worker has claimed is skipped too. That is the stop request: the worker checks the
+ * row before it sends and writes no retry or reset over a skipped row (see the worker's outbox
+ * repository). A request already handed to the provider cannot be recalled, and that is the one
+ * case this does not stop. A capture that is still open when the withdrawal arrives is ordered by
+ * the row lock the conversion takes on the record: the withdrawal waits for it and then skips the
+ * row it staged.
+ *
+ * The alternative, a worker that re-reads the record before it sends, needs a link from the event
+ * to its record (the event carries none).
  */
 export type CarriedConsentWithdrawal = {
   transactions: ITransactionRunner;
@@ -86,9 +95,8 @@ export class MarketingConsentRecorder implements IMarketingConsentRecorder {
           const count = await this.withdrawal
             .recordsIn(tx)
             .revokeAllFor(subjectId, reason, chosenBefore);
-          const skipped = await this.withdrawal.outbox.skipPendingCarriedFor(
+          const skipped = await this.withdrawal.outbox.skipUnsentCarriedFor(
             subjectId,
-            chosenBefore,
             CONSENT_WITHDRAWN_REASON,
             tx,
           );

@@ -11,6 +11,8 @@ export type MarketingCarriedConversionOutcome =
   | "no_record"
   | "revoked"
   | "expired"
+  | "duplicate"
+  | "failed"
   | "flag_off";
 
 export function recordMarketingCarriedConversionOutcome(

@@ -23,15 +23,12 @@ export interface IMarketingEventOutboxRepository {
   /** Inserts or updates a row to `skipped` (audit trail for consent-denied emits). */
   markSkipped(event: MarketingEvent, reason: string, tx?: Database): Promise<void>;
   /**
-   * Marks the person's `pending` rows built from carried consent, whose consent was captured at
-   * or before `capturedBy`, as skipped. A row already claimed by the worker is not touched. The
-   * worker claims a row before it sends, and a skipped row cannot be claimed, so this stops a send
-   * that has not started. Returns how many rows were skipped.
+   * Marks every `pending` and `claimed` row built from the person's carried consent as `skipped`,
+   * whatever the age of the consent behind it (skipping too many is the safe side of a
+   * withdrawal). A `pending` row can no longer be claimed. A `claimed` row is the worker's
+   * send in progress: marking it skipped is the stop request the worker honours before it
+   * sends and when it writes its outcome (a skipped row is never put back to pending). Rows that
+   * are `sent` or `failed` are not touched. Returns how many rows were skipped.
    */
-  skipPendingCarriedFor(
-    subjectId: string,
-    capturedBy: Date,
-    reason: string,
-    tx?: Database,
-  ): Promise<number>;
+  skipUnsentCarriedFor(subjectId: string, reason: string, tx?: Database): Promise<number>;
 }

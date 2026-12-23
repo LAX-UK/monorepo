@@ -56,6 +56,17 @@ describe.skipIf(!HAS_DB)("marketing consent record repository (integration)", ()
     expect(await repository.findByAction(payment())).toBeNull();
   });
 
+  it("finds a record with its row locked, and nothing for an unknown action", async () => {
+    const subjectId = await newSubject();
+    const action = payment();
+    expect(await repository.findByActionForUpdate(action)).toBeNull();
+    await repository.upsert(input(subjectId, action));
+    const found = await db.transaction((tx) =>
+      new DrizzleMarketingConsentRecordRepository(tx).findByActionForUpdate(action),
+    );
+    expect(found).toMatchObject({ subjectId, action, revokedAt: null });
+  });
+
   it("writes and finds the choice for an action", async () => {
     const subjectId = await newSubject();
     const action = payment();

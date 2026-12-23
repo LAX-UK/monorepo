@@ -18,12 +18,7 @@ export class NoopMarketingEventOutboxRepository implements IMarketingEventOutbox
 
   async markSkipped(_event: MarketingEvent, _reason: string, _tx?: Database): Promise<void> {}
 
-  async skipPendingCarriedFor(
-    _subjectId: string,
-    _capturedBy: Date,
-    _reason: string,
-    _tx?: Database,
-  ): Promise<number> {
+  async skipUnsentCarriedFor(_subjectId: string, _reason: string, _tx?: Database): Promise<number> {
     return 0;
   }
 }

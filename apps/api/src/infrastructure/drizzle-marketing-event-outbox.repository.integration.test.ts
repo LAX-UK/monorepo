@@ -9,127 +9,109 @@ import { DrizzleMarketingEventOutboxRepository } from "./drizzle-marketing-event
 const HAS_DB = Boolean(process.env.DATABASE_URL);
 const CAPTURED = Date.UTC(2026, 11, 10, 9, 0) / 1000;
 
-describe.skipIf(!HAS_DB)(
-  "marketing event outbox: skip pending carried events (integration)",
-  () => {
-    // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
-    const db = createDb(process.env.DATABASE_URL!);
-    const outbox = new DrizzleMarketingEventOutboxRepository(db);
-    const eventIds: string[] = [];
+describe.skipIf(!HAS_DB)("marketing event outbox: skip unsent carried events (integration)", () => {
+  // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
+  const db = createDb(process.env.DATABASE_URL!);
+  const outbox = new DrizzleMarketingEventOutboxRepository(db);
+  const eventIds: string[] = [];
 
-    const event = (
-      userId: string,
-      consent: MarketingEvent["consent"],
-      overrides: Partial<MarketingEvent> = {},
-    ): MarketingEvent => {
-      const eventId = `payment_captured_${randomUUID()}`;
-      eventIds.push(eventId);
-      return {
-        name: "Purchase",
-        eventId,
-        eventTime: CAPTURED,
-        actionSource: "system_generated",
-        userIdOrAnon: { kind: "user", userId },
-        consent,
-        customData: { lotId: "lot-1", paymentId: "pay-1", valueMinor: 100, currencyCode: "GBP" },
-        ...overrides,
-      } as MarketingEvent;
-    };
-    const carried = (capturedAt: number): MarketingEvent["consent"] => ({
-      marketing: true,
-      analytics: false,
-      basis: "consent",
-      source: "carried",
-      capturedAt,
-    });
-    const stateOf = async (e: MarketingEvent) => {
-      const [row] = await db
-        .select({ state: marketingEventOutbox.state, lastError: marketingEventOutbox.lastError })
-        .from(marketingEventOutbox)
-        .where(eq(marketingEventOutbox.eventId, e.eventId));
-      return row;
-    };
+  const event = (
+    userId: string,
+    consent: MarketingEvent["consent"],
+    overrides: Partial<MarketingEvent> = {},
+  ): MarketingEvent => {
+    const eventId = `payment_captured_${randomUUID()}`;
+    eventIds.push(eventId);
+    return {
+      name: "Purchase",
+      eventId,
+      eventTime: CAPTURED,
+      actionSource: "system_generated",
+      userIdOrAnon: { kind: "user", userId },
+      consent,
+      customData: { lotId: "lot-1", paymentId: "pay-1", valueMinor: 100, currencyCode: "GBP" },
+      ...overrides,
+    } as MarketingEvent;
+  };
+  const carried = (capturedAt: number): MarketingEvent["consent"] => ({
+    marketing: true,
+    analytics: false,
+    basis: "consent",
+    source: "carried",
+    capturedAt,
+  });
+  const stateOf = async (e: MarketingEvent) => {
+    const [row] = await db
+      .select({ state: marketingEventOutbox.state, lastError: marketingEventOutbox.lastError })
+      .from(marketingEventOutbox)
+      .where(eq(marketingEventOutbox.eventId, e.eventId));
+    return row;
+  };
 
-    afterAll(async () => {
-      if (eventIds.length === 0) return;
-      await db.delete(marketingEventOutbox).where(inArray(marketingEventOutbox.eventId, eventIds));
-    });
+  afterAll(async () => {
+    if (eventIds.length === 0) return;
+    await db.delete(marketingEventOutbox).where(inArray(marketingEventOutbox.eventId, eventIds));
+  });
 
-    it("skips only the person's pending carried events captured at or before the withdrawal", async () => {
-      const subject = `outbox-${randomUUID()}`;
-      const other = `outbox-${randomUUID()}`;
-      const mine = event(subject, carried(CAPTURED - 60));
-      const sameSecond = event(subject, carried(CAPTURED));
-      const newerYes = event(subject, carried(CAPTURED + 60));
-      const request = event(subject, { marketing: true, analytics: true, basis: "consent" });
-      const someoneElse = event(other, carried(CAPTURED - 60));
-      const alreadyClaimed = event(subject, carried(CAPTURED - 60));
-      const alreadySent = event(subject, carried(CAPTURED - 60));
-      for (const e of [
-        mine,
-        sameSecond,
-        newerYes,
-        request,
-        someoneElse,
-        alreadyClaimed,
-        alreadySent,
-      ]) {
-        await outbox.append(e);
-      }
-      await db
-        .update(marketingEventOutbox)
-        .set({ state: "claimed" })
-        .where(eq(marketingEventOutbox.eventId, alreadyClaimed.eventId));
-      await db
-        .update(marketingEventOutbox)
-        .set({ state: "sent" })
-        .where(eq(marketingEventOutbox.eventId, alreadySent.eventId));
-
-      const skipped = await outbox.skipPendingCarriedFor(
-        subject,
-        new Date(CAPTURED * 1000),
-        "consent_withdrawn",
-      );
-
-      expect(skipped).toBe(2);
-      expect(await stateOf(mine)).toEqual({ state: "skipped", lastError: "consent_withdrawn" });
-      expect(await stateOf(sameSecond)).toEqual({
-        state: "skipped",
-        lastError: "consent_withdrawn",
-      });
-      expect((await stateOf(newerYes))?.state).toBe("pending");
-      expect((await stateOf(request))?.state).toBe("pending");
-      expect((await stateOf(someoneElse))?.state).toBe("pending");
-      expect((await stateOf(alreadyClaimed))?.state).toBe("claimed");
-      expect((await stateOf(alreadySent))?.state).toBe("sent");
-    });
-
-    it("is safe to repeat and, inside a rolled-back transaction, changes nothing", async () => {
-      const subject = `outbox-${randomUUID()}`;
-      const e = event(subject, carried(CAPTURED - 60));
+  it("skips every unsent carried event of the person, whatever the age of its consent, and nothing else", async () => {
+    const subject = `outbox-${randomUUID()}`;
+    const other = `outbox-${randomUUID()}`;
+    const mine = event(subject, carried(CAPTURED - 60));
+    // Another browser's choice, made after the withdrawal's own: still skipped (over-skipping is safe).
+    const otherBrowserNewer = event(subject, carried(CAPTURED + 3600));
+    const request = event(subject, { marketing: true, analytics: true, basis: "consent" });
+    const someoneElse = event(other, carried(CAPTURED - 60));
+    const claimed = event(subject, carried(CAPTURED - 60));
+    const alreadySent = event(subject, carried(CAPTURED - 60));
+    const alreadyFailed = event(subject, carried(CAPTURED - 60));
+    for (const e of [
+      mine,
+      otherBrowserNewer,
+      request,
+      someoneElse,
+      claimed,
+      alreadySent,
+      alreadyFailed,
+    ]) {
       await outbox.append(e);
+    }
+    for (const [e, state] of [
+      [claimed, "claimed"],
+      [alreadySent, "sent"],
+      [alreadyFailed, "failed"],
+    ] as const) {
+      await db
+        .update(marketingEventOutbox)
+        .set({ state })
+        .where(eq(marketingEventOutbox.eventId, e.eventId));
+    }
 
-      await expect(
-        db.transaction(async (tx) => {
-          expect(
-            await outbox.skipPendingCarriedFor(
-              subject,
-              new Date(CAPTURED * 1000),
-              "consent_withdrawn",
-              tx,
-            ),
-          ).toBe(1);
-          throw new Error("roll back");
-        }),
-      ).rejects.toThrow("roll back");
-      expect((await stateOf(e))?.state).toBe("pending");
+    const skipped = await outbox.skipUnsentCarriedFor(subject, "consent_withdrawn");
 
-      expect(
-        await outbox.skipPendingCarriedFor(subject, new Date(CAPTURED * 1000), "consent_withdrawn"),
-      ).toBe(1);
-      expect(
-        await outbox.skipPendingCarriedFor(subject, new Date(CAPTURED * 1000), "consent_withdrawn"),
-      ).toBe(0);
-    });
-  },
-);
+    expect(skipped).toBe(3);
+    for (const e of [mine, otherBrowserNewer, claimed]) {
+      expect(await stateOf(e)).toEqual({ state: "skipped", lastError: "consent_withdrawn" });
+    }
+    expect((await stateOf(request))?.state).toBe("pending");
+    expect((await stateOf(someoneElse))?.state).toBe("pending");
+    expect((await stateOf(alreadySent))?.state).toBe("sent");
+    expect((await stateOf(alreadyFailed))?.state).toBe("failed");
+  });
+
+  it("is safe to repeat and, inside a rolled-back transaction, changes nothing", async () => {
+    const subject = `outbox-${randomUUID()}`;
+    const e = event(subject, carried(CAPTURED - 60));
+    await outbox.append(e);
+
+    await expect(
+      db.transaction(async (tx) => {
+        expect(await outbox.skipUnsentCarriedFor(subject, "consent_withdrawn", tx)).toBe(1);
+        throw new Error("roll back");
+      }),
+    ).rejects.toThrow("roll back");
+    expect((await stateOf(e))?.state).toBe("pending");
+
+    expect(await outbox.skipUnsentCarriedFor(subject, "consent_withdrawn")).toBe(1);
+    expect(await outbox.skipUnsentCarriedFor(subject, "consent_withdrawn")).toBe(0);
+  });
+});

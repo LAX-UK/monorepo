@@ -83,6 +83,18 @@ export class DrizzleMarketingConsentRecordRepository implements IMarketingConsen
     return row ? toRecord(row) : null;
   }
 
+  async findByActionForUpdate(
+    action: MarketingConsentAction,
+  ): Promise<MarketingConsentRecord | null> {
+    const [row] = await this.db
+      .select()
+      .from(marketingConsentRecord)
+      .where(forAction(action))
+      .limit(1)
+      .for("update");
+    return row ? toRecord(row) : null;
+  }
+
   async revokeAllFor(
     subjectId: string,
     reason: MarketingConsentRevokedReason,

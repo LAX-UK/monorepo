@@ -58,6 +58,12 @@ export interface IMarketingConsentRecordRepository {
   /** The action's record, revoked or not, or null when there is none. */
   findByAction(action: MarketingConsentAction): Promise<MarketingConsentRecord | null>;
   /**
+   * Like {@link findByAction}, and locks the record's row until the surrounding transaction ends.
+   * A revoke of that record waits for the transaction, and reading again after the lock sees the
+   * revoke if it came first. Without a transaction the lock ends with the statement.
+   */
+  findByActionForUpdate(action: MarketingConsentAction): Promise<MarketingConsentRecord | null>;
+  /**
    * Revokes the person's open records whose choice was made before `chosenBefore`, and stamps the
    * revocation with that time (not the wall clock), so a choice made after it is still accepted.
    * Returns how many were revoked. Safe to repeat: a second call finds nothing open.

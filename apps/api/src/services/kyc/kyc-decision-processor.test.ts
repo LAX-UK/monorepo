@@ -68,10 +68,13 @@ function processor(
     setUserKycStatus: vi.fn().mockResolvedValue(undefined),
     incrementUserKycRetryCount: vi.fn().mockResolvedValue(undefined),
   };
-  return new KycDecisionProcessor(
-    repo as never,
-    (opts.invoiceTerms as never) ?? null,
-    opts.serverConversions ?? null,
+  return Object.assign(
+    new KycDecisionProcessor(
+      repo as never,
+      (opts.invoiceTerms as never) ?? null,
+      opts.serverConversions ?? null,
+    ),
+    { fakeRepo: repo },
   );
 }
 
@@ -127,6 +130,7 @@ describe("KycDecisionProcessor server conversion", () => {
   const conversions = () =>
     ({
       purchaseCaptured: vi.fn(),
+      privateSalePaymentSettled: vi.fn(),
       identityCheckApproved: vi.fn().mockResolvedValue(enqueue),
     }) satisfies IServerConversions;
 
@@ -139,6 +143,15 @@ describe("KycDecisionProcessor server conversion", () => {
     );
     expect(result.conversionAfterCommit).toBe(enqueue);
     expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it("still applies the approval when the port throws, and hands back nothing", async () => {
+    const serverConversions = conversions();
+    serverConversions.identityCheckApproved.mockRejectedValue(new Error("marketing down"));
+    const kyc = processor({ serverConversions });
+    const result = await kyc.apply(input({}), CONN);
+    expect(result).not.toHaveProperty("conversionAfterCommit");
+    expect(kyc.fakeRepo.setUserKycStatus).toHaveBeenCalledOnce();
   });
 
   it("hands back nothing when nothing was staged", async () => {

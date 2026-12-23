@@ -497,6 +497,7 @@ export function createPaymentsServices(
     lockLinks: createDealLockLinks({ db, env }),
     media: complianceMedia.mediaUrlResolver,
     refundWatch,
+    serverConversions,
   });
 
   const stripePaymentWebhookService: StripePaymentWebhookService | null =

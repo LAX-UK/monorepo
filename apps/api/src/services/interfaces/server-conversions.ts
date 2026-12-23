@@ -13,7 +13,8 @@ export type AfterCommit = () => Promise<void>;
 export interface IServerConversions {
   /**
    * Stages a Purchase in `tx` when it may be sent. Returns what to run after the commit, or null
-   * when nothing was staged.
+   * when nothing was staged. A failure inside is contained: it never reaches the caller's
+   * transaction, so it cannot undo the capture.
    */
   purchaseCaptured(
     facts: {
@@ -23,6 +24,16 @@ export interface IServerConversions {
       valueMinor: number;
       currency: string;
     },
+    tx: Database,
+  ): Promise<AfterCommit | null>;
+
+  /**
+   * Stages a Purchase for a private sale payment that has just been marked paid, in `tx`, when it
+   * may be sent. `dealPaymentId` is the private sale payment id the checkout was started for.
+   * Returns what to run after the commit, or null when nothing was staged.
+   */
+  privateSalePaymentSettled(
+    facts: { dealPaymentId: string; valueMinor: number; currency: string },
     tx: Database,
   ): Promise<AfterCommit | null>;
 

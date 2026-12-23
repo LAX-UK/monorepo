@@ -27,6 +27,11 @@ function rowsFromExecuteResult(result: unknown): ClaimedRow[] {
   return [];
 }
 
+/**
+ * A withdrawal marks the person's claimed rows `skipped` (see the API's outbox repository). That
+ * is the stop request, so nothing here may move a row back to `pending` or `failed` unless it is
+ * still `claimed`: every write below that reopens or fails a row says `state = 'claimed'`.
+ */
 export class DrizzleMarketingEventOutboxWorker implements IMarketingEventOutboxWorker {
   constructor(private readonly db: Database) {}
 
@@ -39,6 +44,17 @@ export class DrizzleMarketingEventOutboxWorker implements IMarketingEventOutboxW
       )
       .returning({ id: marketingEventOutbox.id });
     return result.length > 0;
+  }
+
+  async isClaimed(eventId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: marketingEventOutbox.id })
+      .from(marketingEventOutbox)
+      .where(
+        and(eq(marketingEventOutbox.eventId, eventId), eq(marketingEventOutbox.state, "claimed")),
+      )
+      .limit(1);
+    return row !== undefined;
   }
 
   async claimStuckBatch(batchSize: number): Promise<MarketingEvent[]> {
@@ -96,7 +112,12 @@ export class DrizzleMarketingEventOutboxWorker implements IMarketingEventOutboxW
       await this.db
         .update(marketingEventOutbox)
         .set({ state: "skipped", lastError: outcome.reason, sentAt: null, claimedAt: null })
-        .where(eq(marketingEventOutbox.eventId, event.eventId));
+        .where(
+          and(
+            eq(marketingEventOutbox.eventId, event.eventId),
+            eq(marketingEventOutbox.state, "claimed"),
+          ),
+        );
       return null;
     }
 
@@ -111,7 +132,9 @@ export class DrizzleMarketingEventOutboxWorker implements IMarketingEventOutboxW
     const retryable = outcome.retryable && !attemptsExceeded;
 
     if (row) {
-      await this.db
+      // Only a row still claimed is reopened or failed. One skipped by a withdrawal while it was
+      // claimed stays skipped, and the retry is dropped.
+      const written = await this.db
         .update(marketingEventOutbox)
         .set({
           state: retryable ? "pending" : "failed",
@@ -119,7 +142,9 @@ export class DrizzleMarketingEventOutboxWorker implements IMarketingEventOutboxW
           attempts: nextAttempts,
           claimedAt: null,
         })
-        .where(eq(marketingEventOutbox.id, row.id));
+        .where(and(eq(marketingEventOutbox.id, row.id), eq(marketingEventOutbox.state, "claimed")))
+        .returning({ id: marketingEventOutbox.id });
+      if (written.length === 0) return null;
     }
 
     return { nextAttempts, attemptsExceeded, shouldRetry: retryable };
