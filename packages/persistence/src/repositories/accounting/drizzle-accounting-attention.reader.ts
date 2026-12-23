@@ -85,6 +85,7 @@ export class DrizzleAccountingAttentionReader implements IAccountingAttentionRea
       .from(d)
       .where(
         and(
+          eq(d.product, "bid"),
           eq(d.kind, "payment"),
           eq(d.state, "pending"),
           eq(d.targetProvider, "books"),

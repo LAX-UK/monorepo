@@ -149,6 +149,7 @@ export class AccountingWatch {
       });
     }
     // A payment held by its invoice for hours: the same delayed-accounting alert, for payments.
+    // Only Bid payments are counted (the reader filters on product), so the tag is always Bid's.
     const waiting = await this.deps.attention.waitingPayments(
       modes,
       new Date(now.getTime() - PAYMENT_WAITING_AFTER_MS),
@@ -156,6 +157,7 @@ export class AccountingWatch {
     const paymentWaiting = waiting.count > 0 && waiting.oldestSince !== null;
     if (paymentWaiting) {
       this.deps.alerts.raise(ACCOUNTING_ALERTS.bidInvoiceDelayed, {
+        legalEntity: legalEntityFor("bid"),
         documentType: "payment",
         count: waiting.count,
         oldestSince: waiting.oldestSince?.toISOString(),

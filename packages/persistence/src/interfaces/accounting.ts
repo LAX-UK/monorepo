@@ -684,6 +684,7 @@ export interface IAccountingAttentionReader {
    * an invoice (`documentsAwaited`): nobody sends them until that invoice is in Books.
    * `oldestSince` is when the oldest was queued.
    */
+  /** Bid payments only: the delayed-accounting alert they feed is London Auction Xchange's. */
   waitingPayments(modes: readonly TargetMode[], queuedBefore: Date): Promise<QueueAge>;
   /**
    * Shop outside-UK delivery invoices in one of `modes`, issued before `issuedBefore`, whose order

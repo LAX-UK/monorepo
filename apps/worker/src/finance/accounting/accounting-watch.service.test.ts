@@ -194,6 +194,7 @@ describe("AccountingWatch", () => {
       [
         ACCOUNTING_ALERTS.bidInvoiceDelayed.message,
         {
+          legalEntity: "london_auction_xchange",
           documentType: "payment",
           count: 1,
           oldestSince: oldest.toISOString(),
