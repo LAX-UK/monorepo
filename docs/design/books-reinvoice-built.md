@@ -137,7 +137,7 @@ key lock) and `unappliedRefundStanding` in `@auction/domain` turns it into one o
 | Standing | Code | Words |
 | --- | --- | --- |
 | a refund is pending | `late_money_refund_pending` | "A refund of this money is still pending. Wait until the refund has gone through." |
-| the whole amount was refunded | `late_money_refunded` | "This money was refunded. Re-invoice once the refund shows as complete." |
+| the whole amount was refunded | `late_money_refunded` | "This money was refunded. Re-invoice once the refund is recorded." |
 | part was refunded, none pending | `late_money_part_refunded` | "Some of this money was refunded. Refund the rest from the payments page, then re-invoice." |
 | nothing back, nothing pending | none | the money is applied |
 
@@ -152,15 +152,19 @@ succeeded refund with the same standing. That covers a `charge.refunded` handled
 `payment_intent.succeeded` that opens the task (it found no task, so wrote no marker) and a refund
 Stripe lists whose webhook has not been handled. The card read does not call Stripe on every lot
 view; it reads the markers, and the action's own read is the final word. As well, when the payment
-webhook records the task for money that may end up unapplied (not the plain capture of a matching
-intent), it reads what the charge already shows refunded. Live webhooks send `latest_charge` as an
-id, so the charge is retrieved (`retrieveCharge`, before the transaction, never inside it); an
-expanded charge is read as sent. `UnappliedMoneyRecorder.record` then acts in the same transaction
-as the task: a part refund writes the marker beside the task, and a refund of the whole money
-(`amount_refunded >=` the task's amount) closes the task at once as refunded (the normal
-`payment.unapplied_money_resolved` event, `via: charge_refunded`). Without that, a whole refund that
-arrived before the task opened would leave the task open with a `whole` marker nothing closes, and
-the sale stuck on "This money was refunded".
+webhook records the task for money that may end up unapplied, it reads the charge's refunds.
+Whether the money ends up unapplied is only known under the invoice lock (two checkouts paid at
+once both see the invoice payable before it), so the refunds are read for every payment with a
+charge, once, before the transaction and never inside it; a failed read fails the webhook before
+the event is claimed, so Stripe retries and nothing is recorded. The charge's `amount_refunded` is
+never used: it includes refunds still pending, which can yet fail. The refunds go through
+`chargeRefundTotals`, as the refund handler and the re-invoice do, and `UnappliedMoneyRecorder.record`
+gets `{countedPence, unsettledPence}`. It acts in the same transaction as the task: a refund that
+went through for the whole money closes the task at once as refunded (the normal
+`payment.unapplied_money_resolved` event, `via: charge_refunded`); anything else (a part refund, or
+a refund still pending) leaves it open with the marker, carrying both figures. A pending whole
+refund that later fails therefore leaves the task open, and the refund handler's event for it
+keeps it visible; one that succeeds is closed by the refund handler.
 
 Either order of the re-invoice and a refund webhook is covered: the webhook first (the re-invoice
 refuses), or the re-invoice holding its locks while the webhook waits (the money is applied first;
@@ -249,7 +253,7 @@ read:
 | `account-cannot-pay` | not available | "This buyer's account cannot take payments. Refund the money from the payments page." |
 | `money-refund-pending` | not available | "A refund of this money is still pending. Wait until the refund has gone through." |
 | `money-part-refunded` | not available | "Some of this money was refunded. Refund the rest from the payments page, then re-invoice." |
-| `money-refunded` | not available | "This money was refunded. Re-invoice once the refund shows as complete." |
+| `money-refunded` | not available | "This money was refunded. Re-invoice once the refund is recorded." |
 | `no-permission` | the reduced read, available or not available | "You need finance access to raise a new invoice." |
 | `done` | done (finance) | "A new invoice has been raised for this sale." and the invoice number |
 | `done-no-permission` | the reduced read, done | the same words and number, without finance access |
@@ -271,8 +275,8 @@ application roles (`db:roles`) applied. See the pull request for the figures of 
   one runs, and a buyer who paid twice), `bid-reinvoice.service.test.ts` (the full and reduced
   answers, the Stripe read), `reoffers.routes.test.ts` (the status read for each role),
   `unapplied-money.recorder.test.ts`, `unapplied-money-handling.service.test.ts`,
-  `unapplied-money-refunds.integration.test.ts` (a whole or part refund before the task opens, and
-  after), `payment-intent-succeeded.handler.test.ts` (the charge retrieved outside the transaction),
+  `unapplied-money-refunds.integration.test.ts` (a whole, part or pending refund before the task opens, and
+  after), `payment-intent-succeeded.handler.test.ts` (the refunds listed outside the transaction, a failed read before the claim, the status race),
   `unapplied-money-refund.handler.test.ts` (the lock order and the single retry).
 - web: `reinvoice.vm.test.ts`, `reinvoice-action.test.tsx`, `admin-reoffers.server.test.ts` (a
   normal read, full or reduced, logs no error).
