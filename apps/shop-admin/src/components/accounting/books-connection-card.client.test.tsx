@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { toBooksCardModel } from "@/server/domain/books-connection-card.vm";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BooksConnectionCard } from "./books-connection-card.client";
 
 const base = {
@@ -12,11 +12,22 @@ const base = {
 };
 
 describe("BooksConnectionCard", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-23T20:00:00.000Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("names the company, its state and when it was connected, with nothing to press", () => {
     render(<BooksConnectionCard model={toBooksCardModel({ ...base, state: "connected" })} />);
     expect(screen.getByText("London Art Exchange Ltd")).toBeTruthy();
     expect(screen.getByText("Connected")).toBeTruthy();
-    expect(screen.getByText("Connected Wed 2 Dec · last renewed 09:00")).toBeTruthy();
+    expect(
+      screen.getByText("Connected Wed 2 Dec · last renewed Thu 10 Dec, 09:00 GMT"),
+    ).toBeTruthy();
+    expect(screen.getByText("Managed in Bid admin › Finance › Zoho Books")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
   });
@@ -34,7 +45,7 @@ describe("BooksConnectionCard", () => {
     expect(screen.getByText("Needs reconnecting")).toBeTruthy();
     expect(
       screen.getByText(
-        /Ask Bid admin finance staff to reconnect it in Bid admin › Finance › Integrations › Zoho Books\./,
+        /Ask Bid admin finance staff to reconnect it in Bid admin › Finance › Zoho Books\./,
       ),
     ).toBeTruthy();
   });

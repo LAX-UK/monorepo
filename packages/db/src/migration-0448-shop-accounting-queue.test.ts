@@ -56,16 +56,27 @@ describe("migration 0448 shop accounting queue", () => {
     expect(sql.match(/CREATE OR REPLACE FUNCTION/g)).toHaveLength(2);
   });
 
-  it("holds shop_app to the same moves as api_app, and changes nothing else", () => {
-    for (const [name, source] of [
-      ["accounting_document_api_requeue_only", "0438_buyer_default_credit_note.sql"],
-      ["accounting_document_event_api_requeue_only", "0382_accounting_parked_documents.sql"],
+  it("holds shop_app to the same moves as api_app, and only to London Art Exchange documents", () => {
+    for (const [name, source, guard] of [
+      [
+        "accounting_document_api_requeue_only",
+        "0438_buyer_default_credit_note.sql",
+        / {2}-- LAX Admin's role moves London Art Exchange Ltd's documents only\.\n {2}IF current_user = 'shop_app' AND OLD\."legal_entity" IS DISTINCT FROM 'london_art_exchange' THEN\n[\s\S]*? {2}END IF;\n/,
+      ],
+      [
+        "accounting_document_event_api_requeue_only",
+        "0382_accounting_parked_documents.sql",
+        / {2}-- LAX Admin's role records history for London Art Exchange Ltd's documents only\.\n {2}IF current_user = 'shop_app' AND NOT EXISTS \([\s\S]*? {2}END IF;\n/,
+      ],
     ] as const) {
       const before = functionBody(read(source), name);
       const after = functionBody(migration, name);
       expect(before).toContain("IF current_user <> 'api_app' THEN");
       expect(after).toContain("IF current_user NOT IN ('api_app', 'shop_app') THEN");
-      expect(after).toBe(
+      // The one added rule names the company; take it out and only the early exit differs.
+      expect(after).toMatch(guard);
+      expect(after).toContain("'london_art_exchange'");
+      expect(after.replace(guard, "")).toBe(
         before.replace(
           "IF current_user <> 'api_app' THEN",
           "IF current_user NOT IN ('api_app', 'shop_app') THEN",
@@ -83,7 +94,15 @@ describe("migration 0448 shop accounting queue", () => {
     ] as const) {
       expect(functionBody(rollback, name)).toBe(functionBody(read(source), name));
     }
-    expect(rollback).not.toContain("'shop_app'");
+    // shop_app loses the write grants that went with it, and keeps its SELECT.
+    const sql = statements(rollback);
+    expect(sql).toMatch(/REVOKE UPDATE ON TABLE "accounting_document" FROM "shop_app";/);
+    expect(sql).toMatch(
+      /REVOKE INSERT, UPDATE ON TABLE "accounting_document_event" FROM "shop_app";/,
+    );
+    expect(sql).not.toMatch(/REVOKE[^;]*SELECT/);
+    expect(sql).toMatch(/pg_roles WHERE rolname = 'shop_app'/);
+    expect(sql.indexOf("REVOKE")).toBeLessThan(sql.indexOf("CREATE OR REPLACE FUNCTION"));
     expect(rollback).toContain(
       `DELETE FROM drizzle.__drizzle_migrations WHERE created_at = ${WHEN};`,
     );

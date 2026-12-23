@@ -21,6 +21,19 @@ describe("mapAdminMutationErrorBody", () => {
     });
   });
 
+  it("reads a string `error` as the message, and ignores one that is not a string", () => {
+    expect(
+      mapAdminMutationErrorBody(409, { error: "  Already queued.  ", code: "queued" }, "x"),
+    ).toMatchObject({ kind: "conflict", message: "Already queued." });
+    expect(mapAdminMutationErrorBody(409, { error: { detail: "nope" } }, "x")).toMatchObject({
+      kind: "conflict",
+      message: "This action conflicts with current state.",
+    });
+    expect(mapAdminMutationErrorBody(409, { error: 42, message: 7 }, "x")).toMatchObject({
+      message: "This action conflicts with current state.",
+    });
+  });
+
   it("carries the error code, so an idempotency conflict reads apart from a state conflict", () => {
     expect(
       mapAdminMutationErrorBody(

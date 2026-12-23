@@ -23,6 +23,7 @@
 import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
+import { importsKitListScreen } from "./staff-list-template-rule.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const CONFIG_PATH = path.join(import.meta.dirname, "staff-list-template-allowlist.json");
@@ -37,9 +38,6 @@ const NON_LIST_SEGMENTS = new Set(["new", "edit", "import", "setup", "decision",
 
 const LIST_PAGE_IMPORT =
   /import\s*(?:type\s*)?\{[^}]*\bListPage\b[^}]*\}\s*from\s*["']@auction\/staff-ui["']/;
-/** A shared kit screen that is itself built on `ListPage` (`@auction/staff-ui/finance`). */
-const KIT_LIST_SCREEN_IMPORT =
-  /import\s*(?:type\s*)?\{[^}]*\}\s*from\s*["']@auction\/staff-ui\/finance["']/;
 /** A table given `rowHref` (`rowHref={…}` or `rowHref: …`), or a work queue's panel hook. */
 const ROW_OPEN_DECLARATION = /\browHref\s*[=:]|\buseQueuePanel\s*\(/;
 const LOCAL_IMPORT = /from\s+["']((?:@\/|\.{1,2}\/)[^"']+)["']/g;
@@ -82,12 +80,12 @@ function resolveImport(app, fromFile, specifier) {
   return null;
 }
 
-/** True when the page, or a component it imports (to MAX_DEPTH), matches `pattern`. */
+/** True when the page, or a component it imports (to MAX_DEPTH), matches `pattern` (a regex or a test on the text). */
 async function pageContains(app, pattern, file, depth = 0, seen = new Set()) {
   if (seen.has(file)) return false;
   seen.add(file);
   const text = await readFile(file, "utf8");
-  if (pattern.test(text)) return true;
+  if (typeof pattern === "function" ? pattern(text) : pattern.test(text)) return true;
   if (depth >= MAX_DEPTH) return false;
   for (const match of text.matchAll(LOCAL_IMPORT)) {
     const specifier = match[1];
@@ -100,11 +98,7 @@ async function pageContains(app, pattern, file, depth = 0, seen = new Set()) {
 }
 
 const usesListPage = (app, file) =>
-  pageContains(
-    app,
-    new RegExp(`${LIST_PAGE_IMPORT.source}|${KIT_LIST_SCREEN_IMPORT.source}`),
-    file,
-  );
+  pageContains(app, (text) => LIST_PAGE_IMPORT.test(text) || importsKitListScreen(text), file);
 const declaresRowOpen = (app, file) => pageContains(app, ROW_OPEN_DECLARATION, file);
 
 const config = JSON.parse(await readFile(CONFIG_PATH, "utf8"));

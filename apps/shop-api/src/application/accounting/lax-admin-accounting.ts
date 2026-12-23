@@ -1,6 +1,6 @@
 import { LEGAL_ENTITY_NAMES } from "@auction/accounting-domain";
 import type { IAccountingAuditTrail } from "@auction/finance-runtime";
-import type { AdminAccountingBooksStatus } from "@auction/shop-contracts";
+import type { AdminAccountingBooksStatus } from "@auction/shop-contracts/admin-accounting";
 import type { ShopUnitOfWork } from "../ports/shop-unit-of-work.js";
 
 /** The Books company LAX Admin shows: London Art Exchange Ltd. */

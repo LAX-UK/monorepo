@@ -1,12 +1,12 @@
-import type { AdminAccountingBooksStatus } from "@auction/shop-contracts";
-import { describe, expect, it } from "vitest";
+import type { AdminAccountingBooksStatus } from "@auction/shop-contracts/admin-accounting";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BOOKS_UNAVAILABLE_COPY,
   refreshProblemText,
   toBooksCardModel,
 } from "./books-connection-card.vm";
 
-const MANAGED = "Bid admin › Finance › Integrations › Zoho Books";
+const MANAGED = "Bid admin › Finance › Zoho Books";
 
 function status(overrides: Partial<AdminAccountingBooksStatus>): AdminAccountingBooksStatus {
   return {
@@ -20,13 +20,22 @@ function status(overrides: Partial<AdminAccountingBooksStatus>): AdminAccounting
 }
 
 describe("Books connection card", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-23T20:00:00.000Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("says when it was connected and last renewed", () => {
     const model = toBooksCardModel(status({}));
     expect(model).toEqual({
       kind: "ready",
       legalName: "London Art Exchange Ltd",
       badge: { label: "Connected", tone: "success" },
-      line: "Connected Wed 2 Dec · last renewed 09:00",
+      line: "Connected Wed 2 Dec · last renewed Thu 10 Dec, 09:00 GMT",
+      managedIn: `Managed in ${MANAGED}`,
     });
   });
 
@@ -48,6 +57,19 @@ describe("Books connection card", () => {
     expect(refreshProblemText("something_new")).toBe(
       "Zoho refused to renew access to this organisation.",
     );
+  });
+
+  it("says two connected organisations must be cut to one, in words and never with the code", () => {
+    const model = toBooksCardModel(
+      status({ state: "needs_reconnecting", problemCode: "duplicate_connection" }),
+    );
+    expect(model).toEqual({
+      kind: "ready",
+      legalName: "London Art Exchange Ltd",
+      badge: { label: "Needs reconnecting", tone: "danger" },
+      line: `Two Zoho Books organisations are connected for this company. Ask Bid admin finance staff to disconnect one in ${MANAGED}.`,
+    });
+    expect(JSON.stringify(model)).not.toContain("duplicate_connection");
   });
 
   it("says documents wait until the company is connected", () => {

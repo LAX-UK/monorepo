@@ -1,11 +1,26 @@
 -- Rollback for 0448_shop_accounting_queue. Roll the release back first: LAX Admin's Accounting
 -- routes (shop_app) requeue and release documents under these rules. Restores the two guard
--- functions to the bodies 0438 (document) and 0382 (history) left, which hold api_app only; the
--- grants db:roles gives shop_app go with the code that needs them. Safe when 0448 never ran. Also
--- removes this migration's ledger row so a later deploy reapplies it.
+-- functions to the bodies 0438 (document) and 0382 (history) left, which hold api_app only, and
+-- takes shop_app's write grants away in the same transaction: the guards no longer hold it to a
+-- requeue or a release, so it must not keep UPDATE on the documents or INSERT on their history
+-- (it would otherwise be free to set `state = 'issued'`). Its SELECT stays: the buyer's invoice
+-- card read these tables before this change. db:roles needs no separate rollback; it revokes every
+-- table privilege and grants again from the code, so running it on the rolled-back code does the
+-- same. Safe when 0448 never ran or shop_app does not exist. Also removes this migration's ledger
+-- row so a later deploy reapplies it.
 BEGIN;
 
 SET LOCAL lock_timeout = '30s';
+
+DO $revoke$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'shop_app') THEN
+    -- Revoking a table's UPDATE also removes the column-level UPDATE grants db:roles gave.
+    REVOKE UPDATE ON TABLE "accounting_document" FROM "shop_app";
+    REVOKE INSERT, UPDATE ON TABLE "accounting_document_event" FROM "shop_app";
+  END IF;
+END
+$revoke$;
 
 CREATE OR REPLACE FUNCTION "accounting_document_api_requeue_only"() RETURNS trigger
 LANGUAGE plpgsql AS $fn$

@@ -23,7 +23,7 @@
     "lint:kit-adoption": "node scripts/check-kit-adoption.mjs && node apps/web/scripts/check-colour-utilities.mjs --no-palette && node --test scripts/kit-adoption-rule.test.mjs",
     "lint:datetime": "node scripts/check-datetime.mjs && node --test scripts/datetime-rule.test.mjs",
     "lint:staff-route-composition": "node scripts/check-staff-route-composition.mjs",
-    "lint:staff-list-template": "node scripts/check-staff-list-template.mjs",
+    "lint:staff-list-template": "node scripts/check-staff-list-template.mjs && node --test scripts/staff-list-template-rule.test.mjs",
     "lint:z-schema-transform": "node scripts/check-z-schema-transform.mjs",
     "lint:e2e-portfolio": "pnpm --filter @auction/web check:e2e-portfolio",
     "lint:e2e-tags": "pnpm --filter @auction/web check:e2e-tags",

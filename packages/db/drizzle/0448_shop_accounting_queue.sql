@@ -5,6 +5,10 @@
 -- only change to either function is the early exit, which was `current_user <> 'api_app'`. Every
 -- rule in them, including the parked documents neither role may move, is unchanged.
 --
+-- Defence in depth: shop_app may move a document only when it is London Art Exchange Ltd's
+-- (`legal_entity = 'london_art_exchange'`), and add a history row only for such a document. The
+-- Bid API's company is out of reach of a LAX Admin token even if a route forgot to scope it.
+--
 -- No table, column or grant changes here. shop_app's privileges (read the documents and their
 -- history, the requeue and release columns, add history rows, the release basis function and the
 -- non-secret columns of the Books connection, never its tokens) are granted by db:roles.
@@ -20,6 +24,11 @@ DECLARE
 BEGIN
   IF current_user NOT IN ('api_app', 'shop_app') THEN
     RETURN NEW;
+  END IF;
+  -- LAX Admin's role moves London Art Exchange Ltd's documents only.
+  IF current_user = 'shop_app' AND OLD."legal_entity" IS DISTINCT FROM 'london_art_exchange' THEN
+    RAISE EXCEPTION 'shop_app may only move a London Art Exchange document'
+      USING ERRCODE = 'insufficient_privilege';
   END IF;
   -- Kept parked until the accountant's answer is set (0394): a seller's or artist's payout bill and
   -- its payment wait for how a payout is booked, a payout the bill cannot itemise waits for a
@@ -138,6 +147,14 @@ LANGUAGE plpgsql AS $fn$
 BEGIN
   IF current_user NOT IN ('api_app', 'shop_app') THEN
     RETURN NEW;
+  END IF;
+  -- LAX Admin's role records history for London Art Exchange Ltd's documents only.
+  IF current_user = 'shop_app' AND NOT EXISTS (
+    SELECT 1 FROM "accounting_document" d
+     WHERE d."id" = NEW."document_id" AND d."legal_entity" = 'london_art_exchange'
+  ) THEN
+    RAISE EXCEPTION 'shop_app may only record history for a London Art Exchange document'
+      USING ERRCODE = 'insufficient_privilege';
   END IF;
   IF NOT COALESCE((
     NEW."to_state" = 'pending'

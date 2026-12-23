@@ -29,6 +29,9 @@ export function BooksConnectionCard({ model }: { model: BooksCardModel }) {
           <StatusBadge tone={model.badge.tone}>{model.badge.label}</StatusBadge>
         </div>
         <p className="text-staff-sm text-staff-muted">{model.line}</p>
+        {model.managedIn ? (
+          <p className="text-staff-sm text-staff-muted">{model.managedIn}</p>
+        ) : null}
       </div>
     </Section>
   );

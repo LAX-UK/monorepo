@@ -93,6 +93,8 @@ export type AccountingQueueListProps = {
   listKey: string;
   /** The product the documents come from, as staff name it ("what X holds now"). */
   sourceName: string;
+  /** The company whose documents these are, named once in the header ("London Art Exchange Ltd"). */
+  companyName?: string;
   search: AccountingSearch;
   tab: AccountingQueueTab;
   rows: AccountingStaffRow[];
@@ -352,7 +354,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
     <>
       <ListPage<AccountingStaffRow>
         title="Accounting"
-        description={<SourceLine lastSent={props.lastSent} />}
+        description={<SourceLine lastSent={props.lastSent} companyName={props.companyName} />}
         Link={ListLink}
         listKey={props.listKey}
         access={canAct ? "full" : "read-only"}
@@ -466,21 +468,31 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
   );
 }
 
-/** The one line under the title: the source and when it last reached Books, or the rehearsal note. */
-function SourceLine({ lastSent }: { lastSent: AccountingLastSent | null }) {
+/**
+ * The one line under the title: the source, the company when the screen is for one, and when it
+ * last reached Books, or the rehearsal note.
+ */
+function SourceLine({
+  lastSent,
+  companyName,
+}: {
+  lastSent: AccountingLastSent | null;
+  companyName: string | undefined;
+}) {
   if (!lastSent) {
-    return <>{ACCOUNTING_DESCRIPTION}</>;
+    return <>{companyName ? `Zoho Books · ${companyName}` : ACCOUNTING_DESCRIPTION}</>;
   }
+  const company = companyName ? ` · ${companyName}` : "";
   if (lastSent.rehearsal) {
     return (
       <>
-        Rehearsal only · last rehearsed <RelativeTime value={lastSent.at} />
+        Rehearsal only{company} · last rehearsed <RelativeTime value={lastSent.at} />
       </>
     );
   }
   return (
     <>
-      Zoho Books · last sent <RelativeTime value={lastSent.at} />
+      Zoho Books{company} · last sent <RelativeTime value={lastSent.at} />
     </>
   );
 }

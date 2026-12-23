@@ -1,13 +1,13 @@
 import { Sentry } from "@auction/observability";
 import { SHOP_API_ERROR_CODES } from "@auction/shop-contracts";
+import { ShopApiErrorBodySchema } from "@auction/shop-contracts";
 import {
   AdminAccountingBooksStatusSchema,
   AdminAccountingDocumentParamsSchema,
   AdminAccountingQuerySchema,
   AdminAccountingRefusalSchema,
-  ShopApiErrorBodySchema,
-} from "@auction/shop-contracts";
-import type { AdminAccountingQuery } from "@auction/shop-contracts";
+} from "@auction/shop-contracts/admin-accounting";
+import type { AdminAccountingQuery } from "@auction/shop-contracts/admin-accounting";
 import type { AccountingReleaseRefusal, AccountingTryAgainRefusal } from "@auction/types";
 import type { FastifyInstance } from "fastify";
 import type { AdminRoutesDeps } from "../../../admin-route-deps.js";

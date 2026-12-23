@@ -190,6 +190,17 @@ describe("AccountingQueueList", () => {
     expect(screen.getByText(/Zoho Books · last sent/)).toBeInTheDocument();
   });
 
+  it("names the company once in the header when the screen is for one", () => {
+    renderList({
+      companyName: "London Art Exchange Ltd",
+      lastSent: { at: "2026-11-11T09:00:00.000Z", rehearsal: false },
+    });
+    expect(
+      screen.getByText(/Zoho Books · London Art Exchange Ltd · last sent/),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/London Art Exchange Ltd/)).toHaveLength(1);
+  });
+
   it("says when the last document was only rehearsed", () => {
     renderList({ lastSent: { at: "2026-11-11T09:00:00.000Z", rehearsal: true } });
     expect(screen.getByText(/Rehearsal only · last rehearsed/)).toBeInTheDocument();

@@ -1,4 +1,4 @@
-import type { AdminAccountingBooksStatus } from "@auction/shop-contracts";
+import type { AdminAccountingBooksStatus } from "@auction/shop-contracts/admin-accounting";
 import type { AccountingSearch } from "@auction/staff-ui/finance";
 import type { AccountingQueuePage } from "@auction/types";
 import {
