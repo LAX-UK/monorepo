@@ -594,7 +594,7 @@ Small PRs, each with the screenshots and tests above and an independent review a
 | F | **Preview.** `explainHomePage`, `getHomePagePreview`, the settings section, its states and the `#featured-lots` anchor. | B, C, D | E |
 | G (after Q3) | **Featured lots always read.** The home reads a sale's featured ids alongside its first 100 lots; the `notRead` line is removed. | C | E, F |
 | H (after Q1) | **Lead among pinned live sales by pin order** in `pickLive`. | none | any |
-| I (after Q6) | **Pinned sales always read.** | B | any |
+| I (after Q6) | **Pinned sales always read.** Built: `GET /sales?pinned=1` (public, at most 3, pin order) and one extra server read merged into the home sales read. | B | any |
 
 Order: A, B and D start together. C starts once B has merged. Then E (after A) and F (after B, C and D). G and H follow if the questions go that way. No migrations: `featured_lot_ids` and `home_pin_order` exist, and the check constraint stays.
 
