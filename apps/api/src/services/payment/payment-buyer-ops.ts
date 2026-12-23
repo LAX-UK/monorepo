@@ -67,7 +67,11 @@ async function presentBuyerPayments(
       }),
     );
   }
+  const invoiceCopies = deps.buyerInvoiceCopies
+    ? await deps.buyerInvoiceCopies.forPayments(filtered)
+    : undefined;
   const data = await presentMyPayments(filtered, lotById, deps.mediaUrlResolver, {
+    ...(invoiceCopies ? { invoiceCopies } : {}),
     paymentTierPolicy: deps.paymentTierPolicy,
     sellerArchivedByEntityId,
     settlementCompliance: deps.settlementCompliance,

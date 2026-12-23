@@ -24,7 +24,7 @@ export type PaymentDisplayRow = {
   statusLabel: string;
   statusTone: ReturnType<typeof getPaymentStatusView>["tone"];
   /** Primary action target. `"pay"` opens per-lot checkout; `"invoice"` opens
-   * the hosted Xero invoice in a new tab; `"none"` shows nothing; `"review"`
+   * LAX's copy of the invoice Books issued; `"none"` shows nothing; `"review"`
    * indicates a compliance hold — show a reason label instead of a pay CTA. */
   primaryAction:
     | { kind: "pay"; href: string; label: string }
@@ -75,10 +75,10 @@ function buildPrimaryAction(row: MyPaymentRow): PaymentDisplayRow["primaryAction
       };
     }
   }
-  if (row.invoiceUrl) {
+  if (row.invoiceDocumentId) {
     return {
       kind: "invoice",
-      href: row.invoiceUrl,
+      href: `/purchases/${encodeURIComponent(row.lotId)}/documents/${encodeURIComponent(row.invoiceDocumentId)}`,
       label: "View invoice",
       ariaLabel: `Open invoice for ${row.lotTitle} (opens in a new tab)`,
     };

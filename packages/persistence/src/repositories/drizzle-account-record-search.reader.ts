@@ -9,7 +9,6 @@ import {
   legalEntityMember,
   lot,
   payment,
-  paymentExternalRef,
   sale,
 } from "@auction/db/schema";
 import type { AccountSearchTerms } from "@auction/domain";
@@ -39,6 +38,7 @@ import type {
   MemberSearchHit,
   PurchaseSearchHit,
 } from "../interfaces/account-record-search.reader.js";
+import { booksIssuedInvoiceNumber } from "../lib/books-issued-invoice-number.js";
 import { containsPattern } from "../lib/like-pattern.js";
 import { lotCurrencySql } from "./organisation-dashboard.sql.js";
 import { submissionSenderSql } from "./submission-sender.sql.js";
@@ -220,10 +220,12 @@ export class DrizzleAccountRecordSearchReader implements IAccountRecordSearchRea
 
   invoices = async (criteria: AccountSearchCriteria<"all">): Promise<InvoiceSearchHit[]> => {
     const pattern = contains(criteria.terms);
+    // The number Books issued: an invoice not yet issued is not found by number.
+    const issuedNumber = booksIssuedInvoiceNumber(payment.invoiceId);
     const rows = await this.db
       .select({
         paymentId: payment.id,
-        invoiceNumber: paymentExternalRef.xeroInvoiceNumber,
+        invoiceNumber: issuedNumber,
         lotId: lot.id,
         title: lot.title,
         amount: payment.amount,
@@ -232,13 +234,12 @@ export class DrizzleAccountRecordSearchReader implements IAccountRecordSearchRea
         createdAt: payment.createdAt,
       })
       .from(payment)
-      .innerJoin(paymentExternalRef, eq(paymentExternalRef.paymentId, payment.id))
       .innerJoin(lot, eq(lot.id, payment.lotId))
       .where(
         and(
           eq(payment.buyerLegalEntityId, criteria.legalEntityId),
-          isNotNull(paymentExternalRef.xeroInvoiceNumber),
-          or(ilike(paymentExternalRef.xeroInvoiceNumber, pattern), ilike(lot.title, pattern)),
+          sql`${issuedNumber} is not null`,
+          or(ilike(issuedNumber, pattern), ilike(lot.title, pattern)),
         ),
       )
       .orderBy(desc(payment.createdAt), asc(payment.id))

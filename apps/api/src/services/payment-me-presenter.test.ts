@@ -88,3 +88,42 @@ describe("presentMyPayments", () => {
     expect(out[0]?.checkoutRail).toBeNull();
   });
 });
+
+describe("presentMyPayments invoice", () => {
+  const base: PaymentRecord = {
+    id: "pay-1",
+    lotId: "lot-1",
+    buyerId: "buyer-1",
+    amount: "125.00",
+    platformFee: "6.25",
+    sellerLegalEntityId: "le-seller",
+    stripePaymentIntentId: null,
+    stripeChargeId: null,
+    stripeRefundId: null,
+    status: "captured",
+    createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    heldMoneyReceivedAt: null,
+  };
+  const lots = new Map([["lot-1", { id: "lot-1", title: "Lot", images: [] } as never]]);
+
+  it("shows the invoice Books issued, from LAX's copy", async () => {
+    const out = await presentMyPayments([base], lots, undefined, {
+      invoiceCopies: new Map([["pay-1", { number: "LAX-INV-000123", documentId: "doc-1" }]]),
+    });
+    expect(out[0]?.invoiceNumber).toBe("LAX-INV-000123");
+    expect(out[0]?.invoiceDocumentId).toBe("doc-1");
+  });
+
+  it("never shows a Xero number or link, even when the payment record carries them", async () => {
+    const withXero: PaymentRecord = {
+      ...base,
+      xeroInvoiceNumber: "INV-XERO-1",
+      xeroOnlineInvoiceUrl: "https://go.xero.com/invoice/1",
+    };
+    const out = await presentMyPayments([withXero], lots, undefined, {});
+    expect(out[0]?.invoiceNumber).toBeNull();
+    expect(out[0]?.invoiceDocumentId).toBeNull();
+    expect(JSON.stringify(out)).not.toMatch(/xero/i);
+    expect(Object.keys(out[0] ?? {})).not.toContain("invoiceUrl");
+  });
+});

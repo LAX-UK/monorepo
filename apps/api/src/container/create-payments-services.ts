@@ -23,6 +23,7 @@ import {
   DrizzleStalePaymentCanceller,
   DrizzleStripeRefundWatchRepository,
   DrizzleUnappliedMoneyReader,
+  createAccountingRepositories,
 } from "@auction/persistence/repositories";
 import type { Env } from "../env.js";
 import { NoOpErrorReporter } from "../infrastructure/no-op-error.reporter.js";
@@ -48,6 +49,7 @@ import { LotFulfilmentBuyerNotifier } from "../services/lot-fulfilment/lot-fulfi
 import { LotInvoiceInitiationService } from "../services/lot-invoice-initiation.service.js";
 import { PaymentService } from "../services/payment.service.js";
 import { BankTransferCheckoutRail } from "../services/payment/bank-transfer-checkout.rail.js";
+import { BooksBuyerInvoiceCopies } from "../services/payment/buyer-invoice-copies.js";
 import { CardCheckoutRail } from "../services/payment/card-checkout.rail.js";
 import { LateCaptureGate } from "../services/payment/late-capture-gate.js";
 import { LegalEntityBuyerPaymentAuthority } from "../services/payment/legal-entity-buyer-payment-authority.js";
@@ -368,6 +370,7 @@ export function createPaymentsServices(
     listOpenGroupsWithCheckout: (limit: number) => staleCanceller.listOpenGroupsWithCheckout(limit),
   });
   const bidInvoiceRepo = repos.bidInvoiceRepository;
+  const accountingRepos = createAccountingRepositories(db, { now: () => new Date() });
   // Refunds Stripe has not finished are watched until final; every refund path reads the charge's
   // refunds through this one reader, so the unfinished ones are always watched.
   const refundWatch = new DrizzleStripeRefundWatchRepository(db);
@@ -412,6 +415,11 @@ export function createPaymentsServices(
     new InvoiceDueDateExtender(bidInvoiceRepo),
     repos.paymentRefundRepository,
     refundWatch,
+    new BooksBuyerInvoiceCopies({
+      books: accountingRepos.bidInvoiceBooks,
+      settings: accountingRepos.settingReader,
+      now: () => new Date(),
+    }),
   );
 
   const invoiceRaiser = new InvoiceRaiser({ invoices: bidInvoiceRepo, sales: saleRepo });

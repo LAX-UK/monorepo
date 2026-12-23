@@ -3,6 +3,7 @@ import type { Lot, PaymentStatus } from "@auction/types";
 import { gbpAmountToPence } from "../lib/decimal-money.js";
 import type { ISettlementCompliancePolicy } from "./aml/settlement-compliance.policy.js";
 import type { MediaUrlResolver } from "./media-url-resolver.js";
+import type { BuyerInvoiceCopy } from "./payment/buyer-invoice-copies.js";
 import type { ManualReviewReason, PaymentTierPolicy } from "./payment/payment-tier.policy.js";
 import { resolveManualReviewReason } from "./payment/resolve-manual-review-reason.js";
 
@@ -23,9 +24,9 @@ export type MyPaymentRowDTO = {
   status: PaymentStatus;
   /** ISO-8601 timestamp of when the payment row was created. */
   createdAt: string;
-  /** Hosted invoice URL (Xero) when an online invoice exists. */
-  invoiceUrl: string | null;
-  /** Xero invoice number when synced. */
+  /** LAX's stored copy of the invoice Books issued; null until there is one. */
+  invoiceDocumentId: string | null;
+  /** The invoice number Books issued, shown with that copy; null until there is one. */
   invoiceNumber: string | null;
   /** Expected Stripe rail when checkout is available for a pending payment. */
   checkoutRail: "card" | "gb_bank_transfer" | null;
@@ -38,6 +39,8 @@ export type PresentMyPaymentsOptions = {
   /** Seller legal entity id → archived flag for manual-review reason derivation. */
   sellerArchivedByEntityId?: Map<string, boolean>;
   settlementCompliance?: ISettlementCompliancePolicy | null;
+  /** The invoice Books issued for each payment (by payment id): the only source of an invoice. */
+  invoiceCopies?: ReadonlyMap<string, BuyerInvoiceCopy>;
 };
 
 async function derivePresentationFields(
@@ -100,7 +103,8 @@ export async function presentMyPayments(
   mediaUrlResolver: MediaUrlResolver | undefined,
   options: PresentMyPaymentsOptions = {},
 ): Promise<MyPaymentRowDTO[]> {
-  const { paymentTierPolicy, sellerArchivedByEntityId, settlementCompliance } = options;
+  const { paymentTierPolicy, sellerArchivedByEntityId, settlementCompliance, invoiceCopies } =
+    options;
   return Promise.all(
     rows.map(async (row) => {
       const lot = lotById.get(row.lotId);
@@ -126,8 +130,8 @@ export async function presentMyPayments(
         currency: "GBP" as const,
         status: row.status,
         createdAt: row.createdAt.toISOString(),
-        invoiceUrl: row.xeroOnlineInvoiceUrl ?? null,
-        invoiceNumber: row.xeroInvoiceNumber ?? null,
+        invoiceDocumentId: invoiceCopies?.get(row.id)?.documentId ?? null,
+        invoiceNumber: invoiceCopies?.get(row.id)?.number ?? null,
         checkoutRail,
         manualReviewReason,
       };
