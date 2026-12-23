@@ -139,6 +139,11 @@ export type BooksConnectionStatusRow = {
 export type BooksConnectionStatusPayload = {
   /** Whether the Books sign-in settings are present; without them nothing can be connected. */
   configured: boolean;
+  /**
+   * The companies this read covers, by name, whether or not each is connected: the page lists
+   * these and nothing else, so no company is named in the web app.
+   */
+  entities: { legalEntity: "london_auction_xchange" | "london_art_exchange"; legalName: string }[];
   connections: BooksConnectionStatusRow[];
 };
 

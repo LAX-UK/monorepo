@@ -1,4 +1,6 @@
+import { LEGAL_ENTITY_NAMES, type LegalEntity } from "@auction/accounting-domain";
 import {
+  ALL_LEGAL_ENTITIES,
   type ILegalEntityAccessPolicy,
   type StaffSurface,
   type ZohoBooksConnectService,
@@ -12,6 +14,13 @@ import type {
   IBooksConnectionAdminService,
 } from "../interfaces/admin-routes/admin-finance-routes.js";
 import type { IBooksConnectionAuditTrail } from "./books-connection-audit-trail.js";
+
+function entitiesNamed(entities: readonly LegalEntity[]) {
+  return entities.map((legalEntity) => ({
+    legalEntity,
+    legalName: LEGAL_ENTITY_NAMES[legalEntity],
+  }));
+}
 
 /**
  * The Books connections: what is connected and to which legal entity, and the staff actions that
@@ -41,6 +50,7 @@ export class AdminBooksConnectionApplicationService implements IBooksConnectionA
     const all = await this.getManagement();
     return {
       configured: all.configured,
+      entities: entitiesNamed(this.access.entitiesFor(this.surface)),
       connections: all.connections.filter(
         (row) => row.legalEntity !== null && mayAccess(this.access, this.surface, row.legalEntity),
       ),
@@ -72,7 +82,11 @@ export class AdminBooksConnectionApplicationService implements IBooksConnectionA
         };
       }),
     );
-    return { configured: this.connect !== null, connections };
+    return {
+      configured: this.connect !== null,
+      entities: entitiesNamed(ALL_LEGAL_ENTITIES),
+      connections,
+    };
   }
 
   async buildConsentUrl(input: {

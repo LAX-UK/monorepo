@@ -10,7 +10,7 @@ import { getSiteUrl } from "@/lib/site-url";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
-/** Back to Finance › Integrations › Zoho Books. This route keeps its path: it is the redirect URI registered with Zoho. */
+/** Back to Finance › Zoho Books. This route keeps its path: it is the redirect URI registered with Zoho. */
 function accountingUrl(books: string): URL {
   const url = new URL(BOOKS_INTEGRATION_PATH, getSiteUrl());
   url.searchParams.set("books", books);

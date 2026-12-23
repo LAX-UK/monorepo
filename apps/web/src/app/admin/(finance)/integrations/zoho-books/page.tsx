@@ -11,12 +11,12 @@ import { Notice, PageHeader } from "@auction/staff-ui";
 import type { Metadata } from "next";
 
 const DESCRIPTION =
-  "Connect or disconnect the Zoho Books organisation each company sends its documents to.";
+  "Link each company to its Zoho Books organisation. Its invoices, payments and credit notes go to the one connected here.";
 
 export const metadata: Metadata = metadataForPrivate("Zoho Books", DESCRIPTION);
 
 /**
- * Finance › Integrations › Zoho Books: the one place either company's Books connection is made or
+ * Finance › Zoho Books: the one place either company's Books connection is made or
  * removed, and where a stored connection that belongs to no company is cleared. It holds no
  * accounting documents or money; those are on Finance › Accounting, one company per staff app.
  */

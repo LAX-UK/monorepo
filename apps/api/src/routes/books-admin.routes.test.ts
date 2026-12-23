@@ -188,6 +188,7 @@ describe("Books connection routes", () => {
     const body = (await status.json()) as { data: unknown };
     expect(body.data).toEqual({
       configured: true,
+      entities: [{ legalEntity: BID, legalName: "London Auction Xchange LTD" }],
       connections: [
         {
           organizationId: BID_ORG,

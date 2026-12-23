@@ -21,6 +21,12 @@ const connectionSchema = z.object({
 });
 const statusSchema: z.ZodType<BooksStatusDto> = z.object({
   configured: z.boolean(),
+  entities: z.array(
+    z.object({
+      legalEntity: z.enum(["london_auction_xchange", "london_art_exchange"]),
+      legalName: z.string(),
+    }),
+  ),
   connections: z.array(connectionSchema),
 });
 const consentUrlSchema = z.object({ url: z.string().url() });
@@ -36,8 +42,7 @@ export async function getBooksConnectionStatus(): Promise<BooksStatusDto> {
 }
 
 /**
- * Both companies' connections and the ones that belong to none (Finance › Integrations › Zoho
- * Books). A 403 rejects with the message `forbidden`.
+ * Both companies' connections and the ones that belong to none (Finance › Zoho Books). A 403 rejects with the message `forbidden`.
  */
 export async function getBooksManagementStatus(): Promise<BooksStatusDto> {
   const res = await authedServerFetch(`${BASE}/connections`);

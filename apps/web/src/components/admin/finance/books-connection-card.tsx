@@ -275,8 +275,8 @@ function ManagedElsewhere({ href }: { href: string | null }) {
 /**
  * Which Books organisation each company sends to, who connected it, and whether renewing its
  * access still works. Four states: not connected, connected, refresh failing, and no permission
- * (read only, no actions). On Finance › Accounting it lists London Auction Xchange only and reports
- * status; Finance › Integrations › Zoho Books lists both companies and the connections that belong
+ * (read only, no actions). On Finance › Accounting it lists the company this staff app serves and
+ * reports status; Finance › Zoho Books lists both companies and the connections that belong
  * to none, and is where they are connected and disconnected.
  */
 export function BooksConnectionCard({ model, connectAction, disconnectAction }: Props) {

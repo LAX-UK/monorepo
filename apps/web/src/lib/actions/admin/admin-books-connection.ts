@@ -5,7 +5,7 @@ import {
   type BooksCallbackErrorCode,
   booksCallbackErrorParam,
 } from "@/lib/admin/finance/books-callback-error";
-import { BOOKS_ENTITIES, BOOKS_INTEGRATION_PATH } from "@/lib/admin/finance/books-connection.vm";
+import { BOOKS_INTEGRATION_PATH } from "@/lib/admin/finance/books-connection.vm";
 import { assertAdminCapabilityForRedirect } from "@/lib/auth/assert-admin-action-capability";
 import {
   isStaffStepUpResponse,
@@ -42,19 +42,19 @@ export async function connectBooksAction(formData: FormData): Promise<void> {
     if (!denied.ok) return leaveWithError("not_authorised");
     const organizationId = String(formData.get("organizationId") ?? "").trim();
     const entity = String(formData.get("entity") ?? "");
-    if (!ORGANISATION_ID.test(organizationId) || !BOOKS_ENTITIES.some((e) => e.entity === entity)) {
-      return leaveWithError("rejected");
-    }
-    // One organisation per company: changing it means disconnecting the current one first.
-    let hasOtherOrganisation: boolean;
+    if (!ORGANISATION_ID.test(organizationId)) return leaveWithError("rejected");
+    let status: Awaited<ReturnType<typeof getBooksManagementStatus>>;
     try {
-      const { connections } = await getBooksManagementStatus();
-      hasOtherOrganisation = connections.some(
-        (c) => c.legalEntity === entity && !c.orphan && c.organizationId !== organizationId,
-      );
+      status = await getBooksManagementStatus();
     } catch {
       return leaveWithError("unavailable");
     }
+    // The companies are the ones the server names; anything else is not one.
+    if (!status.entities.some((e) => e.legalEntity === entity)) return leaveWithError("rejected");
+    // One organisation per company: changing it means disconnecting the current one first.
+    const hasOtherOrganisation = status.connections.some(
+      (c) => c.legalEntity === entity && !c.orphan && c.organizationId !== organizationId,
+    );
     if (hasOtherOrganisation) return leaveWithError("disconnect_first");
     const consent = await getBooksConsentUrl({ organizationId, entity });
     if (consent.kind === "step_up_required") return redirectToStaffReauth(BOOKS_INTEGRATION_PATH);

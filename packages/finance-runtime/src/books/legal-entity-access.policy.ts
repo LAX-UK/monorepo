@@ -34,7 +34,7 @@ export const ALL_LEGAL_ENTITIES: readonly LegalEntity[] = LEGAL_ENTITIES;
 export function mayAccess(
   policy: ILegalEntityAccessPolicy,
   surface: StaffSurface,
-  entity: string,
+  entity: LegalEntity,
 ): boolean {
-  return (policy.entitiesFor(surface) as readonly string[]).includes(entity);
+  return policy.entitiesFor(surface).includes(entity);
 }

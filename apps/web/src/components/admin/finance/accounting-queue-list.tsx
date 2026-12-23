@@ -13,7 +13,6 @@ import {
   type AccountingSearch,
   type AccountingStaffRow,
   type AccountingUnattributedRow,
-  BID_ADMIN_LEGAL_NAME,
   accountingHref,
   accountingTabs,
   lockedPeriodTitle,
@@ -443,7 +442,7 @@ function SourceLine({ lastSent }: { lastSent: AccountingLastSent | null }) {
   }
   return (
     <>
-      Zoho Books · {BID_ADMIN_LEGAL_NAME} · last sent <RelativeTime value={lastSent.at} />
+      Zoho Books · last sent <RelativeTime value={lastSent.at} />
     </>
   );
 }

@@ -1,9 +1,4 @@
-import {
-  BID_ADMIN_BOOKS_SCOPE,
-  BOOKS_INTEGRATION_PATH,
-  BOOKS_MANAGEMENT_SCOPE,
-  toBooksCardModel,
-} from "@/lib/admin/finance/books-connection.vm";
+import { BOOKS_INTEGRATION_PATH, toBooksCardModel } from "@/lib/admin/finance/books-connection.vm";
 import { StaffTooltipProvider } from "@auction/staff-ui";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -36,11 +31,19 @@ function renderCard(model: ReturnType<typeof toBooksCardModel>) {
   return { connectAction, disconnectAction };
 }
 
+const BID_ENTITY = {
+  legalEntity: "london_auction_xchange",
+  legalName: "London Auction Xchange LTD",
+} as const;
+const ART_ENTITY = {
+  legalEntity: "london_art_exchange",
+  legalName: "London Art Exchange Ltd",
+} as const;
+
 const ready = (connections: (typeof connection)[], canAct = true, configured = true) =>
   toBooksCardModel({
-    status: { configured, connections },
+    status: { configured, entities: [BID_ENTITY, ART_ENTITY], connections },
     forbidden: false,
-    scope: BOOKS_MANAGEMENT_SCOPE,
     manage: canAct,
   });
 
@@ -108,7 +111,6 @@ describe("BooksConnectionCard", () => {
       toBooksCardModel({
         status: null,
         forbidden: true,
-        scope: BOOKS_MANAGEMENT_SCOPE,
         manage: false,
       }),
     );
@@ -137,7 +139,6 @@ describe("BooksConnectionCard", () => {
       toBooksCardModel({
         status: null,
         forbidden: false,
-        scope: BOOKS_MANAGEMENT_SCOPE,
         manage: true,
       }),
     );
@@ -171,17 +172,10 @@ describe("BooksConnectionCard", () => {
 });
 
 describe("BooksConnectionCard on Finance › Accounting (Bid admin)", () => {
-  const art = {
-    ...connection,
-    organizationId: "20111816759",
-    organizationName: "Protected Art Organisation",
-    legalEntity: "london_art_exchange" as const,
-  };
-  const accounting = (manage: boolean, connections = [connection, art]) =>
+  const accounting = (manage: boolean, connections = [connection]) =>
     toBooksCardModel({
-      status: { configured: true, connections },
+      status: { configured: true, entities: [BID_ENTITY], connections },
       forbidden: false,
-      scope: BID_ADMIN_BOOKS_SCOPE,
       manage,
       managedAt: BOOKS_INTEGRATION_PATH,
     });
@@ -209,15 +203,16 @@ describe("BooksConnectionCard on Finance › Accounting (Bid admin)", () => {
     expect(screen.queryByText("View only")).toBeNull();
   });
 
-  it("links to Finance › Integrations › Zoho Books for someone who may manage connections", () => {
+  it("links to Finance › Zoho Books for someone who may manage connections", () => {
     render(
       <StaffTooltipProvider>
         <BooksConnectionCard model={accounting(true)} />
       </StaffTooltipProvider>,
     );
-    expect(
-      screen.getByRole("link", { name: "Finance › Integrations › Zoho Books" }),
-    ).toHaveAttribute("href", BOOKS_INTEGRATION_PATH);
+    expect(screen.getByRole("link", { name: "Finance › Zoho Books" })).toHaveAttribute(
+      "href",
+      BOOKS_INTEGRATION_PATH,
+    );
   });
 
   it("says where it is managed, without a link, to someone who may not open that page", () => {
@@ -227,8 +222,6 @@ describe("BooksConnectionCard on Finance › Accounting (Bid admin)", () => {
       </StaffTooltipProvider>,
     );
     expect(screen.queryByRole("link", { name: /Zoho Books/ })).toBeNull();
-    expect(
-      screen.getByText(/Connections are managed in Finance › Integrations › Zoho Books/),
-    ).toBeTruthy();
+    expect(screen.getByText(/Connections are managed in Finance › Zoho Books/)).toBeTruthy();
   });
 });

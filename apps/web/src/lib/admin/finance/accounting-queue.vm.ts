@@ -1,5 +1,4 @@
 import { buildListHref } from "@/lib/admin/admin-list-params";
-import { legalEntityFor } from "@auction/branding";
 import {
   type DataView as StaffDataView,
   type StatusPresentation,
@@ -26,12 +25,6 @@ import {
   type AccountingUnattributedRefund,
   isAccountingQueueTab,
 } from "@auction/types";
-
-/**
- * The company this page is about: Bid admin shows London Auction Xchange's books only, so its
- * registered name ("London Auction Xchange LTD") is fixed here and never read from a row.
- */
-export const BID_ADMIN_LEGAL_NAME = legalEntityFor("bid").name;
 
 export const ACCOUNTING_PATH = "/admin/finance/accounting";
 

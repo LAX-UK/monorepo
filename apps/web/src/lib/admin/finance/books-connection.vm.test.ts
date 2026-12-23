@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BID_ADMIN_BOOKS_SCOPE,
   BOOKS_INTEGRATION_PATH,
-  BOOKS_MANAGEMENT_SCOPE,
   BOOKS_NO_PERMISSION_COPY,
   type BooksConnectionDto,
   type BooksStatusDto,
@@ -21,8 +19,24 @@ const bid: BooksConnectionDto = {
   lastRefreshErrorCode: null,
   orphan: false,
 };
+const BID_ENTITY = {
+  legalEntity: "london_auction_xchange",
+  legalName: "London Auction Xchange LTD",
+} as const;
+const ART_ENTITY = {
+  legalEntity: "london_art_exchange",
+  legalName: "London Art Exchange Ltd",
+} as const;
+/** The management read: both companies. */
 const status = (connections: BooksConnectionDto[], configured = true): BooksStatusDto => ({
   configured,
+  entities: [BID_ENTITY, ART_ENTITY],
+  connections,
+});
+/** Bid admin's read: its company only, and the connections the server limited to it. */
+const bidStatus = (connections: BooksConnectionDto[]): BooksStatusDto => ({
+  configured: true,
+  entities: [BID_ENTITY],
   connections,
 });
 
@@ -36,7 +50,6 @@ describe("toBooksCardModel", () => {
     const model = toBooksCardModel({
       status: status([]),
       forbidden: false,
-      scope: BOOKS_MANAGEMENT_SCOPE,
       manage: true,
     });
     expect(rows(model).map((r) => [r.entity, r.state])).toEqual([
@@ -50,7 +63,6 @@ describe("toBooksCardModel", () => {
       toBooksCardModel({
         status: status([bid]),
         forbidden: false,
-        scope: BOOKS_MANAGEMENT_SCOPE,
         manage: true,
       }),
     );
@@ -66,7 +78,6 @@ describe("toBooksCardModel", () => {
           { ...bid, status: "needs_reauth", lastRefreshErrorCode: "zoho_books_invalid_grant" },
         ]),
         forbidden: false,
-        scope: BOOKS_MANAGEMENT_SCOPE,
         manage: true,
       }),
     );
@@ -81,7 +92,6 @@ describe("toBooksCardModel", () => {
     const viewer = toBooksCardModel({
       status: status([bid]),
       forbidden: false,
-      scope: BOOKS_MANAGEMENT_SCOPE,
       manage: false,
     });
     expect(viewer).toMatchObject({ kind: "ready", canManage: false });
@@ -89,7 +99,6 @@ describe("toBooksCardModel", () => {
       toBooksCardModel({
         status: null,
         forbidden: true,
-        scope: BOOKS_MANAGEMENT_SCOPE,
         manage: false,
       }),
     ).toEqual({
@@ -102,7 +111,6 @@ describe("toBooksCardModel", () => {
       toBooksCardModel({
         status: null,
         forbidden: false,
-        scope: BOOKS_MANAGEMENT_SCOPE,
         manage: true,
       }).kind,
     ).toBe("unavailable");
@@ -124,7 +132,6 @@ describe("toBooksCardModel", () => {
     const model = toBooksCardModel({
       status: status([stray, duplicate]),
       forbidden: false,
-      scope: BOOKS_MANAGEMENT_SCOPE,
       manage: true,
     });
     if (model.kind !== "ready") throw new Error("expected a ready card");
@@ -139,7 +146,6 @@ describe("toBooksCardModel", () => {
     const model = toBooksCardModel({
       status: null,
       forbidden: true,
-      scope: BOOKS_MANAGEMENT_SCOPE,
       manage: false,
     });
     expect(model).toEqual({ kind: "no_permission" });
@@ -148,35 +154,30 @@ describe("toBooksCardModel", () => {
 });
 
 describe("toBooksCardModel for Bid admin's Accounting page", () => {
-  const art: BooksConnectionDto = {
-    ...bid,
-    organizationId: "20111816759",
-    organizationName: "London Art Exchange (live)",
-    legalEntity: "london_art_exchange",
-  };
-  const stray: BooksConnectionDto = {
-    ...bid,
-    organizationId: "20000000009",
-    legalEntity: null,
-    orphan: true,
-  };
   const accounting = (connections: BooksConnectionDto[], manage = true) =>
     toBooksCardModel({
-      status: status(connections),
+      status: bidStatus(connections),
       forbidden: false,
-      scope: BID_ADMIN_BOOKS_SCOPE,
       manage,
       managedAt: BOOKS_INTEGRATION_PATH,
     });
 
-  it("has one row, named for the company alone, even if the API sent the other company's", () => {
-    const model = accounting([bid, art, stray]);
+  it("has one row per company the server names, titled with the name it gives", () => {
+    const model = accounting([bid]);
     if (model.kind !== "ready") throw new Error("expected a ready card");
     expect(model.rows.map((r) => [r.entity, r.title])).toEqual([
       ["london_auction_xchange", "London Auction Xchange LTD"],
     ]);
     expect(model.orphans).toEqual([]);
     expect(JSON.stringify(model)).not.toMatch(/Art Exchange|london_art_exchange/);
+  });
+
+  it("lists a company with no connection as not connected", () => {
+    const model = accounting([]);
+    if (model.kind !== "ready") throw new Error("expected a ready card");
+    expect(model.rows.map((r) => [r.entity, r.state])).toEqual([
+      ["london_auction_xchange", "not_connected"],
+    ]);
   });
 
   it("only reports status, and links to where connections are managed for someone who may open it", () => {
@@ -189,15 +190,15 @@ describe("toBooksCardModel for Bid admin's Accounting page", () => {
     expect(viewer.managedElsewhere).toEqual({ href: null });
   });
 
-  it("names the company in its description", () => {
+  it("describes what the card shows without repeating the company's name, which its row carries", () => {
     const model = accounting([bid]);
     if (model.kind !== "ready") throw new Error("expected a ready card");
-    expect(model.description).toContain("London Auction Xchange LTD");
+    expect(model.description).not.toContain("London Auction Xchange");
     expect(model.description).not.toContain("Art Exchange");
   });
 });
 
-describe("toBooksCardModel for Finance › Integrations › Zoho Books", () => {
+describe("toBooksCardModel for Finance › Zoho Books", () => {
   it("lists both companies with their product, and the connections that belong to none", () => {
     const stray: BooksConnectionDto = {
       ...bid,
@@ -208,7 +209,6 @@ describe("toBooksCardModel for Finance › Integrations › Zoho Books", () => {
     const model = toBooksCardModel({
       status: status([bid, stray]),
       forbidden: false,
-      scope: BOOKS_MANAGEMENT_SCOPE,
       manage: true,
     });
     if (model.kind !== "ready") throw new Error("expected a ready card");

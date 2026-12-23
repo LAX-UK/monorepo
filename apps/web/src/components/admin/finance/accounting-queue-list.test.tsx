@@ -171,9 +171,7 @@ describe("AccountingQueueList", () => {
 
   it("names the source and when it last reached Books", () => {
     renderList({ lastSent: { at: "2026-11-11T09:00:00.000Z", rehearsal: false } });
-    expect(
-      screen.getByText(/Zoho Books · London Auction Xchange LTD · last sent/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Zoho Books · last sent/)).toBeInTheDocument();
   });
 
   it("says when the last document was only rehearsed", () => {

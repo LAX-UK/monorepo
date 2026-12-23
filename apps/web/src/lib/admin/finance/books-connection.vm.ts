@@ -1,44 +1,17 @@
-import { legalEntityFor } from "@/lib/brand";
 import type { StatusPresentation } from "@auction/staff-ui";
 
 /** The two Books organisations, one per legal entity. */
-export const BOOKS_ENTITIES = [
-  {
-    entity: "london_auction_xchange",
-    product: "Bid",
-    legalName: legalEntityFor("bid").name,
-  },
-  {
-    entity: "london_art_exchange",
-    product: "Shop and Art",
-    legalName: legalEntityFor("shop").name,
-  },
-] as const;
+export type BooksEntity = "london_auction_xchange" | "london_art_exchange";
 
-export type BooksEntity = (typeof BOOKS_ENTITIES)[number]["entity"];
+/** Which LAX products send to each company's books; a label on the Integrations page only. */
+const PRODUCTS_OF: Readonly<Record<BooksEntity, string>> = {
+  london_auction_xchange: "Bid",
+  london_art_exchange: "Shop and Art",
+};
 
-/** Finance › Integrations › Zoho Books: where both companies' connections are managed. */
+/** Finance › Zoho Books: where both companies' connections are managed. */
 export const BOOKS_INTEGRATION_PATH = "/admin/integrations/zoho-books";
-export const BOOKS_INTEGRATION_LABEL = "Finance › Integrations › Zoho Books";
-
-/** Which connections a card lists: the companies it names, and whether it lists the orphans. */
-export type BooksCardScope = {
-  entities: readonly BooksEntity[];
-  /** Stored connections that belong to no company: only where they can be removed. */
-  orphans: boolean;
-};
-
-/** The Integrations page: both companies and the connections that belong to none. */
-export const BOOKS_MANAGEMENT_SCOPE: BooksCardScope = {
-  entities: BOOKS_ENTITIES.map((e) => e.entity),
-  orphans: true,
-};
-
-/** Bid admin's Accounting page names London Auction Xchange only. */
-export const BID_ADMIN_BOOKS_SCOPE: BooksCardScope = {
-  entities: ["london_auction_xchange"],
-  orphans: false,
-};
+export const BOOKS_INTEGRATION_LABEL = "Finance › Zoho Books";
 
 export type BooksConnectionDto = {
   organizationId: string;
@@ -53,7 +26,19 @@ export type BooksConnectionDto = {
   orphan: boolean;
 };
 
-export type BooksStatusDto = { configured: boolean; connections: BooksConnectionDto[] };
+/** A company the status covers, with its registered name as the server gives it. */
+export type BooksEntityDto = { legalEntity: BooksEntity; legalName: string };
+
+/**
+ * What the status endpoint returns: the companies it covers (the card lists these and nothing
+ * else, connected or not) and the connections, already limited to them by the server. Orphans
+ * (connections of no company) come only from the management read.
+ */
+export type BooksStatusDto = {
+  configured: boolean;
+  entities: BooksEntityDto[];
+  connections: BooksConnectionDto[];
+};
 
 export type BooksConnectionState = "not_connected" | "connected" | "refresh_failing";
 
@@ -139,15 +124,17 @@ function orphanFor(connection: BooksConnectionDto): BooksOrphanRow {
 }
 
 function rowFor(
-  entity: (typeof BOOKS_ENTITIES)[number],
+  entity: BooksEntityDto,
   connection: BooksConnectionDto | undefined,
   /** A card that names one company calls it by its name alone. */
   single: boolean,
 ): BooksEntityRow {
-  const title = single ? entity.legalName : `${entity.product} · ${entity.legalName}`;
+  const title = single
+    ? entity.legalName
+    : `${PRODUCTS_OF[entity.legalEntity]} · ${entity.legalName}`;
   if (!connection) {
     return {
-      entity: entity.entity,
+      entity: entity.legalEntity,
       title,
       state: "not_connected",
       badge: BADGES.not_connected,
@@ -162,7 +149,7 @@ function rowFor(
   const state: BooksConnectionState =
     connection.status === "needs_reauth" ? "refresh_failing" : "connected";
   return {
-    entity: entity.entity,
+    entity: entity.legalEntity,
     title,
     state,
     badge: BADGES[state],
@@ -176,18 +163,19 @@ function rowFor(
   };
 }
 
+/** The Integrations page's card: how a connection is made, and what to do when it stops working. */
 const MANAGED_DESCRIPTION =
-  "Which Zoho Books organisation each company sends to. Renewing access happens by itself.";
+  "Enter the organisation ID from Zoho to connect a company. Access renews by itself; reconnect only if Zoho revokes it.";
+/** A status-only card: what it shows, since the company is named on its row. */
+const STATUS_DESCRIPTION =
+  "The Zoho Books organisation documents are sent to, and whether LAX can still reach it.";
 
-function descriptionFor(entities: readonly (typeof BOOKS_ENTITIES)[number][]): string {
-  const [only] = entities;
-  return entities.length === 1 && only
-    ? `Which Zoho Books organisation ${only.legalName} sends to. Renewing access happens by itself.`
-    : MANAGED_DESCRIPTION;
+function descriptionFor(entities: readonly BooksEntityDto[]): string {
+  return entities.length === 1 ? STATUS_DESCRIPTION : MANAGED_DESCRIPTION;
 }
 
 /**
- * The card's model for the companies in `scope`. A 403 from the API shows the read-only
+ * The card's model for the companies the status names. A 403 from the API shows the read-only
  * explanation; any other failure is a short notice that leaves the page under it alone.
  * `manage` says whether the person may change connections; where they are changed on another page
  * (`managedAt`), the card reports status only and links there.
@@ -195,15 +183,14 @@ function descriptionFor(entities: readonly (typeof BOOKS_ENTITIES)[number][]): s
 export function toBooksCardModel(input: {
   status: BooksStatusDto | null;
   forbidden: boolean;
-  scope: BooksCardScope;
   manage: boolean;
   /** Set on a card that only reports status: where the connections are managed. */
   managedAt?: string;
 }): BooksCardModel {
   if (input.forbidden) return { kind: "no_permission" };
   if (!input.status) return { kind: "unavailable", message: BOOKS_UNAVAILABLE_COPY };
-  const { status, scope } = input;
-  const entities = BOOKS_ENTITIES.filter((e) => scope.entities.includes(e.entity));
+  const { status } = input;
+  const entities = status.entities;
   return {
     kind: "ready",
     configured: status.configured,
@@ -214,10 +201,10 @@ export function toBooksCardModel(input: {
     rows: entities.map((entity) =>
       rowFor(
         entity,
-        status.connections.find((c) => c.legalEntity === entity.entity && !c.orphan),
+        status.connections.find((c) => c.legalEntity === entity.legalEntity && !c.orphan),
         entities.length === 1,
       ),
     ),
-    orphans: scope.orphans ? status.connections.filter((c) => c.orphan).map(orphanFor) : [],
+    orphans: status.connections.filter((c) => c.orphan).map(orphanFor),
   };
 }

@@ -9,6 +9,11 @@ const mocks = vi.hoisted(() => ({
   allowed: vi.fn(),
 }));
 
+const ENTITIES = [
+  { legalEntity: "london_auction_xchange", legalName: "London Auction Xchange LTD" },
+  { legalEntity: "london_art_exchange", legalName: "London Art Exchange Ltd" },
+];
+
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -53,7 +58,7 @@ const staleSignIn = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.allowed.mockResolvedValue({ ok: true });
-  mocks.status.mockResolvedValue({ configured: true, connections: [] });
+  mocks.status.mockResolvedValue({ configured: true, entities: ENTITIES, connections: [] });
 });
 
 const connected = (organizationId: string, orphan = false) => ({
@@ -113,7 +118,11 @@ describe("connectBooksAction", () => {
   });
 
   it("asks to disconnect first when the company already has a different organisation", async () => {
-    mocks.status.mockResolvedValue({ configured: true, connections: [connected("20999999999")] });
+    mocks.status.mockResolvedValue({
+      configured: true,
+      entities: ENTITIES,
+      connections: [connected("20999999999")],
+    });
     await expect(connectBooksAction(form(goodConnect))).rejects.toThrow(
       "books=error_disconnect_first",
     );
@@ -124,6 +133,7 @@ describe("connectBooksAction", () => {
     mocks.consentUrl.mockResolvedValue({ kind: "url", url: "https://accounts.zoho.test/auth" });
     mocks.status.mockResolvedValue({
       configured: true,
+      entities: ENTITIES,
       connections: [connected("20121345788"), connected("20999999999", true)],
     });
     await expect(connectBooksAction(form(goodConnect))).rejects.toThrow("redirect:https://");

@@ -1,3 +1,4 @@
+import type { LegalEntity } from "@auction/accounting-domain";
 import { describe, expect, it } from "vitest";
 import {
   ALL_LEGAL_ENTITIES,
@@ -24,6 +25,6 @@ describe("SurfaceLegalEntityAccessPolicy", () => {
     expect(mayAccess(policy, "bid_admin", "london_art_exchange")).toBe(false);
     expect(mayAccess(policy, "lax_admin", "london_art_exchange")).toBe(true);
     expect(mayAccess(policy, "lax_admin", "london_auction_xchange")).toBe(false);
-    expect(mayAccess(policy, "bid_admin", "some_other_company")).toBe(false);
+    expect(mayAccess(policy, "bid_admin", "some_other_company" as LegalEntity)).toBe(false);
   });
 });

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { accountingRow } from "./accounting-queue.fixture";
 import {
   ACCOUNTING_EMPTY_COPY,
-  BID_ADMIN_LEGAL_NAME,
   accountingBooksCell,
   accountingHref,
   accountingRangeSummary,
@@ -52,12 +51,6 @@ describe("Accounting URL state", () => {
     expect(tabs[0]?.href).toBe("/admin/finance/accounting?reference=LAX-BID-INV-1");
     // Nothing issued today leaves the Issued tab without a count.
     expect(accountingTabs({}, counts, 0)[3]?.count).toBeUndefined();
-  });
-});
-
-describe("Company name", () => {
-  it("is London Auction Xchange's filed name with its legal suffix, whatever a row says", () => {
-    expect(BID_ADMIN_LEGAL_NAME).toBe("London Auction Xchange LTD");
   });
 });
 
