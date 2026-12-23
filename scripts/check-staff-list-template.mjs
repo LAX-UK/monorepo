@@ -37,6 +37,9 @@ const NON_LIST_SEGMENTS = new Set(["new", "edit", "import", "setup", "decision",
 
 const LIST_PAGE_IMPORT =
   /import\s*(?:type\s*)?\{[^}]*\bListPage\b[^}]*\}\s*from\s*["']@auction\/staff-ui["']/;
+/** A shared kit screen that is itself built on `ListPage` (`@auction/staff-ui/finance`). */
+const KIT_LIST_SCREEN_IMPORT =
+  /import\s*\{[^}]*\bAccountingQueueList\b[^}]*\}\s*from\s*["']@auction\/staff-ui\/finance["']/;
 /** A table given `rowHref` (`rowHref={…}` or `rowHref: …`), or a work queue's panel hook. */
 const ROW_OPEN_DECLARATION = /\browHref\s*[=:]|\buseQueuePanel\s*\(/;
 const LOCAL_IMPORT = /from\s+["']((?:@\/|\.{1,2}\/)[^"']+)["']/g;
@@ -96,7 +99,12 @@ async function pageContains(app, pattern, file, depth = 0, seen = new Set()) {
   return false;
 }
 
-const usesListPage = (app, file) => pageContains(app, LIST_PAGE_IMPORT, file);
+const usesListPage = (app, file) =>
+  pageContains(
+    app,
+    new RegExp(`${LIST_PAGE_IMPORT.source}|${KIT_LIST_SCREEN_IMPORT.source}`),
+    file,
+  );
 const declaresRowOpen = (app, file) => pageContains(app, ROW_OPEN_DECLARATION, file);
 
 const config = JSON.parse(await readFile(CONFIG_PATH, "utf8"));

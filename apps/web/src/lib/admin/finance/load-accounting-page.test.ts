@@ -1,5 +1,5 @@
+import { accountingRow } from "@auction/staff-ui/finance/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { accountingRow } from "./accounting-queue.fixture";
 
 const { getPage } = vi.hoisted(() => ({ getPage: vi.fn() }));
 

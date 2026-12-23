@@ -48,6 +48,19 @@ Import the chart kit from `@auction/staff-ui/charts`. The package root also expo
 (the shared metric cells' comparison), which hides the chart kit's of the same name; the
 `/charts` path carries the chart kit's alone.
 
+## Finance screens
+
+`src/finance` holds finance screens that more than one admin shows. Import them from
+`@auction/staff-ui/finance`. `AccountingQueueList` is the Accounting queue (tabs, list, details
+sheet, Try again and Release); `accounting-queue.vm` has the row view model and copy it is built
+on, and `@auction/staff-ui/finance/testing` has a row fixture for tests.
+
+A screen here knows no route, router, toast, sign-in flow or company. The admin that shows it gives
+it those as `ports` (`href`, `navigation`, `actions`, `stepUp`, `notify`, `refresh`) and names its
+list (`listKey`) and the product the documents come from (`sourceName`). Each admin keeps a small
+client wrapper that wires its own routes and server actions, and keeps the page and data loading
+on the server.
+
 ## Tokens
 
 The values live in the LAX system layer (`@auction/branding/lax-system.css`), which the client

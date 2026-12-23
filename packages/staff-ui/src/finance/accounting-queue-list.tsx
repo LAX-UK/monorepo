@@ -1,52 +1,26 @@
 "use client";
 
-import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
-import {
-  releaseAccountingDocumentAction,
-  tryAgainAccountingDocumentAction,
-} from "@/lib/actions/admin/admin-accounting";
-import {
-  ACCOUNTING_DESCRIPTION,
-  ACCOUNTING_EMPTY_COPY,
-  ACCOUNTING_REHEARSAL_NOTICE,
-  type AccountingPartFundedRow,
-  type AccountingSearch,
-  type AccountingStaffRow,
-  type AccountingUnattributedRow,
-  accountingHref,
-  accountingTabs,
-  lockedPeriodTitle,
-  releaseCopy,
-  releaseToast,
-  tryAgainCopy,
-  tryAgainToast,
-} from "@/lib/admin/finance/accounting-queue.vm";
-import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
-import { notify } from "@/lib/ui/notify";
-import {
-  ChoiceRow,
-  ConfirmActionDialog,
-  type DataColumn,
-  DataViews,
-  ListPage,
-  Notice,
-  PrimaryCell,
-  RelativeTime,
-  StaffCheckbox,
-  StaffDate,
-  StatusBadge,
-  TableSearch,
-} from "@auction/staff-ui";
 import {
   ACCOUNTING_LOCKED_PERIOD_ACKNOWLEDGEMENT,
   ACCOUNTING_LOCKED_PERIOD_TEXT,
   type AccountingLastSent,
   type AccountingQueueTab,
+  type AccountingReleaseResult,
+  type AccountingTryAgainResult,
 } from "@auction/types";
-import { useRouter } from "next/navigation";
+import { Notice, type LinkComponent as StaffLinkComponent, StatusBadge } from "@auction/ui/lax";
 import { type ReactNode, useCallback, useId, useMemo, useState, useTransition } from "react";
-import { AccountingDetailsSheet } from "./accounting-details-sheet";
+import { PrimaryCell, StaffDate } from "../data/cells.js";
+import { DataViews, TableSearch } from "../data/toolbar.js";
+import type { DataColumn } from "../data/types.js";
+import { RelativeTime } from "../display/relative-time.js";
+import { ConfirmActionDialog } from "../panels/staff-dialog.js";
+import type { useStaffStepUp } from "../panels/step-up.js";
+import { ChoiceRow, StaffCheckbox } from "../primitives/choice.js";
+import { ListPage } from "../templates/list-page.js";
+import { AccountingDetailsSheet } from "./accounting-details-sheet.js";
 import {
+  type AccountingNotifier,
   MetaLine,
   PartFundedNotice,
   ProblemCell,
@@ -54,14 +28,76 @@ import {
   type RowActionKind,
   UnattributedRefundsNotice,
   rowMenuActions,
-} from "./accounting-queue-cells";
+} from "./accounting-queue-cells.js";
+import {
+  ACCOUNTING_DESCRIPTION,
+  ACCOUNTING_EMPTY_COPY,
+  ACCOUNTING_REHEARSAL_NOTICE,
+  type AccountingHref,
+  type AccountingPartFundedRow,
+  type AccountingSearch,
+  type AccountingStaffRow,
+  type AccountingUnattributedRow,
+  accountingTabs,
+  lockedPeriodTitle,
+  releaseCopy,
+  releaseToast,
+  tryAgainCopy,
+  tryAgainToast,
+} from "./accounting-queue.vm.js";
+
+/** What an action answers: done, or why not. The apps' action results fit it as they are. */
+export type AccountingActionResult<T> =
+  | { ok: true; data?: T }
+  | {
+      ok: false;
+      error: string;
+      status?: number;
+      errorCode?: string;
+      meta?: Record<string, unknown>;
+    };
+
+export type AccountingActionInput = { documentId: string; idempotencyKey?: string };
+
+/** The two things a person can do to a document; each app supplies its own server calls. */
+export type AccountingQueueActions = {
+  tryAgain: (
+    input: AccountingActionInput,
+  ) => Promise<AccountingActionResult<AccountingTryAgainResult>>;
+  release: (
+    input: AccountingActionInput,
+  ) => Promise<AccountingActionResult<AccountingReleaseResult>>;
+};
+
+/**
+ * What the screen needs from the app around it, so it knows no router, route, toast or sign-in
+ * flow of its own: the app builds links, navigates, runs the actions, answers a stale sign-in and
+ * raises toasts.
+ */
+export type AccountingQueuePorts = {
+  /** Builds a link to this page with some of its URL state changed. */
+  href: AccountingHref;
+  /** The list's transition-aware navigation (see the app's list navigation hook). */
+  navigation: { pending: boolean; navigate: (href: string) => void; Link: StaffLinkComponent };
+  actions: AccountingQueueActions;
+  /** Opens the app's "confirm it's you" dialog when an action is refused for a stale sign-in. */
+  stepUp: Pick<ReturnType<typeof useStaffStepUp>, "handle" | "dialog">;
+  notify: AccountingNotifier;
+  /** Reloads the page's data once an action has gone through. */
+  refresh: () => void;
+};
 
 export type AccountingQueueListProps = {
+  ports: AccountingQueuePorts;
+  /** Stable key for this list's saved view and column settings, one per admin. */
+  listKey: string;
+  /** The product the documents come from, as staff name it ("what X holds now"). */
+  sourceName: string;
   search: AccountingSearch;
   tab: AccountingQueueTab;
   rows: AccountingStaffRow[];
   counts: Record<AccountingQueueTab, number>;
-  /** How many documents reached Books today (London); the Issued tab's count. */
+  /** How many documents reached Books today (London time); the Issued tab's count. */
   issuedToday: number;
   /** The latest document issued (or rehearsed) for the company; null when none. */
   lastSent: AccountingLastSent | null;
@@ -80,17 +116,17 @@ export type AccountingQueueListProps = {
   rehearsal: boolean;
   /** Stored documents that could not be read back; counted, not listed. */
   unreadable: number;
-  /** Bank transfers part received (Bid): listed for reconciliation, never sent to Books. */
+  /** Bank transfers part received (bank transfers): listed for reconciliation, never sent to Books. */
   partFunded?: AccountingPartFundedRow[];
-  /** "Pay several" refunds waiting to be assigned (Bid): no Books document until they are. */
+  /** "Pay several" refunds waiting to be assigned (refunds): no Books document until they are. */
   unattributed?: AccountingUnattributedRow[];
   /** The Books connection card, built by the page; shown above the queue. */
   booksConnection?: ReactNode;
 };
 
 /**
- * Finance › Accounting on the staff list template: what LAX sends to Zoho Books for London
- * Auction Xchange, one tab per stage (needs a person, failed, waiting, in Books). "Try again" sends the
+ * Finance › Accounting on the staff list template: what LAX sends to Zoho Books for one company,
+ * one tab per stage (needs a person, failed, waiting, in Books). "Try again" sends the
  * same document under the same LAX reference, after a confirm; "Release" queues a parked one once
  * its reason is settled (the API checks that against the stored rows). Both are offered only to
  * people with the finance write permission and only where the document's state allows it. The header names the
@@ -98,9 +134,9 @@ export type AccountingQueueListProps = {
  * is a visible button as well as an entry in its … menu.
  */
 export function AccountingQueueList(props: AccountingQueueListProps) {
-  const { search, rows, tab, canAct } = props;
-  const router = useRouter();
-  const { pending, navigate, Link: ListLink } = useStaffListNavigation();
+  const { search, rows, tab, canAct, ports } = props;
+  const { href, actions, notify, stepUp, refresh } = ports;
+  const { pending, navigate, Link: ListLink } = ports.navigation;
   const [confirming, setConfirming] = useState<{
     row: AccountingStaffRow;
     key: string;
@@ -112,7 +148,6 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
   const acknowledgeId = useId();
-  const stepUp = useAdminStepUp();
 
   const askTryAgain = useCallback((row: AccountingStaffRow) => {
     setFailure(null);
@@ -240,9 +275,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
     startTransition(async () => {
       const input = { documentId: row.id, idempotencyKey: key };
       const result =
-        action === "release"
-          ? await releaseAccountingDocumentAction(input)
-          : await tryAgainAccountingDocumentAction(input);
+        action === "release" ? await actions.release(input) : await actions.tryAgain(input);
       if (result.ok) {
         setConfirming(null);
         const outcome = result.data?.outcome;
@@ -251,7 +284,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
             ? releaseToast(outcome === "already_queued" ? outcome : "released", row.reference)
             : tryAgainToast(outcome === "already_queued" ? outcome : "requeued", row.reference),
         );
-        router.refresh();
+        refresh();
         return;
       }
       if (
@@ -270,7 +303,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
   const releasing = confirming?.action === "release";
   const dialogCopy = dialogRow
     ? releasing
-      ? releaseCopy(dialogRow)
+      ? releaseCopy(dialogRow, props.sourceName)
       : tryAgainCopy(dialogRow)
     : null;
   const lockedConfirm = !releasing && Boolean(dialogRow?.lockedPeriod);
@@ -321,12 +354,12 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
         title="Accounting"
         description={<SourceLine lastSent={props.lastSent} />}
         Link={ListLink}
-        listKey="bid-admin.accounting"
+        listKey={props.listKey}
         access={canAct ? "full" : "read-only"}
         notice={hasNotice ? notices : undefined}
         views={
           <DataViews
-            views={accountingTabs(search, props.counts, props.issuedToday)}
+            views={accountingTabs(href, search, props.counts, props.issuedToday)}
             activeId={tab}
             Link={ListLink}
           />
@@ -337,7 +370,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
             label="Search by LAX reference"
             placeholder="Search by LAX reference"
             fullWidth
-            onSearch={(q) => navigate(accountingHref(search, { reference: q || null }))}
+            onSearch={(q) => navigate(href(search, { reference: q || null }))}
           />
         }
         loading={pending}
@@ -347,7 +380,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
             ? {
                 title: "Accounting documents couldn't be loaded",
                 description: props.loadError,
-                onRetry: () => navigate(accountingHref(search, {})),
+                onRetry: () => navigate(href(search, {})),
               }
             : null
         }
@@ -366,12 +399,17 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
           rowActions: {
             label: (row) => `Actions for ${row.documentType.toLowerCase()} ${row.reference}`,
             actions: (row) =>
-              rowMenuActions(row, { canAct, onTryAgain: askTryAgain, onRelease: askRelease }),
+              rowMenuActions(row, {
+                canAct,
+                notify,
+                onTryAgain: askTryAgain,
+                onRelease: askRelease,
+              }),
           },
         }}
         pageSize={{
           value: props.pageSize,
-          onChange: (size) => navigate(accountingHref(search, { limit: size })),
+          onChange: (size) => navigate(href(search, { limit: size })),
         }}
         pagination={props.pagination}
       />

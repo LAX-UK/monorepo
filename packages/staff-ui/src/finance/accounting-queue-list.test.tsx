@@ -1,9 +1,9 @@
-import { accountingRow } from "@/lib/admin/finance/accounting-queue.fixture";
-import { toAccountingStaffRows } from "@/lib/admin/finance/accounting-queue.vm";
-import { StaffTooltipProvider } from "@auction/staff-ui";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AccountingQueueList, type AccountingQueueListProps } from "./accounting-queue-list";
+import { StaffTooltipProvider, useStaffStepUp } from "../index.js";
+import { AccountingQueueList, type AccountingQueueListProps } from "./accounting-queue-list.js";
+import { type AccountingHref, toAccountingStaffRows } from "./accounting-queue.vm.js";
+import { accountingRow } from "./testing.js";
 
 const { tryAgain, release, refresh, navigate } = vi.hoisted(() => ({
   tryAgain: vi.fn(),
@@ -12,26 +12,20 @@ const { tryAgain, release, refresh, navigate } = vi.hoisted(() => ({
   navigate: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }),
-  usePathname: () => "/admin/finance/accounting",
-  useSearchParams: () => new URLSearchParams(),
-}));
-vi.mock("@/lib/actions/admin/admin-accounting", () => ({
-  tryAgainAccountingDocumentAction: tryAgain,
-  releaseAccountingDocumentAction: release,
-}));
-vi.mock("@/components/admin/staff/use-staff-list-navigation", () => ({
-  useStaffListNavigation: () => ({
-    pending: false,
-    navigate,
-    Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
-      <a href={href} {...rest}>
-        {children}
-      </a>
+const href: AccountingHref = (_search, patch) =>
+  `/accounting?${new URLSearchParams(
+    Object.entries(patch).flatMap(([k, v]) =>
+      v === null || v === undefined ? [] : [[k, String(v)]],
     ),
-  }),
-}));
+  )}`;
+
+function PlainLink({ href: to, children, ...rest }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  );
+}
 
 const rows = toAccountingStaffRows([
   accountingRow(),
@@ -48,8 +42,30 @@ const rows = toAccountingStaffRows([
 ]);
 const counts = { needs_person: 4, failed: 2, waiting: 0, issued: 9 };
 
-function renderList(patch: Partial<AccountingQueueListProps> = {}) {
-  const props: AccountingQueueListProps = {
+type ListData = Omit<AccountingQueueListProps, "ports" | "listKey" | "sourceName">;
+
+/** The list with its ports stood in for, as an admin would wire them. */
+function Wired(props: ListData) {
+  const stepUp = useStaffStepUp({ onReauthenticate: vi.fn() });
+  return (
+    <AccountingQueueList
+      {...props}
+      listKey="test.accounting"
+      sourceName="Bid"
+      ports={{
+        href,
+        navigation: { pending: false, navigate, Link: PlainLink },
+        actions: { tryAgain, release },
+        stepUp,
+        notify: { success: vi.fn(), error: vi.fn() },
+        refresh,
+      }}
+    />
+  );
+}
+
+function renderList(patch: Partial<ListData> = {}) {
+  const props: ListData = {
     search: {},
     tab: "failed",
     rows,
@@ -69,7 +85,7 @@ function renderList(patch: Partial<AccountingQueueListProps> = {}) {
   };
   return render(
     <StaffTooltipProvider>
-      <AccountingQueueList {...props} />
+      <Wired {...props} />
     </StaffTooltipProvider>,
   );
 }

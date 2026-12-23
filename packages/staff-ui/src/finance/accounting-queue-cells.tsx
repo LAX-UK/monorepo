@@ -1,15 +1,6 @@
 "use client";
 
 import {
-  type AccountingPartFundedRow,
-  type AccountingStaffRow,
-  type AccountingUnattributedRow,
-  rowMetaParts,
-  waitingForLine,
-} from "@/lib/admin/finance/accounting-queue.vm";
-import { notify } from "@/lib/ui/notify";
-import { Notice, RelativeTime, StaffButton, TextLink } from "@auction/staff-ui";
-import {
   ACCOUNTING_NO_REASON_TEXT,
   ACCOUNTING_PART_FUNDED_TEXT,
   ACCOUNTING_PART_FUNDED_TITLE,
@@ -17,6 +8,17 @@ import {
   ACCOUNTING_UNATTRIBUTED_REFUNDS_TEXT,
   ACCOUNTING_UNATTRIBUTED_REFUNDS_TITLE,
 } from "@auction/types";
+import { Notice } from "@auction/ui/lax";
+import { RelativeTime } from "../display/relative-time.js";
+import { TextLink } from "../display/text-link.js";
+import { StaffButton } from "../primitives/button.js";
+import {
+  type AccountingPartFundedRow,
+  type AccountingStaffRow,
+  type AccountingUnattributedRow,
+  rowMetaParts,
+  waitingForLine,
+} from "./accounting-queue.vm.js";
 
 /** The Accounting list's row cells, row menu and the part-received panel. */
 
@@ -63,15 +65,22 @@ export function RowAction({
   return null;
 }
 
+/** How the screen tells the person something short ("copied"); the app owns the toast. */
+export type AccountingNotifier = {
+  success: (message: string) => void;
+  error: (message: string) => void;
+};
+
 type RowMenuDeps = {
   canAct: boolean;
+  notify: AccountingNotifier;
   onTryAgain: (row: AccountingStaffRow) => void;
   onRelease: (row: AccountingStaffRow) => void;
 };
 
 export function rowMenuActions(
   row: AccountingStaffRow,
-  { canAct, onTryAgain, onRelease }: RowMenuDeps,
+  { canAct, notify, onTryAgain, onRelease }: RowMenuDeps,
 ) {
   return [
     ...(canAct && row.canRelease
