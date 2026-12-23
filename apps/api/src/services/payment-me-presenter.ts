@@ -24,10 +24,16 @@ export type MyPaymentRowDTO = {
   status: PaymentStatus;
   /** ISO-8601 timestamp of when the payment row was created. */
   createdAt: string;
-  /** LAX's stored copy of the invoice Books issued; null until there is one. */
+  /** LAX's stored copy of the invoice Books issued; only for a member who may download it. */
   invoiceDocumentId: string | null;
-  /** The invoice number Books issued, shown with that copy; null until there is one. */
+  /** The invoice's number (Books', or LAX's own while Books is not live); null until there is one. */
   invoiceNumber: string | null;
+  /**
+   * Where the member downloads the invoice: `books_copy` is LAX's stored copy of Books' invoice
+   * (`invoiceDocumentId`), `lax_invoice` is LAX's own invoice (`/purchases/<lot>/invoice`). Null
+   * when there is no invoice yet, or the member may not download it (they still see the number).
+   */
+  invoiceLink: "books_copy" | "lax_invoice" | null;
   /** Expected Stripe rail when checkout is available for a pending payment. */
   checkoutRail: "card" | "gb_bank_transfer" | null;
   /** Why finance review is required before checkout can be issued. */
@@ -39,8 +45,10 @@ export type PresentMyPaymentsOptions = {
   /** Seller legal entity id → archived flag for manual-review reason derivation. */
   sellerArchivedByEntityId?: Map<string, boolean>;
   settlementCompliance?: ISettlementCompliancePolicy | null;
-  /** The invoice Books issued for each payment (by payment id): the only source of an invoice. */
+  /** The invoice shown for each payment (by payment id): the only source of an invoice. */
   invoiceCopies?: ReadonlyMap<string, BuyerInvoiceCopy>;
+  /** Whether the viewer may download this row's invoice (the payer rule); default: no. */
+  mayDownloadInvoice?: (row: PaymentRecord, lot: Lot | undefined) => boolean;
 };
 
 async function derivePresentationFields(
@@ -103,8 +111,13 @@ export async function presentMyPayments(
   mediaUrlResolver: MediaUrlResolver | undefined,
   options: PresentMyPaymentsOptions = {},
 ): Promise<MyPaymentRowDTO[]> {
-  const { paymentTierPolicy, sellerArchivedByEntityId, settlementCompliance, invoiceCopies } =
-    options;
+  const {
+    paymentTierPolicy,
+    sellerArchivedByEntityId,
+    settlementCompliance,
+    invoiceCopies,
+    mayDownloadInvoice,
+  } = options;
   return Promise.all(
     rows.map(async (row) => {
       const lot = lotById.get(row.lotId);
@@ -120,6 +133,8 @@ export async function presentMyPayments(
         sellerArchivedByEntityId,
         settlementCompliance,
       );
+      const copy = invoiceCopies?.get(row.id);
+      const downloadable = copy !== undefined && (mayDownloadInvoice?.(row, lot) ?? false);
       return {
         id: row.id,
         lotId: row.lotId,
@@ -130,8 +145,9 @@ export async function presentMyPayments(
         currency: "GBP" as const,
         status: row.status,
         createdAt: row.createdAt.toISOString(),
-        invoiceDocumentId: invoiceCopies?.get(row.id)?.documentId ?? null,
-        invoiceNumber: invoiceCopies?.get(row.id)?.number ?? null,
+        invoiceDocumentId: downloadable ? (copy?.documentId ?? null) : null,
+        invoiceNumber: copy?.number ?? null,
+        invoiceLink: !downloadable ? null : copy?.kind === "books" ? "books_copy" : "lax_invoice",
         checkoutRail,
         manualReviewReason,
       };

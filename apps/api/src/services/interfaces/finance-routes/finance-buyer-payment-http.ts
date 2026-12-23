@@ -1,3 +1,4 @@
+import type { EntityActor } from "@auction/domain";
 import type { PaymentStatus } from "@auction/types";
 import type { Result } from "neverthrow";
 import type { AuthzError, LotError, PaymentProviderError } from "../../../lib/errors.js";
@@ -52,7 +53,11 @@ export interface IBuyerPaymentHttpApplicationService {
 
   listEntityPayments(
     legalEntityId: string,
-    options: { status?: PaymentStatus },
+    options: {
+      status?: PaymentStatus;
+      /** Who asks: the payer rule decides which rows offer the invoice for download. */
+      viewer: { userId: string; role: EntityActor["role"]; isImpersonation: boolean };
+    },
   ): Promise<FinanceRouteOutcome<MyPaymentRowDTO[]>>;
 
   listEntityWonLots(

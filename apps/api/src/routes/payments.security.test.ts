@@ -56,6 +56,7 @@ function dtoFromPaymentRecord(row: PaymentRecord): MyPaymentRowDTO {
     createdAt: row.createdAt.toISOString(),
     invoiceDocumentId: null,
     invoiceNumber: null,
+    invoiceLink: null,
     checkoutRail: null,
     manualReviewReason: null,
   };
@@ -434,6 +435,7 @@ describe("GET /payments/me", () => {
         "currency",
         "id",
         "invoiceDocumentId",
+        "invoiceLink",
         "invoiceNumber",
         "lotId",
         "lotImageUrl",

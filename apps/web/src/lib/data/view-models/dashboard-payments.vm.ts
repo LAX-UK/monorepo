@@ -5,6 +5,8 @@ import {
 import type { MyPaymentRow } from "@/lib/data/http/payments.server";
 import { formatMoney } from "@/lib/format-currency";
 import { getPaymentStatusView } from "@/lib/presenters/payment-status";
+import { purchaseInvoiceHref } from "@/lib/purchases/purchase-invoice";
+import { purchaseDocumentHref } from "@/lib/purchases/purchase-invoice-card.vm";
 import { LONDON_TIME_ZONE, formatDate } from "@auction/datetime";
 import type { ManualReviewReason, PaymentStatus } from "@auction/types";
 
@@ -75,12 +77,19 @@ function buildPrimaryAction(row: MyPaymentRow): PaymentDisplayRow["primaryAction
       };
     }
   }
-  if (row.invoiceDocumentId) {
+  // LAX's stored copy of Books' invoice, or LAX's own invoice while Books is not live.
+  const invoiceHref =
+    row.invoiceLink === "books_copy" && row.invoiceDocumentId
+      ? purchaseDocumentHref(row.lotId, row.invoiceDocumentId)
+      : row.invoiceLink === "lax_invoice"
+        ? purchaseInvoiceHref(row.lotId)
+        : null;
+  if (invoiceHref) {
     return {
       kind: "invoice",
-      href: `/purchases/${encodeURIComponent(row.lotId)}/documents/${encodeURIComponent(row.invoiceDocumentId)}`,
+      href: invoiceHref,
       label: "View invoice",
-      ariaLabel: `Open invoice for ${row.lotTitle} (opens in a new tab)`,
+      ariaLabel: `Download invoice for ${row.lotTitle}`,
     };
   }
   return { kind: "none" };

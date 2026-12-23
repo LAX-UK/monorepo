@@ -168,6 +168,11 @@ export function createPaymentRoutes(
       const ctx = c.get("legalEntityContext") as LegalEntityContext;
       const { status } = c.req.valid("query");
       const outcome = await buyerPaymentHttp.listEntityPayments(ctx.legalEntityId, {
+        viewer: {
+          userId: c.get("userId") as string,
+          role: ctx.role,
+          isImpersonation: ctx.isImpersonation === true,
+        },
         ...(status !== undefined ? { status } : {}),
       });
       return respondFinanceRouteOutcome(c, outcome);

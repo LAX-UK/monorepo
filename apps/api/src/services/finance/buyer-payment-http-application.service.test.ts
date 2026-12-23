@@ -58,7 +58,10 @@ describe("BuyerPaymentHttpApplicationService", () => {
     });
     paymentBuyerService.listEntityWonLots.mockResolvedValue({ data: [{ lotId: "lot-1" }] });
 
-    const payments = await service().listEntityPayments("entity-1", { status: "pending" });
+    const payments = await service().listEntityPayments("entity-1", {
+      status: "pending",
+      viewer: { userId: "user-1", role: "finance", isImpersonation: false },
+    });
     const wins = await service().listEntityWonLots("entity-1", {
       limit: 10,
       offset: 0,
@@ -67,6 +70,7 @@ describe("BuyerPaymentHttpApplicationService", () => {
 
     expect(paymentBuyerService.listEntityPaymentsForBuyerApi).toHaveBeenCalledWith("entity-1", {
       status: "pending",
+      invoices: { userId: "user-1", membership: { role: "finance", isImpersonation: false } },
     });
     expect(paymentBuyerService.listEntityWonLots).toHaveBeenCalledWith("entity-1", {
       limit: 10,

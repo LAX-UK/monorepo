@@ -106,12 +106,41 @@ describe("presentMyPayments invoice", () => {
   };
   const lots = new Map([["lot-1", { id: "lot-1", title: "Lot", images: [] } as never]]);
 
-  it("shows the invoice Books issued, from LAX's copy", async () => {
+  it("shows the invoice Books issued, from LAX's copy, to a member who may download it", async () => {
     const out = await presentMyPayments([base], lots, undefined, {
-      invoiceCopies: new Map([["pay-1", { number: "LAX-INV-000123", documentId: "doc-1" }]]),
+      invoiceCopies: new Map([
+        ["pay-1", { kind: "books", number: "LAX-INV-000123", documentId: "doc-1" }],
+      ]),
+      mayDownloadInvoice: () => true,
     });
     expect(out[0]?.invoiceNumber).toBe("LAX-INV-000123");
     expect(out[0]?.invoiceDocumentId).toBe("doc-1");
+    expect(out[0]?.invoiceLink).toBe("books_copy");
+  });
+
+  it("shows LAX's own invoice while Books is not live", async () => {
+    const out = await presentMyPayments([base], lots, undefined, {
+      invoiceCopies: new Map([["pay-1", { kind: "lax", number: "INV-77", documentId: null }]]),
+      mayDownloadInvoice: () => true,
+    });
+    expect(out[0]?.invoiceNumber).toBe("INV-77");
+    expect(out[0]?.invoiceDocumentId).toBeNull();
+    expect(out[0]?.invoiceLink).toBe("lax_invoice");
+  });
+
+  it("keeps the number but offers no download to a member who may not take it", async () => {
+    const copies = new Map([
+      ["pay-1", { kind: "books" as const, number: "LAX-INV-000123", documentId: "doc-1" }],
+    ]);
+    for (const options of [
+      { invoiceCopies: copies, mayDownloadInvoice: () => false },
+      { invoiceCopies: copies },
+    ]) {
+      const out = await presentMyPayments([base], lots, undefined, options);
+      expect(out[0]?.invoiceNumber).toBe("LAX-INV-000123");
+      expect(out[0]?.invoiceDocumentId).toBeNull();
+      expect(out[0]?.invoiceLink).toBeNull();
+    }
   });
 
   it("never shows a Xero number or link, even when the payment record carries them", async () => {
@@ -123,6 +152,7 @@ describe("presentMyPayments invoice", () => {
     const out = await presentMyPayments([withXero], lots, undefined, {});
     expect(out[0]?.invoiceNumber).toBeNull();
     expect(out[0]?.invoiceDocumentId).toBeNull();
+    expect(out[0]?.invoiceLink).toBeNull();
     expect(JSON.stringify(out)).not.toMatch(/xero/i);
     expect(Object.keys(out[0] ?? {})).not.toContain("invoiceUrl");
   });

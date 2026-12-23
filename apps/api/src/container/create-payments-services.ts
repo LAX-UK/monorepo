@@ -13,6 +13,7 @@ import {
 import {
   DrizzleBidActorEligibilityReader,
   DrizzleBidInvoiceRepository,
+  DrizzleBuyerInvoiceReader,
   DrizzleCommissionVatSettingReader,
   DrizzleLotFulfilmentRepository,
   DrizzlePaymentCheckoutSessionRepository,
@@ -23,7 +24,6 @@ import {
   DrizzleStalePaymentCanceller,
   DrizzleStripeRefundWatchRepository,
   DrizzleUnappliedMoneyReader,
-  createAccountingRepositories,
 } from "@auction/persistence/repositories";
 import type { Env } from "../env.js";
 import { NoOpErrorReporter } from "../infrastructure/no-op-error.reporter.js";
@@ -372,7 +372,6 @@ export function createPaymentsServices(
     listOpenGroupsWithCheckout: (limit: number) => staleCanceller.listOpenGroupsWithCheckout(limit),
   });
   const bidInvoiceRepo = repos.bidInvoiceRepository;
-  const accountingRepos = createAccountingRepositories(db, { now: () => new Date() });
   // Refunds Stripe has not finished are watched until final; every refund path reads the charge's
   // refunds through this one reader, so the unfinished ones are always watched.
   const refundWatch = new DrizzleStripeRefundWatchRepository(db);
@@ -417,11 +416,7 @@ export function createPaymentsServices(
     new InvoiceDueDateExtender(bidInvoiceRepo),
     repos.paymentRefundRepository,
     refundWatch,
-    new BooksBuyerInvoiceCopies({
-      books: accountingRepos.bidInvoiceBooks,
-      settings: accountingRepos.settingReader,
-      now: () => new Date(),
-    }),
+    new BooksBuyerInvoiceCopies({ invoices: new DrizzleBuyerInvoiceReader(db), errorReporter }),
   );
 
   const invoiceRaiser = new InvoiceRaiser({ invoices: bidInvoiceRepo, sales: saleRepo });

@@ -19,6 +19,7 @@ function row(overrides: Partial<MyPaymentRow> = {}): MyPaymentRow {
     createdAt: "2026-04-01T10:00:00.000Z",
     invoiceDocumentId: "33333333-3333-4333-8333-333333333333",
     invoiceNumber: "INV-001",
+    invoiceLink: "books_copy",
     checkoutRail: null,
     manualReviewReason: null,
     ...overrides,
@@ -67,6 +68,7 @@ describe("toPaymentDisplayRows", () => {
         status: "requires_manual_review",
         lotId: "abc-123",
         invoiceDocumentId: null,
+        invoiceLink: null,
         manualReviewReason: "high_value",
       }),
     ]);
@@ -90,12 +92,32 @@ describe("toPaymentDisplayRows", () => {
       kind: "invoice",
       href: "/purchases/lot-9/documents/doc-7",
       label: "View invoice",
-      ariaLabel: "Open invoice for Two figures (opens in a new tab)",
+      ariaLabel: "Download invoice for Two figures",
+    });
+  });
+
+  it("while Books is not live, LAX's own invoice is the action", () => {
+    const [out] = toPaymentDisplayRows([
+      row({
+        status: "captured",
+        lotId: "lot-9",
+        invoiceDocumentId: null,
+        invoiceLink: "lax_invoice",
+        lotTitle: "Two figures",
+      }),
+    ]);
+    expect(out?.primaryAction).toEqual({
+      kind: "invoice",
+      href: "/purchases/lot-9/invoice",
+      label: "View invoice",
+      ariaLabel: "Download invoice for Two figures",
     });
   });
 
   it("non-pending status without an invoice copy yields no action", () => {
-    const [out] = toPaymentDisplayRows([row({ status: "captured", invoiceDocumentId: null })]);
+    const [out] = toPaymentDisplayRows([
+      row({ status: "captured", invoiceDocumentId: null, invoiceLink: null }),
+    ]);
     expect(out?.primaryAction).toEqual({ kind: "none" });
   });
 

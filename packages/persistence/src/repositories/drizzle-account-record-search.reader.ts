@@ -38,7 +38,7 @@ import type {
   MemberSearchHit,
   PurchaseSearchHit,
 } from "../interfaces/account-record-search.reader.js";
-import { booksIssuedInvoiceNumber } from "../lib/books-issued-invoice-number.js";
+import { buyerInvoiceFactsSql } from "../lib/buyer-invoice-facts.js";
 import { containsPattern } from "../lib/like-pattern.js";
 import { lotCurrencySql } from "./organisation-dashboard.sql.js";
 import { submissionSenderSql } from "./submission-sender.sql.js";
@@ -220,29 +220,43 @@ export class DrizzleAccountRecordSearchReader implements IAccountRecordSearchRea
 
   invoices = async (criteria: AccountSearchCriteria<"all">): Promise<InvoiceSearchHit[]> => {
     const pattern = contains(criteria.terms);
-    // The number Books issued: an invoice not yet issued is not found by number.
-    const issuedNumber = booksIssuedInvoiceNumber(payment.invoiceId);
-    const rows = await this.db
+    // The invoice the buyer is shown (Books' number once issued, LAX's own while Books is not
+    // live), worked out once per payment; an invoice with nothing to show is not found.
+    const base = this.db
       .select({
-        paymentId: payment.id,
-        invoiceNumber: issuedNumber,
-        lotId: lot.id,
+        paymentId: sql<string>`${payment.id}`.as("payment_id"),
+        invoice: buyerInvoiceFactsSql(payment.invoiceId).as("invoice"),
+        lotId: sql<string>`${lot.id}`.as("lot_id"),
         title: lot.title,
         amount: payment.amount,
-        currency: lotCurrencySql,
+        currency: lotCurrencySql.as("currency"),
         status: payment.status,
         createdAt: payment.createdAt,
       })
       .from(payment)
       .innerJoin(lot, eq(lot.id, payment.lotId))
+      .where(eq(payment.buyerLegalEntityId, criteria.legalEntityId))
+      .as("buyer_invoices");
+    const number = sql<string | null>`${base.invoice}->>'number'`;
+    const rows = await this.db
+      .select({
+        paymentId: base.paymentId,
+        invoiceNumber: number,
+        lotId: base.lotId,
+        title: base.title,
+        amount: base.amount,
+        currency: base.currency,
+        status: base.status,
+        createdAt: base.createdAt,
+      })
+      .from(base)
       .where(
         and(
-          eq(payment.buyerLegalEntityId, criteria.legalEntityId),
-          sql`${issuedNumber} is not null`,
-          or(ilike(issuedNumber, pattern), ilike(lot.title, pattern)),
+          sql`${base.invoice} is not null`,
+          or(ilike(number, pattern), ilike(base.title, pattern)),
         ),
       )
-      .orderBy(desc(payment.createdAt), asc(payment.id))
+      .orderBy(desc(base.createdAt), asc(base.paymentId))
       .limit(criteria.limit)
       .offset(criteria.offset);
     return rows.map((row) => ({ ...row, invoiceNumber: row.invoiceNumber ?? "" }));

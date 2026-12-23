@@ -1,13 +1,19 @@
-import { booksTargetMode, invoiceStanding } from "@auction/accounting-domain";
-import type {
-  IAccountingSourceSettingReader,
-  IBidInvoiceBooksReader,
-} from "@auction/persistence/interfaces";
+import type { IBuyerInvoiceReader } from "@auction/persistence/interfaces";
+import type { IErrorReporter } from "../interfaces/error-handling.js";
 
-/** What a buyer's payment row shows of its invoice: Books' number and LAX's stored copy. */
-export type BuyerInvoiceCopy = { number: string; documentId: string };
+/**
+ * What a buyer's payment row shows of its invoice, by the same rule as the purchase page's invoice
+ * card (accounting-domain `invoiceStandingOf`):
+ * - `books`: Books issued it live and LAX holds its stored copy; `documentId` is that copy.
+ * - `lax`: Books is not live for Bid (off, rehearsing, or the test organisation), so it is LAX's
+ *   own invoice, shown at `/purchases/<lot>/invoice`; `number` is its own number once assigned.
+ * An invoice that is preparing, delayed or cancelled has no copy at all.
+ */
+export type BuyerInvoiceCopy =
+  | { kind: "books"; number: string; documentId: string }
+  | { kind: "lax"; number: string | null; documentId: null };
 
-/** The invoices Books issued for these payments, by payment id. A payment without one is absent. */
+/** The invoices a buyer is shown for these payments, by payment id. A payment without one is absent. */
 export interface IBuyerInvoiceCopies {
   forPayments(
     payments: ReadonlyArray<{ id: string; invoiceId?: string | null }>,
@@ -15,19 +21,15 @@ export interface IBuyerInvoiceCopies {
 }
 
 export type BuyerInvoiceCopiesDeps = {
-  books: IBidInvoiceBooksReader;
-  settings: IAccountingSourceSettingReader;
-  now: () => Date;
+  invoices: IBuyerInvoiceReader;
+  errorReporter?: IErrorReporter | undefined;
 };
 
-const READ_CHUNK = 10;
-
 /**
- * The buyer's payment rows read their invoice from LAX's own copy of what Books issued, and from
- * nothing else. A row has one only when the purchase page would show one (the same standing rule): Bid is
- * aimed at Books live, the invoice is issued live under Books' number, LAX holds its copy (not a
- * rehearsal's), and the invoice is not cancelled. Anything else, an unreadable record included,
- * leaves the row without an invoice, so no link is ever offered that cannot be followed.
+ * Reads the buyer's invoices for a list of payments in ONE query (the persistence reader holds the
+ * SQL form of the standing rule, shared with the Bid portfolio and workspace search), from LAX's
+ * own tables only. An unreadable record is reported and leaves the rows without an invoice, so no
+ * link is ever offered that cannot be followed and the list still loads.
  */
 export class BooksBuyerInvoiceCopies implements IBuyerInvoiceCopies {
   constructor(private readonly deps: BuyerInvoiceCopiesDeps) {}
@@ -40,38 +42,18 @@ export class BooksBuyerInvoiceCopies implements IBuyerInvoiceCopies {
       (p): p is { id: string; invoiceId: string } => typeof p.invoiceId === "string",
     );
     if (withInvoice.length === 0) return out;
-    const config = await this.deps.settings.read();
-    const mode = config.ok ? booksTargetMode(config.value.bid) : null;
-    if (mode !== "live") return out;
-    const nowMs = this.deps.now().getTime();
-    const invoiceIds = [...new Set(withInvoice.map((p) => p.invoiceId))];
-    const byInvoice = new Map<string, BuyerInvoiceCopy>();
-    for (let i = 0; i < invoiceIds.length; i += READ_CHUNK) {
-      await Promise.all(
-        invoiceIds.slice(i, i + READ_CHUNK).map(async (invoiceId) => {
-          const books = await this.deps.books.read(invoiceId).catch(() => null);
-          if (!books?.ok || !books.value) return;
-          const { invoice, invoices } = books.value;
-          const document = invoices.find((d) => d.targetMode === mode) ?? null;
-          const standing = invoiceStanding(
-            {
-              raisedAtMs: invoice.raisedAt.getTime(),
-              cancelledAtMs: invoice.voidedAt?.getTime() ?? null,
-              booksMode: mode,
-              document: document
-                ? {
-                    record: document.record,
-                    copyStored: document.copy !== null && !document.copy.rehearsal,
-                  }
-                : null,
-            },
-            nowMs,
-          );
-          if (standing.kind === "issued" && document) {
-            byInvoice.set(invoiceId, { number: standing.number, documentId: document.documentId });
-          }
-        }),
-      );
+    let byInvoice: Awaited<ReturnType<IBuyerInvoiceReader["readMany"]>>;
+    try {
+      byInvoice = await this.deps.invoices.readMany(withInvoice.map((p) => p.invoiceId));
+    } catch (cause) {
+      this.deps.errorReporter?.report({
+        message: "Buyer invoices could not be read for the payments list",
+        status: 500,
+        code: "buyer_invoice_copies_unreadable",
+        severity: "error",
+        cause,
+      });
+      return out;
     }
     for (const p of withInvoice) {
       const copy = byInvoice.get(p.invoiceId);

@@ -1,10 +1,10 @@
 import type { PaymentRecord } from "@auction/persistence/interfaces";
-import type { PaymentStatus, StaffRoles } from "@auction/types";
+import type { StaffRoles } from "@auction/types";
 import type { Result } from "neverthrow";
 import type { AuthzError, LotError, PaymentProviderError } from "../../lib/errors.js";
 import type { MyPaymentRowDTO } from "../payment-me-presenter.js";
 import type { RecordBankTransferInput } from "../payment/payment-bank-transfer-ops.js";
-import type { EntityWonLotDTO } from "../payment/payment-buyer-ops.js";
+import type { BuyerPaymentListOptions, EntityWonLotDTO } from "../payment/payment-buyer-ops.js";
 import type { CreatePendingPaymentResult } from "../payment/payment-service-types.js";
 
 export type { CreatePendingPaymentResult } from "../payment/payment-service-types.js";
@@ -20,12 +20,12 @@ export interface IPaymentBuyerService {
 
   listMyPaymentsForBuyerApi(
     userId: string,
-    options: { status?: PaymentStatus },
+    options: BuyerPaymentListOptions,
   ): Promise<{ data: MyPaymentRowDTO[] }>;
 
   listEntityPaymentsForBuyerApi(
     legalEntityId: string,
-    options: { status?: PaymentStatus },
+    options: BuyerPaymentListOptions,
   ): Promise<{ data: MyPaymentRowDTO[] }>;
 
   listEntityWonLots(

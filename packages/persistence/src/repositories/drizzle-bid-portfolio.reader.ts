@@ -23,7 +23,7 @@ import type {
   BidWonLotFact,
   IBidPortfolioReader,
 } from "../interfaces/bid-portfolio.reader.js";
-import { booksIssuedInvoiceNumber } from "../lib/books-issued-invoice-number.js";
+import { buyerInvoiceFactsSql } from "../lib/buyer-invoice-facts.js";
 import { loadGroupMembers } from "./payment-group-members.js";
 
 /** The combined payment a row belongs to, or null when its invoice is paid on its own. */
@@ -153,7 +153,7 @@ export class DrizzleBidPortfolioReader implements IBidPortfolioReader {
         amount: payment.amount,
         status: payment.status,
         createdAt: payment.createdAt,
-        invoiceNumber: booksIssuedInvoiceNumber(payment.invoiceId),
+        invoice: buyerInvoiceFactsSql(payment.invoiceId),
         groupId: paymentGroup.id,
         groupStatus: paymentGroup.status,
         groupRail: paymentGroup.checkoutRail,
@@ -182,7 +182,8 @@ export class DrizzleBidPortfolioReader implements IBidPortfolioReader {
       amount: row.amount,
       status: row.status,
       createdAt: row.createdAt,
-      hasInvoice: row.invoiceNumber !== null,
+      // An invoice to show: Books' once issued, LAX's own while Books is not live.
+      hasInvoice: row.invoice !== null,
       group: groupOf(members, row),
     }));
   }

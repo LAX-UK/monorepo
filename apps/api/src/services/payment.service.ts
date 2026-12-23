@@ -24,7 +24,7 @@ import type {
   ISaleRepository,
   IUserRepository,
 } from "@auction/persistence/interfaces";
-import type { PaymentStatus, StaffRoles } from "@auction/types";
+import type { StaffRoles } from "@auction/types";
 import type { Result } from "neverthrow";
 import type { AuthzError, LotError, PaymentProviderError } from "../lib/errors.js";
 import type { IXeroPaymentRecorder } from "./accounting/xero-payment-recorder.js";
@@ -67,6 +67,7 @@ import {
   reinstateBlockedCapture,
 } from "./payment/payment-blocked-capture-ops.js";
 import {
+  type BuyerPaymentListOptions,
   type EntityWonLotDTO,
   cancelPendingAsBuyer,
   createPendingForWinner,
@@ -255,14 +256,14 @@ export class PaymentService
 
   listMyPaymentsForBuyerApi(
     userId: string,
-    options: { status?: PaymentStatus },
+    options: BuyerPaymentListOptions,
   ): Promise<{ data: MyPaymentRowDTO[] }> {
     return listMyPaymentsForBuyerApi(this.deps, userId, options);
   }
 
   listEntityPaymentsForBuyerApi(
     legalEntityId: string,
-    options: { status?: PaymentStatus },
+    options: BuyerPaymentListOptions,
   ): Promise<{ data: MyPaymentRowDTO[] }> {
     return listEntityPaymentsForBuyerApi(this.deps, legalEntityId, options);
   }
