@@ -125,6 +125,7 @@ export function buildLotPageViewModel(input: {
     session,
     catalogArtist,
     relatedRaw,
+    endingSoonRaw,
     watchlist,
     saleBundle,
     kycSummary,
@@ -190,6 +191,7 @@ export function buildLotPageViewModel(input: {
     relatedRaw,
     (l) => (catalogArtist && l.artistId === catalogArtist.id ? catalogArtist.displayName : null),
     catalogLinkParams,
+    endingSoonRaw ?? [],
   );
 
   const crumbs = breadcrumbJsonLd(

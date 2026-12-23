@@ -7,6 +7,7 @@ import { fetchRegistryArtistById } from "@/lib/data/http/artist.server";
 import { getServerBidAuthority } from "@/lib/data/http/buyer-agent-authorisations.server";
 import { getServerConditionReportForLot } from "@/lib/data/http/condition-report.server";
 import { getServerKycStatusSummary } from "@/lib/data/http/kyc.server";
+import type { LotWithSaleTitle } from "@/lib/data/http/lots.schema";
 import {
   getServerLotById,
   getServerLotDocuments,
@@ -34,7 +35,10 @@ export type LotPageShellData = {
   auction: NonNullable<Awaited<ReturnType<typeof getServerLotById>>>;
   session: SessionUser | null;
   catalogArtist: Awaited<ReturnType<typeof fetchRegistryArtistById>> | null;
-  relatedRaw: Lot[];
+  /** The seller's other lots, each with the name of its sale. */
+  relatedRaw: LotWithSaleTitle[];
+  /** The open lots closing soonest, read only when the rail has no sale or seller lots. */
+  endingSoonRaw?: Lot[];
   watchlist: Awaited<
     ReturnType<Awaited<ReturnType<typeof getServerDataContainer>>["watchlist"]["listMine"]>
   >;

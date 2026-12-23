@@ -1,7 +1,5 @@
-import type {
-  LotRailCardVM,
-  LotRelatedRailVM,
-} from "@/components/sections/artwork/artwork-view-models";
+import type { LotRailCardVM } from "@/components/sections/artwork/artwork-view-models";
+import type { LotRailWithNodes } from "@/components/sections/artwork/redesign/rail-server-nodes";
 import { AuthSessionContext } from "@/lib/auth/auth-session-provider";
 import type { SessionUser } from "@/lib/data/contracts";
 import { render, screen } from "@testing-library/react";
@@ -54,7 +52,7 @@ vi.mock("@/components/ui/media-image", () => ({
   MediaImage: () => <div data-testid="media-image" />,
 }));
 
-const rail: LotRelatedRailVM = {
+const rail: LotRailWithNodes = {
   mode: "sale",
   heading: "More from this sale",
   viewAuctionHref: "/sales/test",
@@ -73,6 +71,7 @@ const rail: LotRelatedRailVM = {
     },
   ],
   premiumSale: null,
+  headingNode: <h2>More from this sale</h2>,
 };
 
 const liveFields = {
@@ -139,7 +138,7 @@ describe("LotMoreFromRail", () => {
   });
 
   it("offers no Bid on an open in-room-only lot", () => {
-    const inRoom: LotRelatedRailVM = {
+    const inRoom: LotRailWithNodes = {
       ...rail,
       cards: [{ ...(rail.cards[0] as LotRailCardVM), inRoomOnly: true }],
     };
@@ -159,7 +158,7 @@ describe("LotMoreFromRail", () => {
   });
 
   it("does not render Bid button on rich cards for onsite delivery mode", () => {
-    const railOnsite: LotRelatedRailVM = {
+    const railOnsite: LotRailWithNodes = {
       ...rail,
       cards: [
         {
@@ -205,4 +204,45 @@ describe("LotMoreFromRail", () => {
       if (density === "rich") expect(screen.getByText("Current bid")).toBeInTheDocument();
     },
   );
+
+  it("places the heading the server built", () => {
+    render(<LotMoreFromRail rail={rail} isAuthenticated watchedLotIds={[]} density="compact" />);
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "More from this sale" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each(["rich", "compact"] as const)(
+    "places the sale name the server built on a seller rail's card (%s)",
+    (density) => {
+      const card = {
+        ...(rail.cards[0] as LotRailCardVM),
+        saleName: <p data-testid="rail-sale-name">Winter Sale</p>,
+      };
+      render(
+        <LotMoreFromRail
+          rail={{ ...rail, mode: "seller", heading: "More from this seller", cards: [card] }}
+          isAuthenticated
+          watchedLotIds={[]}
+          density={density}
+        />,
+      );
+
+      expect(screen.getByTestId("rail-sale-name")).toHaveTextContent("Winter Sale");
+    },
+  );
+
+  it("names no sale on the Ending soon cards", () => {
+    render(
+      <LotMoreFromRail
+        rail={{ ...rail, mode: "ending", heading: "Ending soon", viewAuctionHref: null }}
+        isAuthenticated
+        watchedLotIds={[]}
+        density="compact"
+      />,
+    );
+
+    expect(screen.queryByTestId("rail-sale-name")).not.toBeInTheDocument();
+  });
 });

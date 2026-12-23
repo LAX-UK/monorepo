@@ -2,13 +2,16 @@ import "server-only";
 
 import { fetchRegistryArtistById } from "@/lib/data/http/artist-profile-public";
 import {
+  getPublicEndingSoonLots,
   getPublicLotById,
   getPublicLotDocuments,
   getPublicLotWatchCount,
+  getPublicMoreFromSeller,
   getPublicSaleWithLots,
 } from "@/lib/data/http/public-catalogue.server";
 import { getServerSaleroomStatus } from "@/lib/data/http/saleroom-status.server";
 import { saleHasRoomFeed } from "@/lib/lot-page/lot-page-route";
+import { saleHasRailSiblings } from "@/lib/marketing/artwork/view-models/rail";
 import type { LotPageSecondaryData, LotPageShellData } from "@/lib/marketing/lot-page-data.service";
 
 /*
@@ -17,6 +20,9 @@ import type { LotPageSecondaryData, LotPageShellData } from "@/lib/marketing/lot
  * registrations, the condition report request, telephone booking) is left empty here and comes
  * from `GET /api/lots/:id/me` in the browser.
  */
+
+/** One more than the rail shows, since the lot itself may be among them. */
+const ENDING_SOON_READ = 9;
 
 export const SIGNED_OUT_LOT_SECONDARY: Omit<LotPageSecondaryData, "initialSaleroomStatus"> = {
   actingCtx: { acting: null, memberships: [], impersonation: null, needsRestore: false },
@@ -35,24 +41,38 @@ export async function loadPublicLotShell(
   if (!auction) return null;
 
   // No bids are read here: the page carries no live bid state (CO-7); the browser reads it live.
-  // A public lot names no seller, so there is no seller to look up and no seller's other work to
-  // list; only a seller reading their own lot has those (the signed-in read of the page).
-  const [catalogArtist, saleBundle, lotDocuments, watcherCount] = await Promise.all([
-    auction.artistId
-      ? fetchRegistryArtistById(auction.artistId).catch(() => null)
-      : Promise.resolve(null),
-    auction.saleId
-      ? getPublicSaleWithLots(auction.saleId).catch(() => null)
-      : Promise.resolve(null),
-    getPublicLotDocuments(lotId).catch(() => []),
-    getPublicLotWatchCount(lotId).catch(() => 0),
-  ]);
+  // A public lot names no seller, so the seller's other lots are read by this lot's id: the API
+  // finds the seller and sends back the lots only, never who they are.
+  // The seller read runs in parallel with the others on purpose, and it is cached even when the
+  // lot's sale rail wins and its result goes unused: the cache makes that read cheap, while waiting
+  // for the sale first would put one more round trip in front of every seller rail.
+  const [catalogArtist, saleBundle, lotDocuments, watcherCount, moreFromSeller] = await Promise.all(
+    [
+      auction.artistId
+        ? fetchRegistryArtistById(auction.artistId).catch(() => null)
+        : Promise.resolve(null),
+      auction.saleId
+        ? getPublicSaleWithLots(auction.saleId).catch(() => null)
+        : Promise.resolve(null),
+      getPublicLotDocuments(lotId).catch(() => []),
+      getPublicLotWatchCount(lotId).catch(() => 0),
+      getPublicMoreFromSeller(lotId),
+    ],
+  );
+
+  // The rail prefers the lot's sale, then the seller; the soonest-closing lots are read only when
+  // neither has another lot to show.
+  const endingSoonRaw =
+    saleHasRailSiblings(auction, saleBundle?.lots ?? null) || moreFromSeller.length > 0
+      ? []
+      : await getPublicEndingSoonLots(ENDING_SOON_READ);
 
   return {
     auction,
     session: null,
     catalogArtist,
-    relatedRaw: [],
+    relatedRaw: moreFromSeller,
+    endingSoonRaw,
     watchlist: [],
     saleBundle,
     kycSummary: null,

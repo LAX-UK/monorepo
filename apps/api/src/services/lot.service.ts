@@ -39,6 +39,7 @@ import type { LotCloseNotifier } from "./lot/lot-close-change.js";
 import { createLot } from "./lot/lot-create.js";
 import { bulkPublishOrCancel, cancelLot, publishLot } from "./lot/lot-lifecycle.js";
 import {
+  type ServerPartyFilter,
   countWatchersForPublicApi,
   listBidsForPublicApi,
   listLotsForPublicApi,
@@ -198,8 +199,16 @@ export class LotService implements ILotService {
     viewerRole: string | undefined,
     viewerStaffRoles?: StaffRoles | undefined,
     memberAccountIds?: ReadonlySet<string>,
+    serverPartyFilter?: ServerPartyFilter,
   ): Promise<{ data: ReadableAnyLot[] }> {
-    return listLotsForPublicApi(this.deps, filter, viewerRole, viewerStaffRoles, memberAccountIds);
+    return listLotsForPublicApi(
+      this.deps,
+      filter,
+      viewerRole,
+      viewerStaffRoles,
+      memberAccountIds,
+      serverPartyFilter,
+    );
   }
 
   presentForPublic<T extends Lot>(

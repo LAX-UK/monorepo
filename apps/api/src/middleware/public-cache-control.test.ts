@@ -33,6 +33,7 @@ describe("public cache headers", () => {
     `/lots/${LOT}/bid-history`,
     `/lots/${LOT}/watch-count`,
     `/lots/${LOT}/documents`,
+    `/lots/${LOT}/more-from-seller`,
     `/sales/${SALE}`,
     `/sales/${SALE}/lots`,
     `/sales/${SALE}/bidders`,

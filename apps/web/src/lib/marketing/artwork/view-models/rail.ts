@@ -5,6 +5,7 @@ import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { salePath } from "@/lib/seo/url";
 import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { Lot, PublicLotView, Sale, WithSaleZone } from "@auction/types";
+import type { ReactNode } from "react";
 import { resolveLotHref, sortSaleLotsForNav } from "./shared";
 
 export type LotRailCardVM = {
@@ -29,6 +30,10 @@ export type LotRailCardVM = {
    * fills these from a no-store read of the same sale catalogue (`useLotRailLive`).
    */
   saleId: string | null;
+  /** The lot's sale by name, on a seller rail only: its lots come from different sales. */
+  saleTitle?: string;
+  /** `saleTitle` as a card line, built on the server (`withRailServerNodes`); the rail only places it. */
+  saleName?: ReactNode;
   sellerId: string;
   deliveryMode?: Sale["deliveryMode"] | null;
   /**
@@ -41,7 +46,11 @@ export type LotRailCardVM = {
 };
 
 export type LotRelatedRailVM = {
-  mode: "sale" | "seller";
+  /**
+   * Whose lots these are: the lot's own sale, the same seller (never named), or, when neither has
+   * another lot to show, the open lots closing soonest.
+   */
+  mode: "sale" | "seller" | "ending";
   heading: string;
   viewAuctionHref: string | null;
   cards: LotRailCardVM[];
@@ -86,9 +95,27 @@ function lotToRailCard(
 }
 
 const MIN_SALE_SIBLINGS = 1;
+const SALE_RAIL_CARDS = 4;
+/** The most cards of a seller or ending-soon rail; the API caps the seller read at the same. */
+const OTHER_RAIL_CARDS = 8;
 
-/** Prefers other lots from the same sale; falls back to the seller’s active list when the sale
- * is missing or has too few peers.
+/**
+ * Whether the lot's sale has another lot to show; when it has, the page needs neither the seller's
+ * lots nor the ending-soon lots, and the server does not read them.
+ */
+export function saleHasRailSiblings(
+  lot: Pick<Lot, "id" | "saleId">,
+  saleLots: readonly Pick<Lot, "id">[] | null,
+): boolean {
+  return (
+    lot.saleId != null &&
+    (saleLots ?? []).filter((l) => l.id !== lot.id).length >= MIN_SALE_SIBLINGS
+  );
+}
+
+/**
+ * Prefers other lots from the same sale; then the seller's other lots (the page never names the
+ * seller); then, so the page does not end on nothing, the open lots closing soonest.
  */
 export function mapSiblingsToRailVM(
   lot: Lot | PublicLotView,
@@ -101,41 +128,57 @@ export function mapSiblingsToRailVM(
     buyerPremiumTiers?: Sale["buyerPremiumTiers"];
   } | null,
   saleLots: WithSaleZone<Lot>[] | null,
-  sellerRelated: WithSaleZone<Lot>[],
+  sellerRelated: (WithSaleZone<Lot> & { saleTitle?: string })[],
   resolveArtistName: (l: Lot) => string | null,
   catalogLinkParams?: CatalogLinkParams,
+  endingSoon: WithSaleZone<Lot>[] = [],
 ): LotRelatedRailVM {
   const saleSiblings = (saleLots ?? []).filter((l) => l.id !== lot.id);
   const useSale =
     Boolean(parentSale) && lot.saleId != null && saleSiblings.length >= MIN_SALE_SIBLINGS;
 
-  const source = useSale
-    ? sortSaleLotsForNav(saleSiblings).slice(0, 4)
-    : sellerRelated.filter((l) => l.id !== lot.id).slice(0, 4);
-
-  if (source.length === 0) {
+  const sellerSiblings = sellerRelated.filter((l) => l.id !== lot.id);
+  if (!useSale && sellerSiblings.length === 0) {
+    const soonest = endingSoon.filter((l) => l.id !== lot.id).slice(0, OTHER_RAIL_CARDS);
+    if (soonest.length === 0) {
+      return { mode: "seller", heading: "", viewAuctionHref: null, cards: [], premiumSale: null };
+    }
     return {
-      mode: useSale ? "sale" : "seller",
-      heading: "",
+      mode: "ending",
+      heading: "Ending soon",
       viewAuctionHref: null,
-      cards: [],
       premiumSale: null,
+      cards: soonest.map((l) => lotToRailCard(l, resolveArtistName(l), catalogLinkParams)),
+    };
+  }
+
+  if (useSale && parentSale) {
+    return {
+      mode: "sale",
+      heading: `More from ${parentSale.title}`,
+      viewAuctionHref: salePath(parentSale),
+      premiumSale:
+        parentSale.buyerPremiumRate !== undefined
+          ? {
+              buyerPremiumRate: parentSale.buyerPremiumRate,
+              buyerPremiumTiers: parentSale.buyerPremiumTiers ?? null,
+            }
+          : null,
+      cards: sortSaleLotsForNav(saleSiblings)
+        .slice(0, SALE_RAIL_CARDS)
+        .map((l) => lotToRailCard(l, resolveArtistName(l), catalogLinkParams, parentSale)),
     };
   }
 
   return {
-    mode: useSale ? "sale" : "seller",
-    heading: useSale && parentSale ? `More from ${parentSale.title}` : "More from this seller",
-    viewAuctionHref: useSale && parentSale ? salePath(parentSale) : null,
-    premiumSale:
-      useSale && parentSale?.buyerPremiumRate !== undefined
-        ? {
-            buyerPremiumRate: parentSale.buyerPremiumRate,
-            buyerPremiumTiers: parentSale.buyerPremiumTiers ?? null,
-          }
-        : null,
-    cards: source.map((l) =>
-      lotToRailCard(l, resolveArtistName(l), catalogLinkParams, useSale ? parentSale : null),
-    ),
+    mode: "seller",
+    heading: "More from this seller",
+    viewAuctionHref: null,
+    premiumSale: null,
+    // The seller's lots are in different sales, so each card names its own.
+    cards: sellerSiblings.slice(0, OTHER_RAIL_CARDS).map((l) => ({
+      ...lotToRailCard(l, resolveArtistName(l), catalogLinkParams),
+      ...(l.saleTitle ? { saleTitle: l.saleTitle } : {}),
+    })),
   };
 }

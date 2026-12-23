@@ -1,15 +1,22 @@
 import "server-only";
 
 import { atgDisplayListLot } from "@/lib/catalog/atg-catalog-display";
-import { CATALOGUE_SALES_TAG, publicLotTag, publicSaleTag } from "@/lib/data/cache-tags";
+import {
+  CATALOGUE_LOTS_TAG,
+  CATALOGUE_SALES_TAG,
+  publicLotTag,
+  publicSaleTag,
+} from "@/lib/data/cache-tags";
 import type { ListLotsParams } from "@/lib/data/contracts";
 import { CATALOGUE_FETCH_POLICIES } from "@/lib/data/http/catalogue-fetch";
 import { categoryRowSchema } from "@/lib/data/http/categories.schema";
 import { readDataEnvelope, readJsonBody, readListEnvelope } from "@/lib/data/http/envelope";
 import { buildLotListQuery } from "@/lib/data/http/lot-list-query";
 import {
+  type LotWithSaleTitle,
   lotDocumentPublicRowSchema,
   lotEnvelopeSchema,
+  moreFromSellerRowSchema,
   publicLotViewEnvelopeSchema,
   watchCountSchema,
 } from "@/lib/data/http/lots.schema";
@@ -211,6 +218,42 @@ export async function getPublicLotList(params: ListLotsParams): Promise<Lot[]> {
   const body = await readJsonBody(res);
   const { rows } = readListEnvelope(body, lotEnvelopeSchema, "GET /lots");
   return rows.map((lot) => atgDisplayListLot(lot));
+}
+
+/**
+ * Other public lots of the same seller as this one: open first, then upcoming, at most eight. The
+ * API names no seller in it and answers every reader alike, so it is cached for all of them; a
+ * change to this lot or to the catalogue's lots drops it, and the window is the fallback. Any
+ * failure is an empty list: the rail then gives way to the ending-soon lots.
+ */
+export const getPublicMoreFromSeller = cache(async function getPublicMoreFromSeller(
+  lotId: string,
+): Promise<LotWithSaleTitle[]> {
+  try {
+    const res = await publicFetch(`/lots/${encodeURIComponent(lotId)}/more-from-seller`, [
+      publicLotTag(lotId),
+      CATALOGUE_LOTS_TAG,
+    ]);
+    if (!res.ok) return [];
+    const body = await readJsonBody(res);
+    const { rows } = readListEnvelope(
+      body,
+      moreFromSellerRowSchema,
+      `GET /lots/${lotId}/more-from-seller`,
+    );
+    return rows.map((lot) => atgDisplayListLot(lot));
+  } catch {
+    return [];
+  }
+});
+
+/** The open lots closing soonest, as the catalogue reads them; empty on any failure. */
+export async function getPublicEndingSoonLots(limit: number): Promise<Lot[]> {
+  try {
+    return await getPublicLotList({ status: "active", sort: "endingAsc", limit });
+  } catch {
+    return [];
+  }
 }
 
 /** The lot's public detail payload, shared by the catalogue-term reads below. */

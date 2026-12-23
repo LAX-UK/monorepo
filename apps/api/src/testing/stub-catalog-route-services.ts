@@ -14,6 +14,7 @@ export function stubCatalogRouteServices(
       listStorageTerms: vi.fn(),
       getWatchCount: vi.fn(),
       listLotDocuments: vi.fn(),
+      listMoreFromSeller: vi.fn(),
     },
     saleReadHttp: {
       listSales: vi.fn(),

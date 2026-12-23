@@ -22,6 +22,12 @@ import type {
   LotServiceDeps,
 } from "./lot-types.js";
 
+/**
+ * A party filter the server itself chooses, not the reader. It is applied whoever reads, so it
+ * never depends on, or stands in for, the reader's own accounts.
+ */
+export type ServerPartyFilter = Pick<ListLotsFilter, "sellerLegalEntityId">;
+
 export async function listLotsForPublicApi(
   deps: LotServiceDeps,
   filter: ListLotsFilter,
@@ -29,6 +35,7 @@ export async function listLotsForPublicApi(
   viewerStaffRoles?: StaffRoles | undefined,
   /** The accounts the reader is an active member of, among those the filter names. */
   memberAccountIds: ReadonlySet<string> = new Set(),
+  serverPartyFilter: ServerPartyFilter = {},
 ): Promise<{ data: ReadableAnyLot[] }> {
   const viewerCanSeeNonPublic = viewerCanSeeNonPublicCatalog(viewerRole, viewerStaffRoles);
   const resolved = resolvePublicLotListFilter({
@@ -45,6 +52,7 @@ export async function listLotsForPublicApi(
         : {}),
     // The staff reading of statuses is for staff lists only.
     ...(!viewerCanSeeNonPublic ? { requirePublicParentSale: true, staffNow: undefined } : {}),
+    ...serverPartyFilter,
   };
 
   if (!viewerCanSeeNonPublic && !deps.saleRepo && process.env.NODE_ENV !== "test") {

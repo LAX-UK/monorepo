@@ -22,6 +22,7 @@ import { MarketingDetailWayfinding } from "@/components/marketing/marketing-deta
 import { RecentlyViewedTracker } from "@/components/marketing/recently-viewed-tracker";
 import { NOT_FOUND_COPY } from "@/components/not-found/not-found-copy";
 import { OnlineVideoStreamPanel } from "@/components/sections/artwork/online/online-video-stream-panel";
+import { withRailServerNodes } from "@/components/sections/artwork/redesign/rail-server-nodes";
 import { SaleroomLiveLotBanner } from "@/components/sections/saleroom/saleroom-live-lot-banner";
 import { isStrictBidEligibilityEnabled } from "@/lib/bid/strict-bid-eligibility-rollout.server";
 import { atgPhaseMarker } from "@/lib/catalog/atg-public-copy";
@@ -347,7 +348,12 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                                 ) : null}
                               </>
                             }
-                            footer={<LotMoreFromRailIsland rail={rail} density="compact" />}
+                            footer={
+                              <LotMoreFromRailIsland
+                                rail={withRailServerNodes(rail)}
+                                density="compact"
+                              />
+                            }
                           />
                         </LotBidHistoryProviderIsland>
                       </OnlineLotLifecycleProvider>
