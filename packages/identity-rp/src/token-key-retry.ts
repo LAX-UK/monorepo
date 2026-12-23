@@ -1,5 +1,3 @@
-import "server-only";
-
 import { isTokenReplaceableCode } from "@auction/identity-contracts";
 
 const MAX_ENVELOPE_BYTES = 4096;
@@ -38,21 +36,31 @@ async function readBoundedText(response: Response, maxBytes: number): Promise<st
 }
 
 /**
+ * The `code` of a 401 JSON error envelope, or `null` when the response is not a 401, is not JSON,
+ * is longer than 4 KB, or names no string code. Read from a clone, so the caller's response stays
+ * unread. The value is whatever the server sent: log it only after checking it against a closed set.
+ */
+export async function readRejectionCode(response: Response): Promise<string | null> {
+  if (response.status !== 401) return null;
+  if (!response.headers.get("content-type")?.includes("json")) return null;
+  try {
+    const text = await readBoundedText(response.clone(), MAX_ENVELOPE_BYTES);
+    if (text === null) return null;
+    const code = (JSON.parse(text) as { code?: unknown } | null)?.code;
+    return typeof code === "string" ? code : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * True only for the API's 401 that names a token a fresh one replaces: its signing key was
  * rotated out, or it expired. Every other 401 (revoked session, bad audience, missing scope) is a
  * different failure that a new token would not fix. The body is read from a clone, so the
  * caller's response stays unread.
  */
 export async function isReplaceableTokenRejection(response: Response): Promise<boolean> {
-  if (response.status !== 401) return false;
-  if (!response.headers.get("content-type")?.includes("json")) return false;
-  try {
-    const text = await readBoundedText(response.clone(), MAX_ENVELOPE_BYTES);
-    if (text === null) return false;
-    return isTokenReplaceableCode((JSON.parse(text) as { code?: unknown } | null)?.code);
-  } catch {
-    return false;
-  }
+  return isTokenReplaceableCode(await readRejectionCode(response));
 }
 
 /**

@@ -105,7 +105,7 @@ export function createProductAlertPreferencesGateway(deps: {
     init: { method: "GET" | "PUT"; body?: unknown },
     signal: AbortSignal,
   ): Promise<Response> {
-    const token = await deps.tokens.tokenFor(handle, routes[source].resource, scope);
+    const token = await deps.tokens.tokenFor(handle, routes[source].resource, { scope });
     return fetchImpl(`${deps.apiUrls[source]}${path}`, {
       method: init.method,
       headers: {

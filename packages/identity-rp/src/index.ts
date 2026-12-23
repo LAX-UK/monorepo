@@ -80,3 +80,8 @@ export {
   type VisitorLimitStore,
   type VisitorStartDecision,
 } from "./visitor-sign-in-limit.js";
+export {
+  isReplaceableTokenRejection,
+  readRejectionCode,
+  sendWithKeyRetry,
+} from "./token-key-retry.js";

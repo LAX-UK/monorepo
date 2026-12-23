@@ -10,7 +10,7 @@ type Call = { url: string; method: string; body: string | undefined; auth: strin
 function setup(respond: (url: string, init: RequestInit) => Response | Promise<Response>) {
   const calls: Call[] = [];
   const tokens: ResourceTokenProvider = {
-    tokenFor: vi.fn(async (_handle, resource, scope) => `token-${resource}-${scope}`),
+    tokenFor: vi.fn(async (_handle, resource, options) => `token-${resource}-${options?.scope}`),
   };
   const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
     calls.push({
