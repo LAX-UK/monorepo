@@ -1,9 +1,13 @@
 import { createDb } from "@auction/db";
-import { legalEntity, lot, sale, user } from "@auction/db/schema";
+import { legalEntity, lot, sale } from "@auction/db/schema";
 import { DrizzleLotRepository, DrizzleSaleRepository } from "@auction/persistence/repositories";
-import { eq, inArray } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createCatalogLotReadHttpFixture } from "../../testing/catalog-lot-read-http-fixture.js";
+import {
+  deleteIdentityUserFixtures,
+  seedIdentityUserFixtures,
+} from "../../testing/identity-user-fixtures.js";
 import { CachedCatalogueListService } from "../cached-catalogue-list.service.js";
 import { listLotsForPublicApi } from "../lot/lot-public-api.js";
 import type { LotServiceDeps } from "../lot/lot-types.js";
@@ -53,19 +57,20 @@ describe.skipIf(!HAS_DB)("more from the same seller (integration)", () => {
       .delete(sale)
       .where(inArray(sale.id, [ids.openSale, ids.testSale, ids.draftSale, ids.endedSale]));
     await db.delete(legalEntity).where(inArray(legalEntity.id, [ids.seller, ids.otherSeller]));
-    await db.delete(user).where(eq(user.id, userId));
+    await deleteIdentityUserFixtures(db, [userId]);
   }
 
   beforeAll(async () => {
     await cleanup();
-    await db.insert(user).values({
-      id: userId,
-      name: "Seller person",
-      email: "more-from-seller@integration.test",
-      emailVerified: true,
-      createdAt: t,
-      updatedAt: t,
-    });
+    await seedIdentityUserFixtures(db, [
+      {
+        id: userId,
+        name: "Seller person",
+        email: "more-from-seller@integration.test",
+        createdAt: t,
+        updatedAt: t,
+      },
+    ]);
     const entity = (entityId: string, displayName: string) => ({
       id: entityId,
       displayName,
