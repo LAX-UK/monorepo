@@ -39,6 +39,10 @@ function parseVeriffSchema<T>(schema: z.ZodType<T>, raw: unknown): T {
   return parsed.data;
 }
 
+/** What the decision's transaction returns: the result, and what is left to run after the commit. */
+type StoredDecisionResult = KycWebhookHandleResult &
+  Pick<KycDecisionApplyResult, "conversionAfterCommit">;
+
 export class KycWebhookIngestService implements IKycWebhookIngestService {
   constructor(
     private readonly deps: KycServiceDeps,
@@ -66,29 +70,38 @@ export class KycWebhookIngestService implements IKycWebhookIngestService {
 
     const eventId = `${verification.id}:${verification.attemptId ?? "none"}:decision`;
 
-    return this.deps.transactionRunner.runInTransaction(async (tx) => {
-      const existing = await this.deps.sessionRepo.findByProviderSessionId(verification.id, tx);
-      if (!existing) {
-        return {
-          verification: null,
-          appliedUserKycUpdate: false,
-          shouldProgressIndividuals: false,
-        };
-      }
+    const { conversionAfterCommit, ...result } = await this.deps.transactionRunner.runInTransaction(
+      async (tx): Promise<StoredDecisionResult> => {
+        const existing = await this.deps.sessionRepo.findByProviderSessionId(verification.id, tx);
+        if (!existing) {
+          return {
+            verification: null,
+            appliedUserKycUpdate: false,
+            shouldProgressIndividuals: false,
+          };
+        }
 
-      const { claimed } = await tryClaimProcessedWebhookEvent(tx, eventId, "veriff_decision");
-      if (!claimed) {
-        const userState = await this.deps.sessionRepo.getUserKycState(existing.userId, tx);
-        const retryProgression = userState?.kycStatus === "approved";
-        return {
-          verification: existing,
-          appliedUserKycUpdate: false,
-          shouldProgressIndividuals: retryProgression,
-        };
-      }
-      const applied = await this.applyDecision(verification, parsed as Record<string, unknown>, tx);
-      return this.queueNotices(tx, applied);
-    });
+        const { claimed } = await tryClaimProcessedWebhookEvent(tx, eventId, "veriff_decision");
+        if (!claimed) {
+          const userState = await this.deps.sessionRepo.getUserKycState(existing.userId, tx);
+          const retryProgression = userState?.kycStatus === "approved";
+          return {
+            verification: existing,
+            appliedUserKycUpdate: false,
+            shouldProgressIndividuals: retryProgression,
+          };
+        }
+        const applied = await this.applyDecision(
+          verification,
+          parsed as Record<string, unknown>,
+          tx,
+        );
+        return this.queueNotices(tx, applied);
+      },
+    );
+    // The decision is committed: the sign-up conversion staged with it can now be queued.
+    await conversionAfterCommit?.();
+    return result;
   }
 
   /**
@@ -99,7 +112,7 @@ export class KycWebhookIngestService implements IKycWebhookIngestService {
   private async queueNotices(
     tx: Database,
     applied: KycDecisionApplyResult,
-  ): Promise<KycWebhookHandleResult> {
+  ): Promise<StoredDecisionResult> {
     const { outcomeNotify, resubmissionNotify, ...result } = applied;
     const { notices } = this.deps;
     if (!notices || (!outcomeNotify && !resubmissionNotify)) return result;

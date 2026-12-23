@@ -3,6 +3,8 @@ import { holdStartAt } from "@auction/domain";
 import type { InvoiceDueDateExtender } from "@auction/finance-runtime";
 import type { IKycSessionRepository } from "@auction/persistence/interfaces";
 import type { KycVerification, UserKycStatus } from "@auction/types";
+import type { AfterCommit, IServerConversions } from "../interfaces/server-conversions.js";
+import { containConversion } from "../marketing/contain-conversion.js";
 import type {
   KycDecisionApplyResult,
   KycOutcomeNotice,
@@ -53,6 +55,8 @@ export class KycDecisionProcessor {
     private readonly repo: IKycSessionRepository,
     /** Moves the due dates of a verified buyer's invoices, which were owed while held. */
     private readonly invoiceTerms: Pick<InvoiceDueDateExtender, "extendOpenInvoices"> | null = null,
+    /** Sends the sign-up conversion when the person agreed to it; this class passes facts only. */
+    private readonly serverConversions: IServerConversions | null = null,
   ) {}
 
   async apply(input: KycDecisionApplyInput, tx: Database): Promise<KycDecisionApplyResult> {
@@ -109,11 +113,25 @@ export class KycDecisionProcessor {
     let shouldProgressIndividuals = false;
     let resubmissionNotify: KycResubmissionNotice | undefined;
     let outcomeNotify: KycOutcomeNotice | undefined;
+    let conversionAfterCommit: AfterCommit | undefined;
 
     if (isCurrentSession) {
       if (setStatus !== null && !skipUserDowngrade) {
         if (!userAlreadyApproved) {
           await this.repo.setUserKycStatus(existing.userId, setStatus, verifiedAt, tx);
+          if (input.isApproved) {
+            const conversions = this.serverConversions;
+            conversionAfterCommit =
+              (await containConversion(
+                "CompleteRegistration",
+                conversions &&
+                  (() =>
+                    conversions.identityCheckApproved(
+                      { kycSessionId: existing.id, userId: existing.userId },
+                      tx,
+                    )),
+              )) ?? undefined;
+          }
         }
         if (setStatus === "approved" && !userAlreadyApproved) {
           // A personal buyer was held until now: their invoices' terms run from the release,
@@ -197,6 +215,7 @@ export class KycDecisionProcessor {
       shouldProgressIndividuals,
       ...(resubmissionNotify ? { resubmissionNotify } : {}),
       ...(outcomeNotify ? { outcomeNotify } : {}),
+      ...(conversionAfterCommit ? { conversionAfterCommit } : {}),
     };
   }
 }

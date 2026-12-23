@@ -20,6 +20,8 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { PrivateSaleDeal, PrivateSaleDealPayment } from "@auction/types";
 import { recordMoneyPathEvent } from "../../middleware/metrics.js";
+import type { AfterCommit, IServerConversions } from "../interfaces/server-conversions.js";
+import { containConversion } from "../marketing/contain-conversion.js";
 import type { IProviderEventClaim } from "../payment-group/payment-group-settlement.service.js";
 import type { PaymentWebhookResult } from "../stripe-webhook/payment-webhook-types.js";
 import { refundCorrectionPence } from "../stripe/stripe-refund-status.js";
@@ -90,6 +92,8 @@ export type DealPaymentSettlementDeps = {
   payouts: Pick<IPrivateSaleDealPayoutStore, "hasPayoutLine">;
   /** The buyer's receipt; absent where emails are not sent. */
   receipt?: IDealReceipt;
+  /** Sends the Purchase when the buyer agreed to it; this service passes facts only. */
+  serverConversions?: IServerConversions | null;
   now?: () => Date;
 };
 
@@ -149,21 +153,30 @@ export class DealPaymentSettlementService {
     chargeId: string | null;
     amountMinor: number;
   }): Promise<PaymentWebhookResult> {
-    const result = await this.settleInTransaction(input);
+    let conversion: AfterCommit | null = null;
+    const result = await this.settleInTransaction(input, (afterCommit) => {
+      conversion = afterCommit;
+    });
+    // Marketing runs only once the payment is committed, and never throws.
+    await (conversion as AfterCommit | null)?.();
     if (result.processed && result.action === "payment_intent_succeeded" && !result.reason) {
       await this.sendReceipt(input.paymentId);
     }
     return result;
   }
 
-  private settleInTransaction(input: {
-    eventId: string;
-    paymentId: string;
-    paymentIntentId: string | null;
-    chargeId: string | null;
-    amountMinor: number;
-  }): Promise<PaymentWebhookResult> {
+  private settleInTransaction(
+    input: {
+      eventId: string;
+      paymentId: string;
+      paymentIntentId: string | null;
+      chargeId: string | null;
+      amountMinor: number;
+    },
+    onConversion: (afterCommit: AfterCommit | null) => void,
+  ): Promise<PaymentWebhookResult> {
     return this.deps.transactionRunner.runInTransaction(async (tx) => {
+      onConversion(null);
       if (!(await this.deps.claims.claim(tx, input.eventId))) return DUPLICATE;
       const scope = this.deps.scopeForTx(tx);
       const payment = await scope.payments.findByIdForUpdate(input.paymentId);
@@ -196,6 +209,24 @@ export class DealPaymentSettlementService {
       }
       const deal = await scope.deals.findById(payment.dealId);
       if (!deal) return UNKNOWN;
+      // Only the settlement that marked it paid gets here, so a repeat stages nothing. The port
+      // contains its own failures; the payment stays paid whatever marketing does.
+      const conversions = this.deps.serverConversions;
+      onConversion(
+        await containConversion(
+          "Purchase",
+          conversions &&
+            (() =>
+              conversions.privateSalePaymentSettled(
+                {
+                  dealPaymentId: payment.id,
+                  valueMinor: payment.amountMinor,
+                  currency: payment.currency,
+                },
+                tx,
+              )),
+        ),
+      );
       await this.publish(scope, deal, dealPaymentPaidEvent(deal, paid), null, payment);
 
       const moved = await this.deps.transitions.transition(

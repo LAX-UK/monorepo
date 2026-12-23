@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { IServerConversions } from "../interfaces/server-conversions.js";
 import {
   InMemoryDealPayments,
   fakeScope,
@@ -16,6 +17,7 @@ function setup(
     transition?: DealTransitionOutcome;
     payment?: Partial<ReturnType<typeof makePayment>>;
     payoutLine?: boolean;
+    serverConversions?: IServerConversions;
   } = {},
 ) {
   const payments = new InMemoryDealPayments([
@@ -43,6 +45,7 @@ function setup(
         return true;
       },
     },
+    serverConversions: opts.serverConversions ?? null,
     now: () => new Date("2026-11-04T09:00:00Z"),
   });
   return { service, payments, events, transition, unapplied };
@@ -672,5 +675,57 @@ describe("DealPaymentSettlementService refunds that fail", () => {
     });
     await service.refunded({ ...failed, refundedMinor: 1_000_000, reversibleMinor: 3_800_000 });
     expect(payments.rows[0]).toMatchObject({ status: "paid", stripeRefundId: "re_last" });
+  });
+});
+
+describe("DealPaymentSettlementService.settle marketing conversion", () => {
+  function conversions(enqueue = vi.fn(async () => {})) {
+    const port = {
+      purchaseCaptured: vi.fn(),
+      privateSalePaymentSettled: vi.fn(async () => enqueue),
+      identityCheckApproved: vi.fn(),
+    } satisfies IServerConversions;
+    return { port, enqueue };
+  }
+
+  it("passes the deal payment's id and amount, and enqueues only after the commit", async () => {
+    const { port, enqueue } = conversions();
+    const { service } = setup({ serverConversions: port });
+    await service.settle(paid);
+    expect(port.privateSalePaymentSettled).toHaveBeenCalledExactlyOnceWith(
+      { dealPaymentId: "pay-1", valueMinor: 4_800_000, currency: "GBP" },
+      expect.anything(),
+    );
+    expect(port.purchaseCaptured).not.toHaveBeenCalled();
+    expect(enqueue).toHaveBeenCalledOnce();
+  });
+
+  it("is not called for a repeat of the same event, or for a payment that was already paid", async () => {
+    const { port, enqueue } = conversions();
+    const { service } = setup({ serverConversions: port });
+    await service.settle(paid);
+    await service.settle(paid);
+    await service.settle({ ...paid, eventId: "evt_2" });
+    expect(port.privateSalePaymentSettled).toHaveBeenCalledOnce();
+    expect(enqueue).toHaveBeenCalledOnce();
+  });
+
+  it("is not called when the amount does not match", async () => {
+    const { port } = conversions();
+    const { service } = setup({ serverConversions: port });
+    await service.settle({ ...paid, amountMinor: 1 });
+    expect(port.privateSalePaymentSettled).not.toHaveBeenCalled();
+  });
+
+  it("still settles when the port throws", async () => {
+    const { port, enqueue } = conversions();
+    port.privateSalePaymentSettled.mockRejectedValue(new Error("marketing down"));
+    const { service, payments } = setup({ serverConversions: port });
+    await expect(service.settle(paid)).resolves.toEqual({
+      processed: true,
+      action: "payment_intent_succeeded",
+    });
+    expect(payments.rows[0]).toMatchObject({ status: "paid" });
+    expect(enqueue).not.toHaveBeenCalled();
   });
 });

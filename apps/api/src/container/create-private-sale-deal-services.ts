@@ -34,6 +34,7 @@ import type {
   IPrivateSaleDealDesk,
   IPrivateSaleDealParties,
 } from "../services/interfaces/private-sale-deal-desk.js";
+import type { IServerConversions } from "../services/interfaces/server-conversions.js";
 import type { IStripeCustomerGateway } from "../services/interfaces/stripe-customer.js";
 import type { NotificationDispatcher } from "../services/notification.dispatcher.js";
 import type { IProviderEventClaim } from "../services/payment-group/payment-group-settlement.service.js";
@@ -118,6 +119,8 @@ export type CreatePrivateSaleDealServicesInput = {
   media: Pick<IMediaUrlResolver, "resolveManyUnique">;
   /** Where a refund Stripe has not finished is kept until it is final. */
   refundWatch?: Pick<IStripeRefundWatchRepository, "watch"> | null;
+  /** Sends the Purchase when the buyer agreed to it. */
+  serverConversions?: IServerConversions | null;
 };
 
 /** Private sale deals: the state machine, the buyer's payment, refunds and the seller's payout. */
@@ -172,6 +175,7 @@ export function createPrivateSaleDealServices(
     claims,
     unappliedMoney: input.unappliedMoney,
     payouts,
+    serverConversions: input.serverConversions ?? null,
     receipt: new DealReceiptNotifier({
       payments,
       deals,

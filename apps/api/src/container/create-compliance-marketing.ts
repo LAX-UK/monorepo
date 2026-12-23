@@ -1,6 +1,9 @@
 import type { Database } from "@auction/db";
 import type { IAttributionStore, IClickIdStore } from "@auction/marketing-events";
-import { DrizzleMarketingConsentRecordRepository } from "@auction/persistence/repositories";
+import {
+  DrizzleMarketingConsentRecordRepository,
+  DrizzleTransactionRunner,
+} from "@auction/persistence/repositories";
 import type { Env } from "../env.js";
 import { BullmqMarketingEventQueue } from "../infrastructure/bullmq-marketing-event.queue.js";
 import { CachedAttributionStore } from "../infrastructure/cached-attribution.store.js";
@@ -20,7 +23,9 @@ import {
 } from "../lib/marketing-events-enabled.js";
 import type { IMarketingConsentRecorder } from "../services/interfaces/marketing-consent-recorder.js";
 import type { IMarketingEventService } from "../services/interfaces/marketing-event-service.js";
+import type { IServerConversions } from "../services/interfaces/server-conversions.js";
 import { MarketingEventService } from "../services/marketing-event.service.js";
+import { serverConversionsForMode } from "../services/marketing/carried-consent-conversions.service.js";
 import { MarketingConsentRecorder } from "../services/marketing/marketing-consent-recorder.service.js";
 import type { ContainerInfra } from "./create-infra.js";
 
@@ -30,6 +35,8 @@ export type ComplianceMarketingSlice = {
   attributionStore: IAttributionStore;
   marketingAttributionEnabled: boolean;
   marketingConsentRecorder: IMarketingConsentRecorder;
+  /** Builds the Purchase and CompleteRegistration that need no browser request. */
+  serverConversions: IServerConversions;
 };
 
 export function createComplianceMarketing(input: {
@@ -63,16 +70,24 @@ export function createComplianceMarketing(input: {
     marketingConsentGate,
     createBaseLogger(env).child({ module: "marketing-event" }),
   );
+  const recordsIn = (tx: Database) => new DrizzleMarketingConsentRecordRepository(tx);
   const marketingConsentRecorder = new MarketingConsentRecorder(
-    new DrizzleMarketingConsentRecordRepository(db),
+    recordsIn(db),
     env.MARKETING_CONSENT_CARRY,
     createBaseLogger(env).child({ module: "marketing-consent-record" }),
+    { transactions: new DrizzleTransactionRunner(db), recordsIn, outbox: marketingOutbox },
   );
+  const serverConversions = serverConversionsForMode(env.MARKETING_CONSENT_CARRY, [
+    recordsIn,
+    marketingEventService,
+    createBaseLogger(env).child({ module: "marketing-carried-conversion" }),
+  ]);
   return {
     marketingEventService,
     clickIdStore,
     attributionStore,
     marketingAttributionEnabled,
     marketingConsentRecorder,
+    serverConversions,
   };
 }

@@ -180,6 +180,7 @@ export function createPaymentsServices(
   } = platform;
   const {
     marketingEventService,
+    serverConversions,
     mediaUrlResolver,
     catalogueMediaUrlResolver,
     sourceOfFundsService,
@@ -304,6 +305,7 @@ export function createPaymentsServices(
     unappliedMoney,
     checkoutSessionLifecycle,
     errorReporter,
+    serverConversions,
   );
   const stripeCustomerGateway = new StripeCustomerGateway(
     env,
@@ -503,6 +505,7 @@ export function createPaymentsServices(
     lockLinks: createDealLockLinks({ db, env }),
     media: complianceMedia.mediaUrlResolver,
     refundWatch,
+    serverConversions,
   });
 
   const stripePaymentWebhookService: StripePaymentWebhookService | null =

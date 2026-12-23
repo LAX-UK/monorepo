@@ -40,3 +40,50 @@ describe("MetaCapiBatchCollector consent", () => {
     expect(publishBatch).toHaveBeenCalledWith([event]);
   });
 });
+
+describe("MetaCapiBatchCollector withdrawal while buffered", () => {
+  it("drops a buffered event whose row is no longer claimed and sends the rest", async () => {
+    const publishBatch = vi.fn().mockResolvedValue([{ status: "sent", vendor: "meta_capi" }]);
+    const onOutcome = vi.fn().mockResolvedValue(undefined);
+    const claimed = new Set(["evt-keep"]);
+    const collector = new MetaCapiBatchCollector(
+      { publishBatch } as never,
+      onOutcome,
+      100,
+      60_000,
+      1000,
+      null,
+      async (id) => claimed.has(id),
+    );
+    const consent = { marketing: true, analytics: false, basis: "consent" };
+    const withdrawn = { ...resolved(consent), eventId: "evt-withdrawn" };
+    const kept = { ...resolved(consent), eventId: "evt-keep" };
+
+    await collector.add(withdrawn);
+    await collector.add(kept);
+    await collector.flush();
+
+    expect(publishBatch).toHaveBeenCalledTimes(1);
+    expect(publishBatch).toHaveBeenCalledWith([kept]);
+    expect(onOutcome).toHaveBeenCalledTimes(1);
+    expect(onOutcome).not.toHaveBeenCalledWith(withdrawn, expect.anything());
+  });
+
+  it("publishes nothing when every buffered row was withdrawn", async () => {
+    const publishBatch = vi.fn();
+    const onOutcome = vi.fn();
+    const collector = new MetaCapiBatchCollector(
+      { publishBatch } as never,
+      onOutcome,
+      100,
+      60_000,
+      1000,
+      null,
+      async () => false,
+    );
+    await collector.add(resolved({ marketing: true, analytics: false, basis: "consent" }));
+    await collector.flush();
+    expect(publishBatch).not.toHaveBeenCalled();
+    expect(onOutcome).not.toHaveBeenCalled();
+  });
+});

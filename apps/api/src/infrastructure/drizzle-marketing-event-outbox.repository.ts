@@ -149,4 +149,20 @@ export class DrizzleMarketingEventOutboxRepository implements IMarketingEventOut
         },
       });
   }
+
+  async skipUnsentCarriedFor(subjectId: string, reason: string, tx?: Database): Promise<number> {
+    const conn = tx ?? this.db;
+    const skipped = await conn
+      .update(marketingEventOutbox)
+      .set({ state: "skipped", lastError: reason.slice(0, 2000), claimedAt: null })
+      .where(
+        and(
+          inArray(marketingEventOutbox.state, ["pending", "claimed"]),
+          sql`${marketingEventOutbox.payload} #>> '{consent,source}' = 'carried'`,
+          sql`${marketingEventOutbox.payload} #>> '{userIdOrAnon,userId}' = ${subjectId}`,
+        ),
+      )
+      .returning({ id: marketingEventOutbox.id });
+    return skipped.length;
+  }
 }

@@ -603,8 +603,8 @@ const envSchema = z
     MARKETING_ATTRIBUTION_ENABLED: z.preprocess(trimEmptyToUndefined, z.string().optional()),
     /**
      * Carry the marketing choice made when a payment or identity check starts: `off` does
-     * nothing, `record` writes and revokes the records, `send` is reserved for building the
-     * conversions from them.
+     * nothing, `record` writes and revokes the records, `send` also builds the
+     * Purchase and CompleteRegistration conversions from them.
      */
     MARKETING_CONSENT_CARRY: z.preprocess(
       trimEmptyToUndefined,

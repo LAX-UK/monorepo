@@ -51,10 +51,17 @@ function fakeDb(rows: unknown[]) {
       seen.where = w;
       return chain;
     },
+    orderBy: () => chain,
+    for: async () => rows,
     limit: async () => rows,
     returning: async () => rows,
   };
-  const db = { insert: () => chain, update: () => chain, select: () => chain };
+  const db: Record<string, unknown> = {
+    insert: () => chain,
+    update: () => chain,
+    select: () => chain,
+  };
+  db.transaction = async (fn: (tx: unknown) => unknown) => fn(db);
   return { repo: new DrizzleMarketingConsentRecordRepository(db as unknown as Database), seen };
 }
 

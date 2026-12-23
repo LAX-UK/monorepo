@@ -82,7 +82,8 @@ export type BidPlacedCustomData = {
 };
 
 export type PurchaseCustomData = {
-  lotId: string;
+  /** Absent for a private sale payment, which is not for a lot. */
+  lotId?: string;
   paymentId?: string;
   valueMinor: number;
   currencyCode: string;

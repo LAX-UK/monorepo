@@ -75,6 +75,7 @@ export function createMarketingEventsContext(
     1000,
     1000,
     metaCircuitBreaker,
+    (eventId) => marketingEventOutboxWorker.isClaimed(eventId),
   );
 
   const marketingEventsQueue = new Queue<MarketingEvent>(
@@ -100,6 +101,8 @@ export function registerMarketingCapiBatchWorkers(
   const marketingCapiBatchWorker = new Worker<ResolvedMarketingEvent>(
     MARKETING_EVENTS_CAPI_BATCH_QUEUE_NAME,
     async (job) => {
+      // A withdrawal marks a claimed carried row skipped; such an event is not sent.
+      if (!(await deps.marketingEventOutboxWorker.isClaimed(job.data.eventId))) return;
       await ctx.marketingCapiBatchCollector.add(job.data);
     },
     { ...bullConnection, concurrency: 1 },
