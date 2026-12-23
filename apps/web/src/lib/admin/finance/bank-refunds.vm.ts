@@ -1,0 +1,151 @@
+import { buildListHref } from "@/lib/admin/admin-list-params";
+import {
+  type DataView as StaffDataView,
+  type StatusPresentation,
+  formatStaffMoney,
+} from "@auction/staff-ui";
+import {
+  DIRECT_BANK_REFUND_STATUSES,
+  type DirectBankRefundDto,
+  type DirectBankRefundStatusDto,
+  type EligibleBankRefundDto,
+  type MaskedBankAccount,
+} from "@auction/validators";
+
+export const BANK_REFUNDS_PATH = "/admin/finance/bank-refunds";
+
+export const BANK_REFUNDS_DESCRIPTION =
+  "Money paid back by bank to the account it came from. One person asks, a different person approves, then it is recorded in Books.";
+
+export type BankRefundsSearch = Record<string, string | string[] | undefined>;
+
+/** Where a person lands: the refunds waiting for a second person. */
+export const DEFAULT_BANK_REFUND_STATUS: DirectBankRefundStatusDto = "requested";
+
+const TAB_LABELS: Readonly<Record<DirectBankRefundStatusDto, string>> = {
+  requested: "Waiting for approval",
+  approved: "Approved, to pay",
+  recorded: "Recorded in Books",
+};
+
+export function activeBankRefundStatus(search: BankRefundsSearch): DirectBankRefundStatusDto {
+  const raw = typeof search.status === "string" ? search.status : "";
+  return (DIRECT_BANK_REFUND_STATUSES as readonly string[]).includes(raw)
+    ? (raw as DirectBankRefundStatusDto)
+    : DEFAULT_BANK_REFUND_STATUS;
+}
+
+export function bankRefundsHref(
+  search: Record<string, string>,
+  patch: { status?: DirectBankRefundStatusDto | null },
+): string {
+  return buildListHref(BANK_REFUNDS_PATH, search, patch);
+}
+
+export function bankRefundTabs(search: Record<string, string>): StaffDataView[] {
+  return DIRECT_BANK_REFUND_STATUSES.map((status) => ({
+    id: status,
+    label: TAB_LABELS[status],
+    href: bankRefundsHref(search, {
+      status: status === DEFAULT_BANK_REFUND_STATUS ? null : status,
+    }),
+  }));
+}
+
+const STATUS_PRESENTATION: Readonly<Record<DirectBankRefundStatusDto, StatusPresentation>> = {
+  requested: { label: "Waiting for approval", tone: "warning" },
+  approved: { label: "Approved, to pay", tone: "info" },
+  recorded: { label: "Recorded", tone: "success" },
+};
+
+export function bankRefundStatus(status: DirectBankRefundStatusDto): StatusPresentation {
+  return STATUS_PRESENTATION[status];
+}
+
+/** "12-34-56 · ending 5678": the only way an account is ever shown. */
+export function destinationLabel(account: MaskedBankAccount): string {
+  const code = account.sortCode.replace(/\D/g, "");
+  const sort =
+    code.length === 6 ? `${code.slice(0, 2)}-${code.slice(2, 4)}-${code.slice(4)}` : code;
+  return `${sort} · ending ${account.accountLast4}`;
+}
+
+export const BANK_REFUND_EMPTY_COPY: Readonly<
+  Record<DirectBankRefundStatusDto, { title: string; description: string }>
+> = {
+  requested: {
+    title: "No bank refunds are waiting for approval",
+    description:
+      "When someone asks to refund a payment by bank, it appears here for a different member of staff to approve. Refunds go only to the account the money came from.",
+  },
+  approved: {
+    title: "Nothing is waiting to be recorded",
+    description:
+      "Once a refund is approved and paid from the bank, record the day it was paid so it reaches Books.",
+  },
+  recorded: {
+    title: "No bank refunds have been recorded yet",
+    description: "Refunds recorded in Books appear here with what Books answered.",
+  },
+};
+
+export const BANK_REFUND_COPY = {
+  requestLabel: "Request bank refund",
+  requestTitle: "Request a bank refund",
+  requestDescription:
+    "The refund goes to the account the money came from. A different member of staff approves it before it is paid.",
+  paymentLabel: "Payment ID",
+  paymentHelp: "The payment the money came in on. Open it from Payments to copy its ID.",
+  lookUp: "Look up",
+  amountLabel: "Amount to refund",
+  reasonLabel: "Reason",
+  reasonHelp: "Kept in the audit trail for the person who approves it.",
+  reasonPlaceholder: "Why this payment is being refunded by bank",
+  destinationNote: "This is the account the money came from. It cannot be changed here.",
+  noCreditNotes: "This payment has no credit note that a bank refund can go against.",
+  requestSuccess: "Bank refund requested. A different member of staff must approve it.",
+  approveSuccess: "Bank refund approved. Pay it from the bank, then record the day it was paid.",
+  recordSuccess: "Bank refund recorded. It will reach Books shortly.",
+  failureTitle: "Nothing was changed",
+  recordTitle: "Record the bank refund",
+  recordDescription:
+    "Record this once the money has left the bank. It is then recorded in Books against the credit note.",
+  paidOnLabel: "Day paid",
+  paidOnMissing: "Enter the day the refund left the bank.",
+} as const;
+
+export function requestFacts(
+  creditNote: EligibleBankRefundDto["creditNotes"][number],
+  destination: MaskedBankAccount,
+): { label: string; value: string; numeric?: boolean }[] {
+  return [
+    { label: "Refund to", value: destinationLabel(destination) },
+    { label: "Credit note", value: creditNote.reference },
+    {
+      label: "Can still be refunded",
+      value: formatStaffMoney(creditNote.refundablePence),
+      numeric: true,
+    },
+  ];
+}
+
+export function approveTitle(refund: DirectBankRefundDto): string {
+  return `Approve a bank refund of ${formatStaffMoney(refund.amountPence)}?`;
+}
+
+export function approveFacts(
+  refund: DirectBankRefundDto,
+): { label: string; value: string; numeric?: boolean }[] {
+  return [
+    { label: "Amount", value: formatStaffMoney(refund.amountPence), numeric: true },
+    { label: "Refund to", value: destinationLabel(refund.destination) },
+    { label: "Credit note", value: refund.creditNoteReference },
+    { label: "Asked by", value: refund.requestedBy.name },
+    { label: "Reason", value: refund.reason },
+  ];
+}
+
+/** The message a row's panel shows when the signed-in person asked for it themselves. */
+export function ownRequestNotice(refund: DirectBankRefundDto): string | null {
+  return refund.status === "requested" && !refund.canApprove ? refund.approveRefusal : null;
+}

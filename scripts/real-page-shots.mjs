@@ -284,6 +284,24 @@ const ROUTES = [
   // The buyer's purchase page for a re-invoiced sale: the new invoice and the replaced one, on
   // fixture data built with the page's own view models.
   { id: "reinvoice-purchase", app: "web", path: "/dev/reinvoice/purchase", standalone: true },
+  // Bank refunds (Finance): the request form, the approve screen, a refused self-approval and the
+  // empty state, on fixture data. The dialogs open on the page; the setup only waits for them.
+  ...[
+    "request-form",
+    "approve-screen",
+    "self-approval-refused",
+    "empty-state",
+    "list",
+    "recorded",
+  ].map((state) => ({
+    id: `bank-refunds-${state}`,
+    app: "web",
+    path: `/dev/bank-refunds?only=${state}`,
+    standalone: true,
+    ...(["request-form", "approve-screen", "self-approval-refused"].includes(state)
+      ? { setup: "bank-refunds-dialog" }
+      : {}),
+  })),
   // Bid admin view models: the dashboard's metric tiles, a submission's header badges, the audit
   // log (event amounts) and the private sales list. The private sale needs `db:seed:demo-full`.
   { id: "admin-dashboard", app: "web", path: "/admin", auth: "staff" },
@@ -876,6 +894,16 @@ async function reinvoiceDialog(page) {
 }
 
 const SETUPS = {
+  /** A fixture page that opens its dialog itself: wait for it and show it from its top. */
+  "bank-refunds-dialog": async (page) => {
+    const dialog = page.getByRole("dialog");
+    await dialog.waitFor({ state: "visible", timeout: 20_000 });
+    await dialog.evaluate((el) => {
+      el.scrollTop = 0;
+      for (const child of el.querySelectorAll("*")) child.scrollTop = 0;
+    });
+    await page.waitForTimeout(500);
+  },
   "reinvoice-confirm": async (page) => {
     await reinvoiceDialog(page);
   },
