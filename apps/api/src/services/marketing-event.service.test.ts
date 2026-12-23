@@ -24,6 +24,7 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn().mockResolvedValue(undefined),
+      skipPendingCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn() };
     const gate = { isAllowed: () => false };
@@ -41,6 +42,7 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn(),
+      skipPendingCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
     const svc = new MarketingEventService(outbox, queue, new EventMarketingConsentGate());
@@ -56,6 +58,7 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn(),
+      skipPendingCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn() };
     const svc = new MarketingEventService(outbox, queue, new EventMarketingConsentGate());
@@ -71,6 +74,7 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn().mockResolvedValue(undefined),
+      skipPendingCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn() };
     const gate = { isAllowed: () => false };
@@ -88,6 +92,7 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn(),
+      skipPendingCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn() };
     const svc = new MarketingEventService(outbox, queue, new EventMarketingConsentGate());
@@ -102,6 +107,7 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn(),
+      skipPendingCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn() };
     const svc = new MarketingEventService(outbox, queue, new EventMarketingConsentGate());
@@ -121,6 +127,7 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn(),
+      skipPendingCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn() };
     const log = { debug: vi.fn() };
@@ -142,6 +149,7 @@ describe("MarketingEventService", () => {
       ack: vi.fn(),
       fail: vi.fn(),
       markSkipped: vi.fn(),
+      skipPendingCarriedFor: vi.fn(),
     };
     const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
     const svc = new MarketingEventService(outbox, queue, new EventMarketingConsentGate());

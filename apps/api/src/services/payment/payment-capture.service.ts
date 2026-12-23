@@ -19,6 +19,7 @@ import type {
   IPaymentCaptureInTransaction,
   IPaymentCaptureService,
 } from "../interfaces/payment-capture.js";
+import type { IServerConversions } from "../interfaces/server-conversions.js";
 import type { NotificationDispatcher } from "../notification.dispatcher.js";
 import type { NotificationFactory } from "../notification.factory.js";
 import { chargeIdFromPaymentIntent } from "../stripe/stripe-charge-id.js";
@@ -54,6 +55,8 @@ export class PaymentCaptureService implements IPaymentCaptureService, IPaymentCa
     private readonly checkoutCleanup: ICheckoutCleanupAfterCapture | null = null,
     /** Receives a failed follow-up step, so it never undoes or hides a committed capture. */
     private readonly errorReporter: IErrorReporter | undefined = undefined,
+    /** Sends the Purchase to marketing when a person agreed to it; this service passes facts only. */
+    private readonly serverConversions: IServerConversions | null = null,
   ) {}
 
   async capture(input: CapturePaymentInput): Promise<CapturePaymentResult> {
@@ -155,9 +158,20 @@ export class PaymentCaptureService implements IPaymentCaptureService, IPaymentCa
       actorUserId: input.actorUserId ?? null,
       actingLegalEntityId: p.sellerLegalEntityId ?? null,
     });
+    const enqueueConversion = await this.serverConversions?.purchaseCaptured(
+      {
+        paymentId: p.id,
+        paymentGroupId: p.paymentGroupId ?? null,
+        lotId: p.lotId,
+        valueMinor: gbpAmountToPence(p.amount),
+        currency: "GBP",
+      },
+      tx,
+    );
 
     const afterCommit = async () => {
       try {
+        await enqueueConversion?.();
         const after = (await this.payments.findById(input.paymentId)) ?? p;
         await dispatchPaymentReceived({
           payment: after,

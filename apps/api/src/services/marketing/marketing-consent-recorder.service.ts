@@ -1,5 +1,7 @@
+import type { Database } from "@auction/db";
 import type {
   IMarketingConsentRecordRepository,
+  ITransactionRunner,
   MarketingConsentAction,
 } from "@auction/persistence/interfaces";
 import type { AppLogger } from "../../lib/logger.js";
@@ -9,8 +11,24 @@ import type {
   MarketingConsentRequest,
   MarketingConsentRevokeReason,
 } from "../interfaces/marketing-consent-recorder.js";
+import type { IMarketingEventOutboxRepository } from "../interfaces/marketing-event-outbox.js";
+
+const CONSENT_WITHDRAWN_REASON = "consent_withdrawn";
 
 export type MarketingConsentCarryMode = "off" | "record" | "send";
+
+/**
+ * What a withdrawal also has to reach: events already staged from the person's carried consent.
+ * They are skipped in the transaction that revokes the records, so the two cannot disagree. The
+ * alternative, a worker that re-reads the record before it sends, needs a link from the event to
+ * its record (the event carries none) and leaves a send in flight to race the revoke.
+ */
+export type CarriedConsentWithdrawal = {
+  transactions: ITransactionRunner;
+  /** The records, bound to the transaction they are given. */
+  recordsIn: (tx: Database) => IMarketingConsentRecordRepository;
+  outbox: IMarketingEventOutboxRepository;
+};
 
 /** Writes and revokes carried-consent records; with the flag `off` it does nothing. */
 export class MarketingConsentRecorder implements IMarketingConsentRecorder {
@@ -18,6 +36,7 @@ export class MarketingConsentRecorder implements IMarketingConsentRecorder {
     private readonly records: IMarketingConsentRecordRepository,
     private readonly mode: MarketingConsentCarryMode,
     private readonly log: AppLogger,
+    private readonly withdrawal: CarriedConsentWithdrawal,
   ) {}
 
   async record(
@@ -60,12 +79,27 @@ export class MarketingConsentRecorder implements IMarketingConsentRecorder {
   ): Promise<number> {
     if (this.mode === "off") return 0;
     let revoked: number;
+    let pendingSkipped: number;
     try {
-      revoked = await this.records.revokeAllFor(subjectId, reason, chosenBefore);
+      ({ revoked, pendingSkipped } = await this.withdrawal.transactions.runInTransaction(
+        async (tx) => {
+          const count = await this.withdrawal
+            .recordsIn(tx)
+            .revokeAllFor(subjectId, reason, chosenBefore);
+          const skipped = await this.withdrawal.outbox.skipPendingCarriedFor(
+            subjectId,
+            chosenBefore,
+            CONSENT_WITHDRAWN_REASON,
+            tx,
+          );
+          return { revoked: count, pendingSkipped: skipped };
+        },
+      ));
     } catch (error) {
       recordMarketingConsentRecordOutcome("all", "failed");
       throw error;
     }
+    recordMarketingConsentRecordOutcome("all", "pending_skipped", pendingSkipped);
     recordMarketingConsentRecordOutcome(
       "all",
       reason === "withdrawn" ? "revoked_withdrawn" : "revoked_restart",

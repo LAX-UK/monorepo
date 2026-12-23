@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { IServerConversions } from "../interfaces/server-conversions.js";
 import { type KycDecisionApplyInput, KycDecisionProcessor } from "./kyc-decision-processor.js";
 
 const CONN = { marker: "tx" } as never;
@@ -43,6 +44,7 @@ function processor(
     identityHeldSince?: Date | null;
     currentSession?: string;
     invoiceTerms?: { extendOpenInvoices: ReturnType<typeof vi.fn> };
+    serverConversions?: IServerConversions;
   } = {},
 ) {
   const existing = {
@@ -66,7 +68,11 @@ function processor(
     setUserKycStatus: vi.fn().mockResolvedValue(undefined),
     incrementUserKycRetryCount: vi.fn().mockResolvedValue(undefined),
   };
-  return new KycDecisionProcessor(repo as never, (opts.invoiceTerms as never) ?? null);
+  return new KycDecisionProcessor(
+    repo as never,
+    (opts.invoiceTerms as never) ?? null,
+    opts.serverConversions ?? null,
+  );
 }
 
 const DECLINED = input({
@@ -113,6 +119,51 @@ describe("KycDecisionProcessor outcome notice", () => {
   it("says nothing for an older session that is no longer the person's current check", async () => {
     const result = await processor({ currentSession: "sess-2" }).apply(input({}), CONN);
     expect(result.outcomeNotify).toBeUndefined();
+  });
+});
+
+describe("KycDecisionProcessor server conversion", () => {
+  const enqueue = vi.fn();
+  const conversions = () =>
+    ({
+      purchaseCaptured: vi.fn(),
+      identityCheckApproved: vi.fn().mockResolvedValue(enqueue),
+    }) satisfies IServerConversions;
+
+  it("passes the verification's own id and the user, in the decision's transaction, and hands back the enqueue", async () => {
+    const serverConversions = conversions();
+    const result = await processor({ serverConversions }).apply(input({}), CONN);
+    expect(serverConversions.identityCheckApproved).toHaveBeenCalledExactlyOnceWith(
+      { kycSessionId: "v1", userId: "u1" },
+      CONN,
+    );
+    expect(result.conversionAfterCommit).toBe(enqueue);
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it("hands back nothing when nothing was staged", async () => {
+    const serverConversions = conversions();
+    serverConversions.identityCheckApproved.mockResolvedValue(null);
+    const result = await processor({ serverConversions }).apply(input({}), CONN);
+    expect(result).not.toHaveProperty("conversionAfterCommit");
+  });
+
+  it("is not called again for a person who is already verified", async () => {
+    const serverConversions = conversions();
+    await processor({ serverConversions, userKycStatus: "approved" }).apply(input({}), CONN);
+    expect(serverConversions.identityCheckApproved).not.toHaveBeenCalled();
+  });
+
+  it("is not called for a declined or unfinished check or an older session", async () => {
+    const serverConversions = conversions();
+    await processor({ serverConversions }).apply(DECLINED, CONN);
+    await processor({ serverConversions, currentSession: "sess-2" }).apply(input({}), CONN);
+    expect(serverConversions.identityCheckApproved).not.toHaveBeenCalled();
+  });
+
+  it("works without the port", async () => {
+    const result = await processor().apply(input({}), CONN);
+    expect(result).not.toHaveProperty("conversionAfterCommit");
   });
 });
 

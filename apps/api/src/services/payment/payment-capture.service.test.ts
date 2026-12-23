@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { PaymentCaptureNotAppliedError } from "../../lib/errors.js";
 import { mockDomainEventSink } from "../../test/domain-event-sink-mock.js";
 import { transactionRunnerFromDb } from "../../test/transaction-runner-from-db.js";
+import type { IServerConversions } from "../interfaces/server-conversions.js";
 import { PaymentCaptureService } from "./payment-capture.service.js";
 
 function makeTxRunner() {
@@ -19,9 +20,11 @@ function makeCaptureService(deps: {
   } | null;
   checkoutCleanup?: { closeAfterCapture: ReturnType<typeof vi.fn> } | null;
   errorReporter?: { report: ReturnType<typeof vi.fn> };
+  serverConversions?: IServerConversions | null;
+  transactionRunner?: ReturnType<typeof makeTxRunner>;
 }) {
   return new PaymentCaptureService(
-    makeTxRunner(),
+    deps.transactionRunner ?? makeTxRunner(),
     deps.payments as never,
     { findById: vi.fn() } as never,
     { findById: vi.fn() } as never,
@@ -35,8 +38,98 @@ function makeCaptureService(deps: {
     null,
     (deps.checkoutCleanup ?? null) as never,
     deps.errorReporter as never,
+    deps.serverConversions ?? null,
   );
 }
+
+describe("PaymentCaptureService server conversion", () => {
+  const pending = {
+    id: "pay1",
+    lotId: "lot1",
+    paymentGroupId: "grp1",
+    amount: "123.45",
+    status: "pending",
+    stripeChargeId: "ch_1",
+    stripePaymentIntentId: null,
+  };
+
+  function setup(status = "pending") {
+    const order: string[] = [];
+    const enqueue = vi.fn(async () => {
+      order.push("enqueue");
+    });
+    const serverConversions = {
+      purchaseCaptured: vi.fn(async () => {
+        order.push("stage");
+        return enqueue;
+      }),
+      identityCheckApproved: vi.fn(),
+    } satisfies IServerConversions;
+    const transactionRunner = {
+      runInTransaction: async (fn: (tx: unknown) => Promise<unknown>) => {
+        order.push("begin");
+        const result = await fn({ tx: true });
+        order.push("commit");
+        return result;
+      },
+    } as ReturnType<typeof makeTxRunner>;
+    const svc = makeCaptureService({
+      payments: {
+        findById: vi.fn().mockResolvedValue({ ...pending, status }),
+        applyCapturedInTransaction: vi.fn().mockResolvedValue(true),
+      },
+      serverConversions,
+      transactionRunner,
+    });
+    return { svc, serverConversions, enqueue, order };
+  }
+
+  it("passes facts only, stages in the capture transaction and enqueues after the commit", async () => {
+    const { svc, serverConversions, order } = setup();
+    await svc.capture({ paymentId: "pay1", via: "stripe_checkout_webhook" });
+    expect(serverConversions.purchaseCaptured).toHaveBeenCalledExactlyOnceWith(
+      {
+        paymentId: "pay1",
+        paymentGroupId: "grp1",
+        lotId: "lot1",
+        valueMinor: 12345,
+        currency: "GBP",
+      },
+      { tx: true },
+    );
+    expect(order).toEqual(["begin", "stage", "commit", "enqueue"]);
+  });
+
+  it("is not called again for a payment that is already captured", async () => {
+    const { svc, serverConversions } = setup("captured");
+    await expect(
+      svc.capture({ paymentId: "pay1", via: "stripe_checkout_webhook" }),
+    ).resolves.toEqual({ captured: false });
+    expect(serverConversions.purchaseCaptured).not.toHaveBeenCalled();
+  });
+
+  it("in the caller's transaction hands the enqueue back for after the caller commits", async () => {
+    const { svc, serverConversions, enqueue } = setup();
+    const result = await svc.capture({
+      paymentId: "pay1",
+      via: "admin_manual",
+      tx: { tx: "caller" } as never,
+    });
+    expect(serverConversions.purchaseCaptured).toHaveBeenCalledOnce();
+    expect(enqueue).not.toHaveBeenCalled();
+    if (!result.captured || !result.afterCommit) throw new Error("expected an afterCommit");
+    await result.afterCommit();
+    expect(enqueue).toHaveBeenCalledOnce();
+  });
+
+  it("captures as before when nothing was staged", async () => {
+    const { svc, serverConversions } = setup();
+    serverConversions.purchaseCaptured.mockResolvedValue(null as never);
+    await expect(
+      svc.capture({ paymentId: "pay1", via: "stripe_checkout_webhook" }),
+    ).resolves.toEqual({ captured: true });
+  });
+});
 
 describe("PaymentCaptureService", () => {
   describe("checkout cleanup", () => {

@@ -178,6 +178,7 @@ export function createPaymentsServices(
   } = platform;
   const {
     marketingEventService,
+    serverConversions,
     mediaUrlResolver,
     catalogueMediaUrlResolver,
     sourceOfFundsService,
@@ -302,6 +303,7 @@ export function createPaymentsServices(
     unappliedMoney,
     checkoutSessionLifecycle,
     errorReporter,
+    serverConversions,
   );
   const stripeCustomerGateway = new StripeCustomerGateway(
     env,
