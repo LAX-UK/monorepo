@@ -140,7 +140,7 @@ function ImagePicture({
         data-viewer-picture=""
         onLoad={handleLoad}
         onError={onError}
-        className="absolute inset-0 size-full select-none object-contain transition-opacity duration-[var(--lax-motion-enter)]"
+        className="absolute inset-0 size-full select-none object-contain transition-opacity duration-lax-enter"
         style={{ opacity: loaded ? 1 : 0 }}
       />
       {zoomed && slide.zoomSrc ? (
@@ -157,7 +157,7 @@ function ImagePicture({
             setZoomLoaded(true);
             onOriginalWidth(event.currentTarget.naturalWidth);
           }}
-          className="absolute inset-0 size-full select-none object-contain transition-opacity duration-[var(--lax-motion-enter)]"
+          className="absolute inset-0 size-full select-none object-contain transition-opacity duration-lax-enter"
           style={{ opacity: zoomLoaded ? 1 : 0 }}
         />
       ) : null}
