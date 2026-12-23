@@ -11,4 +11,4 @@ export const DISCLOSURE_ROW_SUMMARY =
 
 export const DISCLOSURE_ROW_CHEVRON = "translate-y-0.5 text-muted-foreground";
 
-export const DISCLOSURE_ROW_PANEL = "text-sm text-inherit";
+export const DISCLOSURE_ROW_PANEL = "font-[family-name:inherit] text-sm text-inherit";

@@ -18,8 +18,8 @@ export function HomeRoleGuide({ question, explanation }: Props) {
       <Disclosure
         hideChevron
         className="border-t border-lax-line pt-4"
-        summaryClassName="inline-flex min-h-11 w-auto justify-start gap-2 text-lax-muted transition-colors hover:text-lax-fg"
-        panelClassName="pb-0"
+        summaryClassName="inline-flex min-h-11 w-auto justify-start gap-2 py-0 font-[family-name:inherit] font-normal text-lax-muted transition-colors hover:text-lax-fg"
+        panelClassName="pb-0 font-[family-name:inherit]"
         title={
           <span className="inline-flex items-center gap-2">
             <ChevronRight

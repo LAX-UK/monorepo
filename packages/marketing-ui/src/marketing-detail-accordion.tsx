@@ -46,7 +46,7 @@ export function MarketingDetailAccordion({
           className="border-b border-outline-variant/40"
           summaryClassName="min-h-11 items-start rounded-md py-4 font-label text-sm font-semibold text-on-surface hover:text-on-surface"
           chevronClassName="size-5 text-on-surface"
-          panelClassName="pb-8 text-sm leading-7 text-on-surface-variant"
+          panelClassName="pb-8 font-[family-name:inherit] text-sm leading-7 text-on-surface-variant"
           {...(Heading ? { headingAs: Heading } : {})}
           {...(exclusive ? { name } : {})}
           {...(defaultOpen.includes(item.id) ? { defaultOpen: true } : {})}
