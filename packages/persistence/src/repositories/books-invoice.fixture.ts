@@ -15,6 +15,8 @@ export type BuyerInvoiceCase = {
   sellerLegalEntityId: string;
   /** Bid's Books mode while the invoice is read. */
   booksMode: BooksMode;
+  /** Bid's Xero mode while the invoice is read; defaults to off. */
+  xeroMode?: "off" | "live";
   /** LAX's own number on the invoice (`bid_invoice.number`), if assigned. */
   laxNumber?: string | null;
   voided?: boolean;
@@ -49,10 +51,10 @@ export async function seedBuyerInvoiceCase(
   });
   await db
     .insert(accountingSourceSetting)
-    .values({ product: "bid", xeroMode: "off", booksMode: input.booksMode })
+    .values({ product: "bid", xeroMode: input.xeroMode ?? "off", booksMode: input.booksMode })
     .onConflictDoUpdate({
       target: accountingSourceSetting.product,
-      set: { xeroMode: "off", booksMode: input.booksMode },
+      set: { xeroMode: input.xeroMode ?? "off", booksMode: input.booksMode },
     });
   const doc = input.document;
   if (!doc) return { invoiceId, documentId: null };

@@ -92,7 +92,7 @@ describe("toPaymentDisplayRows", () => {
       kind: "invoice",
       href: "/purchases/lot-9/documents/doc-7",
       label: "View invoice",
-      ariaLabel: "Download invoice for Two figures",
+      ariaLabel: "View invoice for Two figures (opens in a new tab)",
     });
   });
 
@@ -110,7 +110,7 @@ describe("toPaymentDisplayRows", () => {
       kind: "invoice",
       href: "/purchases/lot-9/invoice",
       label: "View invoice",
-      ariaLabel: "Download invoice for Two figures",
+      ariaLabel: "View invoice for Two figures (opens in a new tab)",
     });
   });
 

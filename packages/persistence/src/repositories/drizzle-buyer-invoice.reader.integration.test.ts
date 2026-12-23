@@ -92,6 +92,16 @@ const ROWS: Row[] = [
     expected: null,
   },
   {
+    name: "Xero live, Books off: LAX's own number, never Xero's",
+    seed: {
+      booksMode: "off",
+      xeroMode: "live",
+      laxNumber: "INV-5",
+      document: { provider: "xero", targetMode: "live", number: "XERO-INV-0042" },
+    },
+    expected: { kind: "lax", number: "INV-5" },
+  },
+  {
     name: "live, document issued by Xero (not Books): not shown",
     seed: { booksMode: "live", document: { provider: "xero" } },
     expected: null,

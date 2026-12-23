@@ -89,7 +89,7 @@ function buildPrimaryAction(row: MyPaymentRow): PaymentDisplayRow["primaryAction
       kind: "invoice",
       href: invoiceHref,
       label: "View invoice",
-      ariaLabel: `Download invoice for ${row.lotTitle}`,
+      ariaLabel: `View invoice for ${row.lotTitle} (opens in a new tab)`,
     };
   }
   return { kind: "none" };

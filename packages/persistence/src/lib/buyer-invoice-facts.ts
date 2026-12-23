@@ -49,6 +49,7 @@ export function buyerInvoiceFactsSql(invoiceId: AnyPgColumn): SQL<BuyerInvoiceFa
            and d.target_mode = 'live'
            and d.state = 'issued'
            and d.provider_number is not null
+           and d.provider_number <> ''
            and c.rehearsal = false
            and d.lax_reference = ${BID_INVOICE_REFERENCE_PREFIX} || lower(bi.id::text)
          order by d.created_at, d.id
