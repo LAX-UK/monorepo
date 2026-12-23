@@ -1,75 +1,7 @@
 [
 	{
-		"name": "artists-1440-light",
-		"busyDuringLoading": 1,
-		"shifts": 0,
-		"cls": 0,
-		"geometryDelta_xywh": {
-			"h1": "0,0,0,0",
-			"action": "0,0,0,0",
-			"toolbar": "0,0,0,0",
-			"th0": "0,0,0,0",
-			"thLast": "0,0,0,0",
-			"row0": "0,0,0,0",
-			"phoneRow0": "-",
-			"phoneRow1": "-",
-			"cards": ["0,0,0,841"]
-		}
-	},
-	{
-		"name": "clients-1440-light",
-		"busyDuringLoading": 1,
-		"shifts": 0,
-		"cls": 0,
-		"geometryDelta_xywh": {
-			"h1": "0,0,0,0",
-			"action": "-",
-			"toolbar": "0,0,0,0",
-			"th0": "0,0,0,0",
-			"thLast": "0,0,0,0",
-			"row0": "0,0,0,0",
-			"phoneRow0": "-",
-			"phoneRow1": "-",
-			"cards": ["0,0,0,1017"]
-		}
-	},
-	{
-		"name": "artists-375-dark",
-		"busyDuringLoading": 1,
-		"shifts": 0,
-		"cls": 0,
-		"geometryDelta_xywh": {
-			"h1": "0,0,0,0",
-			"action": "0,0,0,0",
-			"toolbar": "0,0,0,0",
-			"th0": "-",
-			"thLast": "-",
-			"row0": "-",
-			"phoneRow0": "0,0,0,0",
-			"phoneRow1": "0,0,0,0",
-			"cards": ["0,0,0,1945"]
-		}
-	},
-	{
-		"name": "clients-375-dark",
-		"busyDuringLoading": 1,
-		"shifts": 0,
-		"cls": 0,
-		"geometryDelta_xywh": {
-			"h1": "0,0,0,0",
-			"action": "-",
-			"toolbar": "0,0,0,0",
-			"th0": "-",
-			"thLast": "-",
-			"row0": "-",
-			"phoneRow0": "0,0,0,0",
-			"phoneRow1": "0,0,0,0",
-			"cards": ["0,0,0,1945"]
-		}
-	},
-	{
 		"name": "artist-record-1440-light",
-		"busyDuringLoading": 1,
+		"busyDuringLoading": 2,
 		"shifts": 0,
 		"cls": 0,
 		"geometryDelta_xywh": {
@@ -86,7 +18,7 @@
 	},
 	{
 		"name": "artist-record-375-dark",
-		"busyDuringLoading": 1,
+		"busyDuringLoading": 2,
 		"shifts": 0,
 		"cls": 0,
 		"geometryDelta_xywh": {
@@ -103,7 +35,7 @@
 	},
 	{
 		"name": "client-record-1440-light",
-		"busyDuringLoading": 1,
+		"busyDuringLoading": 2,
 		"shifts": 0,
 		"cls": 0,
 		"geometryDelta_xywh": {
@@ -116,6 +48,23 @@
 			"phoneRow0": "-",
 			"phoneRow1": "-",
 			"cards": ["0,24,0,-56", "n/a"]
+		}
+	},
+	{
+		"name": "client-record-375-dark",
+		"busyDuringLoading": 2,
+		"shifts": 0,
+		"cls": 0,
+		"geometryDelta_xywh": {
+			"h1": "missing",
+			"action": "missing",
+			"toolbar": "-",
+			"th0": "-",
+			"thLast": "-",
+			"row0": "-",
+			"phoneRow0": "-",
+			"phoneRow1": "-",
+			"cards": ["0,72,0,31", "n/a"]
 		}
 	}
 ]
