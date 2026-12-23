@@ -21,6 +21,21 @@ describe("buildFooterLegalColumn", () => {
     ]);
   });
 
+  it("adds shipping and logistics after cookies, only where the product gives a page", () => {
+    const withShipping = buildFooterLegalColumn("bid", {
+      cookies: "/cookies",
+      shipping: "/shipping",
+      cookiePreferences: "#cookie-preferences",
+    });
+    expect(withShipping?.links).toEqual([
+      { label: "Cookie policy", href: "/cookies" },
+      { label: "Shipping & logistics", href: "/shipping" },
+      { label: "Cookie settings", href: "#cookie-preferences" },
+    ]);
+    const without = buildFooterLegalColumn("shop", { cookies: "/legal/cookies" });
+    expect(without?.links.map((link) => link.label)).not.toContain("Shipping & logistics");
+  });
+
   it("names each document as the company that runs the product names it", () => {
     for (const product of ["shop", "art"] as const) {
       const column = buildFooterLegalColumn(product, { cookies: "/legal/cookies" });

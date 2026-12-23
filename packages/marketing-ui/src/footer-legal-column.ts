@@ -12,6 +12,8 @@ export const FOOTER_LEGAL = {
   index: "Legal and policies",
   terms: LEGAL_DOCUMENT_NAMES["london-auction-xchange"].terms,
   privacy: LEGAL_DOCUMENT_NAMES["london-auction-xchange"].privacy,
+  /** Bid's shipping page; the legal hub lists it, and a product with no such page leaves it out. */
+  shipping: "Shipping & logistics",
   cookiePreferences: "Cookie settings",
 } as const;
 
@@ -21,7 +23,14 @@ export const FOOTER_LEGAL = {
  */
 export const COOKIE_SETTINGS_HASH = "#cookie-settings";
 
-const LEGAL_LINK_ORDER = ["index", "terms", "privacy", "cookies", "cookiePreferences"] as const;
+const LEGAL_LINK_ORDER = [
+  "index",
+  "terms",
+  "privacy",
+  "cookies",
+  "shipping",
+  "cookiePreferences",
+] as const;
 
 type FooterLegalLink = (typeof LEGAL_LINK_ORDER)[number];
 
@@ -31,12 +40,14 @@ type FooterLegalHrefs = {
   terms?: string | undefined;
   privacy?: string | undefined;
   cookies?: string | undefined;
+  /** Shipping and logistics, for a product that publishes it. */
+  shipping?: string | undefined;
   /** Reopens the consent choices. */
   cookiePreferences?: string | undefined;
 };
 
 /**
- * The Legal column of a LAX footer: the index of every policy, then terms, privacy and cookies,
+ * The Legal column of a LAX footer: the index of every policy, then terms, privacy, cookies and shipping,
  * each by the name the company that runs `product` gives it. Each product says where those live;
  * a link it has no page for is left out, and the column is `null` when nothing is left. The full
  * list stays one click away, behind the index.
@@ -51,6 +62,7 @@ export function buildFooterLegalColumn(
     terms: names.terms,
     privacy: names.privacy,
     cookies: names.cookies,
+    shipping: FOOTER_LEGAL.shipping,
     cookiePreferences: FOOTER_LEGAL.cookiePreferences,
   };
   const links: MarketingFooterLink[] = LEGAL_LINK_ORDER.flatMap((key) => {

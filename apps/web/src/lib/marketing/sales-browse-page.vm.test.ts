@@ -111,6 +111,18 @@ describe("buildSalesBrowsePageVM: featured sales", () => {
     expect(vm.featuredVms).toHaveLength(2);
   });
 
+  it("drops them when every one is already in the list below", () => {
+    const vm = buildSalesBrowsePageVM(
+      input({
+        calendarState: state({ tab: "live" }),
+        saleRows: [live, upcoming],
+        filteredSales: [live, upcoming],
+        featuredRows,
+      }),
+    );
+    expect(vm.featuredVms).toEqual([]);
+  });
+
   it.each(["upcoming", "results"] as const)("never shows them above the %s tab", (tab) => {
     const vm = buildSalesBrowsePageVM(
       input({
