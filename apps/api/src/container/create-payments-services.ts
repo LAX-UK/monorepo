@@ -13,6 +13,7 @@ import {
 import {
   DrizzleBidActorEligibilityReader,
   DrizzleBidInvoiceRepository,
+  DrizzleBuyerInvoiceReader,
   DrizzleCommissionVatSettingReader,
   DrizzleLotFulfilmentRepository,
   DrizzlePaymentCheckoutSessionRepository,
@@ -48,6 +49,7 @@ import { LotFulfilmentBuyerNotifier } from "../services/lot-fulfilment/lot-fulfi
 import { LotInvoiceInitiationService } from "../services/lot-invoice-initiation.service.js";
 import { PaymentService } from "../services/payment.service.js";
 import { BankTransferCheckoutRail } from "../services/payment/bank-transfer-checkout.rail.js";
+import { BooksBuyerInvoiceCopies } from "../services/payment/buyer-invoice-copies.js";
 import { CardCheckoutRail } from "../services/payment/card-checkout.rail.js";
 import { LateCaptureGate } from "../services/payment/late-capture-gate.js";
 import { LegalEntityBuyerPaymentAuthority } from "../services/payment/legal-entity-buyer-payment-authority.js";
@@ -414,6 +416,7 @@ export function createPaymentsServices(
     new InvoiceDueDateExtender(bidInvoiceRepo),
     repos.paymentRefundRepository,
     refundWatch,
+    new BooksBuyerInvoiceCopies({ invoices: new DrizzleBuyerInvoiceReader(db), errorReporter }),
   );
 
   const invoiceRaiser = new InvoiceRaiser({ invoices: bidInvoiceRepo, sales: saleRepo });

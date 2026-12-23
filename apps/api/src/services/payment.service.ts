@@ -24,7 +24,7 @@ import type {
   ISaleRepository,
   IUserRepository,
 } from "@auction/persistence/interfaces";
-import type { PaymentStatus, StaffRoles } from "@auction/types";
+import type { StaffRoles } from "@auction/types";
 import type { Result } from "neverthrow";
 import type { AuthzError, LotError, PaymentProviderError } from "../lib/errors.js";
 import type { IXeroPaymentRecorder } from "./accounting/xero-payment-recorder.js";
@@ -46,6 +46,7 @@ import type { MediaUrlResolver } from "./media-url-resolver.js";
 import type { NotificationDispatcher } from "./notification.dispatcher.js";
 import type { NotificationFactory } from "./notification.factory.js";
 import type { MyPaymentRowDTO } from "./payment-me-presenter.js";
+import type { IBuyerInvoiceCopies } from "./payment/buyer-invoice-copies.js";
 import type { CheckoutOrchestratorDeps } from "./payment/checkout-orchestrator.js";
 import { LegalEntityBuyerPaymentAuthority } from "./payment/legal-entity-buyer-payment-authority.js";
 import {
@@ -66,6 +67,7 @@ import {
   reinstateBlockedCapture,
 } from "./payment/payment-blocked-capture-ops.js";
 import {
+  type BuyerPaymentListOptions,
   type EntityWonLotDTO,
   cancelPendingAsBuyer,
   createPendingForWinner,
@@ -169,6 +171,7 @@ export class PaymentService
     invoiceDueDates: InvoiceDueDateExtender | null = null,
     paymentRefunds: IPaymentRefundLedger | null = null,
     refundWatch: Pick<IStripeRefundWatchRepository, "watch"> | null = null,
+    buyerInvoiceCopies: IBuyerInvoiceCopies | null = null,
   ) {
     const invoiceStore = invoices ?? UNWIRED_INVOICES;
     const checkoutOrchestratorDeps: CheckoutOrchestratorDeps = {
@@ -228,6 +231,7 @@ export class PaymentService
           : REFUSE_ALL_ELIGIBILITY),
       invoiceRecipients: invoiceRecipients ?? WINNER_ONLY,
       heldCheckouts,
+      buyerInvoiceCopies,
     };
   }
 
@@ -252,14 +256,14 @@ export class PaymentService
 
   listMyPaymentsForBuyerApi(
     userId: string,
-    options: { status?: PaymentStatus },
+    options: BuyerPaymentListOptions,
   ): Promise<{ data: MyPaymentRowDTO[] }> {
     return listMyPaymentsForBuyerApi(this.deps, userId, options);
   }
 
   listEntityPaymentsForBuyerApi(
     legalEntityId: string,
-    options: { status?: PaymentStatus },
+    options: BuyerPaymentListOptions,
   ): Promise<{ data: MyPaymentRowDTO[] }> {
     return listEntityPaymentsForBuyerApi(this.deps, legalEntityId, options);
   }

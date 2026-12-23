@@ -1876,3 +1876,5 @@ export type {
   SaleLiveProgressRow,
 } from "./admin-sale-live-progress.reader.js";
 export type { IStaffDepartmentReader } from "./staff-department.reader.js";
+
+export type { BuyerInvoiceFacts, IBuyerInvoiceReader } from "./buyer-invoice.reader.js";

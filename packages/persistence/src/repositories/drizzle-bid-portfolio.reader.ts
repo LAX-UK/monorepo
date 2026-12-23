@@ -8,7 +8,6 @@ import {
   lot,
   lotFulfilment,
   payment,
-  paymentExternalRef,
   paymentGroup,
   payout,
   payoutLine,
@@ -24,6 +23,7 @@ import type {
   BidWonLotFact,
   IBidPortfolioReader,
 } from "../interfaces/bid-portfolio.reader.js";
+import { buyerInvoiceFactsSql } from "../lib/buyer-invoice-facts.js";
 import { loadGroupMembers } from "./payment-group-members.js";
 
 /** The combined payment a row belongs to, or null when its invoice is paid on its own. */
@@ -153,8 +153,7 @@ export class DrizzleBidPortfolioReader implements IBidPortfolioReader {
         amount: payment.amount,
         status: payment.status,
         createdAt: payment.createdAt,
-        invoiceNumber: paymentExternalRef.xeroInvoiceNumber,
-        invoiceUrl: paymentExternalRef.onlineInvoiceUrl,
+        invoice: buyerInvoiceFactsSql(payment.invoiceId),
         groupId: paymentGroup.id,
         groupStatus: paymentGroup.status,
         groupRail: paymentGroup.checkoutRail,
@@ -162,7 +161,6 @@ export class DrizzleBidPortfolioReader implements IBidPortfolioReader {
         groupReceived: paymentGroup.amountReceived,
       })
       .from(payment)
-      .leftJoin(paymentExternalRef, eq(paymentExternalRef.paymentId, payment.id))
       .leftJoin(paymentGroup, eq(paymentGroup.id, payment.paymentGroupId))
       .where(
         or(
@@ -184,7 +182,8 @@ export class DrizzleBidPortfolioReader implements IBidPortfolioReader {
       amount: row.amount,
       status: row.status,
       createdAt: row.createdAt,
-      hasInvoice: row.invoiceNumber !== null || row.invoiceUrl !== null,
+      // An invoice to show: Books' once issued, LAX's own while Books is not live.
+      hasInvoice: row.invoice !== null,
       group: groupOf(members, row),
     }));
   }

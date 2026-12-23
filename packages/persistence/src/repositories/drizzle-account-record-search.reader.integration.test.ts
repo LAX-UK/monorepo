@@ -17,6 +17,7 @@ import {
 import { accountSearchTerms } from "@auction/domain";
 import { describe, expect, it } from "vitest";
 import type { AccountSearchCriteria } from "../interfaces/account-record-search.reader.js";
+import { seedIssuedBooksInvoice } from "./books-invoice.fixture.js";
 import { DrizzleAccountRecordSearchReader } from "./drizzle-account-record-search.reader.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
@@ -219,19 +220,33 @@ describe.skipIf(!HAS_DB)("account record search reader (integration)", () => {
           status: "captured" as const,
           createdAt: now,
         });
+        const pendingPaymentId = randomUUID();
+        const issued = (lotId: string, buyer: string, number: string) =>
+          seedIssuedBooksInvoice(tx, {
+            lotId,
+            buyerLegalEntityId: buyer,
+            sellerLegalEntityId: otherOrgId,
+            number,
+          });
         await tx.insert(payment).values([
-          newPayment(ids.payment, ids.wonByOwner, ownerId, orgId),
-          newPayment(ids.otherPayment, ids.wonByOtherOrg, strangerId, otherOrgId),
+          {
+            ...newPayment(ids.payment, ids.wonByOwner, ownerId, orgId),
+            invoiceId: await issued(ids.wonByOwner, orgId, `INV-${tag}-1`),
+          },
+          {
+            ...newPayment(ids.otherPayment, ids.wonByOtherOrg, strangerId, otherOrgId),
+            invoiceId: await issued(ids.wonByOtherOrg, otherOrgId, `INV-${tag}-2`),
+          },
           // An invoice raised for the agent's win and not paid yet.
           {
-            ...newPayment(randomUUID(), ids.wonByAgent, agentId, orgId),
+            ...newPayment(pendingPaymentId, ids.wonByAgent, agentId, orgId),
             status: "pending" as const,
           },
         ]);
-        await tx.insert(paymentExternalRef).values([
-          { paymentId: ids.payment, xeroInvoiceNumber: `INV-${tag}-1` },
-          { paymentId: ids.otherPayment, xeroInvoiceNumber: `INV-${tag}-2` },
-        ]);
+        // A Xero number on the pending invoice is never found: only Books' number is.
+        await tx
+          .insert(paymentExternalRef)
+          .values({ paymentId: pendingPaymentId, xeroInvoiceNumber: `INV-${tag}-X` });
 
         const reader = new DrizzleAccountRecordSearchReader(tx as never);
         const criteria = <S>(q: string, scope: S, userId = ownerId): AccountSearchCriteria<S> => {

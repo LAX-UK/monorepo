@@ -17,8 +17,11 @@ export type MyPaymentRow = {
   status: PaymentStatus;
   /** ISO-8601 string. Parsed lazily by the view-model. */
   createdAt: string;
-  invoiceUrl: string | null;
+  /** LAX's stored copy of the invoice Books issued; only for a member who may download it. */
+  invoiceDocumentId: string | null;
   invoiceNumber: string | null;
+  /** Where the invoice downloads from; null when there is none or the member may not take it. */
+  invoiceLink: "books_copy" | "lax_invoice" | null;
   checkoutRail: "card" | "gb_bank_transfer" | null;
   manualReviewReason:
     | "seller_archived"
@@ -79,8 +82,12 @@ export const myPaymentRowSchema = z
       currency: "GBP",
       status: statusResult.success ? statusResult.data : "pending",
       createdAt: String(row.createdAt ?? ""),
-      invoiceUrl: row.invoiceUrl == null ? null : String(row.invoiceUrl),
+      invoiceDocumentId: row.invoiceDocumentId == null ? null : String(row.invoiceDocumentId),
       invoiceNumber: row.invoiceNumber == null ? null : String(row.invoiceNumber),
+      invoiceLink:
+        row.invoiceLink === "books_copy" || row.invoiceLink === "lax_invoice"
+          ? row.invoiceLink
+          : null,
       checkoutRail:
         row.checkoutRail === "card" || row.checkoutRail === "gb_bank_transfer"
           ? row.checkoutRail

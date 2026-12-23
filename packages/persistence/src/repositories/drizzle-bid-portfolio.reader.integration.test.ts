@@ -16,6 +16,7 @@ import {
   user,
 } from "@auction/db/schema";
 import { describe, expect, it } from "vitest";
+import { seedIssuedBooksInvoice } from "./books-invoice.fixture.js";
 import { DrizzleBidPortfolioReader } from "./drizzle-bid-portfolio.reader.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
@@ -197,8 +198,18 @@ describe.skipIf(!HAS_DB)("bid portfolio reader (integration)", () => {
           checkoutRail: "gb_bank_transfer",
           amountReceived: "1000.00",
         });
+        // The paid win has the invoice Books issued live and LAX's copy; the refunded one has none.
+        const paidInvoice = await seedIssuedBooksInvoice(tx, {
+          lotId: wonPaid,
+          buyerLegalEntityId: personalId,
+          sellerLegalEntityId: otherPersonalId,
+          number: "LAX-INV-0001",
+        });
         await tx.insert(payment).values([
-          newPayment(paidPayment, wonPaid, meId, personalId, otherPersonalId, "captured"),
+          {
+            ...newPayment(paidPayment, wonPaid, meId, personalId, otherPersonalId, "captured"),
+            invoiceId: paidInvoice,
+          },
           {
             ...newPayment(
               refundedPayment,
@@ -213,9 +224,10 @@ describe.skipIf(!HAS_DB)("bid portfolio reader (integration)", () => {
           newPayment(soldPayment, soldPaidOut, otherId, otherPersonalId, personalId, "captured"),
           newPayment(billedToOrgPayment, wonBilledToOrg, meId, orgId, otherPersonalId, "captured"),
         ]);
+        // A Xero reference alone is never an invoice for the buyer.
         await tx.insert(paymentExternalRef).values({
-          paymentId: paidPayment,
-          xeroInvoiceNumber: "INV-0001",
+          paymentId: refundedPayment,
+          xeroInvoiceNumber: "INV-0002",
         });
         await tx.insert(lotFulfilment).values({
           lotId: wonPaid,
