@@ -1,5 +1,5 @@
 import { LONDON_TIME_ZONE, formatTime } from "@auction/datetime";
-import { staffFirstName } from "@auction/staff-ui";
+import { staffFirstName } from "@auction/identity-contracts";
 
 /**
  * The title of Home: "Good morning, Alex", "Good afternoon, Alex" or "Good evening, Alex" by the

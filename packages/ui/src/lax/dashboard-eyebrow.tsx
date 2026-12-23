@@ -1,9 +1,10 @@
 import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
 import { formatMastheadDate } from "@auction/datetime/masthead";
 import { cn } from "../lib/utils.js";
+import { Skeleton } from "./skeleton.js";
 
 /** The masthead line's type, shared with its loading skeleton so both are one line tall. */
-export const DASHBOARD_EYEBROW_CLASS = cn(
+const DASHBOARD_EYEBROW_CLASS = cn(
   "font-lax text-lax-12 leading-4 font-medium tracking-[0.02em] text-lax-muted",
   "in-data-[lax-density=client]:text-lax-13 in-data-[lax-density=client]:leading-4",
 );
@@ -28,6 +29,20 @@ export function DashboardEyebrow({ date, className }: DashboardEyebrowProps) {
   return (
     <p className={cn(DASHBOARD_EYEBROW_CLASS, className)}>
       <time dateTime={dayKey(date, LONDON_TIME_ZONE)}>{formatMastheadDate(date)}</time>
+    </p>
+  );
+}
+
+/**
+ * The masthead date's placeholder while a page loads. It takes the date line's own type, so it is
+ * exactly as tall as the date and the title does not move when the date arrives. The date is not
+ * drawn here because a loading shell is not rendered per request, and a day frozen into it could
+ * be wrong; the bar is date-height, not a guess at the date's width.
+ */
+export function DashboardEyebrowSkeleton({ className }: { className?: string }) {
+  return (
+    <p aria-hidden className={cn(DASHBOARD_EYEBROW_CLASS, className)}>
+      <Skeleton className="inline-block h-3 w-36 align-middle" />
     </p>
   );
 }

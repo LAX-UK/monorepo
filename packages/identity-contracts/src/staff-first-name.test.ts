@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { staffFirstName } from "./first-name.js";
+import { staffFirstName } from "./staff-first-name.js";
 
 describe("staffFirstName", () => {
   it("takes the first word, whatever the spacing", () => {

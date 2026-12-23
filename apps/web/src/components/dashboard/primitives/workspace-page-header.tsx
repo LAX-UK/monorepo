@@ -5,10 +5,9 @@ import type { ReactNode } from "react";
 
 /**
  * The description's type, shared with its loading placeholder so a line of either is the same
- * height: 14px on the paragraph line height token.
+ * height. This is the description's established type (leading-relaxed, 22.75px), unchanged.
  */
-export const WORKSPACE_DESCRIPTION_CLASS =
-  "text-lax-14 leading-(--lax-text-14--paragraph) font-body";
+export const WORKSPACE_DESCRIPTION_CLASS = "font-body text-sm leading-relaxed";
 
 export type WorkspacePageHeaderProps = Omit<PageHeaderProps, "title"> & {
   title: ReactNode;

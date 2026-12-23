@@ -1,3 +1,4 @@
+export { staffFirstName } from "./staff-first-name.js";
 export {
   ACCOUNT_BACKUP_CODES_REGENERATE_PATH,
   accountBackupCodesSchema,

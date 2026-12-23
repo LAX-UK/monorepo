@@ -1,4 +1,3 @@
-import { DashboardEyebrowSkeleton } from "@auction/staff-ui";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { WorkspacePageHeader } from "../dashboard/primitives/workspace-page-header";
@@ -28,23 +27,15 @@ describe("Home masthead", () => {
     ).toBeNull();
   });
 
-  it("draws no date in the eyebrow placeholder, and hides it from assistive technology", () => {
-    const { container } = render(<DashboardEyebrowSkeleton />);
-    expect(container.textContent).toBe("");
-    expect(container.querySelector("time")).toBeNull();
-    expect(container.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
-  });
-
   it("shows the title and a date placeholder above it in the loading Home", () => {
     const { container } = render(<HomeSkeleton />);
     const heading = screen.getByRole("heading", { level: 1, name: "Home" });
-    const placeholder = container.querySelector("[aria-hidden='true']");
+    const placeholder = heading.parentElement?.querySelector("p[aria-hidden='true']");
     expect(container.querySelector("time")).toBeNull();
-    expect(placeholder).not.toBeNull();
-    expect(
-      placeholder?.compareDocumentPosition(heading) &&
-        placeholder.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(placeholder).toBeTruthy();
+    expect(placeholder?.compareDocumentPosition(heading) ?? 0).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
   it("reserves the description's place while loading, and gives way to a real description", () => {

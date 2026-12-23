@@ -1,7 +1,7 @@
 import { DashboardPage } from "@/components/dashboard/dashboard-page";
 import { DashboardPageHeader } from "@/components/dashboard/primitives/dashboard-page-header";
 import { WORKSPACE_DESCRIPTION_CLASS } from "@/components/dashboard/primitives/workspace-page-header";
-import { DashboardEyebrowSkeleton } from "@auction/staff-ui";
+import { DashboardEyebrowSkeleton } from "@auction/ui/lax/dashboard-eyebrow";
 import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
 import { Skeleton } from "@auction/ui/lax/skeleton";
 import { cn } from "@auction/ui/lib/utils";
@@ -38,16 +38,14 @@ function SaleCardSkeleton({ className }: { className?: string }) {
 
 /**
  * The lines under the title, in the description's own type (so a line is the same height as one of
- * text): three lines on a phone, where the longest descriptions wrap to three, one from `sm`.
+ * text): two lines on a phone, where the descriptions (37 to 67 characters) wrap to at most two,
+ * and one from `sm`.
  */
 function DescriptionSkeleton() {
   return (
     <div aria-hidden className={WORKSPACE_DESCRIPTION_CLASS}>
       <p>
         <Skeleton className="inline-block h-3.5 w-full max-w-md align-middle" />
-      </p>
-      <p className="sm:hidden">
-        <Skeleton className="inline-block h-3.5 w-full align-middle" />
       </p>
       <p className="sm:hidden">
         <Skeleton className="inline-block h-3.5 w-2/3 align-middle" />

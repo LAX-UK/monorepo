@@ -1,4 +1,4 @@
-import { staffFirstName } from "@auction/staff-ui";
+import { staffFirstName } from "@auction/identity-contracts";
 
 /**
  * Who is signed in, for the account menu: name and email from the ID token the session already
