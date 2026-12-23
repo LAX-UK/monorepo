@@ -3,6 +3,7 @@ import { PreviewRefreshButton } from "@/components/admin/home-page/home-page-pre
 import {
   HOME_STATE_LABEL,
   type HomePagePreview,
+  type MissingFeatured,
   NO_LOT_SECTIONS_LINE,
   type PreviewBlock,
   type PreviewLot,
@@ -21,6 +22,9 @@ import {
   StaffPicture,
   StaffTooltip,
 } from "@auction/staff-ui";
+import { Fragment } from "react";
+
+const LIST_GRID = "grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2";
 
 const TITLE = "What the home page shows now";
 const DESCRIPTION =
@@ -64,11 +68,13 @@ export function HomePagePreviewSection({
         <HeaderLine preview={preview} />
         {preview.salesReadFailed ? <Notice tone="warning" title={SALES_NOT_READ_LINE} /> : null}
         {preview.blocks.map((block) => (
-          <Block key={block.id} block={block} canEdit={canEdit} />
+          <Fragment key={block.id}>
+            <Block block={block} canEdit={canEdit} />
+            {block.id === "cover" && preview.noLotSections ? (
+              <p className="text-staff-sm text-staff-muted">{NO_LOT_SECTIONS_LINE}</p>
+            ) : null}
+          </Fragment>
         ))}
-        {preview.noLotSections ? (
-          <p className="text-staff-sm text-staff-muted">{NO_LOT_SECTIONS_LINE}</p>
-        ) : null}
       </div>
     </Section>
   );
@@ -107,16 +113,17 @@ function Block({ block, canEdit }: { block: PreviewBlock; canEdit: boolean }) {
         ) : null}
       </div>
       {block.note ? <p className="text-staff-sm text-staff-muted">{block.note}</p> : null}
-      {block.sales.length > 0 && block.id === "bidNow" ? <TurnsLine sales={block.sales} /> : null}
-      {block.sales.length > 0 && block.id === "highlights" ? (
-        <TurnsLine sales={block.sales} />
-      ) : null}
       {block.saleRows.length > 0 ? (
-        <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">
+        <ul className={LIST_GRID}>
           {block.saleRows.map((row) => (
             <li key={row.saleId} className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-staff-sm font-medium text-staff-fg">{row.title}</span>
-              <span className="text-staff-xs text-staff-muted">{row.line}</span>
+              <span className="flex flex-wrap items-baseline gap-x-2">
+                {row.slide ? (
+                  <span className="text-staff-xs text-staff-muted">Slide {row.slide}</span>
+                ) : null}
+                <span className="text-staff-sm font-medium text-staff-fg">{row.title}</span>
+                <span className="text-staff-xs text-staff-muted">{row.line}</span>
+              </span>
               {row.picture ? (
                 <span className="text-staff-xs text-staff-muted">{row.picture}</span>
               ) : null}
@@ -126,7 +133,7 @@ function Block({ block, canEdit }: { block: PreviewBlock; canEdit: boolean }) {
         </ul>
       ) : null}
       {block.lots.length > 0 ? (
-        <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">
+        <ul className={LIST_GRID}>
           {block.lots.map((lot) => (
             <li key={lot.lotId} className="min-w-0">
               <LotRow lot={lot} />
@@ -134,37 +141,70 @@ function Block({ block, canEdit }: { block: PreviewBlock; canEdit: boolean }) {
           ))}
         </ul>
       ) : null}
+      {block.id === "bidNow" || block.id === "highlights" ? (
+        <TurnsLine sales={block.sales} />
+      ) : null}
       {!hasBody && block.shown && !block.summary && !block.note ? (
         <p className="text-staff-sm text-staff-muted">Shown</p>
       ) : null}
-      {block.missing.length > 0 ? (
-        <ul className="flex flex-col gap-1 text-staff-xs text-staff-muted">
-          {block.missing.map((missing) => (
-            <li key={`${missing.saleId}-${missing.lotId}-${missing.reason.kind}`}>
-              {missingLine(
-                missing,
-                block.sales.find((s) => s.saleId === missing.saleId)?.title ?? "",
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {block.warnings.map((warning) => (
-        <Notice key={warning.saleId} tone="info" quiet title={warning.title}>
-          <ul className="flex flex-col gap-0.5">
-            {warning.lines.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </Notice>
-      ))}
+      <SaleNotes block={block} />
       {block.sales.length > 0 ? <SaleLinks sales={block.sales} canEdit={canEdit} /> : null}
     </div>
   );
 }
 
+/**
+ * What the page leaves out, and what staff should know about each sale: the featured lots that did
+ * not appear, then the sale's warnings, as muted lines. Under a block with several sales the lines
+ * sit under each sale's title.
+ */
+function SaleNotes({ block }: { block: PreviewBlock }) {
+  const groups = new Map<
+    string,
+    { title: string; missing: MissingFeatured[]; warnings: string[] }
+  >();
+  const group = (saleId: string, title: string) => {
+    let entry = groups.get(saleId);
+    if (!entry) {
+      entry = { title, missing: [], warnings: [] };
+      groups.set(saleId, entry);
+    }
+    return entry;
+  };
+  for (const sale of block.sales) group(sale.saleId, sale.title);
+  for (const missing of block.missing)
+    group(missing.saleId, missing.saleTitle).missing.push(missing);
+  for (const warning of block.warnings) {
+    group(warning.saleId, warning.title).warnings.push(...warning.lines);
+  }
+  const noted = [...groups.entries()].filter(
+    ([, entry]) => entry.missing.length > 0 || entry.warnings.length > 0,
+  );
+  if (noted.length === 0) return null;
+  const titled = noted.length > 1;
+  return (
+    <div className="flex flex-col gap-2">
+      {noted.map(([saleId, entry]) => (
+        <div key={saleId} className="flex flex-col gap-0.5 text-staff-xs text-staff-muted">
+          {titled ? <span className="font-medium text-staff-fg">{entry.title}</span> : null}
+          <ul className="flex flex-col gap-0.5">
+            {entry.missing.map((missing) => (
+              <li key={`${missing.lotId}-${missing.reason.kind}`}>{missingLine(missing)}</li>
+            ))}
+            {entry.warnings.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function TurnsLine({ sales }: { sales: readonly PreviewSale[] }) {
-  const turns = sales
+  const inTurn = sales.filter((sale) => !sale.behind);
+  if (inTurn.length === 0) return null;
+  const turns = inTurn
     .map((sale) => (sale.pinned ? `${sale.title} (pinned ${sale.pinned})` : sale.title))
     .join(", ");
   return <p className="text-staff-xs text-staff-muted">Turns: {turns}</p>;

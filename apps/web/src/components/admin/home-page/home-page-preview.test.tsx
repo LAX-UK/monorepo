@@ -1,7 +1,7 @@
 import { HomePagePreviewSection } from "@/components/admin/home-page/home-page-preview";
 import type { HomePagePreview, PreviewBlock } from "@/lib/admin/home-page/home-page-preview";
 import { StaffTooltipProvider } from "@auction/staff-ui";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -49,6 +49,7 @@ const preview = (over: Partial<HomePagePreview> = {}): HomePagePreview => ({
       saleRows: [
         {
           saleId: "s1",
+          slide: 1,
           title: "Winter Evening",
           line: "Live",
           lot: lot(12, { kind: "featured", rank: 2 }),
@@ -64,7 +65,15 @@ const preview = (over: Partial<HomePagePreview> = {}): HomePagePreview => ({
         { saleId: "s1", title: "Winter Evening", turn: 1, pinned: 1 },
         { saleId: "s2", title: "Motor Cars", turn: 2 },
       ],
-      missing: [{ saleId: "s1", lotId: "x", rank: 3, reason: { kind: "claimed", by: "cover" } }],
+      missing: [
+        {
+          saleId: "s1",
+          saleTitle: "Winter Evening",
+          lotId: "x",
+          rank: 3,
+          reason: { kind: "claimed", by: "cover" },
+        },
+      ],
       warnings: [
         {
           saleId: "s1",
@@ -90,7 +99,7 @@ const preview = (over: Partial<HomePagePreview> = {}): HomePagePreview => ({
     block({
       id: "forYou",
       heading: "For you",
-      summary: "For you: shown to signed-in buyers, different for each person. Not previewed.",
+      summary: "Shown to signed-in buyers, different for each person. Not previewed.",
     }),
     block({
       id: "artists",
@@ -131,10 +140,84 @@ describe("HomePagePreviewSection", () => {
     expect(screen.getByText("Picture: the sale's cover.")).toBeInTheDocument();
     expect(screen.getByText("Not shown: nothing to show")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "For you: shown to signed-in buyers, different for each person. Not previewed.",
-      ),
+      screen.getByText("Shown to signed-in buyers, different for each person. Not previewed."),
     ).toBeInTheDocument();
+    // The cover row says which slide it is.
+    expect(screen.getByText("Slide 1")).toBeInTheDocument();
+  });
+
+  it("names the sale of each line in a block with several sales", () => {
+    renderSection({
+      ok: true,
+      preview: preview({
+        blocks: [
+          block({
+            id: "bidNow",
+            heading: "Bid now",
+            sales: [
+              { saleId: "s1", title: "Winter Evening", turn: 1 },
+              { saleId: "s2", title: "Motor Cars", turn: 2 },
+            ],
+            missing: [
+              {
+                saleId: "s1",
+                saleTitle: "Winter Evening",
+                lotId: "a",
+                rank: 1,
+                reason: { kind: "claimed", by: "cover" },
+              },
+              {
+                saleId: "s2",
+                saleTitle: "Motor Cars",
+                lotId: "b",
+                rank: 2,
+                reason: { kind: "rowTrim" },
+              },
+            ],
+          }),
+        ],
+      }),
+    });
+    const bidNow = within(document.querySelector('[data-preview-block="bidNow"]') as HTMLElement);
+    const winter = bidNow.getByText("Featured #1 is on the cover").closest("div") as HTMLElement;
+    expect(within(winter).getByText("Winter Evening")).toBeInTheDocument();
+    const cars = bidNow
+      .getByText("Featured #2 was left out to make whole rows of 4")
+      .closest("div") as HTMLElement;
+    expect(within(cars).getByText("Motor Cars")).toBeInTheDocument();
+  });
+
+  it("shows the title and the link of a sale behind the first 4", () => {
+    renderSection({
+      ok: true,
+      preview: preview({
+        blocks: [
+          block({
+            id: "bidNow",
+            heading: "Bid now",
+            sales: [
+              { saleId: "s1", title: "Winter Evening", turn: 1 },
+              { saleId: "s5", title: "Sale e", turn: 5, behind: true },
+            ],
+            missing: [
+              {
+                saleId: "s5",
+                saleTitle: "Sale e",
+                lotId: "e-3",
+                rank: 1,
+                reason: { kind: "saleNotReached", turn: 5 },
+              },
+            ],
+          }),
+        ],
+      }),
+    });
+    expect(
+      screen.getByText("Sale e is 5th in turn order; only the first 4 sales give lots."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Turns: Winter Evening")).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /Edit featured lots · Sale e/ });
+    expect(link.getAttribute("href")).toBe("/admin/sales/s5/cover#featured-lots");
   });
 
   it("links each sale to its featured lots, and says Edit or View by permission", () => {
@@ -164,10 +247,16 @@ describe("HomePagePreviewSection", () => {
   });
 
   it("says the home page is between seasons when no lot section shows", () => {
-    renderSection({ ok: true, preview: preview({ state: "betweenSeasons", noLotSections: true }) });
-    expect(
-      screen.getByText("No lot sections show now. The home page is between seasons."),
-    ).toBeInTheDocument();
+    const { container } = renderSection({
+      ok: true,
+      preview: preview({ state: "betweenSeasons", noLotSections: true }),
+    });
+    const line = screen.getByText("No lot sections show now. The home page is between seasons.");
+    expect(line).toBeInTheDocument();
+    // It sits directly after the cover block.
+    expect(line.previousElementSibling).toBe(
+      container.querySelector('[data-preview-block="cover"]'),
+    );
   });
 
   it("shows an inline warning with Try again when the preview failed", () => {

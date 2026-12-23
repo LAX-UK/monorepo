@@ -279,7 +279,7 @@ describe("explainHomePage", () => {
     const missing = block(shortList.blocks, "bidNow").missing.find(
       (entry) => entry.reason.kind === "departmentCap",
     );
-    expect(missing && missingLine(missing, "Sale a")).toBe(
+    expect(missing && missingLine(missing)).toBe(
       "Featured #2 was left out to keep departments balanced (3 watches-clocks already shown)",
     );
   });
@@ -290,7 +290,7 @@ describe("explainHomePage", () => {
     coverLots = [fixture.lots.solo?.[5] as Lot];
     const { blocks } = explainHomePage(await buildHomeComposition(NOW), NOW);
     const missing = [...block(blocks, "wall").missing, ...block(blocks, "bidNow").missing];
-    expect(missing.map((entry) => missingLine(entry, "Sale solo"))).toContain(
+    expect(missing.map((entry) => missingLine(entry))).toContain(
       "Featured #1 cannot show: withdrawn",
     );
     // Featured #2 took the cover (the first featured lot that can show).
@@ -311,7 +311,9 @@ describe("explainHomePage", () => {
     const { blocks } = explainHomePage(await buildHomeComposition(NOW), NOW);
     const rows = block(blocks, "comingUp").saleRows;
     expect(rows).toHaveLength(2);
-    expect(rows[0]?.picture).toMatch(/^Picture: lead lot, Lot 1 · Work n10 \(top lot by bid\)\.$/);
+    expect(rows[0]?.picture).toMatch(
+      /^Picture: lead lot, Lot 1 · Work n10 \(highest opening bid\)\.$/,
+    );
   });
 
   it("puts a sale's warnings under the first block that names it", async () => {
@@ -322,11 +324,72 @@ describe("explainHomePage", () => {
     expect(withWarnings[0]?.warnings[0]?.lines[0]).toMatch(/^No lots featured\./);
   });
 
+  it("explains a sale behind the first 4 with its title and its place in the block", async () => {
+    const ids5 = ["a", "b", "c", "d", "e"];
+    serve({
+      rows: ids5.map((id, index) =>
+        liveRow(id, `2026-11-2${5 + index}T12:00:00.000Z`, {
+          featuredLotIds: id === "e" ? ["e-3"] : [],
+        }),
+      ),
+      lots: Object.fromEntries(ids5.map((id) => [id, openLots(id, 20)])),
+    });
+    const { blocks } = explainHomePage(await buildHomeComposition(NOW), NOW);
+    const bidNow = block(blocks, "bidNow");
+    const behind = bidNow.missing.find((entry) => entry.reason.kind === "saleNotReached");
+    expect(behind?.saleTitle).toBe("Sale e");
+    expect(behind && missingLine(behind)).toBe(
+      "Sale e is 5th in turn order; only the first 4 sales give lots.",
+    );
+    // The sale is listed in the block (so its link shows) but takes no turn.
+    expect(bidNow.sales.map((sale) => [sale.saleId, sale.behind ?? false])).toEqual([
+      ["a", false],
+      ["b", false],
+      ["c", false],
+      ["d", false],
+      ["e", true],
+    ]);
+  });
+
+  it("does not call an unpublished featured lot 'no longer in this sale'", async () => {
+    const fixture = (fixtures["one live sale with no featured lots"] as () => Fixture)();
+    const row = fixture.rows[0] as SaleListRow;
+    fixture.rows[0] = { ...row, sale: { ...row.sale, featuredLotIds: ["solo-hidden"] } };
+    serve(fixture);
+    const { blocks } = explainHomePage(await buildHomeComposition(NOW), NOW);
+    const text = blocks.flatMap((entry) => [
+      ...entry.missing.map((missing) => missingLine(missing)),
+      ...entry.warnings.flatMap((warning) => warning.lines),
+    ]);
+    expect(text.join("\n")).not.toMatch(/no longer in this sale/i);
+    expect(text).toContain(
+      "Featured #1 cannot show: not on the public page (removed or not published)",
+    );
+    // Said once: the sale's warnings do not repeat the lot.
+    expect(text.filter((line) => line.includes("removed or not published"))).toHaveLength(1);
+  });
+
+  it("labels a pick featured only when the pool's own trace says so", async () => {
+    serve(fixtures["three live sales with featured lots and a pin"]?.() as Fixture);
+    const composition = await buildHomeComposition(NOW);
+    const taken = new Map(composition.trace.pool?.taken);
+    for (const [lotId, take] of taken) taken.set(lotId, { ...take, featuredRank: undefined });
+    const traced = {
+      ...composition,
+      trace: {
+        ...composition.trace,
+        pool: { ...(composition.trace.pool as NonNullable<typeof composition.trace.pool>), taken },
+      },
+    };
+    const bidNow = block(explainHomePage(traced, NOW).blocks, "bidNow");
+    expect(bidNow.lots.some((lot) => lot.origin.kind === "featured")).toBe(false);
+  });
+
   it("lists every state's sections as shown or not shown", async () => {
     serve(fixtures["coming sales only"]?.() as Fixture);
     const { blocks } = explainHomePage(await buildHomeComposition(NOW), NOW);
     expect(block(blocks, "forYou").summary).toBe(
-      "For you: shown to signed-in buyers, different for each person. Not previewed.",
+      "Shown to signed-in buyers, different for each person. Not previewed.",
     );
     for (const entry of blocks.filter((b) =>
       ["recentResults", "departments", "artists", "selling", "alerts", "fromLaxAndPress"].includes(
@@ -345,12 +408,19 @@ describe("explainHomePage", () => {
   });
 
   it("has a line for each reason a featured lot can be missing", () => {
-    const base = { saleId: "s", lotId: "l", rank: 3 };
+    const base = { saleId: "s", saleTitle: "Winter Evening", lotId: "l", rank: 3 };
     const line = (reason: Parameters<typeof missingLine>[0]["reason"]) =>
-      missingLine({ ...base, reason }, "Winter Evening");
+      missingLine({ ...base, reason });
     expect(line({ kind: "claimed", by: "cover" })).toBe("Featured #3 is on the cover");
     expect(line({ kind: "claimed", by: "wall" })).toBe("Featured #3 is on the wall");
     expect(line({ kind: "rowTrim" })).toBe("Featured #3 was left out to make whole rows of 4");
+    expect(line({ kind: "claimed", by: "lots" })).toBe("Featured #3 is in another lots section");
+    expect(line({ kind: "notReached", limit: 8 })).toBe(
+      "Featured #3 was not reached: this section holds at most 8 lots",
+    );
+    expect(line({ kind: "cannotShow", issue: "notInSale" })).toBe(
+      "Featured #3 cannot show: not on the public page (removed or not published)",
+    );
     expect(line({ kind: "saleNotReached", turn: 5 })).toBe(
       "Winter Evening is 5th in turn order; only the first 4 sales give lots.",
     );
@@ -360,14 +430,7 @@ describe("explainHomePage", () => {
     expect(lotLine({ lotNumber: 12, title: "Harbour at First Light" })).toBe(
       "Lot 12 · Harbour at First Light",
     );
-    for (const kind of [
-      "catalogue",
-      "balance",
-      "topByBid",
-      "estimate",
-      "coverPhoto",
-      "soldPrice",
-    ] as const) {
+    for (const kind of ["catalogue", "balance", "topByBid", "coverPhoto", "soldPrice"] as const) {
       expect(originLabel("Winter Evening", { kind })).toMatch(/^Winter Evening · .+/);
     }
     expect(originLabel("Winter Evening", { kind: "featured", rank: 2 })).toBe(

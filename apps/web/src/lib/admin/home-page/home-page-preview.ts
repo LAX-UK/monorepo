@@ -20,7 +20,7 @@ import type { Lot, Sale } from "@auction/types";
 export type LotOrigin =
   | { kind: "featured"; rank: number }
   | {
-      kind: "catalogue" | "balance" | "topByBid" | "estimate" | "coverPhoto" | "soldPrice";
+      kind: "catalogue" | "balance" | "topByBid" | "coverPhoto" | "soldPrice";
     };
 
 export type PreviewLot = {
@@ -35,6 +35,8 @@ export type PreviewLot = {
 
 export type MissingFeatured = {
   saleId: string;
+  /** The sale's title, so a line reads whole for a sale the block does not list in its turns. */
+  saleTitle: string;
   lotId: string;
   rank: number;
   reason:
@@ -47,11 +49,20 @@ export type MissingFeatured = {
 };
 
 /** A sale named in a block, with where it stands in the turn order and the pins. */
-export type PreviewSale = { saleId: string; title: string; turn?: number; pinned?: number };
+export type PreviewSale = {
+  saleId: string;
+  title: string;
+  turn?: number;
+  pinned?: number;
+  /** A sale past the pool's cut: it gets no turn, but its featured lots are explained. */
+  behind?: boolean;
+};
 
 /** One row of a block that lists sales: a cover slide, an Also live row, a Coming up row. */
 export type PreviewSaleRow = {
   saleId: string;
+  /** A cover slide's number, from 1. */
+  slide?: number;
   title: string;
   /** "Live", "Coming up", "Ended" plus what the row says of time. */
   line: string;
@@ -105,8 +116,7 @@ export const HOME_STATE_LABEL: Record<HomeState, string> = {
   betweenSeasons: "Between seasons",
 };
 
-export const FOR_YOU_LINE =
-  "For you: shown to signed-in buyers, different for each person. Not previewed.";
+export const FOR_YOU_LINE = "Shown to signed-in buyers, different for each person. Not previewed.";
 export const NO_LOT_SECTIONS_LINE = "No lot sections show now. The home page is between seasons.";
 export const SALES_NOT_READ_LINE =
   "Some sales could not be read, so the home page shows its plain cover. Try Refresh in a minute.";
@@ -117,7 +127,6 @@ const ORIGIN_SUFFIX: Record<Exclude<LotOrigin["kind"], "featured">, string> = {
   catalogue: "catalogue order",
   balance: "picked for department balance",
   topByBid: "top lot by bid",
-  estimate: "highest estimate",
   coverPhoto: "cover photograph",
   soldPrice: "sold price",
 };
@@ -135,7 +144,7 @@ export function lotLine(lot: Pick<PreviewLot, "lotNumber" | "title">): string {
 }
 
 const ISSUE_REASON: Record<FeaturedLotIssue, string> = {
-  notInSale: "no longer in this sale",
+  notInSale: "not on the public page (removed or not published)",
   withdrawn: "withdrawn",
   closed: "closed",
   notPublished: "not published yet",
@@ -148,8 +157,20 @@ function ordinal(n: number): string {
   return ORDINAL[n] ?? `${n}th`;
 }
 
+/**
+ * The preview reads the public page's lots only, so a featured lot it cannot find may have left
+ * the sale or may be unpublished. It says so, where the Cover tab (which reads every lot) can say
+ * which.
+ */
+function previewIssueLine(issue: FeaturedLotIssue): string {
+  return issue === "notInSale"
+    ? "Not on the public page (removed or not published)."
+    : featuredIssueLine(issue);
+}
+
 /** The sentence for a featured lot that did not appear, in the words staff read. */
-export function missingLine(missing: MissingFeatured, saleTitle: string): string {
+export function missingLine(missing: MissingFeatured): string {
+  const saleTitle = missing.saleTitle;
   const featured = `Featured #${missing.rank}`;
   const { reason } = missing;
   switch (reason.kind) {
@@ -261,7 +282,7 @@ function missingFor(
   const out: MissingFeatured[] = [];
   for (const check of report.lots) {
     if (shown.has(check.lotId)) continue;
-    const base = { saleId, lotId: check.lotId, rank: check.rank };
+    const base = { saleId, saleTitle: sale.title, lotId: check.lotId, rank: check.rank };
     const issue = check.issues[0];
     if (issue) {
       out.push({ ...base, reason: { kind: "cannotShow", issue } });
@@ -293,7 +314,12 @@ function missingFor(
   return out;
 }
 
-function warningsFor(ctx: Context, saleId: string): SaleWarnings | null {
+/** `explained` holds the featured lots a "cannot show" line already names: each fact is said once. */
+function warningsFor(
+  ctx: Context,
+  saleId: string,
+  explained: ReadonlySet<string>,
+): SaleWarnings | null {
   const sale = ctx.saleById.get(saleId);
   const report = reportFor(ctx, saleId);
   if (!sale || !report) return null;
@@ -302,9 +328,10 @@ function warningsFor(ctx: Context, saleId: string): SaleWarnings | null {
   const lines = [
     ...(report.saleLine ? [featuredSaleLineText(report.saleLine)] : []),
     ...report.lots.flatMap((check) => {
+      if (explained.has(`${saleId}:${check.lotId}`)) return [];
       const lot = byId.get(check.lotId);
       const label = lot ? lotLine(lot) : `Featured #${check.rank}`;
-      return check.issues.map((issue) => `${label}: ${featuredIssueLine(issue)}`);
+      return check.issues.map((issue) => `${label}: ${previewIssueLine(issue)}`);
     }),
   ];
   return lines.length > 0 ? { saleId, title: sale.title, lines } : null;
@@ -379,13 +406,14 @@ export function explainHomePage(composition: HomeComposition, builtAt: Date): Ho
     id: "cover",
     heading: "Cover",
     sales: reads.coverSaleIds.map((id) => saleOf(ctx, id)),
-    saleRows: reads.coverSaleIds.flatMap((saleId) => {
+    saleRows: reads.coverSaleIds.flatMap((saleId, index) => {
       const sale = saleById.get(saleId);
       if (!sale) return [];
       const lead = cover.lots.find((lot) => lot.saleId === saleId);
       return [
         {
           saleId,
+          slide: index + 1,
           title: sale.title,
           line: saleStatusLabel(sale),
           lot: lead
@@ -468,7 +496,9 @@ export function explainHomePage(composition: HomeComposition, builtAt: Date): Ho
         if (!lot) return [];
         const take = trace.pool?.taken.get(card.id);
         const sale = saleById.get(lot.saleId ?? "");
-        const rank = take?.featuredRank ?? featuredRankOf(sale, lot.id);
+        // The pool's own trace says whether the pick was featured; the list is read only when the
+        // lot has no trace.
+        const rank = take ? take.featuredRank : featuredRankOf(sale, lot.id);
         const origin: LotOrigin =
           rank !== undefined
             ? { kind: "featured", rank }
@@ -489,23 +519,31 @@ export function explainHomePage(composition: HomeComposition, builtAt: Date): Ho
           ...(pinnedRank(saleId) !== undefined ? { pinned: pinnedRank(saleId) as number } : {}),
         }),
       );
+      const behindSales: PreviewSale[] = [];
+      const behindMissing = behind.flatMap((saleId): MissingFeatured[] => {
+        const sale = saleById.get(saleId);
+        // The sale's own list is enough: the page may not have read this sale's lots at all.
+        const firstId = sale?.featuredLotIds?.[0];
+        if (!sale || !firstId) return [];
+        const first = { lotId: firstId, rank: 1 };
+        const turn = inTurn.length + behind.indexOf(saleId) + 1;
+        // The sale joins the block so its title and its "Edit featured lots" link show.
+        behindSales.push({ ...saleOf(ctx, saleId), turn, behind: true });
+        return [
+          {
+            saleId,
+            saleTitle: sale.title,
+            lotId: first.lotId,
+            rank: first.rank,
+            reason: { kind: "saleNotReached", turn },
+          },
+        ];
+      });
       const missing = [
         ...inTurn.flatMap((saleId) => missingFor(ctx, saleId, shown, "lots")),
-        ...behind.flatMap((saleId): MissingFeatured[] => {
-          const sale = saleById.get(saleId);
-          const first = reportFor(ctx, saleId)?.lots[0];
-          if (!sale || !first) return [];
-          return [
-            {
-              saleId,
-              lotId: first.lotId,
-              rank: first.rank,
-              reason: { kind: "saleNotReached", turn: inTurn.length + behind.indexOf(saleId) + 1 },
-            },
-          ];
-        }),
+        ...behindMissing,
       ];
-      block({ id, heading: pool.heading, lots, sales, missing });
+      block({ id, heading: pool.heading, lots, sales: [...sales, ...behindSales], missing });
       continue;
     }
     if (id === "topLotsOfSale" || id === "notableResults") {
@@ -547,7 +585,8 @@ export function explainHomePage(composition: HomeComposition, builtAt: Date): Ho
             const lot = lotById.get(picture.lotId);
             const sale = lot ? saleById.get(lot.saleId ?? "") : undefined;
             const rank = featuredRankOf(sale, picture.lotId);
-            source = `Picture: lead lot${lot ? `, ${lotLine(lot)}` : ""} (${rank !== undefined ? `featured #${rank}` : "top lot by bid"}).`;
+            // A coming sale has no bids yet: its top lot is the one with the highest opening bid.
+            source = `Picture: lead lot${lot ? `, ${lotLine(lot)}` : ""} (${rank !== undefined ? `featured #${rank}` : "highest opening bid"}).`;
           }
           return { saleId: row.id, title: row.title, line: row.when, lot: null, picture: source };
         }),
@@ -573,13 +612,36 @@ export function explainHomePage(composition: HomeComposition, builtAt: Date): Ho
     homeState.state === "betweenSeasons" &&
     !blocks.some((entry) => lotBlocks.includes(entry.id) && entry.shown);
 
+  // A fact is said once: a featured lot that cannot show, or is on the cover, is named in the
+  // first block that lists it, and the warnings leave out the lots a block already explains.
+  const said = new Set<string>();
+  for (const entry of blocks) {
+    entry.missing = entry.missing.filter((missing) => {
+      const { reason } = missing;
+      const once =
+        reason.kind === "cannotShow" || (reason.kind === "claimed" && reason.by === "cover");
+      if (!once) return true;
+      const key = `${missing.saleId}:${missing.lotId}:${reason.kind}`;
+      if (said.has(key)) return false;
+      said.add(key);
+      return true;
+    });
+  }
+  const explained = new Set(
+    blocks.flatMap((entry) =>
+      entry.missing
+        .filter((missing) => missing.reason.kind === "cannotShow")
+        .map((missing) => `${missing.saleId}:${missing.lotId}`),
+    ),
+  );
+
   // Each sale's warnings sit under the first block that names it.
   const warned = new Set<string>();
   for (const entry of blocks) {
     for (const sale of entry.sales) {
       if (warned.has(sale.saleId)) continue;
       warned.add(sale.saleId);
-      const warnings = warningsFor(ctx, sale.saleId);
+      const warnings = warningsFor(ctx, sale.saleId, explained);
       if (warnings) entry.warnings.push(warnings);
     }
   }
