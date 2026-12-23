@@ -12,7 +12,7 @@ export type ReofferMoneyStep = "reoffer_send" | "reoffer_accept" | "reinvoice";
 export interface IReofferMoneyPauseGuard {
   assertNotPaused(
     step: ReofferMoneyStep,
-    context: { lotId: string; reofferId: string },
+    context: { lotId: string; reofferId?: string; invoiceId?: string },
   ): Promise<void>;
 }
 

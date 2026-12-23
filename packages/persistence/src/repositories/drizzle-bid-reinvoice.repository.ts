@@ -3,6 +3,7 @@ import {
   type ReinvoiceLotStanding,
   checkReinvoice,
   laxReference,
+  planReinvoiceAfterCreditNote,
   reinvoiceKey,
 } from "@auction/accounting-domain";
 import type { Database } from "@auction/db";
@@ -10,6 +11,7 @@ import {
   bid,
   bidInvoice,
   bidInvoiceLine,
+  buyerDefault,
   domainEvent,
   legalEntity,
   lot,
@@ -22,12 +24,19 @@ import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type {
   IBidReinvoiceReader,
   IBidReinvoiceRepository,
+  IReinvoiceLateMoneyCapture,
   ReinvoiceBooksMode,
   ReinvoiceInput,
+  ReinvoiceLateMoney,
   ReinvoiceOutcome,
+  ReinvoiceRepositoryRefusalCode,
+  ReinvoiceStoredRefusalCode,
   ReinvoiceView,
 } from "../interfaces/bid-reinvoice.js";
+import { DrizzleAccountingDocumentReader } from "./accounting/drizzle-accounting-document.reader.js";
 import { insertInvoiceRaisedEvent } from "./drizzle-bid-invoice.repository.js";
+import { DrizzleUnappliedMoneyReader } from "./drizzle-unapplied-money.reader.js";
+import { penceToDecimal } from "./lot-reoffer.mappers.js";
 
 /** An offer to the next bidder that is still being made or is open to answer. */
 const OPEN_OFFER_STATUSES = ["awaiting_seller", "ready", "offered"] as const;
@@ -54,27 +63,175 @@ const FRESH_FULFILMENT = {
 type Snapshot = {
   readonly view: ReinvoiceView;
   readonly invoice: typeof bidInvoice.$inferSelect;
+  /** The payment the invoice was paid with: its latest, which a default cancels. */
+  readonly paid: typeof payment.$inferSelect | null;
+  readonly creditNoteReference: string | null;
 };
 
-/** The gross of the credit notes Books issued for an invoice, in the mode Bid is aimed at. */
-async function creditedPence(
+/** Whether the invoice is the one the lot's latest buyer default cancelled. */
+async function isLatestDefaultInvoice(db: Database, invoice: typeof bidInvoice.$inferSelect) {
+  const [latest] = await db
+    .select({ paymentId: buyerDefault.paymentId })
+    .from(buyerDefault)
+    .where(eq(buyerDefault.lotId, invoice.lotId))
+    .orderBy(desc(buyerDefault.createdAt), desc(buyerDefault.id))
+    .limit(1);
+  if (!latest?.paymentId) return false;
+  const [cancelled] = await db
+    .select({ invoiceId: payment.invoiceId })
+    .from(payment)
+    .where(eq(payment.id, latest.paymentId));
+  return cancelled?.invoiceId === invoice.id;
+}
+
+/**
+ * What the credit notes Books issued for an invoice took off it, in the mode Bid is aimed at, with
+ * the reference of the last one. The notes are read through the same reader the accounting queue
+ * uses (the Bid legal entity's own, never another's), and only an issued note counts: one still
+ * queued or parked has not credited the invoice yet.
+ */
+async function creditedBy(
   db: Database,
   invoiceId: string,
   mode: ReinvoiceBooksMode | null,
-): Promise<number> {
-  if (mode === null) return 0;
+): Promise<{ pence: number; noteReference: string | null }> {
+  const none = { pence: 0, noteReference: null };
+  if (mode === null) return none;
   const reference = laxReference("bid", "invoice", invoiceId.toLowerCase());
-  if (!reference.ok) return 0;
-  const rows = await db.execute<{ gross: string | null }>(sql`
-    select coalesce(sum(gross_pence), 0)::text as gross
-      from accounting_document
-     where product = 'bid'
-       and target_provider = 'books'
-       and target_mode = ${mode}
-       and kind = 'credit_note'
-       and state = 'issued'
-       and payload ->> 'invoiceReference' = ${reference.value}`);
-  return Number(rows.rows[0]?.gross ?? 0);
+  if (!reference.ok) return none;
+  const target = { provider: "books", mode } as const;
+  const documents = new DrizzleAccountingDocumentReader(db, { now: () => new Date() });
+  const notes = await documents.creditNotesFor("bid", reference.value, target);
+  if (!notes.ok) return none;
+  let pence = 0;
+  let noteReference: string | null = null;
+  for (const note of notes.value) {
+    const stored = await documents.findByReference("bid", note.reference, target);
+    if (!stored.ok || stored.value === null || stored.value.record.status !== "issued") continue;
+    pence += stored.value.totals.grossPence;
+    noteReference = note.reference;
+  }
+  return { pence, noteReference };
+}
+
+type LateMoneyRead = {
+  readonly money: ReinvoiceLateMoney | null;
+  readonly refusal: { code: ReinvoiceStoredRefusalCode; message: string } | null;
+};
+
+const NO_LATE_MONEY: LateMoneyRead = { money: null, refusal: null };
+
+const lateMoneyRefusal = (code: ReinvoiceStoredRefusalCode, message: string): LateMoneyRead => ({
+  money: null,
+  refusal: { code, message },
+});
+
+/**
+ * The money that reached the cancelled payment after the default, from the open unapplied-money
+ * task the payment webhook opened for it (`invoice_cancelled`; a card, or a bank transfer taken on
+ * the payment's checkout). `planReinvoiceAfterCreditNote` decides what rule 2 does with it: the
+ * first payment raises the one new invoice and is applied to it. What the rule refuses (more than
+ * the invoice, another payer) or leaves for a refund, and what it would apply in part (this
+ * capture records only whole payments), is refused here in its own words, so the money is never
+ * stranded behind a new invoice the buyer would be asked to pay again.
+ */
+async function lateMoneyOf(
+  db: Database,
+  credited: typeof bidInvoice.$inferSelect,
+  paid: typeof payment.$inferSelect,
+  credit: { pence: number; noteReference: string | null },
+): Promise<LateMoneyRead> {
+  const open = await new DrizzleUnappliedMoneyReader(db).listOpen(
+    { paymentId: paid.id, reasons: ["invoice_cancelled"], limit: 5 },
+    db,
+  );
+  const [item] = open;
+  if (!item) return NO_LATE_MONEY;
+  if (open.length > 1) {
+    return lateMoneyRefusal(
+      "late_money_more_than_one",
+      "More than one payment arrived for the cancelled invoice. Refund the extra ones from the payments page first.",
+    );
+  }
+  if (item.paymentGroupId) {
+    return lateMoneyRefusal(
+      "late_money_in_group",
+      "The money arrived in a Pay several payment, which is settled from the payments page, not here.",
+    );
+  }
+  const amount = item.amountCents;
+  if (
+    !Number.isSafeInteger(amount) ||
+    item.currency.toUpperCase() !== "GBP" ||
+    (!item.stripePaymentIntentId && !item.stripeChargeId)
+  ) {
+    return lateMoneyRefusal(
+      "late_money_unreadable",
+      "The money that arrived is not recorded clearly enough to apply to a new invoice. Handle it from the payments page.",
+    );
+  }
+  if (paid.stripeChargeId !== null && paid.stripeChargeId === item.stripeChargeId) {
+    return lateMoneyRefusal(
+      "late_money_already_recorded",
+      "That payment is already recorded against the cancelled invoice. Handle it from the payments page.",
+    );
+  }
+  const reference = laxReference("bid", "payment", paid.id.toLowerCase());
+  if (reference.ok) {
+    const documents = new DrizzleAccountingDocumentReader(db, { now: () => new Date() });
+    const booked = await documents.findByReference("bid", reference.value);
+    if (booked.ok && booked.value !== null) {
+      return lateMoneyRefusal(
+        "late_money_booked",
+        "The books already hold a payment against the cancelled invoice. Handle it from the Accounting page first.",
+      );
+    }
+  }
+  const plan = planReinvoiceAfterCreditNote(
+    {
+      invoiceId: credited.id,
+      lotId: credited.lotId,
+      buyerLegalEntityId: credited.buyerLegalEntityId,
+      totalPence: Number(credited.totalPence),
+      creditNoteReference: credit.noteReference,
+      creditedPence: credit.pence,
+    },
+    {
+      paymentId: paid.id,
+      // The money was taken on this buyer account's own payment, so it came from this account.
+      payerLegalEntityId: paid.buyerLegalEntityId,
+      amountPence: amount,
+    },
+    null,
+  );
+  if (!plan.ok) {
+    return lateMoneyRefusal(
+      plan.refusal.code === "overpaid" ? "late_money_overpaid" : "late_money_unreadable",
+      plan.refusal.code === "overpaid"
+        ? "The money that arrived is more than the invoice. Refund it from the payments page; it is not applied to a new invoice."
+        : `The money that arrived cannot be applied to a new invoice: ${plan.refusal.message}.`,
+    );
+  }
+  if (plan.value.kind !== "raise_new_invoice") {
+    return lateMoneyRefusal(
+      "late_money_unreadable",
+      "The money that arrived is already applied. Check the payments page.",
+    );
+  }
+  if (plan.value.allocation.amountPence !== plan.value.newInvoice.totalPence) {
+    return lateMoneyRefusal(
+      "late_money_part_paid",
+      "Only part of the invoice arrived. Part payments are not applied to a new invoice yet: refund it from the payments page, or wait until the buyer has paid the rest.",
+    );
+  }
+  return {
+    money: {
+      amountPence: amount,
+      stripePaymentIntentId: item.stripePaymentIntentId,
+      stripeChargeId: item.stripeChargeId,
+    },
+    refusal: null,
+  };
 }
 
 async function lotStanding(
@@ -134,18 +291,32 @@ async function snapshot(
     .select({ name: legalEntity.displayName })
     .from(legalEntity)
     .where(eq(legalEntity.id, invoice.buyerLegalEntityId));
+  const credit = await creditedBy(db, invoice.id, mode);
   const facts: ReinvoiceFacts = {
     invoice: {
       id: invoice.id,
       cancelled: invoice.voidedAt !== null,
       totalPence: Number(invoice.totalPence),
     },
-    creditedPence: await creditedPence(db, invoice.id, mode),
+    creditedPence: credit.pence,
     followedByInvoiceId: follower?.id ?? null,
     lot: await lotStanding(db, invoice, lotRow),
   };
+  const [paid] = await db
+    .select()
+    .from(payment)
+    .where(eq(payment.invoiceId, invoice.id))
+    .orderBy(desc(payment.createdAt))
+    .limit(1);
+  // Money that arrived late only matters once the payment is cancelled and the invoice credited.
+  const late =
+    paid && paid.status === "cancelled" && credit.pence > 0
+      ? await lateMoneyOf(db, invoice, paid, credit)
+      : NO_LATE_MONEY;
   return {
     invoice,
+    paid: paid ?? null,
+    creditNoteReference: credit.noteReference,
     view: {
       facts,
       lotId: invoice.lotId,
@@ -153,6 +324,9 @@ async function snapshot(
       buyerLegalEntityId: invoice.buyerLegalEntityId,
       buyerAccountName: buyer?.name ?? null,
       creditedInvoiceNumber: invoice.number,
+      latestDefault: await isLatestDefaultInvoice(db, invoice),
+      lateMoney: late.money,
+      lateMoneyRefusal: late.refusal,
       followedBy: follower ? { invoiceId: follower.id, number: follower.number } : null,
     },
   };
@@ -177,11 +351,17 @@ export class DrizzleBidReinvoiceReader implements IBidReinvoiceReader {
  * on `follows_invoice_id` is the last guard: one credited invoice never has two follow-ups.
  */
 export class DrizzleBidReinvoiceRepository implements IBidReinvoiceRepository {
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    /** Applies late money to the new invoice's payment; without it, late money is refused. */
+    private readonly lateMoney: IReinvoiceLateMoneyCapture | null = null,
+  ) {}
 
   async reinvoice(input: ReinvoiceInput): Promise<ReinvoiceOutcome> {
     return this.db.transaction(async (tx) => {
       const database = tx as unknown as Database;
+      const refuse = (code: ReinvoiceRepositoryRefusalCode, message: string) =>
+        ({ kind: "refused", code, message }) as const;
       const [located] = await database
         .select({ lotId: bidInvoice.lotId })
         .from(bidInvoice)
@@ -197,33 +377,58 @@ export class DrizzleBidReinvoiceRepository implements IBidReinvoiceRepository {
         .from(bidInvoice)
         .where(eq(bidInvoice.id, input.creditedInvoiceId))
         .for("update");
+      // Then the invoice's payment, the row the payment webhook and every refund lock, and the
+      // key of each open unapplied-money task for it, so money that is being recorded, refunded
+      // or closed at this moment is seen as it is once these are held.
+      const lockedPayments = await database
+        .select({ id: payment.id })
+        .from(payment)
+        .where(eq(payment.invoiceId, input.creditedInvoiceId))
+        .for("update");
+      const unapplied = new DrizzleUnappliedMoneyReader(database);
+      for (const row of lockedPayments) {
+        const open = await unapplied.listOpen(
+          { paymentId: row.id, reasons: ["invoice_cancelled"], limit: 5 },
+          database,
+        );
+        for (const task of open) await unapplied.lockKey(database, task.dedupeKey);
+      }
 
       const read = await snapshot(database, input.creditedInvoiceId, input.booksMode);
       if (!read) return { kind: "not_found" } as const;
       const decision = checkReinvoice(read.view.facts);
       if (!decision.ok) {
-        return {
-          kind: "refused",
-          code: decision.refusal.code,
-          message: decision.refusal.message,
-        } as const;
+        return refuse(decision.refusal.code, decision.refusal.message);
+      }
+      if (!read.view.latestDefault) {
+        return refuse(
+          "not_latest_default",
+          "This is not the invoice the lot's latest buyer default cancelled, so it cannot be re-invoiced.",
+        );
       }
       const credited = read.invoice;
 
       // The payment that was made for the credited invoice says who bought it and what the seller
       // was to be paid; the new invoice takes the same, unchanged.
-      const [paid] = await database
-        .select()
-        .from(payment)
-        .where(eq(payment.invoiceId, credited.id))
-        .orderBy(desc(payment.createdAt))
-        .limit(1);
-      if (!paid) {
-        return {
-          kind: "refused",
-          code: "not_credited",
-          message: "This invoice has no payment record to follow.",
-        } as const;
+      const paid = read.paid;
+      if (!paid) return refuse("not_credited", "This invoice has no payment record to follow.");
+      if (paid.status !== "cancelled") {
+        return refuse(
+          "payment_not_cancelled",
+          "The payment for this invoice is not cancelled, so a new invoice cannot follow it.",
+        );
+      }
+      // Money that arrived late and cannot be applied to a new invoice stops the action: a new
+      // invoice would ask the buyer to pay for the sale a second time.
+      if (read.view.lateMoneyRefusal) {
+        return refuse(read.view.lateMoneyRefusal.code, read.view.lateMoneyRefusal.message);
+      }
+      const late = read.view.lateMoney;
+      if (late && !this.lateMoney) {
+        return refuse(
+          "late_money_unreadable",
+          "Money has arrived for the cancelled invoice, and this environment cannot apply it to a new invoice.",
+        );
       }
       // The entities on the payment, the invoice and the lot must be the same ones: a mismatch
       // is a stored record that disagrees with itself, never something to invoice from.
@@ -247,16 +452,25 @@ export class DrizzleBidReinvoiceRepository implements IBidReinvoiceRepository {
         .where(eq(bidInvoiceLine.invoiceId, credited.id))
         .orderBy(asc(bidInvoiceLine.position));
       if (lines.length === 0) {
-        return {
-          kind: "refused",
-          code: "not_credited",
-          message: "This invoice has no lines to copy.",
-        } as const;
+        return refuse("not_credited", "This invoice has no lines to copy.");
+      }
+      const hammer = lines.find((line) => line.kind === "hammer");
+      if (!hammer || hammer.amountPence <= 0) {
+        return refuse(
+          "hammer_missing",
+          "This invoice has no hammer line, so the price of the sale cannot be taken up again.",
+        );
       }
       const [terms] = await database
         .select()
         .from(saleSellerTerms)
         .where(eq(saleSellerTerms.paymentId, paid.id));
+      if (!terms) {
+        return refuse(
+          "terms_missing",
+          "The seller terms this sale was made on are missing, so a new invoice cannot be raised.",
+        );
+      }
 
       const [created] = await database
         .insert(bidInvoice)
@@ -286,6 +500,8 @@ export class DrizzleBidReinvoiceRepository implements IBidReinvoiceRepository {
           })),
         )
         .returning();
+      // Raised first, so the books hear of the invoice before any payment is made against it.
+      await insertInvoiceRaisedEvent(database, created, lineRows);
       const [newPayment] = await database
         .insert(payment)
         .values({
@@ -300,20 +516,21 @@ export class DrizzleBidReinvoiceRepository implements IBidReinvoiceRepository {
         })
         .returning();
       if (!newPayment) throw new Error("The follow-up payment was not stored");
-      if (terms) {
-        const { id: _id, paymentId: _paymentId, computedAt: _computedAt, ...kept } = terms;
-        await database.insert(saleSellerTerms).values({ ...kept, paymentId: newPayment.id });
-      }
+      const { id: _id, paymentId: _paymentId, computedAt: _computedAt, ...kept } = terms;
+      await database.insert(saleSellerTerms).values({ ...kept, paymentId: newPayment.id });
 
-      // The sale is taken up again for the same buyer: the lot has its winner back, the winning
-      // bid is theirs again, and the fulfilment record starts at "awaiting payment".
-      const now = new Date();
+      // The sale is taken up again for the same buyer, at the price it was invoiced at: the lot
+      // has its winner and price back (and the moment it was taken up as its end, as a re-award
+      // sets it), the winning bid is theirs again, and the fulfilment record starts at "awaiting
+      // payment".
       await database
         .update(lot)
         .set({
           winnerId: paid.buyerId,
           buyerLegalEntityId: paid.buyerLegalEntityId,
-          updatedAt: now,
+          currentPrice: penceToDecimal(hammer.amountPence),
+          endTime: input.raisedAt,
+          updatedAt: input.raisedAt,
         })
         .where(eq(lot.id, credited.lotId));
       const [winning] = await database
@@ -337,18 +554,18 @@ export class DrizzleBidReinvoiceRepository implements IBidReinvoiceRepository {
         .values({ lotId: credited.lotId, paymentId: newPayment.id, ...FRESH_FULFILMENT })
         .onConflictDoUpdate({
           target: lotFulfilment.lotId,
-          set: { ...FRESH_FULFILMENT, paymentId: newPayment.id, updatedAt: now },
+          set: { ...FRESH_FULFILMENT, paymentId: newPayment.id, updatedAt: input.raisedAt },
         });
 
-      // The books hear of the new invoice like any other, and the audit trail names who raised it.
-      await insertInvoiceRaisedEvent(database, created, lineRows);
+      // The audit trail names who raised it. Like the other staff actions on a sale, it is
+      // recorded for the seller's legal entity.
       await database.insert(domainEvent).values({
         aggregateType: "bid_invoice",
         aggregateId: created.id,
         eventType: "invoice.reinvoiced",
         producer: "packages/db",
         actorUserId: input.actorUserId,
-        actingLegalEntityId: created.buyerLegalEntityId,
+        actingLegalEntityId: created.sellerLegalEntityId,
         payload: {
           creditedInvoiceId: credited.id,
           newInvoiceId: created.id,
@@ -361,12 +578,32 @@ export class DrizzleBidReinvoiceRepository implements IBidReinvoiceRepository {
         schemaVersion: 1,
       });
 
+      // Money that already arrived is applied to the new invoice's payment: captured from that
+      // intent and charge through the capture every payment takes (`payment.captured`, the
+      // receipt, fulfilment), which also closes the unapplied-money task. Payouts and the books
+      // follow from that event, once, for this payment alone: the cancelled one never captured.
+      let afterCommit: (() => Promise<void>) | undefined;
+      if (late && this.lateMoney) {
+        const captured = await this.lateMoney.captureInTransaction({
+          tx: database,
+          paymentId: newPayment.id,
+          stripePaymentIntentId: late.stripePaymentIntentId,
+          stripeChargeId: late.stripeChargeId,
+          actorUserId: input.actorUserId,
+        });
+        if (!captured.captured) {
+          throw new Error(`The late payment was not applied to the new invoice ${created.id}`);
+        }
+        afterCommit = captured.afterCommit;
+      }
+
       return {
         kind: "raised",
         newInvoiceId: created.id,
         paymentId: newPayment.id,
         lotId: created.lotId,
         totalPence: Number(created.totalPence),
+        ...(afterCommit ? { afterCommit } : {}),
       } as const;
     });
   }

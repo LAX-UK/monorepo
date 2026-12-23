@@ -58,6 +58,7 @@ export function parseAdminWorkItem(raw: unknown): AdminWorkItem | null {
     severity,
     subtitle: parseString(o.subtitle),
     hint: parseString(o.hint),
+    reinvoiceHref: parseString(o.reinvoiceHref),
     saleId: parseString(o.saleId),
     dueAt: parseString(o.dueAt),
     assignedToUserId: parseString(o.assignedToUserId),

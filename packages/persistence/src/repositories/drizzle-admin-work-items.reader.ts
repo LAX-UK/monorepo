@@ -5,6 +5,7 @@ import {
   adminReviewTask,
   bidIdentityDirectory,
   bidInvoice,
+  buyerDefault,
   conditionReportRequest,
   domainEvent,
   itemSubmission,
@@ -178,10 +179,13 @@ export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
         lotNumber: lot.lotNumber,
         winnerEmail: bidIdentityDirectory.email,
         amount: payment.amount,
+        lotId: payment.lotId,
+        defaultId: buyerDefault.id,
       })
       .from(domainEvent)
       .innerJoin(payment, eq(sql`${payment.id}::text`, domainEvent.aggregateId))
       .innerJoin(lot, eq(payment.lotId, lot.id))
+      .leftJoin(buyerDefault, eq(buyerDefault.paymentId, payment.id))
       .leftJoin(bidIdentityDirectory, eq(payment.buyerId, bidIdentityDirectory.subjectId))
       .where(
         and(
@@ -202,6 +206,11 @@ export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
         title: lotWorkItemTitle("Payment taken on a closed payment", row.lotNumber, row.lotTitle),
         subtitle: `${row.winnerEmail ?? "Buyer"} · ${formatWorkItemAmount(row.amount)}`,
         href: adminWorkItemHref("payment_capture_blocked", { paymentId: row.aggregateId }),
+        // A payment cancelled by a buyer default is not reinstated (rule 2): the sale is
+        // re-invoiced from the lot's Buyer default card, which applies this money to the new one.
+        reinvoiceHref: row.defaultId
+          ? adminWorkItemHref("reoffer_ready", { subjectId: row.lotId })
+          : null,
         saleId: null,
         createdAt: blocked.blockedAt,
         sourceUpdatedAt: blocked.blockedAt,

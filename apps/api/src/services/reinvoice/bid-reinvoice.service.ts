@@ -10,6 +10,7 @@ import { REINVOICE_ACCESS, type StaffRoles, type UserRole, userHasAccessTo } fro
 import type { ReinvoiceResult, ReinvoiceStatus } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import { AuthzError, LotError } from "../../lib/errors.js";
+import { runAfterCapture } from "../payment/run-after-capture.js";
 import { ReofferError } from "../reoffer/reoffer-errors.js";
 import type {
   IReofferArtworkPlaceGuard,
@@ -30,20 +31,8 @@ export type BidReinvoiceDeps = {
 
 type Actor = { userId: string; role: UserRole; staffRoles: StaffRoles | undefined };
 
-/** The refusal each domain code is shown as, with the status the API answers with. */
-const REFUSAL_STATUS = {
-  bad_amount: 409,
-  not_cancelled: 409,
-  not_credited: 409,
-  partly_credited: 409,
-  already_followed: 409,
-  lot_returned_to_inventory: 409,
-  offer_open: 409,
-  sold_again: 409,
-  sold_on_atg: 409,
-  artwork_offered_elsewhere: 409,
-  money_paused: 409,
-} as const;
+/** Every refusal is a conflict with how the sale stands now. */
+const REFUSAL_STATUS = 409;
 
 type OtherRefusal = {
   code: "sold_on_atg" | "artwork_offered_elsewhere" | "money_paused";
@@ -60,6 +49,13 @@ type OtherRefusal = {
  * Finance only. The route asks for a recent sign-in and an `Idempotency-Key`, so a double submit
  * of the same request answers with the first answer; a second request with a new key is refused as
  * already done, and the unique link on the credited invoice makes a race raise one invoice at most.
+ *
+ * Only the invoice the lot's latest buyer default cancelled can be followed. When the buyer had
+ * already paid after the default (a card or bank transfer kept as unapplied money on the cancelled
+ * payment), rule 2 applies that money to the new invoice: its payment is captured from that money
+ * in the same transaction, which closes the finance task, and the books and payouts follow from
+ * the capture as for any payment. Money the rule does not apply (more than the invoice, a part
+ * payment, several payments) is refused with the reason, and stays for a refund.
  */
 export class BidReinvoiceService {
   constructor(private readonly deps: BidReinvoiceDeps) {}
@@ -89,6 +85,25 @@ export class BidReinvoiceService {
       const shown = code === "bad_amount" || code === "already_followed" ? "not_credited" : code;
       return ok({ state: "not_available", canAct, invoiceId, code: shown, reason: message });
     }
+    if (!view.latestDefault) {
+      return ok({
+        state: "not_available",
+        canAct,
+        invoiceId,
+        code: "not_latest_default",
+        reason:
+          "This is not the invoice the lot's latest buyer default cancelled, so it cannot be re-invoiced.",
+      });
+    }
+    if (view.lateMoneyRefusal) {
+      return ok({
+        state: "not_available",
+        canAct,
+        invoiceId,
+        code: view.lateMoneyRefusal.code,
+        reason: view.lateMoneyRefusal.message,
+      });
+    }
     const other = await this.otherRefusal(view.lotId, invoiceId);
     if (other) {
       return ok({
@@ -107,6 +122,7 @@ export class BidReinvoiceService {
       lotTitle: view.lotTitle,
       buyerAccountName: view.buyerAccountName,
       totalMinor: view.facts.invoice.totalPence,
+      lateMoneyMinor: view.lateMoney?.amountPence ?? null,
     });
   }
 
@@ -129,7 +145,7 @@ export class BidReinvoiceService {
     const view = await this.deps.reader.read(invoiceId, mode);
     if (!view) return err(new LotError("Invoice not found", 404));
     const other = await this.otherRefusal(view.lotId, invoiceId);
-    if (other) return err(new LotError(other.message, REFUSAL_STATUS[other.code], other.code));
+    if (other) return err(new LotError(other.message, REFUSAL_STATUS, other.code));
 
     const raisedAt = (this.deps.now ?? (() => new Date()))();
     const outcome = await this.deps.repository.reinvoice({
@@ -144,12 +160,16 @@ export class BidReinvoiceService {
       case "not_found":
         return err(new LotError("Invoice not found", 404));
       case "refused":
-        return err(new LotError(outcome.message, REFUSAL_STATUS[outcome.code], outcome.code));
+        return err(new LotError(outcome.message, REFUSAL_STATUS, outcome.code));
       default:
+        // Late money was captured in the transaction; its receipt and follow-ups run now it has
+        // committed, and a failure of them is reported, never undoing the invoice.
+        await runAfterCapture(outcome.afterCommit, { paymentId: outcome.paymentId }, undefined);
         return ok({
           newInvoiceId: outcome.newInvoiceId,
           lotId: outcome.lotId,
           totalMinor: outcome.totalPence,
+          paid: outcome.afterCommit !== undefined,
         });
     }
   }
@@ -167,7 +187,7 @@ export class BidReinvoiceService {
     const place = await this.deps.place.check(lotId);
     if (!place.ok) return { code: "artwork_offered_elsewhere", message: place.message };
     try {
-      await this.deps.moneyPause.assertNotPaused("reinvoice", { lotId, reofferId: invoiceId });
+      await this.deps.moneyPause.assertNotPaused("reinvoice", { lotId, invoiceId });
     } catch (error) {
       if (error instanceof ReofferError && error.code === "money_paused") {
         return { code: "money_paused", message: error.message };

@@ -14,6 +14,7 @@ const available = (over: Partial<Extract<ReinvoiceStatus, { state: "available" }
     lotTitle: "The Winter Study",
     buyerAccountName: "Defaulting Ltd",
     totalMinor: 11_440_000,
+    lateMoneyMinor: null,
     ...over,
   }) satisfies ReinvoiceStatus;
 
@@ -38,8 +39,33 @@ describe("reinvoiceVm", () => {
           { label: "New invoice total", value: "£114,400.00" },
           { label: "Buyer", value: "Defaulting Ltd" },
         ],
+        contactBuyer: REINVOICE_COPY.contactBuyer,
       },
     });
+  });
+
+  it("says what the buyer has already paid, and that it is applied to the new invoice", () => {
+    const vm = reinvoiceVm(available({ lateMoneyMinor: 11_440_000 }), "The Winter Study");
+    expect(vm).toMatchObject({
+      kind: "available",
+      dialog: {
+        description: REINVOICE_COPY.dialogDescriptionPaid("£114,400.00"),
+        contactBuyer: REINVOICE_COPY.contactBuyerPaid,
+      },
+    });
+    expect(vm?.kind === "available" && vm.dialog.facts).toContainEqual({
+      label: "Already paid",
+      value: "£114,400.00",
+    });
+    expect(REINVOICE_COPY.dialogDescriptionPaid("£114,400.00")).toMatch(
+      /payment is applied to it, so the new invoice is paid at once/,
+    );
+    // The other case never claims money has arrived.
+    expect(REINVOICE_COPY.dialogDescription).not.toMatch(/already paid|applied/);
+  });
+
+  it("keeps its help text short: the reason is kept in the audit log", () => {
+    expect(REINVOICE_COPY.reasonHelp).toBe("Kept in the audit log.");
   });
 
   it("leaves out the facts it does not have", () => {

@@ -23,9 +23,15 @@ function makeCaptureService(deps: {
   serverConversions?: IServerConversions | null;
   transactionRunner?: ReturnType<typeof makeTxRunner>;
 }) {
+  // A read in the caller's transaction answers as the plain read does, unless a test says otherwise.
+  const payments = {
+    findByIdInTransaction: (_tx: unknown, id: string) =>
+      (deps.payments.findById as (id: string) => unknown)?.(id),
+    ...deps.payments,
+  };
   return new PaymentCaptureService(
     deps.transactionRunner ?? makeTxRunner(),
-    deps.payments as never,
+    payments as never,
     { findById: vi.fn() } as never,
     { findById: vi.fn() } as never,
     mockDomainEventSink(vi.fn().mockResolvedValue(undefined)) as never,
@@ -655,5 +661,41 @@ describe("PaymentCaptureService", () => {
         stripeChargeId: "ch_card",
       });
     });
+  });
+});
+
+describe("PaymentCaptureService in a caller's transaction", () => {
+  it("reads the payment in that transaction, so a payment the caller just created is captured", async () => {
+    const created = {
+      id: "pay-new",
+      lotId: "lot1",
+      amount: "120.00",
+      status: "pending",
+      stripeChargeId: null,
+      stripePaymentIntentId: null,
+      sellerLegalEntityId: "le_seller",
+    };
+    const tx = { marker: "caller" } as never;
+    const findByIdInTransaction = vi.fn().mockResolvedValue(created);
+    // Not yet committed: the plain read cannot see it.
+    const findById = vi.fn().mockResolvedValue(null);
+    const svc = makeCaptureService({
+      payments: {
+        findById,
+        findByIdInTransaction,
+        applyCapturedInTransaction: vi.fn().mockResolvedValue(true),
+      },
+    });
+    const result = await svc.captureInTransaction({
+      paymentId: "pay-new",
+      via: "admin_manual",
+      stripePaymentIntentId: "pi_late",
+      stripeChargeId: "ch_late",
+      tx,
+      buyerReceipt: "each",
+    });
+    expect(result.captured).toBe(true);
+    expect(findByIdInTransaction).toHaveBeenCalledWith(tx, "pay-new");
+    expect(findById).not.toHaveBeenCalled();
   });
 });

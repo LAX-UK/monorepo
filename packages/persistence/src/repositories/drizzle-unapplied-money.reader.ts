@@ -172,6 +172,7 @@ export class DrizzleUnappliedMoneyReader implements IUnappliedMoneyReader {
               )})`
             : undefined,
           input.dedupeKey ? sql`${field("dedupeKey")} = ${input.dedupeKey}` : undefined,
+          input.paymentId ? sql`${field("paymentId")} = ${input.paymentId}` : undefined,
           input.stripeCustomerId
             ? sql`${field("stripeCustomerId")} = ${input.stripeCustomerId}`
             : undefined,

@@ -33,6 +33,9 @@ function view(
     buyerLegalEntityId: "ent-buyer",
     buyerAccountName: "Collector Ltd",
     creditedInvoiceNumber: "INV-0042",
+    latestDefault: true,
+    lateMoney: null,
+    lateMoneyRefusal: null,
     followedBy: null,
     ...over,
   };
@@ -79,6 +82,7 @@ describe("BidReinvoiceService.status", () => {
       lotTitle: "Harbour at dusk",
       buyerAccountName: "Collector Ltd",
       totalMinor: 120_000,
+      lateMoneyMinor: null,
     });
     // Credit notes are counted in the mode Bid is aimed at.
     expect(deps.reader.read).toHaveBeenCalledWith(INVOICE, "test_org");
@@ -97,6 +101,43 @@ describe("BidReinvoiceService.status", () => {
       state: "not_available",
       code: "not_credited",
       reason: "The credit note for this invoice has not been issued yet.",
+    });
+  });
+
+  it("says what the buyer has already paid, which the new invoice takes", async () => {
+    const { service } = setup(
+      view({
+        lateMoney: {
+          amountPence: 120_000,
+          stripePaymentIntentId: "pi_late",
+          stripeChargeId: "ch_late",
+        },
+      }),
+    );
+    expect((await service.status(finance, INVOICE))._unsafeUnwrap()).toMatchObject({
+      state: "available",
+      lateMoneyMinor: 120_000,
+    });
+  });
+
+  it("is not available for an earlier default's invoice", async () => {
+    const { service } = setup(view({ latestDefault: false }));
+    expect((await service.status(finance, INVOICE))._unsafeUnwrap()).toMatchObject({
+      state: "not_available",
+      code: "not_latest_default",
+    });
+  });
+
+  it("is not available while late money cannot be applied, and says why", async () => {
+    const { service } = setup(
+      view({
+        lateMoneyRefusal: { code: "late_money_overpaid", message: "More than the invoice." },
+      }),
+    );
+    expect((await service.status(finance, INVOICE))._unsafeUnwrap()).toMatchObject({
+      state: "not_available",
+      code: "late_money_overpaid",
+      reason: "More than the invoice.",
     });
   });
 
@@ -157,6 +198,7 @@ describe("BidReinvoiceService.reinvoice", () => {
       newInvoiceId: NEW_INVOICE,
       lotId: LOT,
       totalMinor: 120_000,
+      paid: false,
     });
     expect(reinvoice).toHaveBeenCalledTimes(1);
     expect(reinvoice.mock.calls[0]?.[0]).toMatchObject({
@@ -169,6 +211,53 @@ describe("BidReinvoiceService.reinvoice", () => {
     expect(reinvoice.mock.calls[0]?.[0].dueAt.getTime()).toBeGreaterThan(
       new Date("2026-12-28T00:00:00Z").getTime(),
     );
+  });
+
+  it("runs the capture's follow-ups once the transaction has committed, and says the invoice is paid", async () => {
+    const afterCommit = vi.fn().mockResolvedValue(undefined);
+    const { service } = setup(
+      view(),
+      {},
+      {
+        kind: "raised",
+        newInvoiceId: NEW_INVOICE,
+        paymentId: "pay-new",
+        lotId: LOT,
+        totalPence: 120_000,
+        afterCommit,
+      },
+    );
+    const result = await service.reinvoice(finance, INVOICE, { reason: "Paid late" });
+    expect(result._unsafeUnwrap()).toMatchObject({ newInvoiceId: NEW_INVOICE, paid: true });
+    expect(afterCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not undo the invoice when a follow-up after the capture fails", async () => {
+    const afterCommit = vi.fn().mockRejectedValue(new Error("receipt failed"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { service } = setup(
+      view(),
+      {},
+      {
+        kind: "raised",
+        newInvoiceId: NEW_INVOICE,
+        paymentId: "pay-new",
+        lotId: LOT,
+        totalPence: 120_000,
+        afterCommit,
+      },
+    );
+    const result = await service.reinvoice(finance, INVOICE, { reason: "Paid late" });
+    expect(result._unsafeUnwrap()).toMatchObject({ newInvoiceId: NEW_INVOICE, paid: true });
+  });
+
+  it("asks the money pause about the lot, naming the invoice, not a re-offer", async () => {
+    const { service, deps } = setup();
+    await service.reinvoice(finance, INVOICE, { reason: "Paid" });
+    expect(deps.moneyPause.assertNotPaused).toHaveBeenCalledWith("reinvoice", {
+      lotId: LOT,
+      invoiceId: INVOICE,
+    });
   });
 
   it("refuses anyone without finance write access, before reading or writing anything", async () => {

@@ -354,12 +354,32 @@ describe("Re-invoice contracts", () => {
         lotTitle: "Lot",
         buyerAccountName: null,
         totalMinor: 100,
+        lateMoneyMinor: 100,
       },
       { state: "not_available", canAct: false, invoiceId, code: "offer_open", reason: "Open." },
+      {
+        state: "not_available",
+        canAct: true,
+        invoiceId,
+        code: "late_money_overpaid",
+        reason: "More than the invoice.",
+      },
       { state: "done", canAct: true, invoiceId, newInvoiceId: invoiceId, newInvoiceNumber: null },
     ]) {
       expect(reinvoiceStatusSchema.safeParse(status).success).toBe(true);
     }
+    // An answer from before late money was read says nothing arrived.
+    expect(
+      reinvoiceStatusSchema.parse({
+        state: "available",
+        canAct: true,
+        invoiceId,
+        creditedInvoiceNumber: null,
+        lotTitle: "Lot",
+        buyerAccountName: null,
+        totalMinor: 100,
+      }),
+    ).toMatchObject({ lateMoneyMinor: null });
     expect(
       reinvoiceStatusSchema.safeParse({
         state: "not_available",

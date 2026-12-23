@@ -86,6 +86,12 @@ function heldPaymentTransferAction(item: AdminWorkItem): OverflowAction[] {
   ];
 }
 
+/** "Re-invoice" for money taken on a payment a buyer default cancelled: the lot's card does it. */
+function reinvoiceAction(item: AdminWorkItem): OverflowAction[] {
+  if (!item.reinvoiceHref) return [];
+  return [{ id: "re-invoice", label: "Re-invoice", href: item.reinvoiceHref }];
+}
+
 /**
  * A work item's actions for its `…` menu and its panel. Actions that move money, tell a customer
  * or cannot be taken back ask first through the kit confirm; a refund also asks for a reason kept
@@ -222,6 +228,7 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
   const actionsFor = useCallback(
     (item: AdminWorkItem): OverflowAction[] => [
       ...heldPaymentTransferAction(item),
+      ...reinvoiceAction(item),
       ...item.actions.map((action) => {
         const held = heldPaymentActionState(item, action);
         return {

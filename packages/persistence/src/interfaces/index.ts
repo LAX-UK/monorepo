@@ -711,9 +711,13 @@ export { LaxLastAdministratorRefused } from "./lax-admin-roles.repository.js";
 export type {
   IBidReinvoiceReader,
   IBidReinvoiceRepository,
+  IReinvoiceLateMoneyCapture,
   ReinvoiceBooksMode,
   ReinvoiceInput,
+  ReinvoiceLateMoney,
   ReinvoiceOutcome,
+  ReinvoiceRepositoryRefusalCode,
+  ReinvoiceStoredRefusalCode,
   ReinvoiceView,
 } from "./bid-reinvoice.js";
 export {

@@ -4,7 +4,11 @@ import {
   type ReinvoiceInput,
   adminReinvoiceResultAction,
 } from "@/lib/actions/admin/admin-reinvoice";
-import { REINVOICE_COPY, type ReinvoiceVm } from "@/lib/admin/reoffer/reinvoice.vm";
+import {
+  REINVOICE_COPY,
+  REINVOICE_STATE_CHANGED_CODES,
+  type ReinvoiceVm,
+} from "@/lib/admin/reoffer/reinvoice.vm";
 import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import type { ActionResult } from "@/lib/forms/form-result";
 import { notify } from "@/lib/ui/notify";
@@ -47,14 +51,16 @@ export function ReinvoiceAction({
   const stepUp = useAdminStepUp();
   const [open, setOpen] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  // The server says the new invoice already exists: the row moves to its done state.
+  const [followed, setFollowed] = useState(false);
   const [busy, startTransition] = useTransition();
   const key = useRef<string>("");
 
-  if (vm.kind === "done") {
+  if (vm.kind === "done" || followed) {
     return (
       <span className="flex flex-col" data-testid="reinvoice-done">
-        {vm.summary}
-        {vm.detail ? <Detail>{vm.detail}</Detail> : null}
+        {vm.kind === "done" ? vm.summary : REINVOICE_COPY.done}
+        {vm.kind === "done" && vm.detail ? <Detail>{vm.detail}</Detail> : null}
       </span>
     );
   }
@@ -94,11 +100,23 @@ export function ReinvoiceAction({
           setOpen(false);
           return;
         }
+        // The sale moved on while the dialog was open: say so, then show the card as it now is.
+        if (result.errorCode && REINVOICE_STATE_CHANGED_CODES.has(result.errorCode)) {
+          router.refresh();
+          if (result.errorCode === "already_followed") {
+            setOpen(false);
+            setFollowed(true);
+            return;
+          }
+        }
         setFailure(result.error);
         return;
       }
       setOpen(false);
-      notify.success(REINVOICE_COPY.success, { description: REINVOICE_COPY.successDetail });
+      const paid = result.data?.paid === true;
+      notify.success(paid ? REINVOICE_COPY.successPaid : REINVOICE_COPY.success, {
+        description: paid ? REINVOICE_COPY.successPaidDetail : REINVOICE_COPY.successDetail,
+      });
       router.refresh();
     });
   };
@@ -127,6 +145,9 @@ export function ReinvoiceAction({
         }}
       >
         <KeyValueList items={dialog.facts} />
+        <Notice tone="info" title="Tell the buyer">
+          {dialog.contactBuyer}
+        </Notice>
         {failure ? (
           <Notice tone="danger" alert title={REINVOICE_COPY.failureTitle}>
             {failure}

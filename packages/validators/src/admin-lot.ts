@@ -71,6 +71,17 @@ export const REINVOICE_NOT_AVAILABLE_CODES = [
   "sold_on_atg",
   "artwork_offered_elsewhere",
   "money_paused",
+  "not_latest_default",
+  "payment_not_cancelled",
+  "terms_missing",
+  "hammer_missing",
+  "late_money_unreadable",
+  "late_money_more_than_one",
+  "late_money_in_group",
+  "late_money_overpaid",
+  "late_money_part_paid",
+  "late_money_already_recorded",
+  "late_money_booked",
 ] as const;
 
 /**
@@ -87,6 +98,11 @@ export const reinvoiceStatusSchema = z.discriminatedUnion("state", [
     lotTitle: z.string(),
     buyerAccountName: z.string().nullable(),
     totalMinor: z.number().int().nonnegative(),
+    /**
+     * What the buyer has already paid after the default (card or bank transfer), which the new
+     * invoice takes as its payment; null when nothing has arrived and the buyer still has to pay.
+     */
+    lateMoneyMinor: z.number().int().positive().nullable().default(null),
   }),
   z.object({
     state: z.literal("not_available"),
@@ -110,6 +126,8 @@ export const reinvoiceResultSchema = z.object({
   newInvoiceId: z.string().uuid(),
   lotId: z.string().uuid(),
   totalMinor: z.number().int().positive(),
+  /** Whether money the buyer had already paid was applied to the new invoice, which is then paid. */
+  paid: z.boolean(),
 });
 export type ReinvoiceResult = z.infer<typeof reinvoiceResultSchema>;
 

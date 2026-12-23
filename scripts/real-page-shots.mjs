@@ -265,6 +265,7 @@ const ROUTES = [
     ["no-permission", null],
     ["done", null],
     ["confirm", "reinvoice-confirm"],
+    ["confirm-paid", "reinvoice-confirm"],
     ["saving", "reinvoice-saving"],
     ["error", "reinvoice-error"],
   ].map(([state, setup]) => ({
@@ -274,6 +275,9 @@ const ROUTES = [
     standalone: true,
     ...(setup ? { setup } : {}),
   })),
+  // The buyer's purchase page for a re-invoiced sale: the new invoice and the replaced one, on
+  // fixture data built with the page's own view models.
+  { id: "reinvoice-purchase", app: "web", path: "/dev/reinvoice/purchase", standalone: true },
   // Bid admin view models: the dashboard's metric tiles, a submission's header badges, the audit
   // log (event amounts) and the private sales list. The private sale needs `db:seed:demo-full`.
   { id: "admin-dashboard", app: "web", path: "/admin", auth: "staff" },

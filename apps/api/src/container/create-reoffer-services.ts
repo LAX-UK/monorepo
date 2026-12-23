@@ -52,7 +52,10 @@ export function createReofferServices(input: {
   db: Database;
   platform: Pick<ContainerPlatformServices, "transactionRunner" | "lotLifecycleRecording">;
   repos: Pick<ContainerRepositories, "lotRepo">;
-  payments: Pick<ContainerPaymentsServices, "lotInvoiceInitiationService" | "invoiceRaiser">;
+  payments: Pick<
+    ContainerPaymentsServices,
+    "lotInvoiceInitiationService" | "invoiceRaiser" | "paymentCaptureService"
+  >;
 }): ContainerReofferServices {
   const { db, platform, payments } = input;
   const sellerFacts = new DrizzleSellerTermsFactsReader(db);
@@ -126,7 +129,20 @@ export function createReofferServices(input: {
     }),
     reinvoice: new BidReinvoiceService({
       reader: new DrizzleBidReinvoiceReader(db),
-      repository: new DrizzleBidReinvoiceRepository(db),
+      // Money the buyer paid after the default is captured for the new invoice through the same
+      // capture every payment takes, in the transaction that raises it.
+      repository: new DrizzleBidReinvoiceRepository(db, {
+        captureInTransaction: (late) =>
+          payments.paymentCaptureService.captureInTransaction({
+            tx: late.tx,
+            paymentId: late.paymentId,
+            via: "admin_manual",
+            stripePaymentIntentId: late.stripePaymentIntentId,
+            stripeChargeId: late.stripeChargeId,
+            actorUserId: late.actorUserId,
+            buyerReceipt: "each",
+          }),
+      }),
       settings: createAccountingRepositories(db, { now: () => new Date() }).settingReader,
       atg: links,
       place,

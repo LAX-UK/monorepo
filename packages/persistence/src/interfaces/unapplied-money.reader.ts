@@ -14,6 +14,8 @@ export type OpenUnappliedMoneyFilter = {
   reasons?: readonly UnappliedMoneyReason[];
   excludeReasons?: readonly UnappliedMoneyReason[];
   dedupeKey?: string;
+  /** The payment the money was received for. */
+  paymentId?: string;
   /** Balance money: one Stripe customer's open tasks. */
   stripeCustomerId?: string;
   /** One currency's tasks (case-insensitive): a balance in one currency never closes another's. */

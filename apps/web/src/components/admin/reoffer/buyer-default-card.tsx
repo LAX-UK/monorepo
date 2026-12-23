@@ -27,7 +27,9 @@ type Props = {
  * is for staff only and is recorded, never charged.
  */
 export function BuyerDefaultCard({ buyerDefault, latestOffer, lot, reinvoice, raise }: Props) {
-  const shortfall = latestOffer?.claimableShortfall ?? null;
+  // Once the sale is invoiced again there is no shortfall to claim, so the amount is not shown.
+  const reinvoiced = reinvoice?.state === "done";
+  const shortfall = reinvoiced ? null : (latestOffer?.claimableShortfall ?? null);
   const invoice = buyerDefault.voidedInvoiceNumber;
   const reinvoiceRow = lot ? reinvoiceVm(reinvoice, lot.title) : null;
   return (

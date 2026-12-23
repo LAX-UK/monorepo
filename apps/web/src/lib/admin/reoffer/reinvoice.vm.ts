@@ -16,6 +16,8 @@ export type ReinvoiceVm =
         description: string;
         confirmLabel: string;
         facts: { label: string; value: string }[];
+        /** What staff still do themselves: LAX sends the buyer no notice that the sale is back. */
+        contactBuyer: string;
       };
     }
   | { kind: "no_permission"; summary: string }
@@ -28,10 +30,18 @@ export const REINVOICE_COPY = {
     "The buyer can be invoiced again for this sale. The cancelled invoice and its credit note stay as they are.",
   action: "Re-invoice",
   confirm: "Raise new invoice",
+  /** Nothing has been paid since the default: the buyer pays the new invoice themselves. */
   dialogDescription:
-    "Use this when the buyer has paid, or will pay, after the sale was cancelled. A new invoice is raised for the same lot and the same amount, and the buyer can pay it. The cancelled invoice and its credit note are not changed.",
+    "A new invoice is raised for the same lot, the same buyer and the same amount, and the buyer pays it. Nothing is charged to them. The cancelled invoice and its credit note are not changed.",
+  /** The buyer already paid after the default: that payment becomes the new invoice's payment. */
+  dialogDescriptionPaid: (amount: string) =>
+    `The buyer has already paid ${amount} since the sale was cancelled. A new invoice is raised for the same lot, the same buyer and the same amount, and that payment is applied to it, so the new invoice is paid at once. The cancelled invoice and its credit note are not changed.`,
+  contactBuyer:
+    "LAX does not tell the buyer that the sale is back on. Once the books issue the new invoice they email it to the buyer (live only). Contact the buyer yourself to say the sale has been taken up again.",
+  contactBuyerPaid:
+    "LAX does not tell the buyer that the sale is back on or that their payment has been applied. Once the books issue the new invoice they email it to the buyer (live only). Contact the buyer yourself.",
   reasonLabel: "Reason",
-  reasonHelp: "Kept in the audit log and with the new invoice.",
+  reasonHelp: "Kept in the audit log.",
   reasonPlaceholder: "For example: the buyer paid by bank transfer the day after the default.",
   noPermission: "You need finance access to raise a new invoice.",
   notAvailable: "Not available",
@@ -40,6 +50,9 @@ export const REINVOICE_COPY = {
   doneNoNumber: "It gets its number when it is sent to the books.",
   success: "New invoice raised",
   successDetail: "The cancelled invoice and its credit note are unchanged.",
+  successPaid: "New invoice raised and paid",
+  successPaidDetail:
+    "The buyer's payment was applied to it. The cancelled invoice and its credit note are unchanged.",
   failureTitle: "That did not go through",
 } as const;
 
@@ -72,18 +85,55 @@ export function reinvoiceVm(
         actionLabel: REINVOICE_COPY.action,
         dialog: {
           title: `Raise a new invoice for ${lotTitle}?`,
-          description: REINVOICE_COPY.dialogDescription,
+          description:
+            status.lateMoneyMinor === null
+              ? REINVOICE_COPY.dialogDescription
+              : REINVOICE_COPY.dialogDescriptionPaid(formatStaffMoney(status.lateMoneyMinor)),
           confirmLabel: REINVOICE_COPY.confirm,
           facts: [
             ...(status.creditedInvoiceNumber
               ? [{ label: "Cancelled invoice", value: status.creditedInvoiceNumber }]
               : []),
             { label: "New invoice total", value: formatStaffMoney(status.totalMinor) },
+            ...(status.lateMoneyMinor !== null
+              ? [{ label: "Already paid", value: formatStaffMoney(status.lateMoneyMinor) }]
+              : []),
             ...(status.buyerAccountName
               ? [{ label: "Buyer", value: status.buyerAccountName }]
               : []),
           ],
+          contactBuyer:
+            status.lateMoneyMinor === null
+              ? REINVOICE_COPY.contactBuyer
+              : REINVOICE_COPY.contactBuyerPaid,
         },
       };
   }
 }
+
+/**
+ * The refusals that mean the sale is not as the card showed it (a new invoice already exists, the
+ * lot was sold again or offered, money was paused or arrived). After one of these the page is read
+ * again, so the card shows where things stand now.
+ */
+export const REINVOICE_STATE_CHANGED_CODES: ReadonlySet<string> = new Set([
+  "already_followed",
+  "not_cancelled",
+  "not_credited",
+  "partly_credited",
+  "not_latest_default",
+  "payment_not_cancelled",
+  "lot_returned_to_inventory",
+  "offer_open",
+  "sold_again",
+  "sold_on_atg",
+  "artwork_offered_elsewhere",
+  "money_paused",
+  "late_money_unreadable",
+  "late_money_more_than_one",
+  "late_money_in_group",
+  "late_money_overpaid",
+  "late_money_part_paid",
+  "late_money_already_recorded",
+  "late_money_booked",
+]);

@@ -737,13 +737,14 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   },
   /**
    * Staff raised a new invoice after a credit note; the audit trail's entry. The books are told by
-   * the `invoice.raised` written beside it, so nothing consumes this one.
+   * the `invoice.raised` written beside it, so nothing consumes this one. Operational, not
+   * "none": it carries the staff member's free-text reason.
    */
   "invoice.reinvoiced": {
     schema: invoiceReinvoicedPayloadSchemaV1,
     producers: ["packages/db"],
     consumers: [],
-    piiClassification: "none",
+    piiClassification: "operational",
   },
   "payment.captured": {
     schema: paymentCapturedPayloadSchemaV1,

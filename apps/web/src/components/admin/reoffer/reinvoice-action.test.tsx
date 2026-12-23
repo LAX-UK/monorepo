@@ -33,6 +33,7 @@ const available: ReinvoiceStatus = {
   lotTitle: LOT.title,
   buyerAccountName: "Defaulting Ltd",
   totalMinor: 11_440_000,
+  lateMoneyMinor: null,
 };
 
 function renderCard(status: ReinvoiceStatus | null) {
@@ -57,7 +58,7 @@ beforeEach(() => {
   for (const fn of [refresh, reinvoice, notifySuccess, hostedReauth]) fn.mockReset();
   reinvoice.mockResolvedValue({
     ok: true,
-    data: { newInvoiceId: "new-1", lotId: LOT.id, totalMinor: 11_440_000 },
+    data: { newInvoiceId: "new-1", lotId: LOT.id, totalMinor: 11_440_000, paid: false },
   });
 });
 
@@ -127,16 +128,15 @@ describe("Re-invoice on the Buyer default card", () => {
     ).toBe(true);
     fireEvent.click(confirm);
     expect(reinvoice).toHaveBeenCalledTimes(1);
-    finish({ ok: true, data: { newInvoiceId: "n", lotId: "lot-1", totalMinor: 1 } });
+    finish({ ok: true, data: { newInvoiceId: "n", lotId: "lot-1", totalMinor: 1, paid: false } });
     await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
-  it("keeps a refusal in the dialog in the API's words, with the reason still typed", async () => {
+  it("keeps a refusal that changes nothing in the dialog in the API's words, with the reason still typed", async () => {
     reinvoice.mockResolvedValue({
       ok: false,
-      error: "A new invoice has already been raised for this sale.",
-      status: 409,
-      code: "already_followed",
+      error: "The new invoice was not raised. Nothing was changed.",
+      status: 500,
     });
     renderCard(available);
     const dialog = openDialog();
@@ -144,11 +144,78 @@ describe("Re-invoice on the Buyer default card", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Raise new invoice" }));
     expect(await within(dialog).findByText("That did not go through")).toBeInTheDocument();
     expect(
-      within(dialog).getByText("A new invoice has already been raised for this sale."),
+      within(dialog).getByText("The new invoice was not raised. Nothing was changed."),
     ).toBeInTheDocument();
     expect(within(dialog).getByRole("textbox")).toHaveValue("Paid");
     expect(refresh).not.toHaveBeenCalled();
     expect(notifySuccess).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "sold_again",
+    "offer_open",
+    "money_paused",
+    "not_latest_default",
+    "late_money_overpaid",
+  ])(
+    "reads the page again when the sale moved on (%s), and keeps the words in the dialog",
+    async (code) => {
+      reinvoice.mockResolvedValue({
+        ok: false,
+        error: "The sale has moved on.",
+        status: 409,
+        errorCode: code,
+      });
+      renderCard(available);
+      const dialog = openDialog();
+      fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Paid" } });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Raise new invoice" }));
+      expect(await within(dialog).findByText("The sale has moved on.")).toBeInTheDocument();
+      expect(refresh).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("closes into the done state when a new invoice already exists", async () => {
+    reinvoice.mockResolvedValue({
+      ok: false,
+      error: "A new invoice has already been raised for this sale.",
+      status: 409,
+      errorCode: "already_followed",
+    });
+    renderCard(available);
+    const dialog = openDialog();
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Paid" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Raise new invoice" }));
+    expect(await screen.findByTestId("reinvoice-done")).toHaveTextContent(
+      "A new invoice has been raised for this sale.",
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Re-invoice" })).not.toBeInTheDocument();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells staff to contact the buyer, because LAX sends no notice, and keeps the reason help short", () => {
+    renderCard(available);
+    const dialog = openDialog();
+    expect(within(dialog).getByText("Tell the buyer")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/LAX does not tell the buyer that the sale is back on/),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText("Kept in the audit log.")).toBeInTheDocument();
+  });
+
+  it("says the buyer has already paid, and that the payment is applied, when money arrived first", async () => {
+    reinvoice.mockResolvedValue({
+      ok: true,
+      data: { newInvoiceId: "new-1", lotId: LOT.id, totalMinor: 11_440_000, paid: true },
+    });
+    renderCard({ ...available, lateMoneyMinor: 11_440_000 });
+    const dialog = openDialog();
+    expect(within(dialog).getByText(/has already paid £114,400\.00/)).toBeInTheDocument();
+    expect(within(dialog).getByText("Already paid")).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Paid" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Raise new invoice" }));
+    await waitFor(() => expect(notifySuccess).toHaveBeenCalledWith("New invoice raised and paid"));
   });
 
   it("asks for a fresh sign-in when the API wants one, without showing an error", async () => {
@@ -219,6 +286,51 @@ describe("Re-invoice on the Buyer default card", () => {
     expect(screen.getByText("A new invoice has been raised for this sale.")).toBeInTheDocument();
     expect(screen.getByText("Invoice LAX-B-2026-0500")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Re-invoice" })).not.toBeInTheDocument();
+  });
+
+  it("hides the claimable shortfall once the sale is invoiced again, and states the bidding pause as it is", () => {
+    const withShortfall = offer({
+      claimableShortfall: {
+        totalMinor: 500_000,
+        hammerDifferenceMinor: 400_000,
+        premiumLostMinor: 100_000,
+      },
+    });
+    const done: ReinvoiceStatus = {
+      state: "done",
+      canAct: true,
+      invoiceId: INVOICE,
+      newInvoiceId: "0c2a8a52-3f58-4c9c-8d3a-3b0f3d2f4b11",
+      newInvoiceNumber: null,
+    };
+    const { unmount } = render(
+      <StaffTooltipProvider>
+        <BuyerDefaultCard
+          buyerDefault={BUYER_DEFAULT}
+          latestOffer={withShortfall}
+          lot={LOT}
+          reinvoice={available}
+        />
+      </StaffTooltipProvider>,
+    );
+    expect(screen.getByText("Claimable")).toBeInTheDocument();
+    unmount();
+    render(
+      <StaffTooltipProvider>
+        <BuyerDefaultCard
+          buyerDefault={BUYER_DEFAULT}
+          latestOffer={withShortfall}
+          lot={LOT}
+          reinvoice={done}
+        />
+      </StaffTooltipProvider>,
+    );
+    expect(screen.queryByText("Claimable")).not.toBeInTheDocument();
+    // The pause is unchanged and the card does not say otherwise.
+    expect(screen.getByText("Buyer's bidding")).toBeInTheDocument();
+    expect(
+      screen.getByText(BUYER_DEFAULT.buyerRestricted ? "Paused" : "Not paused"),
+    ).toBeInTheDocument();
   });
 
   it("leaves the row out when the status could not be read, or the lot is not given", () => {

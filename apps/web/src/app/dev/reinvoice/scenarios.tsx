@@ -17,6 +17,7 @@ const available: ReinvoiceStatus = {
   lotTitle: LOT.title,
   buyerAccountName: "Defaulting Ltd",
   totalMinor: 11_440_000,
+  lateMoneyMinor: null,
 };
 
 /** What the stand-in for the server action does when staff confirm. */
@@ -50,6 +51,12 @@ export const REINVOICE_SCENARIOS: readonly ReinvoiceScenario[] = [
     outcome: "raised",
   },
   { id: "confirm", title: "Confirm", status: available, outcome: "raised" },
+  {
+    id: "confirm-paid",
+    title: "Confirm, the buyer has already paid",
+    status: { ...available, lateMoneyMinor: 11_440_000 },
+    outcome: "raised",
+  },
   { id: "saving", title: "Saving", status: available, outcome: "never" },
   { id: "error", title: "Error", status: available, outcome: "refused" },
   {
@@ -69,14 +76,18 @@ export const REINVOICE_SCENARIOS: readonly ReinvoiceScenario[] = [
 const RAISE: Record<Outcome, RaiseReinvoice> = {
   raised: async () => ({
     ok: true,
-    data: { newInvoiceId: "0c2a8a52-3f58-4c9c-8d3a-3b0f3d2f4b11", lotId: LOT.id, totalMinor: 1 },
+    data: {
+      newInvoiceId: "0c2a8a52-3f58-4c9c-8d3a-3b0f3d2f4b11",
+      lotId: LOT.id,
+      totalMinor: 1,
+      paid: false,
+    },
   }),
   never: () => new Promise(() => {}),
   refused: async () => ({
     ok: false,
-    error: "A new invoice has already been raised for this sale.",
-    status: 409,
-    code: "already_followed",
+    error: "The new invoice was not raised. Nothing was changed.",
+    status: 500,
   }),
 };
 

@@ -191,7 +191,7 @@ plan step 4).
    means one full credit note. Tests: bid-refunds projection, `bid-refunds-books.integration.test.ts`,
    and the migration contract test.
 
-2. **Rule 2 (migration + design).** *Built as the Re-invoice action (migration 0446, `BidReinvoiceService`): finance write access, a recent sign-in and an Idempotency-Key; it takes the sale up again for the same buyer, copies the credited invoice's lines to one new invoice that follows it, and writes `invoice.raised` and `invoice.reinvoiced`. It is raised by staff from the buyer default card rather than by a payment, so `planReinvoiceAfterCreditNote` is not called by it; the late payment is made against the new invoice's payment as for any invoice.* Migration: `bid_invoice.follows_invoice_id uuid null
+2. **Rule 2 (migration + design).** Migration: `bid_invoice.follows_invoice_id uuid null
 references bid_invoice(id)`, unique where not null, so there is at most one follow-up per
    credited invoice. Service: `BuyerDefaultReinvoiceService.reinvoice({ creditedInvoiceId,
 paymentId, actor })`. In one transaction it:

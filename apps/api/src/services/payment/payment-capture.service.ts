@@ -61,7 +61,11 @@ export class PaymentCaptureService implements IPaymentCaptureService, IPaymentCa
   ) {}
 
   async capture(input: CapturePaymentInput): Promise<CapturePaymentResult> {
-    const p = await this.payments.findById(input.paymentId);
+    // In the caller's transaction the payment is read there, so one that transaction created (a
+    // new invoice's payment, not committed yet) is seen as it is.
+    const p = input.tx
+      ? await this.payments.findByIdInTransaction(input.tx, input.paymentId)
+      : await this.payments.findById(input.paymentId);
     if (!p || p.status === "captured" || p.status === "refunded" || p.status === "cancelled") {
       return { captured: false };
     }
@@ -100,7 +104,7 @@ export class PaymentCaptureService implements IPaymentCaptureService, IPaymentCa
   async captureInTransaction(
     input: CaptureInTransactionInput,
   ): Promise<CaptureInTransactionResult> {
-    const p = await this.payments.findById(input.paymentId);
+    const p = await this.payments.findByIdInTransaction(input.tx, input.paymentId);
     if (!p || p.status === "captured" || p.status === "refunded" || p.status === "cancelled") {
       return { captured: false, afterCommit: NOTHING_AFTER_COMMIT };
     }

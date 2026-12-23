@@ -1,0 +1,599 @@
+import { randomUUID } from "node:crypto";
+import {
+  type Result,
+  buildContact,
+  buildCreditNoteFor,
+  buildInvoice,
+} from "@auction/accounting-domain";
+import { closeDb, createDb } from "@auction/db";
+import {
+  accountingDocumentCopy,
+  bid,
+  bidIdentityDirectory,
+  bidInvoice,
+  bidInvoiceLine,
+  bidUserProfile,
+  buyerDefault,
+  domainEvent,
+  legalEntity,
+  lot,
+  lotFulfilment,
+  payment,
+  processedStripeEvents,
+  saleSellerTerms,
+} from "@auction/db/schema";
+import {
+  DrizzleAccountPurchaseFactsReader,
+  DrizzleBidInvoiceBooksReader,
+  DrizzleBidInvoiceRepository,
+  DrizzleBidReinvoiceReader,
+  DrizzleBidReinvoiceRepository,
+  DrizzlePaySeveralInvoiceFlagsReader,
+  DrizzlePaymentRefundRepository,
+  DrizzlePaymentRepository,
+  DrizzleUnappliedMoneyReader,
+  createAccountingRepositories,
+} from "@auction/persistence/repositories";
+import { and, eq, inArray, like, sql } from "drizzle-orm";
+import type Stripe from "stripe";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { transactionRunnerFromDb } from "../../test/transaction-runner-from-db.js";
+import {
+  deleteIdentityUserFixtures,
+  seedIdentityUserFixtures,
+} from "../../testing/identity-user-fixtures.js";
+import { DomainEventSink } from "../domain-event-sink.js";
+import { DomainEventPublisher } from "../domain-event.publisher.js";
+import { PurchaseCandidateReader } from "../organisation-buying/purchase-candidate.reader.js";
+import { PurchaseInvoiceBooksService } from "../organisation-buying/purchase-invoice-books.service.js";
+import { PaymentCaptureService } from "../payment/payment-capture.service.js";
+import { UnappliedMoneyRecorder } from "../payment/unapplied-money.recorder.js";
+import { PaymentIntentSucceededHandler } from "../stripe-webhook/payment-intent-succeeded.handler.js";
+import type { StripePaymentWebhookDeps } from "../stripe-webhook/payment-webhook-lookup.js";
+import { BidReinvoiceService } from "./bid-reinvoice.service.js";
+
+const HAS_DB = Boolean(process.env.DATABASE_URL);
+const LOCK_NAME = "worker.accounting-tables.integration-tests";
+
+function must<T, C extends string>(result: Result<T, C>): T {
+  if (!result.ok) throw new Error(`${result.refusal.code}: ${result.refusal.message}`);
+  return result.value;
+}
+
+const finance = { userId: "", role: "staff" as const, staffRoles: ["finance" as const] };
+
+/**
+ * A buyer defaults, the invoice is cancelled by a credit note, and then the buyer's card payment
+ * for the cancelled invoice goes through. Re-invoicing applies that money to the new invoice: it is
+ * paid, nothing is left to charge, the finance task closes, and the money is booked once.
+ */
+describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeout: 60_000 }, () => {
+  // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
+  const db = createDb(process.env.DATABASE_URL!);
+  const runner = transactionRunnerFromDb(db);
+  const payments = new DrizzlePaymentRepository(db);
+  const events = new DomainEventSink(new DomainEventPublisher(), db);
+  const unapplied = new DrizzleUnappliedMoneyReader(db);
+  const recorder = new UnappliedMoneyRecorder(unapplied, events);
+  const accounting = createAccountingRepositories(db, { now: () => new Date() });
+  const capture = new PaymentCaptureService(
+    runner,
+    payments,
+    { findById: async () => null } as never,
+    { findById: async () => null } as never,
+    events,
+    null,
+    {} as never,
+    null,
+    null,
+    null,
+    null,
+    recorder,
+  );
+  const webhook = new PaymentIntentSucceededHandler({
+    transactionRunner: runner,
+    payments,
+    paymentRefunds: new DrizzlePaymentRefundRepository(db),
+    paymentCapture: capture,
+    domainEventSink: events,
+    unappliedMoney: recorder,
+    paymentEligibility: null,
+  } as unknown as StripePaymentWebhookDeps);
+  const service = new BidReinvoiceService({
+    reader: new DrizzleBidReinvoiceReader(db),
+    repository: new DrizzleBidReinvoiceRepository(db, {
+      captureInTransaction: (late) =>
+        capture.captureInTransaction({
+          tx: late.tx,
+          paymentId: late.paymentId,
+          via: "admin_manual",
+          stripePaymentIntentId: late.stripePaymentIntentId,
+          stripeChargeId: late.stripeChargeId,
+          actorUserId: late.actorUserId,
+          buyerReceipt: "each",
+        }),
+    }),
+    settings: accounting.settingReader,
+    atg: { soldOnAtg: async () => false },
+    place: { check: async () => ({ ok: true }) },
+    moneyPause: { assertNotPaused: async () => {} },
+    now: () => new Date("2026-12-22T10:00:00Z"),
+  });
+
+  const run = randomUUID().slice(0, 8);
+  const staffId = `lm-staff-${run}`;
+  const buyerId = `lm-buyer-${run}`;
+  const buyerEntity = randomUUID();
+  const sellerEntity = randomUUID();
+  const lotId = randomUUID();
+  let invoiceId = "";
+  let oldPaymentId = "";
+  const pi = `pi_late_${run}`;
+  const charge = `ch_late_${run}`;
+  let release: (() => Promise<void>) | undefined;
+  /** What the first case raised, for the buyer's page after it. */
+  let reinvoiced: { newInvoiceId: string; newPaymentId: string } | null = null;
+
+  const stripeEvent = () => ({ id: `evt_lm_${run}_${randomUUID()}` }) as unknown as Stripe.Event;
+  const succeeded = () =>
+    ({
+      id: pi,
+      amount: 120_000,
+      amount_received: 120_000,
+      currency: "gbp",
+      metadata: { paymentId: oldPaymentId },
+      latest_charge: charge,
+    }) as unknown as Stripe.PaymentIntent;
+
+  beforeAll(async () => {
+    // The accounting integration files share the switch and the document queue: take turns.
+    const pool = (
+      db as unknown as {
+        $client: {
+          connect(): Promise<{
+            query(t: string, v?: unknown[]): Promise<unknown>;
+            release(): void;
+          }>;
+          end(): Promise<void>;
+        };
+      }
+    ).$client;
+    const lock = await pool.connect();
+    await lock.query("select pg_advisory_lock(hashtext($1))", [LOCK_NAME]);
+    release = async () => {
+      await lock.query("select pg_advisory_unlock(hashtext($1))", [LOCK_NAME]);
+      lock.release();
+    };
+    await db.execute(sql`
+      insert into accounting_source_setting (product, xero_mode, books_mode) values
+        ('bid', 'off', 'dry_run'), ('shop', 'off', 'off'), ('lax_art', 'off', 'off')
+      on conflict (product) do update
+        set xero_mode = excluded.xero_mode, books_mode = excluded.books_mode`);
+
+    const now = new Date();
+    finance.userId = staffId;
+    await seedIdentityUserFixtures(db, [
+      { id: staffId, name: "Finance", email: `${staffId}@integration.test` },
+      { id: buyerId, name: "Buyer", email: `${buyerId}@integration.test` },
+    ]);
+    await db.insert(bidIdentityDirectory).values(
+      [staffId, buyerId].map((id) => ({
+        subjectId: id,
+        email: `${id}@integration.test`,
+        name: id,
+        identityCreatedAt: now,
+      })),
+    );
+    await db.insert(legalEntity).values(
+      [
+        [buyerEntity, "individual", "private_collector"],
+        [sellerEntity, "organisation", "gallery"],
+      ].map(([id, kind, subkind]) => ({
+        id: id as string,
+        displayName: `Entity ${(id as string).slice(0, 4)}`,
+        kind: kind as "individual",
+        subkind: subkind as "private_collector",
+        createdByUserId: staffId,
+        status: "approved" as const,
+      })),
+    );
+    // The sale as a default leaves it: ended, no buyer, the invoice cancelled, the payment closed.
+    await db.insert(lot).values({
+      id: lotId,
+      title: "Harbour at dusk",
+      images: [],
+      auctionType: "english",
+      startingPrice: "100.00",
+      currentPrice: "1000.00",
+      minBidIncrement: "10.00",
+      startTime: new Date("2026-10-01T10:00:00Z"),
+      endTime: new Date("2026-10-10T10:00:00Z"),
+      status: "ended",
+      sellerLegalEntityId: sellerEntity,
+      winnerId: null,
+      buyerLegalEntityId: null,
+    });
+    await db
+      .insert(bid)
+      .values({ lotId, bidderId: buyerId, buyerLegalEntityId: buyerEntity, amount: "1000.00" });
+    const [invoice] = await db
+      .insert(bidInvoice)
+      .values({
+        lotId,
+        buyerLegalEntityId: buyerEntity,
+        sellerLegalEntityId: sellerEntity,
+        totalPence: 120_000,
+        raisedAt: new Date("2026-10-11T10:00:00Z"),
+        dueAt: new Date("2026-10-18T22:59:59Z"),
+        pricingPolicyId: "policy-1",
+        number: `INV-${run}`,
+        voidedAt: new Date("2026-10-20T10:00:00Z"),
+      })
+      .returning();
+    invoiceId = invoice?.id as string;
+    await db.insert(bidInvoiceLine).values([
+      { invoiceId, position: 1, kind: "hammer", label: "Hammer price", amountPence: 100_000 },
+      {
+        invoiceId,
+        position: 2,
+        kind: "buyers_premium",
+        label: "Buyer's premium",
+        ratePercent: "20",
+        amountPence: 20_000,
+      },
+    ]);
+    const [paid] = await db
+      .insert(payment)
+      .values({
+        lotId,
+        buyerId,
+        buyerLegalEntityId: buyerEntity,
+        sellerLegalEntityId: sellerEntity,
+        amount: "1200.00",
+        platformFee: "0.00",
+        status: "cancelled",
+        invoiceId,
+      })
+      .returning();
+    oldPaymentId = paid?.id as string;
+    await db.insert(saleSellerTerms).values({
+      paymentId: oldPaymentId,
+      lotId,
+      sellerLegalEntityId: sellerEntity,
+      basis: "lax_owned",
+      hammerPence: 100_000,
+      premiumPence: 20_000,
+      ruleVersion: "test-1",
+    });
+    await db.insert(buyerDefault).values({
+      lotId,
+      paymentId: oldPaymentId,
+      buyerId,
+      buyerLegalEntityId: buyerEntity,
+      sellerLegalEntityId: sellerEntity,
+      hammerPrice: "1000.00",
+      wonAt: new Date("2026-10-10T10:00:00Z"),
+      reason: "No payment",
+      outcome: "returned_to_inventory",
+      actorUserId: staffId,
+    });
+    await db.insert(lotFulfilment).values({ lotId, paymentId: oldPaymentId, status: "cancelled" });
+
+    // The credit note that cancelled the invoice, issued in the books.
+    const contact = must(
+      buildContact({
+        product: "bid",
+        sourceId: buyerEntity.replaceAll("-", ""),
+        name: "Late payer",
+        email: null,
+      }),
+    );
+    const booked = must(
+      buildInvoice({
+        product: "bid",
+        sourceId: invoiceId.toLowerCase(),
+        contactReference: contact.reference,
+        issuedOn: "2026-10-11",
+        dueOn: "2026-10-18",
+        lines: [
+          {
+            description: "Hammer price",
+            quantity: 1,
+            unitNetPence: 120_000,
+            treatment: "margin_scheme",
+            role: "goods",
+          },
+        ],
+      }),
+    );
+    for (const document of [contact, booked]) {
+      await accounting.registry.register({ document, sourceEventRef: `test:${randomUUID()}` });
+    }
+    const note = must(
+      buildCreditNoteFor(booked, {
+        sourceId: `dft-${invoiceId.toLowerCase()}`,
+        issuedOn: "2026-10-20",
+        buckets: {
+          paidGoodsPence: 120_000,
+          paidDeliveryPence: 0,
+          refundedGoodsPence: 0,
+          refundedDeliveryPence: 0,
+        },
+        request: { goodsPence: 120_000, deliveryPence: 0 },
+        priorCredits: [],
+      }),
+    );
+    const registered = must(
+      await accounting.registry.register({
+        document: note,
+        sourceEventRef: `test:${randomUUID()}`,
+      }),
+    );
+    await db.execute(sql`
+      update accounting_document
+         set state = 'issued', provider = 'books', attempts = 1,
+             lease_token = null, lease_expires_at = null,
+             provider_id = ${`books-${registered.stored.id}`}, provider_number = 'CN-TEST'
+       where id = ${registered.stored.id}`);
+  });
+
+  afterAll(async () => {
+    const ids = (
+      await db.select({ id: payment.id }).from(payment).where(eq(payment.lotId, lotId))
+    ).map((r) => r.id);
+    const invoices = (
+      await db.select({ id: bidInvoice.id }).from(bidInvoice).where(eq(bidInvoice.lotId, lotId))
+    ).map((r) => r.id);
+    const related = [...ids, ...invoices];
+    if (related.length > 0) {
+      await db.delete(domainEvent).where(inArray(domainEvent.aggregateId, related));
+    }
+    await db.delete(buyerDefault).where(eq(buyerDefault.lotId, lotId));
+    await db.delete(lotFulfilment).where(eq(lotFulfilment.lotId, lotId));
+    await db.delete(saleSellerTerms).where(eq(saleSellerTerms.lotId, lotId));
+    await db.delete(payment).where(eq(payment.lotId, lotId));
+    await db
+      .delete(bidInvoice)
+      .where(and(eq(bidInvoice.lotId, lotId), sql`follows_invoice_id is not null`));
+    await db.delete(bidInvoice).where(eq(bidInvoice.lotId, lotId));
+    await db.delete(bid).where(eq(bid.lotId, lotId));
+    await db.delete(lot).where(eq(lot.id, lotId));
+    await db
+      .delete(processedStripeEvents)
+      .where(like(processedStripeEvents.eventId, `evt_lm_${run}_%`));
+    await db.delete(legalEntity).where(inArray(legalEntity.id, [buyerEntity, sellerEntity]));
+    await db.delete(bidUserProfile).where(inArray(bidUserProfile.userId, [staffId, buyerId]));
+    await db
+      .delete(bidIdentityDirectory)
+      .where(inArray(bidIdentityDirectory.subjectId, [staffId, buyerId]));
+    await deleteIdentityUserFixtures(db, [staffId, buyerId]);
+    await db.execute(sql`
+      update accounting_source_setting
+         set xero_mode = case product when 'bid' then 'live' else 'off' end, books_mode = 'off'`);
+    await release?.();
+    await closeDb(db);
+  });
+
+  it("default, cancelled, late payment succeeds, re-invoice: the new invoice is paid and nothing is charged twice", async () => {
+    // The buyer's card payment for the cancelled invoice goes through: kept, never applied.
+    const taken = await webhook.handle(stripeEvent(), succeeded());
+    expect(taken).toMatchObject({ action: "payment_intent_succeeded_terminal_blocked" });
+    expect(await unapplied.listOpen({ paymentIntentId: pi, limit: 5 })).toHaveLength(1);
+    const [stillCancelled] = await db.select().from(payment).where(eq(payment.id, oldPaymentId));
+    expect(stillCancelled?.status).toBe("cancelled");
+
+    // The card says what it will do before anyone confirms.
+    const status = (await service.status(finance, invoiceId))._unsafeUnwrap();
+    expect(status).toMatchObject({ state: "available", lateMoneyMinor: 120_000 });
+
+    const result = (
+      await service.reinvoice(finance, invoiceId, { reason: "Paid the day after the default" })
+    )._unsafeUnwrap();
+    expect(result).toMatchObject({ lotId, totalMinor: 120_000, paid: true });
+
+    // The new invoice follows the cancelled one, and its payment is captured from that charge.
+    const [created] = await db
+      .select()
+      .from(bidInvoice)
+      .where(eq(bidInvoice.id, result.newInvoiceId));
+    expect(created).toMatchObject({ followsInvoiceId: invoiceId, voidedAt: null });
+    const [fresh] = await db
+      .select()
+      .from(payment)
+      .where(eq(payment.invoiceId, result.newInvoiceId));
+    expect(fresh).toMatchObject({
+      status: "captured",
+      stripePaymentIntentId: pi,
+      stripeChargeId: charge,
+    });
+
+    // No new pending charge: every payment for the lot is the cancelled one or the captured one.
+    const all = await db.select().from(payment).where(eq(payment.lotId, lotId));
+    expect(all.map((p) => p.status).sort()).toEqual(["cancelled", "captured"]);
+
+    // The finance task is closed, by the capture.
+    expect(await unapplied.listOpen({ paymentIntentId: pi, limit: 5 })).toEqual([]);
+    const resolved = await db
+      .select()
+      .from(domainEvent)
+      .where(eq(domainEvent.eventType, "payment.unapplied_money_resolved"));
+    expect(
+      resolved.filter(
+        (e) => (e.payload as { dedupeKey?: string }).dedupeKey === `invoice_cancelled:${pi}`,
+      ),
+    ).toHaveLength(1);
+
+    // The books and the seller's payout follow from one payment.captured, for the new payment.
+    const capturedEvents = await db
+      .select()
+      .from(domainEvent)
+      .where(
+        and(
+          eq(domainEvent.eventType, "payment.captured"),
+          inArray(
+            domainEvent.aggregateId,
+            all.map((p) => p.id),
+          ),
+        ),
+      );
+    expect(capturedEvents.map((e) => e.aggregateId)).toEqual([fresh?.id]);
+    expect(capturedEvents[0]?.payload).toMatchObject({
+      lotId,
+      amountCents: 120_000,
+      stripeChargeId: charge,
+    });
+    const payable = await db
+      .select({ id: payment.id })
+      .from(payment)
+      .where(and(eq(payment.lotId, lotId), eq(payment.status, "captured")));
+    expect(payable).toHaveLength(1);
+
+    // The sale is the buyer's again, at the invoiced price.
+    const [lotRow] = await db.select().from(lot).where(eq(lot.id, lotId));
+    expect(lotRow).toMatchObject({ winnerId: buyerId, buyerLegalEntityId: buyerEntity });
+    expect(Number(lotRow?.currentPrice)).toBe(1000);
+
+    // Nothing is paid twice: a second request, with a new key, is refused as already done...
+    const again = await service.reinvoice(finance, invoiceId, { reason: "Again" });
+    expect(again._unsafeUnwrapErr()).toMatchObject({ status: 409, code: "already_followed" });
+    // ...and the same payment arriving again records no second task and captures nothing.
+    await webhook.handle(stripeEvent(), succeeded());
+    expect(await unapplied.listOpen({ paymentIntentId: pi, limit: 5 })).toEqual([]);
+    const afterReplay = await db
+      .select()
+      .from(domainEvent)
+      .where(
+        and(
+          eq(domainEvent.eventType, "payment.captured"),
+          inArray(
+            domainEvent.aggregateId,
+            all.map((p) => p.id),
+          ),
+        ),
+      );
+    expect(afterReplay).toHaveLength(1);
+    expect((await service.status(finance, invoiceId))._unsafeUnwrap()).toMatchObject({
+      state: "done",
+      newInvoiceId: result.newInvoiceId,
+    });
+    reinvoiced = { newInvoiceId: result.newInvoiceId, newPaymentId: fresh?.id as string };
+  });
+
+  it("the buyer's purchase page resolves to the new invoice and lists the old one once, as replaced", async () => {
+    if (!reinvoiced) throw new Error("the first case raises the invoice");
+    // The books are aimed live: the cancelled invoice and its credit note were issued there, with
+    // LAX's copy of each, as they would be for a real sale.
+    await db.execute(
+      sql`update accounting_source_setting set books_mode = 'live' where product = 'bid'`,
+    );
+    const contact = must(
+      buildContact({
+        product: "bid",
+        sourceId: buyerEntity.replaceAll("-", ""),
+        name: "Late payer",
+        email: null,
+      }),
+    );
+    const booked = must(
+      buildInvoice({
+        product: "bid",
+        sourceId: invoiceId.toLowerCase(),
+        contactReference: contact.reference,
+        issuedOn: "2026-10-11",
+        dueOn: "2026-10-18",
+        lines: [
+          {
+            description: "Hammer price",
+            quantity: 1,
+            unitNetPence: 120_000,
+            treatment: "margin_scheme",
+            role: "goods",
+          },
+        ],
+      }),
+    );
+    const note = must(
+      buildCreditNoteFor(booked, {
+        sourceId: `dft-${invoiceId.toLowerCase()}`,
+        issuedOn: "2026-10-20",
+        buckets: {
+          paidGoodsPence: 120_000,
+          paidDeliveryPence: 0,
+          refundedGoodsPence: 0,
+          refundedDeliveryPence: 0,
+        },
+        request: { goodsPence: 120_000, deliveryPence: 0 },
+        priorCredits: [],
+      }),
+    );
+    const liveIds: string[] = [];
+    for (const [document, number] of [
+      [contact, null],
+      [booked, "INV-OLD-1"],
+      [note, "CN-OLD-1"],
+    ] as const) {
+      const registered = must(
+        await accounting.registry.register({ document, sourceEventRef: `live:${randomUUID()}` }),
+      );
+      const row = registered.stored;
+      await db.execute(sql`
+        update accounting_document
+           set state = 'issued', provider = 'books', attempts = 1,
+               lease_token = null, lease_expires_at = null,
+               provider_id = ${`live-${row.id}`}, provider_number = ${number ?? "CONTACT"}
+         where id = ${row.id}`);
+      if (number) {
+        await db.insert(accountingDocumentCopy).values({
+          documentId: row.id,
+          storageKey: `accounting/test/${run}/${number}.pdf`,
+          byteSize: 1_000,
+          sha256: "0".repeat(64),
+          rehearsal: false,
+        });
+      }
+      liveIds.push(row.id);
+    }
+
+    const candidates = new PurchaseCandidateReader({
+      reader: new DrizzleAccountPurchaseFactsReader(db),
+      flags: new DrizzlePaySeveralInvoiceFlagsReader(db),
+      now: () => new Date("2026-12-22T12:00:00Z"),
+    });
+    const invoices = new DrizzleBidInvoiceRepository(db);
+    const actor = { userId: buyerId, legalEntityId: buyerEntity, role: "owner" as const };
+
+    // The page's purchase is the new payment, on the new invoice; the cancelled one is not it.
+    const {
+      entries: [entry],
+    } = await candidates.read(actor, false, [lotId]);
+    expect(entry?.row?.payment?.id).toBe(reinvoiced.newPaymentId);
+    const found = (await invoices.findByPaymentIds([reinvoiced.newPaymentId])).get(
+      reinvoiced.newPaymentId,
+    );
+    expect(found).toMatchObject({ id: reinvoiced.newInvoiceId, followsInvoiceId: invoiceId });
+
+    const card = (
+      await new PurchaseInvoiceBooksService({
+        candidates,
+        invoices,
+        books: new DrizzleBidInvoiceBooksReader(db, {
+          now: () => new Date("2026-12-22T12:00:00Z"),
+        }),
+        settings: accounting.settingReader,
+        storage: { getObjectBytes: async () => Buffer.from("%PDF") },
+        now: () => new Date("2026-12-22T12:00:00Z"),
+      }).card(actor, lotId)
+    )._unsafeUnwrap();
+    expect(card.totalPence).toBe(120_000);
+    // The old invoice is listed once, as replaced, with the credit note that cancelled it.
+    expect(card.replaces).toEqual({
+      number: "INV-OLD-1",
+      cancelledAt: "2026-10-20T10:00:00.000Z",
+      creditNotes: [
+        expect.objectContaining({ number: "CN-OLD-1", grossPence: 120_000, kind: "default" }),
+      ],
+    });
+    // It is not also a credit note of the new invoice's own.
+    expect(card.creditNotes).toEqual([]);
+  });
+});
