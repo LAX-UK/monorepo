@@ -122,8 +122,21 @@ class InMemoryStatusStore implements IAccountingBooksStatusStore {
   }
   /** The entities a recheck was requested for, in order. */
   readonly recheckEntities: unknown[] = [];
-  async requestRecheck(_m: unknown, entity: unknown, kind: string, providerId: string) {
+  /** The limit each recheck request was given, in order. */
+  readonly recheckLimits: number[] = [];
+  /** Set by a test: the ids a recheck request returns for an entity, before the limit applies. */
+  recheckIdsFor: ((entity: unknown) => string[]) | undefined;
+  async requestRecheck(
+    _m: unknown,
+    entity: unknown,
+    kind: string,
+    providerId: string,
+    _at?: unknown,
+    limit = Number.POSITIVE_INFINITY,
+  ) {
     this.recheckEntities.push(entity);
+    this.recheckLimits.push(limit);
+    if (this.recheckIdsFor) return this.recheckIdsFor(entity).slice(0, limit);
     const docs = this.issued().filter(
       (d) =>
         d.legalEntity === entity &&
@@ -648,6 +661,31 @@ describe("a Books notice is only a hint to read again", () => {
     ).toBe("read");
     expect(store.recheckEntities).toEqual(["london_art_exchange", "london_auction_xchange"]);
     expect(store.snapshots.get(invoice.stored.id)?.state).toBe("void");
+  });
+
+  it("caps the rechecks asked for across entities sharing the organisation, not per entity", async () => {
+    const { check, store, invoice } = await setUp({
+      organisationIds: { london_art_exchange: BID_ORG_ID, london_auction_xchange: BID_ORG_ID },
+    });
+    // The first entity alone fills the cap, so the second is not asked at all.
+    store.recheckIdsFor = () => ["a", "b", "c", "d", "e"];
+    await check.recheckFromNotice({
+      organizationId: BID_ORG_ID,
+      module: "invoice",
+      entityId: invoice.providerId,
+    });
+    expect(store.recheckEntities).toEqual(["london_art_exchange"]);
+    expect(store.recheckLimits).toEqual([3]);
+    // A partly-used cap leaves only the remainder to the next entity.
+    store.recheckEntities.length = 0;
+    store.recheckLimits.length = 0;
+    store.recheckIdsFor = (entity) => (entity === "london_art_exchange" ? ["a"] : ["b", "c", "d"]);
+    await check.recheckFromNotice({
+      organizationId: BID_ORG_ID,
+      module: "invoice",
+      entityId: invoice.providerId,
+    });
+    expect(store.recheckLimits).toEqual([3, 2]);
   });
 
   it("leaves the mark for tonight when Books cannot be read now", async () => {

@@ -9,7 +9,7 @@ import {
   projectShopOrderPaid,
 } from "@auction/accounting-domain";
 import { describe, expect, it } from "vitest";
-import { rawOrgSettings } from "../testing/org-fixtures.js";
+import { rawOrgSettings, sharedTestOrgSettings } from "../testing/org-fixtures.js";
 import { parseBooksDestinationBinding } from "./destination-binding.js";
 import { contactReferenceValue } from "./mappers/contact.js";
 import { invoiceBody, invoiceQuery } from "./mappers/invoice.js";
@@ -27,43 +27,6 @@ const BID = "london_auction_xchange";
 const SHOP = "london_art_exchange";
 const OTHER = "20199999999";
 const ENVS = ["production", "development", undefined] as const;
-
-type Raw = Record<string, Record<string, unknown>>;
-
-/** The settings that belong to the organisation, not the entity: one set per Books organisation. */
-const ORGANISATION_LEVEL = [
-  "laxReferenceField",
-  "duplicateValueZohoCodes",
-  "stripe",
-  "testData",
-] as const;
-
-/**
- * The fixture settings with both entities on one organisation, as the test deployment sets them:
- * the Bid block's organisation-level settings are copied onto the Shop block, since an
- * organisation has one reference field, one clearing account, one Stripe setup and one tag.
- */
-function sharedSettings(id = SHARED, environment: "test" | "live" = "test"): Raw {
-  const raw = structuredClone(rawOrgSettings()) as Raw;
-  const bid = raw[BID] as Record<string, unknown>;
-  for (const entity of [SHOP, BID]) {
-    const own = raw[entity] as Record<string, unknown>;
-    const shared = Object.fromEntries(
-      ORGANISATION_LEVEL.map((key) => [key, structuredClone(bid[key])]),
-    );
-    raw[entity] = {
-      ...own,
-      ...shared,
-      payments: {
-        ...(own.payments as object),
-        depositAccountId: (bid.payments as Raw).depositAccountId,
-      },
-      organizationId: id,
-      environment,
-    };
-  }
-  return raw;
-}
 
 const code = (run: () => unknown) => {
   try {
@@ -104,34 +67,45 @@ describe("test deployment binding table", () => {
 
 describe("shared organisation in parseOrgConfigs", () => {
   it("is accepted on test for exactly the shared id, as a test organisation", () => {
-    const configs = parseOrgConfigs(sharedSettings(), { appEnv: "test" });
+    const configs = parseOrgConfigs(sharedTestOrgSettings(), { appEnv: "test" });
     expect(configs.london_art_exchange?.organizationId).toBe(SHARED);
     expect(configs.london_auction_xchange?.organizationId).toBe(SHARED);
   });
 
   it("is refused on production, development and an unset environment", () => {
     for (const appEnv of ENVS) {
-      expect(code(() => parseOrgConfigs(sharedSettings(), { appEnv }))).toBe(
+      expect(code(() => parseOrgConfigs(sharedTestOrgSettings(), { appEnv }))).toBe(
         "org_configs_shared_organization",
       );
     }
-    expect(code(() => parseOrgConfigs(sharedSettings()))).toBe("org_configs_shared_organization");
+    expect(code(() => parseOrgConfigs(sharedTestOrgSettings()))).toBe(
+      "org_configs_shared_organization",
+    );
   });
 
   it("refuses a different shared id on test", () => {
-    expect(code(() => parseOrgConfigs(sharedSettings(OTHER), { appEnv: "test" }))).toBe(
+    expect(code(() => parseOrgConfigs(sharedTestOrgSettings(OTHER), { appEnv: "test" }))).toBe(
       "org_configs_shared_organization",
     );
   });
 
   it("refuses the shared id declared live on test", () => {
-    expect(code(() => parseOrgConfigs(sharedSettings(SHARED, "live"), { appEnv: "test" }))).toBe(
-      "org_configs_shared_organization",
-    );
+    expect(
+      code(() => parseOrgConfigs(sharedTestOrgSettings(SHARED, "live"), { appEnv: "test" })),
+    ).toBe("org_configs_shared_organization");
+  });
+
+  it("is accepted when the duplicate codes are the same set in another order", () => {
+    const raw = sharedTestOrgSettings();
+    for (const entity of [SHOP, BID]) {
+      (raw[entity] as Record<string, unknown>).duplicateValueZohoCodes =
+        entity === SHOP ? [3062, 3063] : [3063, 3062];
+    }
+    expect(code(() => parseOrgConfigs(raw, { appEnv: "test" }))).toBe("ok");
   });
 
   it("is accepted when the two blocks hold equal organisation-level settings", () => {
-    const configs = parseOrgConfigs(sharedSettings(), { appEnv: "test" });
+    const configs = parseOrgConfigs(sharedTestOrgSettings(), { appEnv: "test" });
     const [shop, bid] = [configs[SHOP], configs[BID]];
     expect(shop?.laxReferenceField).toEqual(bid?.laxReferenceField);
     expect(shop?.payments.depositAccountId).toBe(bid?.payments.depositAccountId);
@@ -172,6 +146,12 @@ describe("shared organisation in parseOrgConfigs", () => {
         },
       ],
       [
+        "testData (absent on one block)",
+        (shop) => {
+          shop.testData = undefined;
+        },
+      ],
+      [
         "testData",
         (shop) => {
           shop.testData = { tagId: "9999999999995", tagOptionId: "9999999999996" };
@@ -180,7 +160,7 @@ describe("shared organisation in parseOrgConfigs", () => {
     ];
     for (const [name, change] of differing) {
       it(name, () => {
-        const raw = sharedSettings();
+        const raw = sharedTestOrgSettings();
         change(raw[SHOP] as Record<string, unknown>);
         expect(code(() => parseOrgConfigs(raw, { appEnv: "test" }))).toBe(
           "org_configs_shared_organization_settings_differ",
@@ -197,15 +177,15 @@ describe("shared organisation in parseOrgConfigs", () => {
   });
 
   it("still refuses the Art organisation on test, shared or not", () => {
-    expect(code(() => parseOrgConfigs(sharedSettings("20111816759"), { appEnv: "test" }))).toBe(
-      "protected_organization",
-    );
+    expect(
+      code(() => parseOrgConfigs(sharedTestOrgSettings("20111816759"), { appEnv: "test" })),
+    ).toBe("protected_organization");
   });
 });
 
 describe("shared organisation in parseBooksDestinationBinding", () => {
   const table = BOOKS_TEST_DEPLOYMENT_ORGANISATIONS;
-  const shared = () => parseOrgConfigs(sharedSettings(), { appEnv: "test" });
+  const shared = () => parseOrgConfigs(sharedTestOrgSettings(), { appEnv: "test" });
 
   it("accepts the Shop and Art bindings to the shared Bid organisation on test", () => {
     expect(parseBooksDestinationBinding(table, shared(), { appEnv: "test" })).toEqual(table);
@@ -244,7 +224,7 @@ describe("shared organisation in parseBooksDestinationBinding", () => {
   });
 
   it("still requires the shared organisation to be configured as a test one", () => {
-    const orgs = parseOrgConfigs(sharedSettings(), { appEnv: "test" });
+    const orgs = parseOrgConfigs(sharedTestOrgSettings(), { appEnv: "test" });
     const live = {
       ...orgs,
       london_art_exchange: orgs.london_art_exchange && {
@@ -262,7 +242,7 @@ describe("what sharing one organisation changes", () => {
   const SOURCE = "order-1";
 
   it("marks Bid then Shop writes to the shared organisation with the TEST- prefix on the one reference field", () => {
-    const configs = parseOrgConfigs(sharedSettings(), { appEnv: "test" });
+    const configs = parseOrgConfigs(sharedTestOrgSettings(), { appEnv: "test" });
     const policy = new StampPolicy("test_org");
     const fieldId = configs[BID]?.laxReferenceField.fieldId ?? "";
     for (const entity of [BID, SHOP] as const) {
@@ -298,7 +278,7 @@ describe("what sharing one organisation changes", () => {
   });
 
   it("keeps the two number series apart: a Shop send never takes the Bid series, a Bid send never a LAX-INV- number", () => {
-    const configs = parseOrgConfigs(sharedSettings(), { appEnv: "test" });
+    const configs = parseOrgConfigs(sharedTestOrgSettings(), { appEnv: "test" });
     const bidOrg = configs.london_auction_xchange;
     const shopOrg = configs.london_art_exchange;
     if (!bidOrg || !shopOrg) throw new Error("both entities are configured");

@@ -346,7 +346,8 @@ function onlyTestSharing(configs: readonly ZohoOrgConfig[], protection: ZohoProt
 function organisationLevelSettings(config: ZohoOrgConfig) {
   return {
     laxReferenceField: config.laxReferenceField,
-    duplicateValueZohoCodes: config.duplicateValueZohoCodes,
+    // Order does not matter to the codes, so the same set in another order is the same setting.
+    duplicateValueZohoCodes: [...config.duplicateValueZohoCodes].sort((a, b) => a - b),
     depositAccountId: config.payments.depositAccountId,
     stripe: config.stripe,
     testData: config.testData,

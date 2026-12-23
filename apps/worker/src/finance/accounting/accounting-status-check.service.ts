@@ -232,7 +232,10 @@ export class AccountingStatusCheck {
     if (entities.length === 0 || !kind) return "not_ours";
     const modes = Object.keys(this.deps.statusesByMode) as TargetMode[];
     const documentIds: string[] = [];
+    // The cap is across the entities, not per entity: a shared organisation must not read twice.
     for (const entity of entities) {
+      const remaining = NOTICE_READS_AT_MOST - documentIds.length;
+      if (remaining <= 0) break;
       documentIds.push(
         ...(await this.deps.store.requestRecheck(
           modes,
@@ -240,7 +243,7 @@ export class AccountingStatusCheck {
           kind,
           notice.entityId,
           this.deps.now(),
-          NOTICE_READS_AT_MOST,
+          remaining,
         )),
       );
     }
