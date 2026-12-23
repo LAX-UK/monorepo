@@ -8,7 +8,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ATG_INCLUDED_NOTE, saleHeading, withAtgNote } from "./home-chart-shared";
 import { HomeChartsRowSkeleton, HomeChartsRowView } from "./home-charts-row";
-import { HomeKpiBandView, bandCaption } from "./home-kpi-band";
+import { HomeKpiBandView } from "./home-kpi-band";
 import {
   HOME_FIXTURE_NOW,
   homeEmptyMetricsFixture,
@@ -86,13 +86,6 @@ describe("ATG copy", () => {
       "Summer watches · Watches & clocks · Mon 14 Dec · On ATG",
     );
   });
-
-  it("says the band includes ATG sales for a period, not for tonight", () => {
-    const base = bandCaption(at("30d"), true, undefined);
-    expect(bandCaption(at("30d"), true, undefined, true)).toBe(`${base} · Includes ATG sales`);
-    expect(bandCaption(at("30d"), true, undefined, false)).toBe(base);
-    expect(bandCaption(at("30d"), false, undefined, true)).toBe("Tonight · balances as of now");
-  });
 });
 
 describe("Home with ATG results", () => {
@@ -100,6 +93,14 @@ describe("Home with ATG results", () => {
     const state = at("30d");
     const metrics = { ...homeMetricsFixture(state), includesAtg: true };
     render(<View state={state} load={homeReady(metrics)} />);
+    // Only the tiles that count ATG results say so; the band caption and the other tiles do not.
+    const noted = [...document.querySelectorAll("[data-kpi-tile]")].filter((tile) =>
+      /Includes ATG sales/.test(tile.textContent ?? ""),
+    );
+    expect(
+      noted.map((tile) => /Hammer total|Sell-through/.exec(tile.textContent ?? "")?.[0]),
+    ).toEqual(["Hammer total", "Sell-through"]);
+    expect(screen.queryByText(/balances as of now · Includes ATG sales/)).toBeNull();
     expect(screen.getAllByText(/Includes ATG sales/).length).toBeGreaterThanOrEqual(3);
     expect(screen.getByText("Hammer, running total · Includes ATG sales")).toBeInTheDocument();
     expect(screen.getByText("Closed lots in the period · Includes ATG sales")).toBeInTheDocument();
@@ -154,6 +155,7 @@ describe("Home with ATG results", () => {
     };
     render(<View state={state} load={homeReady(metrics)} />);
     const card = screen.getByRole("region", { name: "Money pipeline" });
+    expect(card).toHaveTextContent("No LAX invoices in this period");
     expect(card).toHaveTextContent(ATG_PIPELINE_NOTE);
     expect(card).not.toHaveTextContent("The chart starts after the first sale closes.");
     // The other empty cards keep the default line.

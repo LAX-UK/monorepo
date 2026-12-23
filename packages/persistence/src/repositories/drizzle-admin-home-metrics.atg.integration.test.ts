@@ -105,6 +105,7 @@ async function world(tx: Tx) {
     remoteStatus?: string;
     closedAt?: string | null;
     remoteEndsAt?: string | null;
+    distribution?: "public_marketplace" | "private_test";
     isTest?: boolean;
     deleted?: boolean;
     cat?: string;
@@ -117,9 +118,10 @@ async function world(tx: Tx) {
       ...(input.isTest ? { isTest: true } : {}),
       ...(input.deleted ? { deleted: true } : {}),
     });
-    await run(sql`INSERT INTO atg_auction_link (sale_id, remote_status, closed_at, remote_ends_at)
+    await run(sql`INSERT INTO atg_auction_link (sale_id, remote_status, closed_at, remote_ends_at, distribution)
       VALUES (${saleId}, ${input.remoteStatus ?? "closed"},
-        ${input.closedAt ? at(input.closedAt) : null}, ${input.remoteEndsAt ? at(input.remoteEndsAt) : null})`);
+        ${input.closedAt ? at(input.closedAt) : null}, ${input.remoteEndsAt ? at(input.remoteEndsAt) : null},
+        ${input.distribution ?? "public_marketplace"})`);
     const lotIds: string[] = [];
     for (const l of input.lots) {
       const lotId = await lot({
@@ -146,8 +148,9 @@ async function world(tx: Tx) {
 const totals = async (
   reader: DrizzleAdminHomeMetricsReader,
   kind: "lots_sold" | "lots_closed" | "sales_closed",
+  range = RANGE,
 ) => {
-  const rows = await reader.flow({ kind, range: RANGE, grain: "day", department: null });
+  const rows = await reader.flow({ kind, range, grain: "day", department: null });
   return {
     n: rows.reduce((t, r) => t + r.n, 0),
     total: rows.reduce((t, r) => t + r.total, 0),
@@ -176,7 +179,7 @@ describe.skipIf(!HAS_DB)("home metrics reader: ATG results (integration)", () =>
       });
       const mine = sales.find((s) => s.id === atg.saleId);
       expect(mine).toMatchObject({ platform: "atg", department: "paintings" });
-      expect(mine?.endedAt.toISOString()).toBe("2034-07-10T18:00:00.000Z");
+      expect(mine?.endedAt.toISOString()).toBe("2034-07-10T17:00:00.000Z");
 
       const [result] = await reader.lotResultsBySale([atg.saleId]);
       expect(result).toEqual({
@@ -313,7 +316,7 @@ describe.skipIf(!HAS_DB)("home metrics reader: ATG results (integration)", () =>
     });
   });
 
-  it("dates the result by closed_at, else remote_ends_at, else the lot's end", async () => {
+  it("dates the result by remote_ends_at, else the last lot end, else closed_at", async () => {
     await inRolledBackTx(async (w, reader) => {
       const lots = [{ sold: true, hammer: 100 }];
       await w.atgSale({
@@ -326,12 +329,56 @@ describe.skipIf(!HAS_DB)("home metrics reader: ATG results (integration)", () =>
       await w.atgSale({
         title: "b",
         end: "2034-07-03T12:00:00Z",
-        remoteEndsAt: "2034-07-09T12:00:00Z",
+        closedAt: "2034-07-21T12:00:00Z",
+        lots: [
+          { sold: true, hammer: 100, end: "2034-07-04T12:00:00Z" },
+          { sold: false, end: "2034-07-05T12:00:00Z" },
+        ],
+      });
+      const days = (await totals(reader, "lots_sold")).rows.map((r) => r.bucket);
+      expect(days).toEqual(["2034-07-05", "2034-07-09"]);
+    });
+  });
+
+  it("leaves out private_test ATG auctions", async () => {
+    await inRolledBackTx(async (w, reader) => {
+      const lots = [{ sold: true, hammer: 100 }];
+      await w.atgSale({
+        title: "private",
+        end: "2034-07-10T17:00:00Z",
+        distribution: "private_test",
         lots,
       });
-      await w.atgSale({ title: "c", end: "2034-07-03T12:00:00Z", lots });
-      const days = (await totals(reader, "lots_sold")).rows.map((r) => r.bucket);
-      expect(days).toEqual(["2034-07-03", "2034-07-09", "2034-07-21"]);
+      await w.atgSale({ title: "public", end: "2034-07-10T17:00:00Z", lots });
+
+      expect(await totals(reader, "lots_sold")).toMatchObject({ n: 1, total: 10_000 });
+      expect((await totals(reader, "lots_closed")).n).toBe(1);
+      expect((await totals(reader, "sales_closed")).n).toBe(1);
+      expect(await reader.atgSalesClosed({ range: RANGE, department: null })).toBe(1);
+    });
+  });
+
+  it("counts a published auction whose end time has passed, without staff pressing Close", async () => {
+    await inRolledBackTx(async (w, reader) => {
+      const past = { start: at("2020-07-01T00:00:00Z"), end: at("2020-08-01T00:00:00Z") };
+      await w.atgSale({
+        title: "ended on ATG",
+        end: "2020-07-10T17:00:00Z",
+        remoteStatus: "published",
+        remoteEndsAt: "2020-07-10T17:00:00Z",
+        lots: [{ sold: true, hammer: 100 }, { sold: false }],
+      });
+      await w.atgSale({
+        title: "still running",
+        end: "2020-07-10T17:00:00Z",
+        remoteStatus: "published",
+        remoteEndsAt: "2099-07-10T17:00:00Z",
+        lots: [{ sold: true, hammer: 100 }],
+      });
+      expect(await totals(reader, "lots_sold", past)).toMatchObject({ n: 1, total: 10_000 });
+      expect((await totals(reader, "lots_closed", past)).n).toBe(2);
+      expect((await totals(reader, "sales_closed", past)).n).toBe(1);
+      expect(await reader.atgSalesClosed({ range: past, department: null })).toBe(1);
     });
   });
 

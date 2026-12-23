@@ -595,12 +595,14 @@ export class DrizzleAdminHomeMetricsReader implements IAdminHomeMetricsReader {
       WHERE ${PAYOUT_OWED}
         AND po.created_at >= ${range.start} AND po.created_at < ${range.end}
     `);
-    const [lax] = await this.run(sql`
+    const [[lax], atgSalesClosed] = await Promise.all([
+      this.run(sql`
       SELECT count(*)::int AS n FROM sale s
       WHERE s.status = 'ended' AND s.is_test = false AND s.deleted_at IS NULL
         AND s.end_time >= ${range.start} AND s.end_time < ${range.end}
-    `);
-    const atgSalesClosed = await this.atgSalesClosed({ range, department: null });
+    `),
+      this.atgSalesClosed({ range, department: null }),
+    ]);
     return {
       laxSalesClosed: num(lax?.n),
       atgSalesClosed,

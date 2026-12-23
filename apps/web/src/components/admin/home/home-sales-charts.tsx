@@ -241,7 +241,9 @@ export function moneyPipeline(
         ? "Sales closed in the last 30 days"
         : "Sales closed in the period",
     empty: fromBuyers.invoicedPence === 0 && toSellers.owedPence === 0,
-    ...(data.atgOnly ? { emptyDetail: ATG_PIPELINE_NOTE } : {}),
+    ...(data.atgOnly
+      ? { emptyText: "No LAX invoices in this period", emptyDetail: ATG_PIPELINE_NOTE }
+      : {}),
     body: <StageBars groups={groups} Link={ctx.Link} />,
   };
 }

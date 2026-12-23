@@ -52,16 +52,6 @@ export function bandCaption(
   state: HomeUrlState,
   periodSwitch: boolean,
   sales: { latest: HomeMetricsSaleRef | null; previous: HomeMetricsSaleRef | null } | undefined,
-  includesAtg?: boolean,
-): string | null {
-  const caption = bandCaptionBase(state, periodSwitch, sales);
-  return caption && periodSwitch ? withAtgNote(caption, includesAtg) : caption;
-}
-
-function bandCaptionBase(
-  state: HomeUrlState,
-  periodSwitch: boolean,
-  sales: { latest: HomeMetricsSaleRef | null; previous: HomeMetricsSaleRef | null } | undefined,
 ): string | null {
   if (!periodSwitch) return "Tonight · balances as of now";
   if (state.period === "sale") {
@@ -143,7 +133,14 @@ function tileFor(
       change={change}
       series={series}
       {...(change ? { basis: `from ${plainValue(metric, kpi.comparison.value)}${since}` } : {})}
-      context={trend ? contextFor(kpi, state, metrics.generatedAt) : "No trend yet"}
+      context={
+        trend
+          ? withAtgNote(
+              contextFor(kpi, state, metrics.generatedAt),
+              metrics.includesAtg && (entry.id === "hammer_total" || entry.id === "sell_through"),
+            )
+          : "No trend yet"
+      }
       href={homeKpiHref(entry.id)}
       Link={Link}
     />
@@ -237,7 +234,7 @@ export function HomeKpiBandView({
     (state.period === "sale" && block.periodSwitch && !metrics.sales?.latest);
   const caption = empty
     ? "Figures appear after the first sale closes."
-    : bandCaption(state, block.periodSwitch, metrics.sales, metrics.includesAtg);
+    : bandCaption(state, block.periodSwitch, metrics.sales);
   const updated = freshness.updated ?? staleSince(metrics.generatedAt, now);
 
   return (

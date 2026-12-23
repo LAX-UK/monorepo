@@ -34,7 +34,10 @@ export function withAtgNote(caption: string, includesAtg: boolean | undefined): 
   return includesAtg ? `${caption} · ${ATG_INCLUDED_NOTE}` : caption;
 }
 
-export type BuiltChart = Pick<ChartCardProps, "title" | "caption" | "legend" | "emptyDetail"> & {
+export type BuiltChart = Pick<
+  ChartCardProps,
+  "title" | "caption" | "legend" | "emptyText" | "emptyDetail"
+> & {
   /** Nothing to draw yet: the card shows "No trend yet". */
   empty: boolean;
   body: React.ReactNode;
