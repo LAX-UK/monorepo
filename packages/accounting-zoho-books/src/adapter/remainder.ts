@@ -83,11 +83,11 @@ export class ZohoPaymentRemainderGateway implements PaymentRemainderPort {
     const reply = await this.api.post(
       ready.org.organizationId,
       `${KIND_SPECS.invoice.path}/${invoiceId}/credits`,
-      {
+      ready.stamp.body({
         invoice_payments: [
           { payment_id: paymentId, amount_applied: penceToPounds(application.amountPence) },
         ],
-      },
+      }),
       undefined,
       fence ? { fence } : undefined,
     );

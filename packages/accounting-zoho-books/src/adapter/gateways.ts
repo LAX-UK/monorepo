@@ -46,6 +46,7 @@ import { poundsToPence } from "./money-format.js";
 import type { ZohoOrgConfig, ZohoOrgConfigs } from "./org-config.js";
 import { ZOHO_BOOKS_REJECTIONS } from "./rejections.js";
 import { type Dependency, type Stop, resolveProviderId, sameProduct } from "./resolve.js";
+import { type DocumentStamp, NO_STAMP } from "./test-stamp.js";
 import type { WriteGate } from "./write-gate.js";
 import type { DocumentWriter } from "./writer.js";
 
@@ -66,14 +67,22 @@ function mapped<T>(result: Result<T, string>): { body: T } | { stop: Stop } {
   return result.ok ? { body: result.value } : { stop: mappingRefusal(result.refusal) };
 }
 
-type Prepared = { readonly org: ZohoOrgConfig; readonly ids: readonly string[] } | { stop: Stop };
+type Prepared =
+  | {
+      readonly org: ZohoOrgConfig;
+      readonly ids: readonly string[];
+      /** How what is written to `org` is marked (nothing outside a test organisation). */
+      readonly stamp: DocumentStamp;
+    }
+  | { stop: Stop };
 type Resolved = { readonly ids: readonly string[] } | { stop: Stop };
 
 /**
  * Everything every document does before it is built, in one order: choose the organisation from
  * the document (refusing an entity that disagrees with the product), refuse writes the gate does
  * not allow, refuse dependencies of another product, then find each dependency in that same
- * organisation. Nothing is sent unless all of it passes.
+ * organisation. A test organisation without its `testData` block is refused before any lookup.
+ * Nothing is sent unless all of it passes.
  */
 async function prepare(
   deps: GatewayDeps,
@@ -86,8 +95,10 @@ async function prepare(
   if (!deps.gate.permits(org.organizationId)) {
     return { stop: { status: "rejected", reason: ZOHO_BOOKS_REJECTIONS.writesDisabled } };
   }
+  const marked = deps.gate.stamps.for(org);
+  if (!marked.ok) return { stop: { status: "rejected", reason: marked.reason } };
   const resolved = await resolveAll(deps.lookup, org, doc.product, dependencies);
-  return "stop" in resolved ? resolved : { org, ids: resolved.ids };
+  return "stop" in resolved ? resolved : { org, ids: resolved.ids, stamp: marked.stamp };
 }
 
 /** `prepare`, for a step that is not a document of its own (applying a payment's remainder). */
@@ -128,12 +139,16 @@ export type ReadBackCheck = (item: BooksRecord) => string | null;
 export type ReadBack = { readonly check: ReadBackCheck | null } | { readonly stop: Stop };
 
 /**
- * An invoice LAX numbered is ours only under that number: Books must not have renumbered it (an
- * organisation setting can make it). Null (totals only) for an invoice Books numbers itself.
+ * An invoice LAX numbered is ours only under that number as stored (`TEST-` before it in a test
+ * organisation): Books must not have renumbered it (an organisation setting can make it). Null
+ * (totals only) for an invoice Books numbers itself.
  */
-export function invoiceNumberCheck(invoice: Invoice): ReadBackCheck | null {
-  const number = invoice.number;
-  if (!number) return null;
+export function invoiceNumberCheck(
+  invoice: Invoice,
+  stamp: DocumentStamp = NO_STAMP,
+): ReadBackCheck | null {
+  if (!invoice.number) return null;
+  const number = stamp.value(invoice.number);
   return (item) => (item.invoice_number === number ? null : ZOHO_BOOKS_REJECTIONS.numberDiffers);
 }
 
@@ -149,7 +164,7 @@ export class ZohoInvoiceGateway implements InvoicePort {
     const built = mapped(invoiceBody(invoice, customerId, ready.org));
     if ("stop" in built) return built.stop;
     const query = invoiceQuery(invoice);
-    const verify = invoiceNumberCheck(invoice);
+    const verify = invoiceNumberCheck(invoice, ready.stamp);
     return this.deps.writer.create({
       org: ready.org,
       product: invoice.product,
@@ -487,7 +502,7 @@ class ContactUpsert {
       case "found": {
         const wrongType = verify(found.item ?? {});
         if (wrongType) return { status: "rejected", reason: wrongType };
-        return this.update(org, found.outcome.providerId, contact, fence);
+        return this.update(org, ready.stamp, found.outcome.providerId, contact, fence);
       }
       case "ambiguous":
         return { status: "rejected", reason: "zoho_books_contact_ambiguous" };
@@ -498,6 +513,7 @@ class ContactUpsert {
 
   private async update(
     org: ZohoOrgConfig,
+    stamp: DocumentStamp,
     id: string,
     contact: Contact,
     fence: WriteFence | undefined,
@@ -506,7 +522,7 @@ class ContactUpsert {
     const reply = await this.api.put(
       org.organizationId,
       `${spec.path}/${id}`,
-      contactUpdateBody(contact),
+      stamp.body(contactUpdateBody(contact)),
       undefined,
       fence ? { fence } : undefined,
     );

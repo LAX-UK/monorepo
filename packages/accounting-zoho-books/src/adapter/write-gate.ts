@@ -1,7 +1,7 @@
 import { ZohoBooksConfigError } from "../config.js";
 import { ZohoValidationError, zohoFail } from "../errors.js";
 import type { ZohoApi } from "./api.js";
-import type { ZohoOrgConfigs, ZohoOrgEnvironment } from "./org-config.js";
+import type { ZohoOrgConfig, ZohoOrgConfigs, ZohoOrgEnvironment } from "./org-config.js";
 import {
   type ZohoProtectionOptions,
   artOrganisationAllowed,
@@ -9,6 +9,7 @@ import {
   isProductionProcess,
   protectedOrganisationMessage,
 } from "./protected-organisation.js";
+import { StampPolicy } from "./test-stamp.js";
 
 /**
  * Whether the adapter may write. `dry_run` (the default) sends no create or update at all, to any
@@ -43,6 +44,11 @@ export class WriteGate {
 
   private readonly artOrganisationUsable: boolean;
 
+  private readonly orgsById: ReadonlyMap<string, ZohoOrgConfig>;
+
+  /** What this mode marks everything it writes with (nothing, outside `test_org`). */
+  readonly stamps: StampPolicy;
+
   /**
    * `protection.appEnv` is the process's `APP_ENV` (left out: `development`). The Art organisation
    * is refused unless the process is production, the mode is `live` and the organisation is
@@ -54,6 +60,10 @@ export class WriteGate {
     protection: ZohoProtectionOptions = {},
   ) {
     this.artOrganisationUsable = false;
+    this.stamps = new StampPolicy(mode.mode);
+    this.orgsById = new Map(
+      Object.values(orgs).flatMap((o) => (o ? [[o.organizationId, o] as const] : [])),
+    );
     if (mode.mode === "dry_run") {
       this.allowed = new Set();
       return;
@@ -101,22 +111,41 @@ export class WriteGate {
     return this.allowed.has(organizationId);
   }
 
-  /** `api` with every write to an organisation not allowed refused before it is sent. */
+  /**
+   * Whether a body may be sent to the organisation: in `test_org` only when it carries every mark
+   * of the organisation's `testData` stamp. Independent of the code that built the body, so a path
+   * that forgot to stamp is stopped here.
+   */
+  private marked(organizationId: string, body: unknown): boolean {
+    const org = this.orgsById.get(organizationId);
+    if (!org) return false;
+    const choice = this.stamps.for(org);
+    return choice.ok && choice.stamp.isMarked(body);
+  }
+
+  /**
+   * `api` with every write to an organisation not allowed refused before it is sent, and, in
+   * `test_org`, every write whose body lacks the test marks.
+   */
   guard(api: ZohoApi): ZohoApi {
     const refused = () =>
       Promise.resolve(zohoFail(new ZohoValidationError({ code: "writes_disabled" })));
+    const unmarked = () =>
+      Promise.resolve(zohoFail(new ZohoValidationError({ code: "test_stamp_missing" })));
     return {
       get: (organizationId, path, query, options) => api.get(organizationId, path, query, options),
       getPdf: (organizationId, path, query, options) =>
         api.getPdf(organizationId, path, query, options),
-      post: (organizationId, path, body, query, options) =>
-        this.permits(organizationId)
-          ? api.post(organizationId, path, body, query, options)
-          : refused(),
-      put: (organizationId, path, body, query, options) =>
-        this.permits(organizationId)
-          ? api.put(organizationId, path, body, query, options)
-          : refused(),
+      post: (organizationId, path, body, query, options) => {
+        if (!this.permits(organizationId)) return refused();
+        if (!this.marked(organizationId, body)) return unmarked();
+        return api.post(organizationId, path, body, query, options);
+      },
+      put: (organizationId, path, body, query, options) => {
+        if (!this.permits(organizationId)) return refused();
+        if (!this.marked(organizationId, body)) return unmarked();
+        return api.put(organizationId, path, body, query, options);
+      },
     };
   }
 }
