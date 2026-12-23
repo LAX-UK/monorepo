@@ -96,6 +96,9 @@ ${fontFace("Outfit", HOSTED_FONT_FILES.outfit)}
   --auth-column: 28rem;
   --radius: 0.375rem;
   --control-min: 2.75rem;
+  /* The hover token and its curve, copied from lax-system.css (a drift test keeps them equal). */
+  --lax-motion-hover: 150ms;
+  --lax-ease-out: cubic-bezier(0.2, 0, 0, 1);
   /* Outfit sets the interface and Montserrat the titles, as in every lax product. */
   --font-heading: ${t.fontHeading};
   --font-body: ${t.fontBody};
@@ -443,7 +446,7 @@ h1 {
   font-family: var(--font-supporting);
   font-size: 1rem;
   line-height: 1.5;
-  transition: border-color 150ms ease;
+  transition: border-color var(--lax-motion-hover) var(--lax-ease-out);
 }
 
 .field-control-password .field-input {
@@ -946,7 +949,26 @@ pre.auth-mono {
   }
 }
 
+/*
+ * Hover: a link, a button and the theme toggle fade their colour on the hover token. Underlines and
+ * their thickness cannot transition and stay instant. Nothing here moves or scales.
+ */
+.auth-footer a,
+.theme-toggle,
+.btn-reveal,
+.text-link,
+.links a,
+.product-back-link,
+.btn {
+  transition: color var(--lax-motion-hover) var(--lax-ease-out), background-color
+    var(--lax-motion-hover) var(--lax-ease-out), text-decoration-color var(--lax-motion-hover)
+    var(--lax-ease-out);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --lax-motion-hover: 0ms;
+  }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

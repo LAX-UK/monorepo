@@ -78,19 +78,21 @@ export function homeChartFrame(id: HomeChartId, ctx: ChartBuildContext): ChartFr
 /** What the chart `id` draws from the response, or null when the response did not carry it. */
 export function buildHomeChart(
   id: HomeChartId,
-  metrics: Pick<HomeMetricsDto, "charts" | "window">,
+  metrics: Pick<HomeMetricsDto, "charts" | "window"> & Pick<Partial<HomeMetricsDto>, "includesAtg">,
   ctx: ChartBuildContext,
   now: Date,
 ): BuiltChart | null {
-  const { charts } = metrics;
+  const { charts, includesAtg } = metrics;
   switch (id) {
     case "salesPerformance":
-      return charts.salesPerformance ? salesPerformance(charts.salesPerformance, ctx) : null;
+      return charts.salesPerformance
+        ? salesPerformance(charts.salesPerformance, ctx, includesAtg)
+        : null;
     case "salesColumns":
       return charts.salesColumns ? salesColumns(charts.salesColumns) : null;
     case "sellThroughByDepartment":
       return charts.sellThroughByDepartment
-        ? sellThroughByDepartment(charts.sellThroughByDepartment, ctx)
+        ? sellThroughByDepartment(charts.sellThroughByDepartment, ctx, includesAtg)
         : null;
     case "moneyPipeline":
       return charts.moneyPipeline ? moneyPipeline(charts.moneyPipeline, ctx) : null;
