@@ -257,7 +257,12 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "invoiceRefundKey",
   ]),
   /** A refund of the charge was reported: the task key, the charge and the pence refunded. */
-  "payment.unapplied_money_refund_seen": new Set(["dedupeKey", "stripeChargeId", "refundedPence"]),
+  "payment.unapplied_money_refund_seen": new Set([
+    "dedupeKey",
+    "stripeChargeId",
+    "refundedPence",
+    "unsettledPence",
+  ]),
   /** How it was closed; a staff note is kept, as a refund's staff reason is. */
   "payment.unapplied_money_resolved": new Set(["dedupeKey", "stripeChargeId", "via", "note"]),
   /** Several invoices of one account put into one checkout ("Pay several"); amounts and rail. */

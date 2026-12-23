@@ -84,10 +84,34 @@ describe("reinvoiceVm", () => {
     ]);
   });
 
-  it("offers no button to someone without finance access, and says why", () => {
-    expect(reinvoiceVm(available({ canAct: false }), "The Winter Study")).toEqual({
+  it("offers no button to someone without finance access, and says why, from the reduced read alone", () => {
+    const noPermission = {
       kind: "no_permission",
       summary: "You need finance access to raise a new invoice.",
+    };
+    for (const state of ["available", "not_available"] as const) {
+      expect(reinvoiceVm({ state, canAct: false, invoiceId: INVOICE }, "The Winter Study")).toEqual(
+        noPermission,
+      );
+    }
+  });
+
+  it("shows someone without finance access that a new invoice follows, by its number only", () => {
+    expect(
+      reinvoiceVm(
+        {
+          state: "done",
+          canAct: false,
+          invoiceId: INVOICE,
+          newInvoiceId: NEW_INVOICE,
+          newInvoiceNumber: "LAX-B-2026-0500",
+        },
+        "x",
+      ),
+    ).toEqual({
+      kind: "done",
+      summary: "A new invoice has been raised for this sale.",
+      detail: "Invoice LAX-B-2026-0500",
     });
   });
 

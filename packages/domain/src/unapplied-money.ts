@@ -12,6 +12,35 @@ export const UNAPPLIED_MONEY_RESOLVED_EVENT = "payment.unapplied_money_resolved"
  */
 export const UNAPPLIED_MONEY_REFUND_SEEN_EVENT = "payment.unapplied_money_refund_seen";
 
+/**
+ * What Stripe says of the refunds of one charge, in pence: what has gone back (succeeded
+ * refunds) and what is still pending or needs action. A refund that failed or was cancelled is in
+ * neither: it returned nothing and blocks nothing.
+ */
+export type UnappliedRefundFigures = { refundedPence: number; unsettledPence: number };
+
+/** How far the refunds of a task's charge have got, for the money the task holds. */
+export type UnappliedRefundStanding =
+  /** Nothing went back and nothing is on its way (no refund, or every one failed). */
+  | "none"
+  /** A refund is still pending: it may yet go through, so the money is not all there to apply. */
+  | "pending"
+  /** Part of the money went back, none is pending: the rest can still be refunded. */
+  | "part"
+  /** The whole amount went back. */
+  | "whole";
+
+/** The one rule that reads refund figures, shared by the webhook marker and the Stripe read. */
+export function unappliedRefundStanding(
+  figures: UnappliedRefundFigures,
+  amountPence: number,
+): UnappliedRefundStanding {
+  if (figures.refundedPence >= amountPence && figures.refundedPence > 0) return "whole";
+  if (figures.unsettledPence > 0) return "pending";
+  if (figures.refundedPence > 0) return "part";
+  return "none";
+}
+
 export const UNAPPLIED_MONEY_REASONS = [
   /**
    * The invoice was cancelled before this money arrived. Finance reinstates or refunds it from

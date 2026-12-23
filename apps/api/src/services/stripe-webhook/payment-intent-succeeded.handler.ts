@@ -21,6 +21,15 @@ function isRecordedMoney(row: PaymentRecord, paymentIntentId: string, chargeId: 
   return Boolean(chargeId && row.stripeChargeId && row.stripeChargeId === chargeId);
 }
 
+/** What an expanded latest charge already shows as refunded; null when it was not sent whole. */
+function refundedOnCharge(
+  paymentIntent: Stripe.PaymentIntent,
+): { amountRefundedPence: number } | null {
+  const charge = paymentIntent.latest_charge;
+  if (!charge || typeof charge === "string") return null;
+  return { amountRefundedPence: charge.amount_refunded ?? 0 };
+}
+
 /** Invoices are raised in pounds; an intent in any other currency cannot settle one. */
 function isInvoiceCurrency(currency: string | undefined): boolean {
   return currency?.toLowerCase() === "gbp";
@@ -275,6 +284,8 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
     chargeId: string | null,
     reason: UnappliedMoneyReason,
   ): Promise<PaymentWebhookResult> {
+    // The charge, when Stripe sent it whole, may already show a refund (its webhook came first).
+    const refunded = refundedOnCharge(paymentIntent);
     await this.deps.unappliedMoney.record(
       tx,
       {
@@ -288,6 +299,7 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
         currency: paymentIntent.currency,
       },
       row.buyerLegalEntityId ?? null,
+      ...(refunded ? [refunded] : []),
     );
     return { processed: true, action: "unapplied_money_recorded", reason };
   }

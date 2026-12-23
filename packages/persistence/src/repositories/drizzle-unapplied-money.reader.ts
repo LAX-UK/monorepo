@@ -5,6 +5,7 @@ import {
   UNAPPLIED_MONEY_REFUND_SEEN_EVENT,
   UNAPPLIED_MONEY_RESOLVED_EVENT,
   type UnappliedMoneyPayload,
+  type UnappliedRefundFigures,
 } from "@auction/domain";
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type {
@@ -95,9 +96,9 @@ export class DrizzleUnappliedMoneyReader implements IUnappliedMoneyReader {
     return Boolean(row);
   }
 
-  async hasRefundSeen(dedupeKey: string, tx?: Database): Promise<boolean> {
+  async latestRefundSeen(dedupeKey: string, tx?: Database): Promise<UnappliedRefundFigures | null> {
     const [row] = await (tx ?? this.db)
-      .select({ id: domainEvent.id })
+      .select({ payload: domainEvent.payload })
       .from(domainEvent)
       .where(
         and(
@@ -105,8 +106,16 @@ export class DrizzleUnappliedMoneyReader implements IUnappliedMoneyReader {
           sql`${field("dedupeKey")} = ${dedupeKey}`,
         ),
       )
+      .orderBy(desc(domainEvent.id))
       .limit(1);
-    return Boolean(row);
+    if (!row) return null;
+    const figures = row.payload as { refundedPence?: unknown; unsettledPence?: unknown };
+    const pence = (value: unknown) =>
+      typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
+    return {
+      refundedPence: pence(figures.refundedPence),
+      unsettledPence: pence(figures.unsettledPence),
+    };
   }
 
   async lockKey(tx: Database, dedupeKey: string): Promise<void> {

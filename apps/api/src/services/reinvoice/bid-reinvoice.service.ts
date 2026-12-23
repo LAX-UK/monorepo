@@ -1,11 +1,19 @@
-import { booksTargetMode, checkReinvoice } from "@auction/accounting-domain";
-import { invoiceDueAt } from "@auction/domain";
+import {
+  type LateMoneyBlock,
+  type ReinvoiceRepositoryRefusalCode,
+  booksTargetMode,
+  checkReinvoice,
+  lateMoneyBlockCode,
+  reinvoiceRefusalMessage,
+} from "@auction/accounting-domain";
+import { invoiceDueAt, unappliedRefundStanding } from "@auction/domain";
 import type {
   IAccountingSourceSettingReader,
   IBidReinvoiceReader,
   IBidReinvoiceRepository,
   ReinvoiceBooksMode,
   ReinvoiceLateMoney,
+  ReinvoiceView,
 } from "@auction/persistence/interfaces";
 import { REINVOICE_ACCESS, type StaffRoles, type UserRole, userHasAccessTo } from "@auction/types";
 import type { ReinvoiceResult, ReinvoiceStatus } from "@auction/validators";
@@ -20,6 +28,8 @@ import type {
   IReofferAtgGuard,
   IReofferMoneyPauseGuard,
 } from "../reoffer/reoffer-ports.js";
+import type { IChargeRefundsReader } from "../stripe/stripe-charge-refunds.js";
+import { chargeRefundTotals } from "../stripe/stripe-refund-status.js";
 
 export type BidReinvoiceDeps = {
   reader: IBidReinvoiceReader;
@@ -31,15 +41,32 @@ export type BidReinvoiceDeps = {
   moneyPause: IReofferMoneyPauseGuard;
   /** The hold check every capture makes: late money is applied only when it passes. */
   captureGate: IPaymentCaptureGate;
+  /**
+   * Stripe's refunds for a charge, read before the repository's transaction (Stripe is never
+   * called inside it): money that a refund already took back, or is taking back, is not applied.
+   */
+  chargeRefunds: Pick<IChargeRefundsReader, "listChargeRefunds">;
   now?: () => Date;
 };
 
 type Actor = { userId: string; role: UserRole; staffRoles: StaffRoles | undefined };
 
-const LATE_MONEY_HELD_MESSAGE = "This money is on hold. Clear the hold before re-invoicing.";
-
 /** Every refusal is a conflict with how the sale stands now. */
 const REFUSAL_STATUS = 409;
+
+/** What someone without the finance access is told: the state, and a done invoice's number. */
+function reduced(status: ReinvoiceStatus): ReinvoiceStatus {
+  if (status.state === "done") {
+    return {
+      state: "done",
+      canAct: false,
+      invoiceId: status.invoiceId,
+      newInvoiceId: status.newInvoiceId,
+      newInvoiceNumber: status.newInvoiceNumber,
+    };
+  }
+  return { state: status.state, canAct: false, invoiceId: status.invoiceId };
+}
 
 type OtherRefusal = {
   code: "sold_on_atg" | "artwork_offered_elsewhere" | "money_paused";
@@ -67,19 +94,30 @@ type OtherRefusal = {
 export class BidReinvoiceService {
   constructor(private readonly deps: BidReinvoiceDeps) {}
 
-  /** Where the action stands for one credited invoice, for the buyer default card. */
+  /**
+   * Where the action stands for one credited invoice, for the buyer default card. Anyone who can
+   * read the lot may ask; only finance gets the whole answer (the buyer's account, the money that
+   * arrived, the reason). Everyone else gets the state, `canAct: false`, and for a done one the
+   * new invoice's number: nothing else leaves here.
+   */
   async status(
     actor: Omit<Actor, "userId">,
     invoiceId: string,
   ): Promise<Result<ReinvoiceStatus, LotError>> {
     const canAct = userHasAccessTo(actor.role, actor.staffRoles, REINVOICE_ACCESS);
+    const whole = await this.wholeStatus(invoiceId);
+    return whole.map((status) => (canAct ? status : reduced(status)));
+  }
+
+  /** The whole answer, as finance sees it: `canAct` is set true; `status` reduces it for others. */
+  private async wholeStatus(invoiceId: string): Promise<Result<ReinvoiceStatus, LotError>> {
     const mode = await this.booksMode();
     const view = await this.deps.reader.read(invoiceId, mode);
     if (!view) return err(new LotError("Invoice not found", 404));
     if (view.followedBy) {
       return ok({
         state: "done",
-        canAct,
+        canAct: true,
         invoiceId,
         newInvoiceId: view.followedBy.invoiceId,
         newInvoiceNumber: view.followedBy.number,
@@ -90,41 +128,42 @@ export class BidReinvoiceService {
       const { code, message } = decision.refusal;
       // A followed invoice was answered above; an unreadable amount reads as not credited.
       const shown = code === "bad_amount" || code === "already_followed" ? "not_credited" : code;
-      return ok({ state: "not_available", canAct, invoiceId, code: shown, reason: message });
+      return ok({ state: "not_available", canAct: true, invoiceId, code: shown, reason: message });
     }
     if (!view.latestDefault) {
       return ok({
         state: "not_available",
-        canAct,
+        canAct: true,
         invoiceId,
         code: "not_latest_default",
-        reason:
-          "This is not the invoice the lot's latest buyer default cancelled, so it cannot be re-invoiced.",
+        reason: reinvoiceRefusalMessage("not_latest_default"),
       });
     }
     if (view.lateMoneyRefusal) {
       return ok({
         state: "not_available",
-        canAct,
+        canAct: true,
         invoiceId,
         code: view.lateMoneyRefusal.code,
-        reason: view.lateMoneyRefusal.message,
+        reason: reinvoiceRefusalMessage(view.lateMoneyRefusal.code, view.lateMoneyRefusal.detail),
       });
     }
-    if (view.lateMoney && (await this.lateMoneyHeld(view.lateMoney.payer))) {
+    const block = view.lateMoney ? await this.lateMoneyBlock(view.lateMoney.payer) : null;
+    if (block) {
+      const code = lateMoneyBlockCode(block);
       return ok({
         state: "not_available",
-        canAct,
+        canAct: true,
         invoiceId,
-        code: "late_money_held",
-        reason: LATE_MONEY_HELD_MESSAGE,
+        code,
+        reason: reinvoiceRefusalMessage(code),
       });
     }
     const other = await this.otherRefusal(view.lotId, invoiceId);
     if (other) {
       return ok({
         state: "not_available",
-        canAct,
+        canAct: true,
         invoiceId,
         code: other.code,
         reason: other.message,
@@ -132,7 +171,7 @@ export class BidReinvoiceService {
     }
     return ok({
       state: "available",
-      canAct,
+      canAct: true,
       invoiceId,
       creditedInvoiceNumber: view.creditedInvoiceNumber,
       lotTitle: view.lotTitle,
@@ -162,6 +201,13 @@ export class BidReinvoiceService {
     if (!view) return err(new LotError("Invoice not found", 404));
     const other = await this.otherRefusal(view.lotId, invoiceId);
     if (other) return err(new LotError(other.message, REFUSAL_STATUS, other.code));
+    // Money the buyer paid that a refund is taking back, or has taken back, is not applied. Read
+    // from Stripe here, before the transaction: it also sees a refund whose webhook has not been
+    // handled yet, or one handled before the payment that opened the task.
+    const refunded = await this.refundOfLateMoney(view);
+    if (refunded) {
+      return err(new LotError(reinvoiceRefusalMessage(refunded), REFUSAL_STATUS, refunded));
+    }
 
     const raisedAt = (this.deps.now ?? (() => new Date()))();
     const outcome = await this.deps.repository.reinvoice({
@@ -172,13 +218,19 @@ export class BidReinvoiceService {
       raisedAt,
       dueAt: invoiceDueAt(raisedAt),
       // Asked by the repository under its locks, and only when late money is to be applied.
-      lateMoneyHeld: (payer) => this.lateMoneyHeld(payer),
+      lateMoneyBlock: (payer) => this.lateMoneyBlock(payer),
     });
     switch (outcome.kind) {
       case "not_found":
         return err(new LotError("Invoice not found", 404));
       case "refused":
-        return err(new LotError(outcome.message, REFUSAL_STATUS, outcome.code));
+        return err(
+          new LotError(
+            reinvoiceRefusalMessage(outcome.code, outcome.detail),
+            REFUSAL_STATUS,
+            outcome.code,
+          ),
+        );
       default:
         // Late money was captured in the transaction; its receipt and follow-ups run now it has
         // committed, and a failure of them is reported, never undoing the invoice.
@@ -192,14 +244,43 @@ export class BidReinvoiceService {
     }
   }
 
-  /** Whether the payer's money must not be captured now: an AML hold, sanctions, a closed account. */
-  private async lateMoneyHeld(payer: ReinvoiceLateMoney["payer"]): Promise<boolean> {
+  /**
+   * Whether the payer's money must not be captured now: `hold` for an AML hold or sanctions
+   * block, `account` for a closed, under-review or unverified account.
+   */
+  private async lateMoneyBlock(payer: ReinvoiceLateMoney["payer"]): Promise<LateMoneyBlock | null> {
     const block = await captureBlockForPayment(this.deps.captureGate, {
       buyerLegalEntityId: payer.buyerLegalEntityId,
       paidByUserId: payer.buyerId,
       buyerId: payer.buyerId,
     });
-    return block !== null;
+    if (block === null) return null;
+    return block.kind === "held" && block.reason === "aml_hold" ? "hold" : "account";
+  }
+
+  /** The refusal for late money that Stripe shows refunded or being refunded, or null. */
+  private async refundOfLateMoney(
+    view: ReinvoiceView,
+  ): Promise<ReinvoiceRepositoryRefusalCode | null> {
+    const late = view.lateMoney;
+    if (!late?.stripeChargeId) return null;
+    const totals = chargeRefundTotals(
+      await this.deps.chargeRefunds.listChargeRefunds(late.stripeChargeId),
+    );
+    const standing = unappliedRefundStanding(
+      { refundedPence: totals.countedPence, unsettledPence: totals.unsettledPence },
+      late.amountPence,
+    );
+    switch (standing) {
+      case "pending":
+        return "late_money_refund_pending";
+      case "part":
+        return "late_money_part_refunded";
+      case "whole":
+        return "late_money_refunded";
+      default:
+        return null;
+    }
   }
 
   private async booksMode(): Promise<ReinvoiceBooksMode | null> {

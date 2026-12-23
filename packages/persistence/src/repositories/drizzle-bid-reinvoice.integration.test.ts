@@ -18,6 +18,7 @@ import {
   lotFulfilment,
   lotReoffer,
   payment,
+  paymentRefund,
   saleSellerTerms,
   sellerConsent,
   user,
@@ -31,6 +32,7 @@ import { DrizzleAdminWorkItemsReader } from "./drizzle-admin-work-items.reader.j
 import {
   DrizzleBidReinvoiceReader,
   DrizzleBidReinvoiceRepository,
+  drizzleReinvoiceReaders,
 } from "./drizzle-bid-reinvoice.repository.js";
 import { DrizzleLotReofferRepository } from "./drizzle-lot-reoffer.repository.js";
 import { DrizzlePaymentRepository } from "./drizzle-payment.repository.js";
@@ -94,7 +96,7 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
   const lotIds: string[] = [];
 
   /** What the capture gate says of the payer: nothing is held unless a test says so. */
-  const lateMoneyHeld = vi.fn(async (_payer: unknown) => false);
+  const lateMoneyBlock = vi.fn(async (_payer: unknown): Promise<"hold" | "account" | null> => null);
 
   const run = (invoiceId: string, mode: "dry_run" | "test_org" | "live" | null = "dry_run") =>
     repository.reinvoice({
@@ -104,7 +106,7 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
       booksMode: mode,
       raisedAt,
       dueAt,
-      lateMoneyHeld,
+      lateMoneyBlock,
     });
 
   /** A defaulted sale: ended lot with no buyer, its invoice cancelled, one issued credit note. */
@@ -341,6 +343,14 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
     await db.delete(buyerDefault).where(inArray(buyerDefault.lotId, lotIds));
     await db.delete(lotFulfilment).where(inArray(lotFulfilment.lotId, lotIds));
     await db.delete(saleSellerTerms).where(inArray(saleSellerTerms.lotId, lotIds));
+    if (payments.length > 0) {
+      await db.delete(paymentRefund).where(
+        inArray(
+          paymentRefund.paymentId,
+          payments.map((p) => p.id),
+        ),
+      );
+    }
     await db.delete(payment).where(inArray(payment.lotId, lotIds));
     // Follow-ups reference the credited invoice, so they go first.
     await db
@@ -373,6 +383,29 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
     // Credit notes count in the mode Bid is aimed at and no other.
     expect((await reader.read(s.invoiceId, "live"))?.facts.creditedPence).toBe(0);
     expect((await reader.read(s.invoiceId, null))?.facts.creditedPence).toBe(0);
+  });
+
+  it("reads through the readers it is given, building none of its own", async () => {
+    const s = await defaultedSale();
+    const unapplied = vi.fn(drizzleReinvoiceReaders.unapplied);
+    const documents = vi.fn(drizzleReinvoiceReaders.documents);
+    const given = { unapplied, documents };
+    expect(
+      (await new DrizzleBidReinvoiceReader(db, given).read(s.invoiceId, "dry_run"))?.followedBy,
+    ).toBeNull();
+    expect(documents).toHaveBeenCalled();
+    const outcome = await new DrizzleBidReinvoiceRepository(db, null, given).reinvoice({
+      creditedInvoiceId: s.invoiceId,
+      actorUserId: staffId,
+      reason: "The buyer paid the day after the default",
+      booksMode: "dry_run",
+      raisedAt,
+      dueAt,
+      lateMoneyBlock,
+    });
+    expect(outcome.kind).toBe("raised");
+    // The locks the repository takes read the open tasks through the one it was given.
+    expect(unapplied).toHaveBeenCalled();
   });
 
   it("raises one new invoice that follows the credited one and leaves the credited one alone", async () => {
@@ -655,11 +688,11 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
     it("refuses money that is on hold, asking the gate for the payer, and leaves nothing behind", async () => {
       const s = await defaultedSale();
       await lateMoney(s);
-      lateMoneyHeld.mockClear();
-      lateMoneyHeld.mockResolvedValueOnce(true);
+      lateMoneyBlock.mockClear();
+      lateMoneyBlock.mockResolvedValueOnce("hold");
       capture.mockClear();
       expect(await run(s.invoiceId)).toMatchObject({ kind: "refused", code: "late_money_held" });
-      expect(lateMoneyHeld).toHaveBeenCalledWith({ buyerId, buyerLegalEntityId: buyerEntity });
+      expect(lateMoneyBlock).toHaveBeenCalledWith({ buyerId, buyerLegalEntityId: buyerEntity });
       expect(capture).not.toHaveBeenCalled();
       const followers = await db
         .select()
@@ -670,37 +703,89 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
       expect((await run(s.invoiceId)).kind).toBe("raised");
     });
 
-    it("does not ask the gate when no money arrived", async () => {
+    it("refuses money of an account that cannot take payments in its own words", async () => {
       const s = await defaultedSale();
-      lateMoneyHeld.mockClear();
-      expect((await run(s.invoiceId)).kind).toBe("raised");
-      expect(lateMoneyHeld).not.toHaveBeenCalled();
+      await lateMoney(s);
+      lateMoneyBlock.mockResolvedValueOnce("account");
+      capture.mockClear();
+      expect(await run(s.invoiceId)).toMatchObject({
+        kind: "refused",
+        code: "late_money_account_blocked",
+      });
+      expect(capture).not.toHaveBeenCalled();
     });
 
-    it("refuses money a refund was seen for (in part, or in full and pending), and says so on the screen", async () => {
+    it("does not ask the gate when no money arrived", async () => {
       const s = await defaultedSale();
-      const late = await lateMoney(s);
-      await db.insert(domainEvent).values({
+      lateMoneyBlock.mockClear();
+      expect((await run(s.invoiceId)).kind).toBe("raised");
+      expect(lateMoneyBlock).not.toHaveBeenCalled();
+    });
+
+    /** What the refund webhook writes under a task's key. */
+    const refundSeen = (
+      s: { paymentId: string },
+      late: { key: string; charge: string },
+      figures: { refundedPence: number; unsettledPence: number },
+    ) =>
+      db.insert(domainEvent).values({
         aggregateType: "payment",
         aggregateId: s.paymentId,
         eventType: "payment.unapplied_money_refund_seen",
         producer: "apps/api",
-        payload: { dedupeKey: late.key, stripeChargeId: late.charge, refundedPence: 50_000 },
+        payload: { dedupeKey: late.key, stripeChargeId: late.charge, ...figures },
         schemaVersion: 1,
       });
+
+    it("refuses money a refund was seen for, in the words of how far the refund has got", async () => {
+      const part = await defaultedSale();
+      const partLate = await lateMoney(part);
+      await refundSeen(part, partLate, { refundedPence: 50_000, unsettledPence: 0 });
       capture.mockClear();
-      expect(await run(s.invoiceId)).toMatchObject({
+      expect(await run(part.invoiceId)).toMatchObject({
+        kind: "refused",
+        code: "late_money_part_refunded",
+      });
+      expect(capture).not.toHaveBeenCalled();
+      const view = await reader.read(part.invoiceId, "dry_run");
+      expect(view?.lateMoney).toBeNull();
+      // Codes only: the sentence is written in the accounting domain, not here.
+      expect(view?.lateMoneyRefusal).toEqual({ code: "late_money_part_refunded" });
+
+      const pending = await defaultedSale();
+      await refundSeen(pending, await lateMoney(pending), {
+        refundedPence: 0,
+        unsettledPence: 120_000,
+      });
+      expect(await run(pending.invoiceId)).toMatchObject({
+        kind: "refused",
+        code: "late_money_refund_pending",
+      });
+
+      const whole = await defaultedSale();
+      await refundSeen(whole, await lateMoney(whole), {
+        refundedPence: 120_000,
+        unsettledPence: 0,
+      });
+      expect(await run(whole.invoiceId)).toMatchObject({
         kind: "refused",
         code: "late_money_refunded",
       });
-      expect(capture).not.toHaveBeenCalled();
+    });
+
+    it("lets a refund that failed go: the latest report counts, and a failed one blocks nothing", async () => {
+      const s = await defaultedSale();
+      const late = await lateMoney(s);
+      await refundSeen(s, late, { refundedPence: 0, unsettledPence: 120_000 });
+      expect((await reader.read(s.invoiceId, "dry_run"))?.lateMoneyRefusal?.code).toBe(
+        "late_money_refund_pending",
+      );
+      // Stripe then reports the refund failed: nothing back, nothing pending.
+      await refundSeen(s, late, { refundedPence: 0, unsettledPence: 0 });
       const view = await reader.read(s.invoiceId, "dry_run");
-      expect(view?.lateMoney).toBeNull();
-      expect(view?.lateMoneyRefusal).toEqual({
-        code: "late_money_refunded",
-        message:
-          "Some of this money was refunded. Refund the rest from the payments page, then re-invoice.",
-      });
+      expect(view?.lateMoneyRefusal).toBeNull();
+      expect(view?.lateMoney?.amountPence).toBe(120_000);
+      expect((await run(s.invoiceId)).kind).toBe("raised");
     });
 
     it("reads money of a wrong amount (amount_mismatch) the same way, and closes its task when applied", async () => {
@@ -732,16 +817,39 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
       expect((await run(s.invoiceId)).kind).toBe("raised");
     });
 
-    it("follows a payment a blocked-capture refund moved cancelled to refunded: the buyer pays the new invoice, nothing applied", async () => {
-      const s = await defaultedSale();
-      await lateMoney(s);
-      // What finance's refund from the payments page leaves: the cancelled payment is refunded
-      // and the money is back with the buyer.
+    /** What finance's refund of the blocked capture leaves: the payment refunded, its refund recorded. */
+    async function refundBlockedCapture(paymentId: string) {
       await new DrizzlePaymentRepository(db).applyRefundedFromCancelledInTransaction(
         db,
-        s.paymentId,
+        paymentId,
         "re_blocked",
       );
+      await db.insert(paymentRefund).values({
+        paymentId,
+        idempotencyKey: `blocked_capture_refund:${paymentId}`,
+        stripeRefundId: "re_blocked",
+        amountPence: 120_000,
+        currency: "GBP",
+        source: "blocked_capture",
+      });
+    }
+
+    /** The webhook that follows a refund of the money: the task is closed. */
+    const closeByRefund = (paymentId: string, late: { key: string; charge: string }) =>
+      db.insert(domainEvent).values({
+        aggregateType: "payment",
+        aggregateId: paymentId,
+        eventType: "payment.unapplied_money_resolved",
+        producer: "apps/api",
+        payload: { dedupeKey: late.key, via: "charge_refunded", stripeChargeId: late.charge },
+        schemaVersion: 1,
+      });
+
+    it("follows a payment a blocked-capture refund moved cancelled to refunded, once its task is closed: the buyer pays the new invoice, nothing applied", async () => {
+      const s = await defaultedSale();
+      const late = await lateMoney(s);
+      await refundBlockedCapture(s.paymentId);
+      await closeByRefund(s.paymentId, late);
       const [after] = await db.select().from(payment).where(eq(payment.id, s.paymentId));
       expect(after?.status).toBe("refunded");
       capture.mockClear();
@@ -751,6 +859,38 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
       expect(capture).not.toHaveBeenCalled();
       const [fresh] = await db.select().from(payment).where(eq(payment.id, outcome.paymentId));
       expect(fresh?.status).toBe("pending");
+    });
+
+    it("waits while money for the refunded payment is still open: the refund not final, or a second charge", async () => {
+      // The refund of the blocked capture is recorded, but its charge.refunded has not closed the task.
+      const pending = await defaultedSale();
+      await lateMoney(pending);
+      await refundBlockedCapture(pending.paymentId);
+      capture.mockClear();
+      expect(await run(pending.invoiceId)).toMatchObject({
+        kind: "refused",
+        code: "late_money_refund_open",
+      });
+      expect((await reader.read(pending.invoiceId, "dry_run"))?.lateMoneyRefusal).toEqual({
+        code: "late_money_refund_open",
+      });
+
+      // The buyer paid twice (charges A and B): A was refunded and its task closed, B is still held.
+      const twice = await defaultedSale();
+      const a = await lateMoney(twice);
+      await lateMoney(twice);
+      await refundBlockedCapture(twice.paymentId);
+      await closeByRefund(twice.paymentId, a);
+      expect(await run(twice.invoiceId)).toMatchObject({
+        kind: "refused",
+        code: "late_money_refund_open",
+      });
+      expect(capture).not.toHaveBeenCalled();
+      const followers = await db
+        .select()
+        .from(bidInvoice)
+        .where(inArray(bidInvoice.followsInvoiceId, [pending.invoiceId, twice.invoiceId]));
+      expect(followers).toHaveLength(0);
     });
 
     it("never follows a refunded payment that held a sale's money, or any other status", async () => {
@@ -764,6 +904,12 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
         schemaVersion: 1,
       });
       expect(await run(heldMoney.invoiceId)).toMatchObject({
+        kind: "refused",
+        code: "payment_not_cancelled",
+      });
+      // Refunded with no blocked-capture refund on record is not the cancelled payment's refund.
+      const unrecorded = await defaultedSale({ paymentStatus: "refunded" });
+      expect(await run(unrecorded.invoiceId)).toMatchObject({
         kind: "refused",
         code: "payment_not_cancelled",
       });
@@ -886,7 +1032,7 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
           .where(eq(bidInvoice.followsInvoiceId, s.invoiceId));
         expect(followers).toHaveLength(0);
         const view = await reader.read(s.invoiceId, "dry_run");
-        expect(view?.lateMoneyRefusal?.message).toMatch(/\w/);
+        expect(view?.lateMoneyRefusal?.code).toMatch(/^late_money_/);
       }
     });
 

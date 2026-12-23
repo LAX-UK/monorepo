@@ -62,6 +62,8 @@ export function reinvoiceVm(
   lotTitle: string,
 ): ReinvoiceVm | null {
   if (!status) return null;
+  // Without finance access the read is the reduced one (the state only), so there is nothing to
+  // show but who may raise it; a new invoice that already follows is shown to anyone.
   switch (status.state) {
     case "done":
       return {
@@ -72,6 +74,7 @@ export function reinvoiceVm(
           : REINVOICE_COPY.doneNoNumber,
       };
     case "not_available":
+      if (!status.canAct) return { kind: "no_permission", summary: REINVOICE_COPY.noPermission };
       return {
         kind: "not_available",
         summary: REINVOICE_COPY.notAvailable,
@@ -140,5 +143,9 @@ export const REINVOICE_STATE_CHANGED_CODES: ReadonlySet<string> = new Set([
   "late_money_already_recorded",
   "late_money_booked",
   "late_money_refunded",
+  "late_money_refund_pending",
+  "late_money_part_refunded",
+  "late_money_refund_open",
   "late_money_held",
+  "late_money_account_blocked",
 ]);

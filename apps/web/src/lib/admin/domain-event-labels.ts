@@ -177,7 +177,7 @@ const LABELS: Record<string, string> = {
   "payment.bank_transfer_partially_funded": "Bank transfer partly received",
   "payment.capture_blocked_terminal_status": "Capture blocked on a closed payment",
   "payment.unapplied_money_received": "Money received that could not be applied",
-  "payment.unapplied_money_refund_seen": "Unapplied money refunded in part",
+  "payment.unapplied_money_refund_seen": "Refund of unapplied money reported",
   "payment.unapplied_money_resolved": "Unapplied money refunded",
   "payment.checkout_failed": "Checkout failed",
   "payment.manual_review_required": "Manual review required",

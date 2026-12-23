@@ -72,6 +72,7 @@ function setup(
     place: { check: vi.fn().mockResolvedValue({ ok: true }) },
     moneyPause: { assertNotPaused: vi.fn().mockResolvedValue(undefined) },
     captureGate: { captureBlock: vi.fn().mockResolvedValue(null) },
+    chargeRefunds: { listChargeRefunds: vi.fn().mockResolvedValue([]) },
     now: () => new Date("2026-12-22T10:00:00Z"),
     ...over,
   };
@@ -96,10 +97,41 @@ describe("BidReinvoiceService.status", () => {
     expect(deps.reader.read).toHaveBeenCalledWith(INVOICE, "test_org");
   });
 
-  it("reads the same for someone without finance access, who cannot act", async () => {
-    const { service } = setup();
-    const result = (await service.status(salesManager, INVOICE))._unsafeUnwrap();
-    expect(result).toMatchObject({ state: "available", canAct: false });
+  it("gives someone without finance access the state only: no buyer, no money, no reason", async () => {
+    const { service } = setup(view({ lateMoney: LATE }));
+    expect((await service.status(salesManager, INVOICE))._unsafeUnwrap()).toEqual({
+      state: "available",
+      canAct: false,
+      invoiceId: INVOICE,
+    });
+    const notAvailable = setup(view({ lateMoneyRefusal: { code: "late_money_part_refunded" } }));
+    expect((await notAvailable.service.status(salesManager, INVOICE))._unsafeUnwrap()).toEqual({
+      state: "not_available",
+      canAct: false,
+      invoiceId: INVOICE,
+    });
+    const refused = setup(view({}, { creditedPence: 0 }));
+    expect((await refused.service.status(salesManager, INVOICE))._unsafeUnwrap()).toEqual({
+      state: "not_available",
+      canAct: false,
+      invoiceId: INVOICE,
+    });
+  });
+
+  it("tells someone without finance access which invoice follows, by its number only", async () => {
+    const { service } = setup(
+      view(
+        { followedBy: { invoiceId: NEW_INVOICE, number: "INV-0043" } },
+        { followedByInvoiceId: NEW_INVOICE },
+      ),
+    );
+    expect((await service.status(salesManager, INVOICE))._unsafeUnwrap()).toEqual({
+      state: "done",
+      canAct: false,
+      invoiceId: INVOICE,
+      newInvoiceId: NEW_INVOICE,
+      newInvoiceNumber: "INV-0043",
+    });
   });
 
   it("says not available, with the reason in words, until the credit note is issued", async () => {
@@ -139,6 +171,18 @@ describe("BidReinvoiceService.status", () => {
     });
   });
 
+  it("says an account that cannot take payments in its own words, not as a hold", async () => {
+    const captureBlock = vi
+      .fn()
+      .mockResolvedValue({ kind: "refused", reason: "organisation_closed" });
+    const { service } = setup(view({ lateMoney: LATE }), { captureGate: { captureBlock } });
+    expect((await service.status(finance, INVOICE))._unsafeUnwrap()).toMatchObject({
+      state: "not_available",
+      code: "late_money_account_blocked",
+      reason: "This buyer's account can't take payments. Refund the money from the payments page.",
+    });
+  });
+
   it("does not ask the gate when no money arrived", async () => {
     const captureBlock = vi.fn().mockResolvedValue(null);
     const { service } = setup(view(), { captureGate: { captureBlock } });
@@ -154,18 +198,31 @@ describe("BidReinvoiceService.status", () => {
     });
   });
 
-  it("is not available while late money cannot be applied, and says why", async () => {
-    const { service } = setup(
-      view({
-        lateMoneyRefusal: { code: "late_money_overpaid", message: "More than the invoice." },
-      }),
-    );
-    expect((await service.status(finance, INVOICE))._unsafeUnwrap()).toMatchObject({
-      state: "not_available",
-      code: "late_money_overpaid",
-      reason: "More than the invoice.",
-    });
-  });
+  it.each([
+    [
+      "late_money_overpaid",
+      "The money that arrived is more than the invoice. Refund it from the payments page; it is not applied to a new invoice.",
+    ],
+    [
+      "late_money_refund_pending",
+      "A refund of this money is still pending. Wait until the refund has gone through.",
+    ],
+    ["late_money_refunded", "This money was refunded."],
+    [
+      "late_money_part_refunded",
+      "Some of this money was refunded. Refund the rest from the payments page, then re-invoice.",
+    ],
+  ] as const)(
+    "is not available while late money cannot be applied (%s), and says why",
+    async (code, reason) => {
+      const { service } = setup(view({ lateMoneyRefusal: { code } }));
+      expect((await service.status(finance, INVOICE))._unsafeUnwrap()).toMatchObject({
+        state: "not_available",
+        code,
+        reason,
+      });
+    },
+  );
 
   it("says done, with the new invoice, once one follows", async () => {
     const { service } = setup(
@@ -220,17 +277,90 @@ describe("BidReinvoiceService.reinvoice", () => {
       .fn()
       .mockResolvedValueOnce({ kind: "held", reason: "aml_hold" })
       .mockResolvedValueOnce({ kind: "refused", reason: "organisation_closed" })
+      .mockResolvedValueOnce({ kind: "held", reason: "identity_verification_required" })
       .mockResolvedValueOnce(null)
       .mockRejectedValueOnce(new Error("hold store unreadable"));
     const { service, reinvoice } = setup(view(), { captureGate: { captureBlock } });
     await service.reinvoice(finance, INVOICE, { reason: "Paid" });
-    const { lateMoneyHeld } = reinvoice.mock.calls[0]?.[0] as {
-      lateMoneyHeld: (p: typeof LATE.payer) => Promise<boolean>;
+    const { lateMoneyBlock } = reinvoice.mock.calls[0]?.[0] as {
+      lateMoneyBlock: (p: typeof LATE.payer) => Promise<"hold" | "account" | null>;
     };
-    expect(await lateMoneyHeld(LATE.payer)).toBe(true);
-    expect(await lateMoneyHeld(LATE.payer)).toBe(true);
-    expect(await lateMoneyHeld(LATE.payer)).toBe(false);
-    await expect(lateMoneyHeld(LATE.payer)).rejects.toThrow("hold store unreadable");
+    expect(await lateMoneyBlock(LATE.payer)).toBe("hold");
+    expect(await lateMoneyBlock(LATE.payer)).toBe("account");
+    expect(await lateMoneyBlock(LATE.payer)).toBe("account");
+    expect(await lateMoneyBlock(LATE.payer)).toBeNull();
+    await expect(lateMoneyBlock(LATE.payer)).rejects.toThrow("hold store unreadable");
+  });
+
+  describe("money Stripe shows refunded, read before the transaction", () => {
+    const refund = (status: string, amountPence: number) => ({
+      id: `re_${status}_${amountPence}`,
+      chargeId: "ch_late",
+      amountPence,
+      status,
+      paymentId: null,
+      deliveryQuoteId: null,
+      createdSeconds: 1,
+    });
+
+    it.each([
+      [
+        "a pending refund",
+        [refund("pending", 120_000)],
+        "late_money_refund_pending",
+        /Wait until the refund has gone through/,
+      ],
+      [
+        "a part refund",
+        [refund("succeeded", 50_000)],
+        "late_money_part_refunded",
+        /Refund the rest from the payments page/,
+      ],
+      [
+        "a whole refund",
+        [refund("succeeded", 120_000)],
+        "late_money_refunded",
+        /This money was refunded/,
+      ],
+    ] as const)("refuses %s, with nothing written", async (_name, refunds, code, words) => {
+      const listChargeRefunds = vi.fn().mockResolvedValue(refunds);
+      const { service, reinvoice } = setup(view({ lateMoney: LATE }), {
+        chargeRefunds: { listChargeRefunds },
+      });
+      const error = (
+        await service.reinvoice(finance, INVOICE, { reason: "Paid" })
+      )._unsafeUnwrapErr();
+      expect(error).toMatchObject({ status: 409, code });
+      expect(error.message).toMatch(words);
+      expect(listChargeRefunds).toHaveBeenCalledWith("ch_late");
+      expect(reinvoice).not.toHaveBeenCalled();
+    });
+
+    it("goes on when every refund failed or was cancelled, and asks Stripe only when money arrived", async () => {
+      const listChargeRefunds = vi
+        .fn()
+        .mockResolvedValue([refund("failed", 120_000), refund("canceled", 120_000)]);
+      const paid = setup(view({ lateMoney: LATE }), { chargeRefunds: { listChargeRefunds } });
+      expect((await paid.service.reinvoice(finance, INVOICE, { reason: "Paid" })).isOk()).toBe(
+        true,
+      );
+      expect(paid.reinvoice).toHaveBeenCalledTimes(1);
+
+      const unpaid = setup(view(), { chargeRefunds: { listChargeRefunds: vi.fn() } });
+      await unpaid.service.reinvoice(finance, INVOICE, { reason: "Paid" });
+      expect(unpaid.deps.chargeRefunds.listChargeRefunds).not.toHaveBeenCalled();
+    });
+  });
+
+  it("puts the words for a refusal from the repository from its code, in one place", async () => {
+    const { service } = setup(view(), {}, { kind: "refused", code: "late_money_held" });
+    expect(
+      (await service.reinvoice(finance, INVOICE, { reason: "Paid" }))._unsafeUnwrapErr(),
+    ).toMatchObject({
+      status: 409,
+      code: "late_money_held",
+      message: "This money is on hold. Clear the hold before re-invoicing.",
+    });
   });
 
   it("raises the new invoice for finance, with the reason, the mode and a seven day due date", async () => {
@@ -340,7 +470,7 @@ describe("BidReinvoiceService.reinvoice", () => {
       {
         kind: "refused",
         code: "already_followed",
-        message: "A new invoice has already been raised for this sale.",
+        detail: "A new invoice has already been raised for this sale.",
       },
     );
     const error = (

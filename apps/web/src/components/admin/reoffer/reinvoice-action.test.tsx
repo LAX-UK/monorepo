@@ -276,8 +276,22 @@ describe("Re-invoice on the Buyer default card", () => {
   });
 
   it("has no button for someone without finance access, and says what they need", () => {
-    renderCard({ ...available, canAct: false });
+    renderCard({ state: "available", canAct: false, invoiceId: INVOICE });
     expect(screen.getByText("You need finance access to raise a new invoice.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Re-invoice" })).not.toBeInTheDocument();
+  });
+
+  it("shows someone without finance access that the sale was re-invoiced, and no claimable amount", () => {
+    renderCard({
+      state: "done",
+      canAct: false,
+      invoiceId: INVOICE,
+      newInvoiceId: "0c2a8a52-3f58-4c9c-8d3a-3b0f3d2f4b11",
+      newInvoiceNumber: "LAX-B-2026-0500",
+    });
+    expect(screen.getByText("New invoice")).toBeInTheDocument();
+    expect(screen.getByText("Invoice LAX-B-2026-0500")).toBeInTheDocument();
+    expect(screen.queryByText("Claimable")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Re-invoice" })).not.toBeInTheDocument();
   });
 

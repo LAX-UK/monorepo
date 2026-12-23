@@ -1,5 +1,9 @@
 import type { Database } from "@auction/db";
-import type { UnappliedMoneyPayload, UnappliedMoneyReason } from "@auction/domain";
+import type {
+  UnappliedMoneyPayload,
+  UnappliedMoneyReason,
+  UnappliedRefundFigures,
+} from "@auction/domain";
 
 /** A finance task for money we could not apply, still open. */
 export type OpenUnappliedMoney = UnappliedMoneyPayload & {
@@ -60,11 +64,12 @@ export interface IUnappliedMoneyReader {
    */
   lockKey(tx: Database, dedupeKey: string): Promise<void>;
   /**
-   * Whether a refund of the task's charge was ever reported (in part, pending or in full), so a
-   * task still open may no longer hold all of its money. Pass the caller's transaction to read it
-   * under the task's lock.
+   * What the latest report of a refund of the task's charge said (what went back, what is still
+   * pending), or null when none was ever reported. A task still open may then no longer hold all
+   * of its money. The latest report wins, so a refund that later failed (nothing back, nothing
+   * pending) no longer counts. Pass the caller's transaction to read it under the task's lock.
    */
-  hasRefundSeen(dedupeKey: string, tx?: Database): Promise<boolean>;
+  latestRefundSeen(dedupeKey: string, tx?: Database): Promise<UnappliedRefundFigures | null>;
   /** Open tasks, newest first. Pass the caller's transaction to read what it has locked. */
   listOpen(
     input: OpenUnappliedMoneyFilter & { limit: number },

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../../container.js";
 import { LotError } from "../../lib/errors.js";
 import type { IAuthenticator } from "../../services/interfaces/authenticator.js";
+import { BidReinvoiceService } from "../../services/reinvoice/bid-reinvoice.service.js";
 import { ReofferError } from "../../services/reoffer/reoffer-errors.js";
 import { createAdminRoutes } from "../admin.js";
 
@@ -14,7 +15,10 @@ const DEFAULT = "33333333-3333-4333-8333-333333333333";
 const INVOICE = "44444444-4444-4444-8444-444444444444";
 const NEW_INVOICE = "55555555-5555-4555-8555-555555555555";
 
-function build(who: { role: string; staffRoles: string[]; recent?: boolean } | null) {
+function build(
+  who: { role: string; staffRoles: string[]; recent?: boolean } | null,
+  over: { reinvoiceStatus?: BidReinvoiceService["status"] } = {},
+) {
   const reoffer = {
     start: { start: vi.fn().mockResolvedValue({ reofferId: OFFER }) },
     consent: { recordForSeller: vi.fn().mockResolvedValue({ reofferId: OFFER }) },
@@ -28,15 +32,17 @@ function build(who: { role: string; staffRoles: string[]; recent?: boolean } | n
       buyerDefaultForLot: vi.fn().mockResolvedValue(null),
     },
     reinvoice: {
-      status: vi.fn().mockResolvedValue(
-        ok({
-          state: "done",
-          canAct: false,
-          invoiceId: INVOICE,
-          newInvoiceId: INVOICE,
-          newInvoiceNumber: null,
-        }),
-      ),
+      status:
+        over.reinvoiceStatus ??
+        vi.fn().mockResolvedValue(
+          ok({
+            state: "done",
+            canAct: false,
+            invoiceId: INVOICE,
+            newInvoiceId: INVOICE,
+            newInvoiceNumber: null,
+          }),
+        ),
       reinvoice: vi
         .fn()
         .mockResolvedValue(ok({ newInvoiceId: NEW_INVOICE, lotId: LOT, totalMinor: 120_000 })),
@@ -79,6 +85,48 @@ function build(who: { role: string; staffRoles: string[]; recent?: boolean } | n
   const app = new Hono();
   app.route("/admin", createAdminRoutes(container, authenticator));
   return { app, reoffer };
+}
+
+/** A real service over stubbed reads: a credited invoice, free to take up again, with late money. */
+function realReinvoiceService() {
+  const view = {
+    facts: {
+      invoice: { id: INVOICE, cancelled: true, totalPence: 120_000 },
+      creditedPence: 120_000,
+      followedByInvoiceId: null,
+      lot: "free",
+    },
+    lotId: LOT,
+    lotTitle: "Harbour at dusk",
+    buyerLegalEntityId: "ent-buyer",
+    buyerAccountName: "Collector Ltd",
+    creditedInvoiceNumber: "INV-0042",
+    latestDefault: true,
+    lateMoney: {
+      payer: { buyerId: "buyer-1", buyerLegalEntityId: "ent-buyer" },
+      amountPence: 120_000,
+      stripePaymentIntentId: "pi_late",
+      stripeChargeId: "ch_late",
+    },
+    lateMoneyRefusal: null,
+    followedBy: null as { invoiceId: string; number: string | null } | null,
+  };
+  const reader = { read: vi.fn().mockImplementation(async () => view) };
+  const service = new BidReinvoiceService({
+    reader,
+    repository: { reinvoice: vi.fn() },
+    settings: {
+      read: vi
+        .fn()
+        .mockResolvedValue({ ok: true, value: { bid: { xero: "off", books: "test_org" } } }),
+    } as never,
+    atg: { soldOnAtg: vi.fn().mockResolvedValue(false) },
+    place: { check: vi.fn().mockResolvedValue({ ok: true }) },
+    moneyPause: { assertNotPaused: vi.fn().mockResolvedValue(undefined) },
+    captureGate: { captureBlock: vi.fn().mockResolvedValue(null) },
+    chargeRefunds: { listChargeRefunds: vi.fn().mockResolvedValue([]) },
+  });
+  return { view, service, status: service.status.bind(service) as BidReinvoiceService["status"] };
 }
 
 const post = (app: Hono, path: string, body: unknown) =>
@@ -198,6 +246,82 @@ describe("admin re-offer routes", () => {
       expect((await app.request(`http://test/admin/lots/${LOT}/buyer-default`)).status).toBe(200);
       expect(reoffer.preview.previewForLot).toHaveBeenCalledWith(LOT);
       expect(reoffer.preview.buyerDefaultForLot).toHaveBeenCalledWith(LOT);
+    });
+  });
+
+  describe("the re-invoice status read", () => {
+    const url = `http://test/admin/invoices/${INVOICE}/reinvoice`;
+    const read = async (staffRole: string) => {
+      const { status } = realReinvoiceService();
+      const { app } = build(
+        { role: "staff", staffRoles: [staffRole] },
+        { reinvoiceStatus: status },
+      );
+      const res = await app.request(url);
+      return { res, body: (await res.json()) as { data?: unknown } };
+    };
+
+    it("answers anyone who can read lots, so the lot page reads it for every viewer", async () => {
+      for (const staffRole of ["administrator", "sales_manager", "cataloguer", "read_only"]) {
+        expect((await read(staffRole)).res.status).toBe(200);
+      }
+      for (const staffRole of ["saleroom_clerk", "client_services", "fulfilment", "compliance"]) {
+        expect((await read(staffRole)).res.status).toBe(403);
+      }
+      const client = build({ role: "client", staffRoles: [] });
+      expect((await client.app.request(url)).status).toBe(403);
+      expect((await build(null).app.request(url)).status).toBe(401);
+    });
+
+    it("gives finance access the whole answer: the buyer's account and the money that arrived", async () => {
+      const { body } = await read("administrator");
+      expect(body.data).toEqual({
+        state: "available",
+        canAct: true,
+        invoiceId: INVOICE,
+        creditedInvoiceNumber: "INV-0042",
+        lotTitle: "Harbour at dusk",
+        buyerAccountName: "Collector Ltd",
+        totalMinor: 120_000,
+        lateMoneyMinor: 120_000,
+      });
+    });
+
+    it.each(["sales_manager", "cataloguer", "read_only"])(
+      "gives %s the state only: no buyer, no money, no reason",
+      async (staffRole) => {
+        const { body } = await read(staffRole);
+        expect(body.data).toEqual({ state: "available", canAct: false, invoiceId: INVOICE });
+      },
+    );
+
+    it("tells everyone which invoice follows, by its number, and nothing more", async () => {
+      const { view, status } = realReinvoiceService();
+      view.followedBy = { invoiceId: NEW_INVOICE, number: "INV-0043" };
+      for (const [staffRole, canAct] of [
+        ["administrator", true],
+        ["read_only", false],
+      ] as const) {
+        const { app } = build(
+          { role: "staff", staffRoles: [staffRole] },
+          { reinvoiceStatus: status },
+        );
+        const body = (await (await app.request(url)).json()) as { data: unknown };
+        expect(body.data).toEqual({
+          state: "done",
+          canAct,
+          invoiceId: INVOICE,
+          newInvoiceId: NEW_INVOICE,
+          newInvoiceNumber: "INV-0043",
+        });
+      }
+    });
+
+    it("still needs finance access to raise the invoice", async () => {
+      const { app, reoffer } = build({ role: "staff", staffRoles: ["read_only"] });
+      const res = await post(app, `/invoices/${INVOICE}/reinvoice`, { reason: "Paid late" });
+      expect(res.status).toBe(403);
+      expect(reoffer.reinvoice.reinvoice).not.toHaveBeenCalled();
     });
   });
 
@@ -406,10 +530,13 @@ describe("admin re-invoice routes", () => {
     );
   });
 
-  it("does not show the buyer's account or the money to someone who can only read lots", async () => {
+  it("lets someone who can only read lots ask too: the service decides what they are shown", async () => {
     const { app, reoffer } = build({ role: "staff", staffRoles: ["read_only"] });
     const res = await app.request(`http://test/admin${path}`);
-    expect(res.status).toBe(403);
-    expect(reoffer.reinvoice.status).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(reoffer.reinvoice.status).toHaveBeenCalledWith(
+      expect.objectContaining({ role: "staff" }),
+      INVOICE,
+    );
   });
 });

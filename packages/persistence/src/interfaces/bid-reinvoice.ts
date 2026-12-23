@@ -1,34 +1,17 @@
-import type { ReinvoiceFacts, ReinvoiceRefusalCode } from "@auction/accounting-domain";
+import type {
+  LateMoneyBlock,
+  ReinvoiceFacts,
+  ReinvoiceRepositoryRefusalCode,
+  ReinvoiceStoredRefusalCode,
+} from "@auction/accounting-domain";
 import type { Database } from "@auction/db";
+import type { IAccountingCreditNotes, IAccountingDocumentLookup } from "./accounting.js";
+import type { IUnappliedMoneyReader } from "./unapplied-money.reader.js";
+
+export type { LateMoneyBlock, ReinvoiceRepositoryRefusalCode, ReinvoiceStoredRefusalCode };
 
 /** The Bid accounting mode credit notes are counted in: the one the switch aims Bid at now. */
 export type ReinvoiceBooksMode = "dry_run" | "test_org" | "live";
-
-/**
- * Refusals only the stored rows can give, beside the domain's own: the invoice is not the lot's
- * latest default invoice, the payment it was paid with is not cancelled, the seller terms it was
- * sold on are missing, and the cases of money that reached the cancelled payment late that the
- * design does not let be applied to a new invoice.
- */
-export type ReinvoiceStoredRefusalCode =
-  | "not_latest_default"
-  | "payment_not_cancelled"
-  | "terms_missing"
-  | "hammer_missing"
-  | "payment_record_missing"
-  | "late_money_unreadable"
-  | "late_money_no_charge"
-  | "late_money_not_supported_here"
-  | "late_money_more_than_one"
-  | "late_money_in_group"
-  | "late_money_overpaid"
-  | "late_money_part_paid"
-  | "late_money_already_recorded"
-  | "late_money_booked"
-  | "late_money_refunded"
-  | "late_money_held";
-
-export type ReinvoiceRepositoryRefusalCode = ReinvoiceRefusalCode | ReinvoiceStoredRefusalCode;
 
 /**
  * Money that reached the cancelled payment after the default (a card or a bank transfer, taken on
@@ -64,10 +47,14 @@ export type ReinvoiceView = {
    * the new invoice; null when none has arrived (the buyer pays the new invoice themselves).
    */
   readonly lateMoney: ReinvoiceLateMoney | null;
-  /** Why received money cannot be applied to a new invoice, when it cannot. */
+  /**
+   * Why received money cannot be applied to a new invoice, when it cannot: a code, never words
+   * (`reinvoiceRefusalMessage` in the accounting domain says it). `detail` is what the domain's
+   * rule found, for the one code that quotes it.
+   */
   readonly lateMoneyRefusal: {
     readonly code: ReinvoiceStoredRefusalCode;
-    readonly message: string;
+    readonly detail?: string;
   } | null;
   /** The new invoice, when one already follows. */
   readonly followedBy: { readonly invoiceId: string; readonly number: string | null } | null;
@@ -84,11 +71,12 @@ export type ReinvoiceInput = {
   /** When the new invoice falls due. */
   readonly dueAt: Date;
   /**
-   * Whether late money for this payer is held (an AML hold, sanctions, a closed or unverified
-   * account) and so must not be captured. Asked after the locks are taken, only when late money
-   * is to be applied; it may throw, which refuses nothing and rolls everything back.
+   * Whether late money for this payer must not be captured: `hold` for an AML hold or sanctions
+   * block, `account` for a closed, under-review or unverified account, null when it may be. Asked
+   * after the locks are taken, only when late money is to be applied; it may throw, which refuses
+   * nothing and rolls everything back.
    */
-  readonly lateMoneyHeld: (payer: ReinvoiceLateMoney["payer"]) => Promise<boolean>;
+  readonly lateMoneyBlock: (payer: ReinvoiceLateMoney["payer"]) => Promise<LateMoneyBlock | null>;
 };
 
 export type ReinvoiceOutcome =
@@ -106,8 +94,10 @@ export type ReinvoiceOutcome =
     }
   | {
       readonly kind: "refused";
+      /** The code only; the sentence is `reinvoiceRefusalMessage(code, detail)`. */
       readonly code: ReinvoiceRepositoryRefusalCode;
-      readonly message: string;
+      /** What the domain's rule said, when the refusal is the rule's. */
+      readonly detail?: string;
     }
   | { readonly kind: "not_found" };
 
@@ -142,4 +132,14 @@ export interface IBidReinvoiceReader {
  */
 export interface IBidReinvoiceRepository {
   reinvoice(input: ReinvoiceInput): Promise<ReinvoiceOutcome>;
+}
+
+/**
+ * The readers the re-invoice builds from the connection it reads on: the plain one, and the
+ * transaction's own while it holds its locks. Given to the reader and the repository, never made
+ * inside them.
+ */
+export interface IReinvoiceReaders {
+  unapplied(db: Database): IUnappliedMoneyReader;
+  documents(db: Database): IAccountingDocumentLookup & IAccountingCreditNotes;
 }

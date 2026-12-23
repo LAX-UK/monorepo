@@ -712,6 +712,8 @@ export type {
   IBidReinvoiceReader,
   IBidReinvoiceRepository,
   IReinvoiceLateMoneyCapture,
+  IReinvoiceReaders,
+  LateMoneyBlock,
   ReinvoiceBooksMode,
   ReinvoiceInput,
   ReinvoiceLateMoney,

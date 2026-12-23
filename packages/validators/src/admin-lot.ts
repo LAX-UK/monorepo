@@ -75,6 +75,7 @@ export const REINVOICE_NOT_AVAILABLE_CODES = [
   "payment_not_cancelled",
   "terms_missing",
   "hammer_missing",
+  "lines_missing",
   "payment_record_missing",
   "late_money_unreadable",
   "late_money_no_charge",
@@ -86,18 +87,26 @@ export const REINVOICE_NOT_AVAILABLE_CODES = [
   "late_money_already_recorded",
   "late_money_booked",
   "late_money_refunded",
+  "late_money_refund_pending",
+  "late_money_part_refunded",
+  "late_money_refund_open",
   "late_money_held",
+  "late_money_account_blocked",
 ] as const;
 
 /**
  * Where the Re-invoice action stands for one credited invoice, for the buyer default card:
  * available, not available (with the reason in plain words), or done (a new invoice follows it).
- * `canAct` is whether the signed-in person holds the finance access the action needs.
+ *
+ * Whoever holds the finance access the action needs (`canAct: true`) gets the whole answer: the
+ * buyer's account, the amounts that arrived and the reason in words. Anyone else who can read the
+ * lot (`canAct: false`) gets the reduced answer only: the state, and for a done one the new
+ * invoice's number. No buyer name, no money, no reason.
  */
-export const reinvoiceStatusSchema = z.discriminatedUnion("state", [
+export const reinvoiceStatusSchema = z.union([
   z.object({
     state: z.literal("available"),
-    canAct: z.boolean(),
+    canAct: z.literal(true),
     invoiceId: z.string().uuid(),
     creditedInvoiceNumber: z.string().nullable(),
     lotTitle: z.string(),
@@ -111,10 +120,15 @@ export const reinvoiceStatusSchema = z.discriminatedUnion("state", [
   }),
   z.object({
     state: z.literal("not_available"),
-    canAct: z.boolean(),
+    canAct: z.literal(true),
     invoiceId: z.string().uuid(),
     code: z.enum(REINVOICE_NOT_AVAILABLE_CODES),
     reason: z.string(),
+  }),
+  z.object({
+    state: z.enum(["available", "not_available"]),
+    canAct: z.literal(false),
+    invoiceId: z.string().uuid(),
   }),
   z.object({
     state: z.literal("done"),

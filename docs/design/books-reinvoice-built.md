@@ -15,11 +15,22 @@ end time as a re-award does, and writes `invoice.raised` and `invoice.reinvoiced
 Only the invoice the lot's **latest** buyer default cancelled can be re-invoiced. The payment it was
 made with must be cancelled and its seller terms must still exist; otherwise the action is refused
 with the reason. One other status is accepted: a payment that finance's refund of the blocked
-capture moved from cancelled to refunded (see "Money refunded before the re-invoice"). A refunded
-payment that ever captured (it has a `payment.captured` event) is never followed.
+capture moved from cancelled to refunded (see "Money refunded before the re-invoice: the
+blocked-capture refund"), once no money for it is still open. A refunded payment with no
+`blocked_capture` refund on record, such as one that held a sale's money, is never followed.
 
-The status read (`GET /admin/invoices/:id/reinvoice`) names the buyer's account and the amounts that
-arrived, so it takes the same finance access as the action (`REINVOICE_ACCESS`), not lot read.
+The status read (`GET /admin/invoices/:id/reinvoice`) takes lot read, because the lot page asks for
+it on every view and the Buyer default card must show a finished re-invoice to everyone who can open
+the lot. What comes back depends on the caller. Finance access (`REINVOICE_ACCESS`) gets the whole
+answer, with `canAct: true`: the buyer's account, the amounts that arrived and the reason in words.
+Anyone else gets the reduced answer from the service (`BidReinvoiceService.status`), with
+`canAct: false`: the state (`available`, `not_available` or `done`), the invoice id, and for `done`
+the new invoice's id and number. No buyer name, no money, no reason text, no refusal code. The
+validators' schema reads the reduced answer as its own shape and drops anything else in it. The
+card shows the reduced `available` and `not_available` as "You need finance access to raise a new
+invoice", and `done` as the new invoice's number (the Claimable row is dropped once it is done, for
+everyone). Raising the invoice (`POST`) still needs finance access, a recent sign-in and an
+`Idempotency-Key`.
 
 ## Money the buyer paid after the default
 
@@ -53,53 +64,110 @@ Refused, with the reason shown on the card, and left as they are for a refund (r
   part paid;
 - money with no charge id recorded (`late_money_no_charge`): the capture would have to ask Stripe
   for it inside the locked transaction, which is never done;
-- money on hold (`late_money_held`, see below);
-- money refunded in part or pending (`late_money_refunded`, see below).
+- money on hold, or of an account that cannot take payments (`late_money_held`,
+  `late_money_account_blocked`, see below);
+- money refunded, in part, in whole or still pending (`late_money_refund_pending`,
+  `late_money_part_refunded`, `late_money_refunded`, see below), and money still open for a payment
+  that was refunded (`late_money_refund_open`).
+
+Persistence returns these as codes only (`ReinvoiceStoredRefusalCode`). The one code to sentence map
+is `REINVOICE_STORED_REFUSAL_COPY` in `@auction/accounting-domain` (`reinvoiceRefusalMessage`);
+the service, the card read and the action all take their words from it, so a sentence is written
+once. The reader, the repository and the card therefore never disagree. The repository is given
+its readers (`IReinvoiceReaders`: the unapplied-money reader and the accounting-document reader,
+built by `drizzleReinvoiceReaders` at the composition root) instead of making them.
 
 The reasons the action reads are one list, `UNAPPLIED_MONEY_LATE_AFTER_CANCEL` in
 `@auction/domain` (`invoice_cancelled` and `amount_mismatch`). The list a capture closes tasks by
 (`UNAPPLIED_MONEY_CLOSED_BY_CAPTURE`) is built from it, so money the action applies always closes
-its task. One consequence: a finance user can no longer mark an `amount_mismatch` task handled by
-hand while its invoice is unpaid; they refund or capture first, as for the other invoice money.
+its task.
+
+`amount_mismatch` therefore closes the way the other late-money reason does: by a capture of the
+same intent or charge, by a full refund, and by settlement. `UnappliedMoneyHandlingService` builds
+its `CLOSED_BY_SETTLEMENT` set from `UNAPPLIED_MONEY_CLOSED_BY_CAPTURE`, so finance **cannot close
+an `amount_mismatch` task by hand while its payment is pending or cancelled**; they refund the
+money (which closes it), apply it (a capture closes it), or mark it handled once the invoice is
+captured or refunded. This is deliberate and is not wrong for `amount_mismatch`: the money is still
+the buyer's money taken for an invoice that is unpaid, and marking it handled would leave the
+buyer's money taken and the seller unpaid, which is the reason the guard exists for the other
+invoice money. A unit test pins it (`unapplied-money-handling.service.test.ts`).
 
 ### Money on hold
 
 No way of capturing may skip the capture gate. `BidReinvoiceService` is given the same
 `IPaymentCaptureGate` the webhook and the staff paths use (`captureBlockForPayment`). When late
-money is present and the payer (the cancelled payment's buyer and account) is on an AML hold,
-sanctions block, or has a closed or unverified account, the action refuses with `late_money_held`
-and the card says: "This money is on hold. Clear the hold before re-invoicing." The card read asks
-the gate too, so staff see it before pressing. The action asks again inside the repository,
-after the lot, invoice, payment and task locks are held and before anything is written, so a hold
-placed in between is seen. The gate fails closed: a gate that cannot answer throws, the transaction
-rolls back and nothing is raised. With no late money the gate is not asked.
+money is present and the payer (the cancelled payment's buyer and account) cannot be captured from,
+the action refuses, in one of two sets of words:
+
+- an AML hold or sanctions block (`late_money_held`): "This money is on hold. Clear the hold before
+  re-invoicing.";
+- a closed, under-review or unverified account (`late_money_account_blocked`): "This buyer's
+  account can't take payments. Refund the money from the payments page."
+
+The card read asks the gate too, so staff see it before pressing. The action asks again inside the
+repository (`lateMoneyBlock`, answering `hold`, `account` or nothing), after the lot, invoice,
+payment and task locks are held and before anything is written, so a hold placed in between is seen.
+The gate fails closed: a gate that cannot answer throws, the transaction rolls back and nothing is
+raised. With no late money the gate is not asked.
 
 ### Money refunded before the re-invoice
 
 A part refund leaves the unapplied-money task open with its full amount, and a full refund that is
 still pending (Stripe has not reported it succeeded) closes nothing either. Applying the task's
 amount would then record money as paid that already went back. `UnappliedMoneyRefundHandler`
-therefore writes a `payment.unapplied_money_refund_seen` event (the key, the charge and the pence
-counted so far) under every open task's key whenever it handles a refund of an unapplied charge, in
-part, pending or in full, in the same transaction as the event claim and under the same locks. No
-new table or migration: the marker is a domain event beside the task's own. The re-invoice reads it
-(`IUnappliedMoneyReader.hasRefundSeen`, under the held key lock) and refuses with
-`late_money_refunded`: "Some of this money was refunded. Refund the rest from the payments page, then
-re-invoice." A refund that is later reported failed leaves the marker, so the sale is refused until
-finance closes the task; that is the safe side.
+therefore writes a `payment.unapplied_money_refund_seen` event under every open task's key whenever
+it handles a refund of an unapplied charge, in part, pending or in full, in the same transaction as
+the event claim and under the same locks. The event carries what Stripe lists for the charge:
+`refundedPence` (succeeded refunds) and `unsettledPence` (pending or requiring action). The tasks
+it marks are read again under the locks (`listOpen({ chargeId }, tx)`), not taken from the list read
+before them, so a task opened or closed while it waited is marked or left alone correctly; a key it
+had not locked yet is locked first. The marker is a domain event beside the task's own: no table.
 
-Either order is covered: the webhook first (the re-invoice refuses), or the re-invoice holding its
-locks while the webhook waits (the money is applied first; the webhook then finds the charge on a
-paid invoice and steps aside to the invoice's refund path, writing no marker).
+The re-invoice reads the **latest** marker (`IUnappliedMoneyReader.latestRefundSeen`, under the held
+key lock) and `unappliedRefundStanding` in `@auction/domain` turns it into one of four standings:
+
+| Standing | Code | Words |
+| --- | --- | --- |
+| a refund is pending | `late_money_refund_pending` | "A refund of this money is still pending. Wait until the refund has gone through." |
+| the whole amount was refunded | `late_money_refunded` | "This money was refunded." |
+| part was refunded, none pending | `late_money_part_refunded` | "Some of this money was refunded. Refund the rest from the payments page, then re-invoice." |
+| nothing back, nothing pending | none | the money is applied |
+
+"Refund the rest" is said only for a part refund that has gone through. A refund that later failed
+(`charge.refund.updated` with nothing counted) writes a marker with nothing back and nothing
+pending, and the latest marker wins, so it blocks nothing.
+
+Two cases have no marker to read, so the action also asks Stripe, before the repository's
+transaction (Stripe is never called inside a database transaction): `BidReinvoiceService` reads the
+charge's refunds (`listChargeRefunds` for the late money's charge) and refuses on any pending or
+succeeded refund with the same standing. That covers a `charge.refunded` handled before the
+`payment_intent.succeeded` that opens the task (it found no task, so wrote no marker) and a refund
+Stripe lists whose webhook has not been handled. The card read does not call Stripe on every lot
+view; it reads the markers, and the action's own read is the final word. As well, when the payment
+webhook records the task and the PaymentIntent's latest charge is sent whole and already shows
+`amount_refunded > 0`, `UnappliedMoneyRecorder.record` writes the marker beside the task in the same
+transaction.
+
+Either order of the re-invoice and a refund webhook is covered: the webhook first (the re-invoice
+refuses), or the re-invoice holding its locks while the webhook waits (the money is applied first;
+the webhook then finds the charge on a paid invoice and steps aside to the invoice's refund path,
+writing no marker).
 
 ### Money refunded before the re-invoice: the blocked-capture refund
 
 The card tells finance to "Refund it from the payments page". That refund
 (`refundBlockedCapture`) moves the cancelled payment to `refunded`
-(`applyRefundedFromCancelledInTransaction`). The re-invoice accepts that status: the money is back
-with the buyer, nothing is applied, and the buyer pays the new invoice. Every other status except
-cancelled is still refused (`payment_not_cancelled`). The `charge.refunded` webhook that follows
-closes the finance task and never touches the new invoice.
+(`applyRefundedFromCancelledInTransaction`) and records a `payment_refund` row with source
+`blocked_capture` in the same transaction. The re-invoice accepts a refunded payment only when that
+row exists (not a guess from the payment's events), and every other status except cancelled is
+still refused (`payment_not_cancelled`). A refunded payment still reads the late money: while any
+open late-after-cancel task exists for it, the re-invoice refuses with `late_money_refund_open`
+("The payment was refunded, but money for it is still open. Wait until the refund has gone through,
+then refund any other payment from the payments page."). That covers a refund whose `charge.refunded`
+has not closed the task yet, a refund that failed, and a buyer who paid twice (charges A and B):
+refunding A closes only A's task, so B keeps the sale closed until it is refunded too. Once the
+`charge.refunded` webhook has closed every task, the re-invoice goes through with nothing applied,
+and the webhook never touches the new invoice.
 
 After a re-invoice that applied late money, the charge belongs to the new payment: the "Payment
 taken on a closed payment" inbox item is dropped, and a `charge.refunded` for that charge is
@@ -149,3 +217,41 @@ pay).
 The purchase page resolves to the new invoice and lists the cancelled one once, under it, as
 replaced and credited, with its credit note (integration test:
 `bid-reinvoice-late-money.integration.test.ts`).
+
+## States
+
+The Buyer default card's Re-invoice row, from the fixture page at `/dev/reinvoice` (same gate as the
+other dev pages; `?only=<id>`; `scripts/real-page-shots.mjs` shoots each). The states, and what staff
+read:
+
+| Scenario id | State | What is shown |
+| --- | --- | --- |
+| `available`, `confirm`, `confirm-paid`, `saving`, `error` | available (finance) | the Re-invoice button, and its dialog (nothing paid yet, or the buyer's payment is applied), busy, or refused |
+| `not-available` | not available | the reason the API gave (here, the credit note is not issued yet) |
+| `money-on-hold` | not available | "This money is on hold. Clear the hold before re-invoicing." |
+| `account-cannot-pay` | not available | "This buyer's account can't take payments. Refund the money from the payments page." |
+| `money-refund-pending` | not available | "A refund of this money is still pending. Wait until the refund has gone through." |
+| `money-part-refunded` | not available | "Some of this money was refunded. Refund the rest from the payments page, then re-invoice." |
+| `money-refunded` | not available | "This money was refunded." |
+| `no-permission` | the reduced read, available or not available | "You need finance access to raise a new invoice." |
+| `done` | done (finance) | "A new invoice has been raised for this sale." and the invoice number |
+| `done-no-permission` | the reduced read, done | the same words and number, without finance access |
+
+The audit log names the marker "Refund of unapplied money reported".
+
+## Tests
+
+Targeted files only; integration tests need a local Postgres 16 with the migrations and the
+application roles (`db:roles`) applied. See the pull request for the figures of the last run.
+
+- persistence (integration): `drizzle-bid-reinvoice.integration.test.ts` (refund standings,
+  a failed refund, a refunded payment with open money, two charges, the injected readers),
+  `drizzle-unapplied-money.reader.integration.test.ts` (the latest marker).
+- api: `bid-reinvoice-late-money.integration.test.ts` (through the real webhook and refund handlers:
+  hold and closed account, pending, part and failed refunds, a refund Stripe lists with no marker,
+  a charge that shows a refund when its task opens, the blocked-capture refund in the order a real
+  one runs, and a buyer who paid twice), `bid-reinvoice.service.test.ts` (the full and reduced
+  answers, the Stripe read), `reoffers.routes.test.ts` (the status read for each role),
+  `unapplied-money.recorder.test.ts`, `unapplied-money-handling.service.test.ts`.
+- web: `reinvoice.vm.test.ts`, `reinvoice-action.test.tsx`, `admin-reoffers.server.test.ts` (a
+  normal read, full or reduced, logs no error).

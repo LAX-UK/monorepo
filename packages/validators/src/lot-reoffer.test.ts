@@ -356,7 +356,11 @@ describe("Re-invoice contracts", () => {
         totalMinor: 100,
         lateMoneyMinor: 100,
       },
-      { state: "not_available", canAct: false, invoiceId, code: "offer_open", reason: "Open." },
+      { state: "not_available", canAct: true, invoiceId, code: "offer_open", reason: "Open." },
+      // The reduced answer for someone without finance access: the state, nothing else.
+      { state: "available", canAct: false, invoiceId },
+      { state: "not_available", canAct: false, invoiceId },
+      { state: "done", canAct: false, invoiceId, newInvoiceId: invoiceId, newInvoiceNumber: "N-1" },
       {
         state: "not_available",
         canAct: true,
@@ -376,12 +380,41 @@ describe("Re-invoice contracts", () => {
         canAct: true,
         invoiceId,
         code: "late_money_refunded",
-        reason: "Some of this money was refunded.",
+        reason: "This money was refunded.",
       },
+      ...(
+        [
+          "late_money_refund_pending",
+          "late_money_part_refunded",
+          "late_money_refund_open",
+          "late_money_account_blocked",
+        ] as const
+      ).map((code) => ({ state: "not_available", canAct: true, invoiceId, code, reason: "Why." })),
       { state: "done", canAct: true, invoiceId, newInvoiceId: invoiceId, newInvoiceNumber: null },
     ]) {
       expect(reinvoiceStatusSchema.safeParse(status).success).toBe(true);
     }
+    // Whatever a reduced answer is given beyond the state is dropped, not passed on.
+    expect(
+      reinvoiceStatusSchema.parse({
+        state: "available",
+        canAct: false,
+        invoiceId,
+        buyerAccountName: "Collector Ltd",
+        lateMoneyMinor: 100,
+        totalMinor: 100,
+        reason: "Why.",
+      }),
+    ).toEqual({ state: "available", canAct: false, invoiceId });
+    expect(
+      reinvoiceStatusSchema.parse({
+        state: "not_available",
+        canAct: false,
+        invoiceId,
+        code: "late_money_overpaid",
+        reason: "More than the invoice.",
+      }),
+    ).toEqual({ state: "not_available", canAct: false, invoiceId });
     // An answer from before late money was read says nothing arrived.
     expect(
       reinvoiceStatusSchema.parse({

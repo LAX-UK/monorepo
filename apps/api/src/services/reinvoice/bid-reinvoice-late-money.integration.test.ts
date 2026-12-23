@@ -198,6 +198,8 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     moneyPause: { assertNotPaused: async () => {} },
     // The hold check every capture makes: nothing is held unless a case says so.
     captureGate: { captureBlock: async () => captureBlock },
+    // Stripe's refunds, read before the transaction: what the buyer was refunded is never applied.
+    chargeRefunds,
     now: () => new Date("2026-12-22T10:00:00Z"),
   });
   let captureBlock: PaymentCaptureBlock | null = null;
@@ -970,7 +972,6 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
 
   it("charge.refunded handled while the re-invoice holds its locks waits for it, then records the refund and clawback on the new payment", async () => {
     const sale = await lateSale();
-    chargeRefunds.show(sale.charge, 120_000);
     let reached: () => void = () => {};
     let proceed: () => void = () => {};
     const atGate = new Promise<void>((resolve) => {
@@ -988,8 +989,9 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     let reads = 0;
     chargeRefunds.listChargeRefunds = async (chargeId) => {
       reads += 1;
-      // The first read is the unapplied-money handler's, before it takes any lock.
-      if (reads === 2) {
+      // The first read is the re-invoice's own, before its transaction; the second is the
+      // unapplied-money handler's, before it takes any lock.
+      if (reads === 3) {
         const [captured] = await db
           .select({ id: payment.id })
           .from(payment)
@@ -1004,6 +1006,8 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
       // nothing is committed.
       const raising = service.reinvoice(finance, sale.invoiceId, { reason: "Paid the day after" });
       await atGate;
+      // The refund reaches Stripe after the re-invoice read Stripe's refunds.
+      chargeRefunds.show(sale.charge, 120_000);
       expect(
         await unapplied.isChargeOfPaidInvoice({
           chargeId: sale.charge,
@@ -1089,13 +1093,18 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     expect(cleared.isOk()).toBe(true);
   });
 
-  it("a closed account is held too", async () => {
+  it("a closed account is refused in its own words, not as a hold", async () => {
     const sale = await lateSale();
     captureBlock = { kind: "refused", reason: "organisation_closed" };
     try {
       expect(
         (await service.reinvoice(finance, sale.invoiceId, { reason: "Closed" }))._unsafeUnwrapErr(),
-      ).toMatchObject({ code: "late_money_held" });
+      ).toMatchObject({ code: "late_money_account_blocked" });
+      expect((await service.status(finance, sale.invoiceId))._unsafeUnwrap()).toMatchObject({
+        code: "late_money_account_blocked",
+        reason:
+          "This buyer's account can't take payments. Refund the money from the payments page.",
+      });
     } finally {
       captureBlock = null;
     }
@@ -1114,33 +1123,102 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     const status = (await service.status(finance, sale.invoiceId))._unsafeUnwrap();
     expect(status).toMatchObject({
       state: "not_available",
-      code: "late_money_refunded",
+      code: "late_money_part_refunded",
       reason:
         "Some of this money was refunded. Refund the rest from the payments page, then re-invoice.",
     });
     const refused = await service.reinvoice(finance, sale.invoiceId, { reason: "Paid late" });
-    expect(refused._unsafeUnwrapErr()).toMatchObject({ status: 409, code: "late_money_refunded" });
+    expect(refused._unsafeUnwrapErr()).toMatchObject({
+      status: 409,
+      code: "late_money_part_refunded",
+    });
     await noNewInvoice(sale.invoiceId);
     expect(await unapplied.listOpen({ paymentIntentId: sale.intentId, limit: 5 })).toHaveLength(1);
   });
 
-  it("a full refund that is still pending is a refund seen too", async () => {
+  it("a full refund that is still pending is a refund seen too, and says to wait", async () => {
     const sale = await lateSale();
     // Stripe has the refund but it has not succeeded: nothing counted, nothing closed.
     chargeRefunds.show(sale.charge, 0);
-    chargeRefunds.add({ chargeId: sale.charge, amountPence: 120_000, status: "pending" });
+    const pending = chargeRefunds.add({
+      chargeId: sale.charge,
+      amountPence: 120_000,
+      status: "pending",
+    });
     const handled = await webhooks.handleChargeRefunded(stripeEvent(), refundedCharge(sale));
     expect(handled).toMatchObject({ processed: true, reason: "refunded_in_part" });
     expect(await unapplied.listOpen({ paymentIntentId: sale.intentId, limit: 5 })).toHaveLength(1);
+    expect((await service.status(finance, sale.invoiceId))._unsafeUnwrap()).toMatchObject({
+      code: "late_money_refund_pending",
+      reason: "A refund of this money is still pending. Wait until the refund has gone through.",
+    });
     expect(
       (await service.reinvoice(finance, sale.invoiceId, { reason: "Pending" }))._unsafeUnwrapErr(),
-    ).toMatchObject({ code: "late_money_refunded" });
+    ).toMatchObject({ code: "late_money_refund_pending" });
     await noNewInvoice(sale.invoiceId);
+
+    // Stripe then reports the refund failed: the marker no longer blocks, and the money is applied.
+    chargeRefunds.setStatus(pending.id, "failed");
+    const failed = await webhooks.handleChargeRefunded(stripeEvent(), refundedCharge(sale));
+    expect(failed).toMatchObject({ processed: true, reason: "refunded_in_part" });
+    expect((await service.status(finance, sale.invoiceId))._unsafeUnwrap()).toMatchObject({
+      state: "available",
+      lateMoneyMinor: 120_000,
+    });
+    const raised = (
+      await service.reinvoice(finance, sale.invoiceId, { reason: "The refund failed" })
+    )._unsafeUnwrap();
+    expect(raised.paid).toBe(true);
+    chargeRefunds.show(sale.charge, 0);
+  });
+
+  it("a refund Stripe lists but no webhook was handled for (it came before the payment that opened the task) still refuses", async () => {
+    const sale = await lateSale();
+    // No charge.refunded was handled for this task, so no marker exists under its key.
+    const [task] = await unapplied.listOpen({ paymentIntentId: sale.intentId, limit: 5 });
+    expect(await seenFor(task?.dedupeKey as string)).toBe("0");
+    chargeRefunds.show(sale.charge, 50_000);
+    // The card reads markers only, and still offers it; the action asks Stripe first.
+    expect((await service.status(finance, sale.invoiceId))._unsafeUnwrap()).toMatchObject({
+      state: "available",
+    });
+    expect(
+      (
+        await service.reinvoice(finance, sale.invoiceId, { reason: "Paid late" })
+      )._unsafeUnwrapErr(),
+    ).toMatchObject({ status: 409, code: "late_money_part_refunded" });
+    await noNewInvoice(sale.invoiceId);
+    chargeRefunds.show(sale.charge, 0);
+    expect(await unapplied.listOpen({ paymentIntentId: sale.intentId, limit: 5 })).toHaveLength(1);
+  });
+
+  it("a charge that already shows a refund when its payment is reported gets the marker with the task", async () => {
+    const tag = randomUUID().slice(0, 8);
+    const saleLotId = randomUUID();
+    extraLots.push(saleLotId);
+    const sale = await seedSale(saleLotId, tag);
+    const saleCharge = `ch_late_${tag}`;
+    // The refund webhook came first (it found no task, so wrote nothing); then Stripe sends the
+    // payment whole, its latest charge already showing the refund.
+    const intent = {
+      id: `pi_late_${tag}`,
+      amount: 120_000,
+      amount_received: 120_000,
+      currency: "gbp",
+      metadata: { paymentId: sale.oldPaymentId },
+      latest_charge: { id: saleCharge, amount_refunded: 50_000 },
+    } as unknown as Stripe.PaymentIntent;
+    await webhook.handle(stripeEvent(), intent);
+    const [task] = await unapplied.listOpen({ paymentIntentId: intent.id, limit: 5 });
+    expect(await seenFor(task?.dedupeKey as string)).toBe("1");
+    expect((await service.status(finance, sale.invoiceId))._unsafeUnwrap()).toMatchObject({
+      state: "not_available",
+      code: "late_money_part_refunded",
+    });
   });
 
   it("a part refund that arrives while the re-invoice holds its locks waits, then is the new invoice's refund and leaves no marker", async () => {
     const sale = await lateSale();
-    chargeRefunds.show(sale.charge, 50_000);
     let reached: () => void = () => {};
     let proceed: () => void = () => {};
     const atGate = new Promise<void>((resolve) => {
@@ -1155,6 +1233,8 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     try {
       const raising = service.reinvoice(finance, sale.invoiceId, { reason: "Paid the day after" });
       await atGate;
+      // The refund reaches Stripe after the re-invoice read Stripe's refunds.
+      chargeRefunds.show(sale.charge, 50_000);
       const eventId = `evt_lm_${run}_${randomUUID()}`;
       let settled = false;
       const handling = webhooks
@@ -1191,7 +1271,22 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     }
   });
 
-  it("finance refunds the blocked capture as the card advises, and the sale can then be re-invoiced with nothing applied", async () => {
+  /** A second payment taken on the same closed payment: another intent, another charge, another task. */
+  async function secondCharge(sale: { oldPaymentId: string }) {
+    const tag = randomUUID().slice(0, 8);
+    const second = {
+      id: `pi_second_${tag}`,
+      amount: 120_000,
+      amount_received: 120_000,
+      currency: "gbp",
+      metadata: { paymentId: sale.oldPaymentId },
+      latest_charge: `ch_second_${tag}`,
+    } as unknown as Stripe.PaymentIntent;
+    await webhook.handle(stripeEvent(), second);
+    return { intentId: second.id, charge: `ch_second_${tag}`, oldPaymentId: sale.oldPaymentId };
+  }
+
+  it("finance refunds the blocked capture as the card advises; once the refund has gone through the sale can be re-invoiced with nothing applied", async () => {
     const sale = await lateSale();
     createRefund.mockResolvedValueOnce({ kind: "created", refundId: `re_${sale.charge}` });
     const refunded = await refundBlockedCapture(
@@ -1206,8 +1301,27 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     const [old] = await db.select().from(payment).where(eq(payment.id, sale.oldPaymentId));
     expect(old?.status).toBe("refunded");
 
-    const status = (await service.status(finance, sale.invoiceId))._unsafeUnwrap();
-    expect(status).toMatchObject({ state: "available", lateMoneyMinor: null });
+    // The refund is not final yet: its charge.refunded has not closed the finance task, and the
+    // card and the action both wait.
+    expect((await service.status(finance, sale.invoiceId))._unsafeUnwrap()).toMatchObject({
+      state: "not_available",
+      code: "late_money_refund_open",
+    });
+    expect(
+      (await service.reinvoice(finance, sale.invoiceId, { reason: "Too soon" }))._unsafeUnwrapErr(),
+    ).toMatchObject({ status: 409, code: "late_money_refund_open" });
+    await noNewInvoice(sale.invoiceId);
+
+    // The refund webhook closes the finance task, never touching a new invoice (there is none yet).
+    chargeRefunds.show(sale.charge, 120_000);
+    const handled = await webhooks.handleChargeRefunded(stripeEvent(), refundedCharge(sale));
+    expect(handled).toMatchObject({ processed: true, reason: "refunded_in_full" });
+    expect(await unapplied.listOpen({ paymentIntentId: sale.intentId, limit: 5 })).toHaveLength(0);
+
+    expect((await service.status(finance, sale.invoiceId))._unsafeUnwrap()).toMatchObject({
+      state: "available",
+      lateMoneyMinor: null,
+    });
     const result = (
       await service.reinvoice(finance, sale.invoiceId, { reason: "Refunded, buyer pays again" })
     )._unsafeUnwrap();
@@ -1218,10 +1332,57 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
       .from(payment)
       .where(eq(payment.invoiceId, result.newInvoiceId));
     expect(fresh?.status).toBe("pending");
-    // The refund webhook that follows closes the finance task, never touching the new invoice.
-    chargeRefunds.show(sale.charge, 120_000);
-    const handled = await webhooks.handleChargeRefunded(stripeEvent(), refundedCharge(sale));
-    expect(handled).toMatchObject({ processed: true, reason: "refunded_in_full" });
-    expect(await unapplied.listOpen({ paymentIntentId: sale.intentId, limit: 5 })).toHaveLength(0);
+  });
+
+  it("a buyer who paid twice: refunding one charge does not open the sale while LAX still holds the other", async () => {
+    const sale = await lateSale();
+    const second = await secondCharge(sale);
+    createRefund.mockResolvedValueOnce({ kind: "created", refundId: `re_${sale.charge}` });
+    expect(
+      (
+        await refundBlockedCapture(
+          blockedDeps,
+          staffId,
+          "staff",
+          sale.oldPaymentId,
+          ["finance"],
+          "Refund the first",
+        )
+      ).isOk(),
+    ).toBe(true);
+    // Whichever charge finance refunded, its webhook closes that task only.
+    const refundedCharges = createRefund.mock.calls.at(-1)?.[0].chargeId as string;
+    const refundedSale = refundedCharges === sale.charge ? sale : { ...sale, ...second };
+    chargeRefunds.show(refundedSale.charge, 120_000);
+    expect(
+      await webhooks.handleChargeRefunded(stripeEvent(), refundedCharge(refundedSale)),
+    ).toMatchObject({ processed: true, reason: "refunded_in_full" });
+    const open = await unapplied.listOpen({ paymentId: sale.oldPaymentId, limit: 5 });
+    expect(open).toHaveLength(1);
+
+    expect((await service.status(finance, sale.invoiceId))._unsafeUnwrap()).toMatchObject({
+      state: "not_available",
+      code: "late_money_refund_open",
+    });
+    expect(
+      (
+        await service.reinvoice(finance, sale.invoiceId, { reason: "Other still held" })
+      )._unsafeUnwrapErr(),
+    ).toMatchObject({ status: 409, code: "late_money_refund_open" });
+    await noNewInvoice(sale.invoiceId);
+
+    // Refunding the other charge too closes the last task: only then is the sale free.
+    const otherCharge = refundedSale === sale ? second : sale;
+    chargeRefunds.show(otherCharge.charge, 120_000);
+    expect(
+      await webhooks.handleChargeRefunded(
+        stripeEvent(),
+        refundedCharge({ ...sale, ...otherCharge }),
+      ),
+    ).toMatchObject({ processed: true, reason: "refunded_in_full" });
+    expect(await unapplied.listOpen({ paymentId: sale.oldPaymentId, limit: 5 })).toHaveLength(0);
+    expect(
+      (await service.reinvoice(finance, sale.invoiceId, { reason: "Both refunded" })).isOk(),
+    ).toBe(true);
   });
 });
