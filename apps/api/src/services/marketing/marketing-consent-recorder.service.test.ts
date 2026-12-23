@@ -1,9 +1,13 @@
-import type { IMarketingConsentRecordRepository } from "@auction/persistence/interfaces";
+import type {
+  IMarketingConsentRecordRepository,
+  ITransactionRunner,
+} from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import { createBaseLogger } from "../../lib/logger.js";
 import { recordMarketingConsentRecordOutcome } from "../../lib/marketing-consent-record-metrics.js";
 import type { MarketingConsentRequest } from "../interfaces/marketing-consent-recorder.js";
 import {
+  type CarriedConsentWithdrawal,
   type MarketingConsentCarryMode,
   MarketingConsentRecorder,
 } from "./marketing-consent-recorder.service.js";
@@ -22,17 +26,39 @@ const granted: MarketingConsentRequest = {
   clickIds: { fbp: "fb.1.1.2", fbc: "fb.1.1.abc" },
 };
 
+const tx = { tx: true } as never;
+
+/** The withdrawal runs the revoke and the outbox skip in one transaction, here a fake one. */
+function withdrawalFor(records: IMarketingConsentRecordRepository, skipped = 0) {
+  const outbox = { skipUnsentCarriedFor: vi.fn().mockResolvedValue(skipped) };
+  const recordsIn = vi.fn((_tx: unknown) => records);
+  const transactions = {
+    runInTransaction: vi.fn(async (fn: (t: never) => Promise<unknown>) => fn(tx)),
+  } as unknown as ITransactionRunner & { runInTransaction: ReturnType<typeof vi.fn> };
+  const withdrawal = { transactions, recordsIn, outbox } as unknown as CarriedConsentWithdrawal;
+  return { withdrawal, outbox, recordsIn, transactions };
+}
+
 function setup(mode: MarketingConsentCarryMode = "record") {
   const records = {
     upsert: vi.fn().mockResolvedValue({ revokedAt: null }),
     findByAction: vi.fn(),
+    findByActionForUpdate: vi.fn(),
     revokeAllFor: vi.fn().mockResolvedValue(2),
     revokeForAction: vi.fn().mockResolvedValue(true),
     markUsed: vi.fn(),
   } satisfies IMarketingConsentRecordRepository;
   const log = createBaseLogger({ LOG_LEVEL: "fatal", NODE_ENV: "test" });
   const warn = vi.spyOn(log, "warn");
-  return { recorder: new MarketingConsentRecorder(records, mode, log), records, warn };
+  const { withdrawal, outbox, recordsIn, transactions } = withdrawalFor(records);
+  return {
+    recorder: new MarketingConsentRecorder(records, mode, log, withdrawal),
+    records,
+    warn,
+    outbox,
+    recordsIn,
+    transactions,
+  };
 }
 
 describe("MarketingConsentRecorder.record", () => {
@@ -124,6 +150,31 @@ describe("MarketingConsentRecorder.revokeAllFor", () => {
     expect(records.revokeAllFor).toHaveBeenCalledWith("user-1", "withdrawn", chosenBefore);
   });
 
+  it("revokes the records and skips the person's unsent carried events (pending and claimed, of any age) in one transaction", async () => {
+    const { recorder, records, outbox, recordsIn, transactions } = setup();
+    outbox.skipUnsentCarriedFor.mockResolvedValue(3);
+    await recorder.revokeAllFor("user-1", "withdrawn", chosenBefore);
+    expect(transactions.runInTransaction).toHaveBeenCalledTimes(1);
+    expect(recordsIn).toHaveBeenCalledWith(tx);
+    expect(records.revokeAllFor).toHaveBeenCalledWith("user-1", "withdrawn", chosenBefore);
+    expect(outbox.skipUnsentCarriedFor).toHaveBeenCalledWith("user-1", "consent_withdrawn", tx);
+    expect(recordMarketingConsentRecordOutcome).toHaveBeenCalledWith("all", "pending_skipped", 3);
+  });
+
+  it("does not count the skip when the transaction fails, and rethrows", async () => {
+    vi.mocked(recordMarketingConsentRecordOutcome).mockClear();
+    const { recorder, outbox } = setup();
+    outbox.skipUnsentCarriedFor.mockRejectedValue(new Error("db down"));
+    await expect(recorder.revokeAllFor("user-1", "withdrawn", chosenBefore)).rejects.toThrow(
+      "db down",
+    );
+    expect(recordMarketingConsentRecordOutcome).not.toHaveBeenCalledWith(
+      "all",
+      "pending_skipped",
+      expect.anything(),
+    );
+  });
+
   it("counts a failure with action kind all and rethrows", async () => {
     const { recorder, records } = setup();
     records.revokeAllFor.mockRejectedValue(new Error("db down"));
@@ -134,9 +185,10 @@ describe("MarketingConsentRecorder.revokeAllFor", () => {
   });
 
   it("does nothing when the flag is off", async () => {
-    const { recorder, records } = setup("off");
+    const { recorder, records, transactions } = setup("off");
     await expect(recorder.revokeAllFor("user-1", "withdrawn", new Date())).resolves.toBe(0);
     expect(records.revokeAllFor).not.toHaveBeenCalled();
+    expect(transactions.runInTransaction).not.toHaveBeenCalled();
   });
 });
 
@@ -155,6 +207,7 @@ describe("two browsers with different choices", () => {
         return { revokedAt: rows.get(input.action.id)?.revokedAt ?? null } as never;
       }),
       findByAction: vi.fn(),
+      findByActionForUpdate: vi.fn(),
       revokeAllFor: vi.fn(async (_s: string, _r: string, before: Date) => {
         let count = 0;
         for (const row of rows.values()) {
@@ -169,7 +222,15 @@ describe("two browsers with different choices", () => {
       markUsed: vi.fn(),
     } satisfies IMarketingConsentRecordRepository;
     const log = createBaseLogger({ LOG_LEVEL: "fatal", NODE_ENV: "test" });
-    return { rows, recorder: new MarketingConsentRecorder(records, "record", log) };
+    return {
+      rows,
+      recorder: new MarketingConsentRecorder(
+        records,
+        "record",
+        log,
+        withdrawalFor(records).withdrawal,
+      ),
+    };
   }
 
   const request = (at: Date): MarketingConsentRequest => ({

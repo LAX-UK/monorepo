@@ -1,6 +1,6 @@
 import type { Database } from "@auction/db";
 import { marketingConsentRecord } from "@auction/db/schema";
-import { and, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, sql } from "drizzle-orm";
 import type { DbTransaction } from "../interfaces/artist-delete.repository.js";
 import type {
   IMarketingConsentRecordRepository,
@@ -83,23 +83,45 @@ export class DrizzleMarketingConsentRecordRepository implements IMarketingConsen
     return row ? toRecord(row) : null;
   }
 
+  async findByActionForUpdate(
+    action: MarketingConsentAction,
+  ): Promise<MarketingConsentRecord | null> {
+    const [row] = await this.db
+      .select()
+      .from(marketingConsentRecord)
+      .where(forAction(action))
+      .limit(1)
+      .for("update");
+    return row ? toRecord(row) : null;
+  }
+
   async revokeAllFor(
     subjectId: string,
     reason: MarketingConsentRevokedReason,
     chosenBefore: Date,
   ): Promise<number> {
-    const revoked = await this.db
-      .update(marketingConsentRecord)
-      .set({ revokedAt: chosenBefore, revokedReason: reason })
-      .where(
-        and(
-          eq(marketingConsentRecord.subjectId, subjectId),
-          isNull(marketingConsentRecord.revokedAt),
-          lt(marketingConsentRecord.consentChosenAt, chosenBefore),
-        ),
-      )
-      .returning({ id: marketingConsentRecord.id });
-    return revoked.length;
+    const open = and(
+      eq(marketingConsentRecord.subjectId, subjectId),
+      isNull(marketingConsentRecord.revokedAt),
+      lt(marketingConsentRecord.consentChosenAt, chosenBefore),
+    );
+    return this.db.transaction(async (tx) => {
+      // Lock the subject's records in id order before the UPDATE. The UPDATE takes row locks in
+      // scan order, which could differ between two concurrent revokes (or a revoke and a capture)
+      // and deadlock; a fixed order means they queue instead.
+      await tx
+        .select({ id: marketingConsentRecord.id })
+        .from(marketingConsentRecord)
+        .where(open)
+        .orderBy(asc(marketingConsentRecord.id))
+        .for("update");
+      const revoked = await tx
+        .update(marketingConsentRecord)
+        .set({ revokedAt: chosenBefore, revokedReason: reason })
+        .where(open)
+        .returning({ id: marketingConsentRecord.id });
+      return revoked.length;
+    });
   }
 
   async revokeForAction(

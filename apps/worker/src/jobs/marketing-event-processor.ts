@@ -44,10 +44,7 @@ export async function applyMarketingPublishOutcome(input: {
       outcome: "sent",
     });
     await marketingEventOutboxWorker.applyPublishOutcome(event, outcome);
-    log.info(
-      { eventId: event.eventId, name: event.name, vendor: outcome.vendor },
-      "marketing event sent",
-    );
+    log.info({ name: event.name, vendor: outcome.vendor }, "marketing event sent");
     return;
   }
 
@@ -79,14 +76,14 @@ export async function applyMarketingPublishOutcome(input: {
   if (attemptsExceeded && env.SENTRY_DSN_WORKER) {
     Sentry.captureMessage(`marketing_event_attempts_exceeded:${event.name}`, {
       level: "warning",
-      extra: { eventId: event.eventId, attempts: nextAttempts, error: outcome.error },
+      extra: { attempts: nextAttempts, error: outcome.error },
     });
   }
 
   if (!shouldRetry && env.SENTRY_DSN_WORKER) {
     Sentry.captureMessage(`marketing_event_failed_permanent:${event.name}`, {
       level: "error",
-      extra: { eventId: event.eventId, error: outcome.error },
+      extra: { error: outcome.error },
     });
   }
 
@@ -116,10 +113,7 @@ export async function processMarketingEventJob(
   // or has reached a terminal state — skip to avoid double-publishing.
   const claimed = await marketingEventOutboxWorker.claimSingle(event.eventId);
   if (!claimed) {
-    log.debug(
-      { eventId: event.eventId },
-      "marketing event row already claimed or terminal — skipping",
-    );
+    log.debug({ name: event.name }, "marketing event row already claimed or terminal — skipping");
     return;
   }
 
@@ -141,6 +135,13 @@ export async function processMarketingEventJob(
     event.clientContext,
   );
   const resolved: ResolvedMarketingEvent = { ...event, userData };
+
+  // A withdrawal marks a claimed carried row skipped. Checked after the lookups, as close to the
+  // send as this job gets, so a withdrawal that arrived while it ran stops the send.
+  if (!(await marketingEventOutboxWorker.isClaimed(event.eventId))) {
+    log.debug({ name: event.name }, "marketing event no longer claimed — dropped before send");
+    return;
+  }
 
   if (event.actionSource !== "system_generated") {
     const sgtmOutcome = await sgtmPublisher.publish(resolved);

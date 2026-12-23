@@ -7,6 +7,7 @@ import { VeriffWebhookVerifier } from "../lib/veriff/veriff-webhook-verifier.js"
 import { DefaultAmlDecisionPolicy } from "../services/aml/aml-decision.policy.js";
 import { AmlService } from "../services/aml/aml.service.js";
 import type { IKycService } from "../services/interfaces/kyc-service.js";
+import type { IServerConversions } from "../services/interfaces/server-conversions.js";
 import { KycNoticeQueue } from "../services/kyc/kyc-notice-queue.js";
 import { VeriffKycService } from "../services/kyc/veriff-kyc.service.js";
 import type { ContainerInfra } from "./create-infra.js";
@@ -27,12 +28,14 @@ export type CreateComplianceKycAmlInput = {
   platform: ContainerPlatformServices;
   /** Moves invoice due dates when a held buyer is verified. */
   invoiceTerms: Pick<InvoiceDueDateExtender, "extendOpenInvoices">;
+  /** Sends the sign-up conversion when the person agreed to it. */
+  serverConversions: IServerConversions;
 };
 
 export function createComplianceKycAml(
   input: CreateComplianceKycAmlInput,
 ): ContainerComplianceKycAml {
-  const { env, infra, repos, platform, invoiceTerms } = input;
+  const { env, infra, repos, platform, invoiceTerms, serverConversions } = input;
   const { emailOutbox } = infra;
   const { kycRepository, amlScreeningRepository, amlHoldStore } = repos;
   const { domainEventSink } = platform;
@@ -51,7 +54,7 @@ export function createComplianceKycAml(
     env,
     kycRepository,
     platform.transactionRunner,
-    { invoiceTerms, notices },
+    { invoiceTerms, notices, serverConversions },
   );
   const amlService = new AmlService(
     platform.transactionRunner,
