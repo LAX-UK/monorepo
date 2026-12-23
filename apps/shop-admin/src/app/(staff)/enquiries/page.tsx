@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { EnquiriesList } from "@/components/enquiries/enquiries-list.client";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import {
@@ -25,9 +26,18 @@ const EMPTY: AdminEnquiryListResponse = {
 export default async function EnquiriesPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = parseEnquiriesState(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="enquiries" searchParams={params}>
+      <EnquiriesPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function EnquiriesPageBody({ params }: { params: SearchParams }) {
+  const state = parseEnquiriesState(params);
   // A link to the enquiry panel that used to be here (`?enquiry=kind:id`) opens the conversation.
   const linked = parseEnquiryRef(state.open);
   if (linked) {

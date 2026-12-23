@@ -16,7 +16,9 @@ export async function generateMetadata({ params }: { params: Promise<{ leadId: s
 
 export default function LeadPage(props: Parameters<typeof LeadBody>[0]) {
   return (
-    <Suspense fallback={<RecordLoading railWidth="360px" />}>
+    <Suspense
+      fallback={<RecordLoading railWidth="360px" withMeta metaWraps withActions plainBreadcrumbs />}
+    >
       <LeadBody {...props} />
     </Suspense>
   );

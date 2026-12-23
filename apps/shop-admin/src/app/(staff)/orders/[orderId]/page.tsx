@@ -25,7 +25,9 @@ export async function generateMetadata({ params }: { params: Promise<{ orderId: 
 
 export default function OrderDetailPage(props: Parameters<typeof OrderDetailBody>[0]) {
   return (
-    <Suspense fallback={<RecordLoading railWidth="360px" />}>
+    <Suspense
+      fallback={<RecordLoading railWidth="360px" withMeta metaWraps withActions plainBreadcrumbs />}
+    >
       <OrderDetailBody {...props} />
     </Suspense>
   );

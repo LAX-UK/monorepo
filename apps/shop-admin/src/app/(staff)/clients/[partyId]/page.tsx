@@ -16,7 +16,7 @@ export const metadata = { title: "Client" };
 
 export default function ClientDetailPage(props: Parameters<typeof ClientDetailBody>[0]) {
   return (
-    <Suspense fallback={<RecordLoading withRail={false} />}>
+    <Suspense fallback={<RecordLoading withRail={false} withMeta withActions withTiles />}>
       <ClientDetailBody {...props} />
     </Suspense>
   );

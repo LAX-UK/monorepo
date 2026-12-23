@@ -9,7 +9,7 @@ export const metadata = { title: "Artist" };
 
 export default function ArtistDetailPage(props: Parameters<typeof ArtistDetailBody>[0]) {
   return (
-    <Suspense fallback={<RecordLoading />}>
+    <Suspense fallback={<RecordLoading withMeta metaWraps withActions />}>
       <ArtistDetailBody {...props} />
     </Suspense>
   );

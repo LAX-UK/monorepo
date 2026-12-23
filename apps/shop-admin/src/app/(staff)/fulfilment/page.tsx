@@ -1,4 +1,5 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { FulfilmentList } from "@/components/orders/fulfilment-list.client";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson } from "@/server/application/load-admin-data";
@@ -13,9 +14,18 @@ const EMPTY: AdminFulfilmentList = { items: [], nextCursor: null };
 export default async function ShopAdminFulfilmentPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = fulfilmentList.parse(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="fulfilment" searchParams={params}>
+      <ShopAdminFulfilmentPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function ShopAdminFulfilmentPageBody({ params }: { params: SearchParams }) {
+  const state = fulfilmentList.parse(params);
   const result = await fetchAdminJson<AdminFulfilmentList>(
     adminListPath("fulfilment", { cursor: state.cursor, query: fulfilmentList.apiQuery(state) }),
   );

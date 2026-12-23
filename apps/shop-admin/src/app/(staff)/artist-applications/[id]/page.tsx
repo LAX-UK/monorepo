@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default function ArtistApplicationPage(props: Parameters<typeof ArtistApplicationBody>[0]) {
   return (
-    <Suspense fallback={<RecordLoading />}>
+    <Suspense fallback={<RecordLoading withMeta metaWraps withActions />}>
       <ArtistApplicationBody {...props} />
     </Suspense>
   );

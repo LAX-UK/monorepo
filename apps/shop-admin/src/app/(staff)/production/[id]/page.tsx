@@ -15,7 +15,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 export default function ProductionTaskRoute(props: Parameters<typeof ProductionTaskRouteBody>[0]) {
   return (
-    <Suspense fallback={<RecordLoading withSummary />}>
+    <Suspense fallback={<RecordLoading withSummary withMeta withActions />}>
       <ProductionTaskRouteBody {...props} />
     </Suspense>
   );

@@ -7,13 +7,14 @@ import { cn } from "../lib/cn.js";
  *
  * The same markup as `DetailPageSkeleton` in `templates/detail-page.tsx`, which is a client module: a
  * route's loading file takes this one, from the `@auction/staff-ui/server` entry, so it adds no client script to the route.
- * `detail-page-skeleton.test.tsx` renders both and fails when they differ. `railWidth` is the one
- * addition: the client skeleton has no use for it, and changing a client module moves the Bid routes.
+ * `detail-page-skeleton.test.tsx` renders both and fails when they differ. `railWidth` and `busy` are the
+ * additions: the client skeleton has no use for them, and changing a client module moves the Bid routes.
  */
 export function DetailPageSkeleton({
   withRail = true,
   withSummary = false,
   railWidth = "fluid",
+  busy = true,
 }: {
   withRail?: boolean;
   withSummary?: boolean;
@@ -22,6 +23,11 @@ export function DetailPageSkeleton({
    * 1fr) or a fixed 360px beside a flexible column, as the order and lead pages set it.
    */
   railWidth?: "fluid" | "360px";
+  /**
+   * Whether the skeleton marks itself `aria-busy`, as the client one does. A screen that wraps it
+   * in its own busy element passes false, so the region is not busy twice.
+   */
+  busy?: boolean;
 }) {
   const card = (rows: number) => (
     <div className="flex flex-col gap-3 rounded-staff-lg border border-staff-line bg-staff-surface p-4">
@@ -33,7 +39,7 @@ export function DetailPageSkeleton({
     </div>
   );
   return (
-    <div className="flex flex-col gap-6" aria-busy="true">
+    <div className="flex flex-col gap-6" {...(busy ? { "aria-busy": true } : {})}>
       {withSummary ? (
         <div className="grid grid-cols-1 gap-x-8 gap-y-3 rounded-staff-lg border border-staff-line bg-staff-surface p-4 lg:grid-cols-2">
           {Array.from({ length: 4 }, (_, index) => (

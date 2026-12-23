@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ registerI
 
 export default function FromZohoRecordPage(props: Parameters<typeof FromZohoRecordBody>[0]) {
   return (
-    <Suspense fallback={<RecordLoading />}>
+    <Suspense fallback={<RecordLoading withMeta metaWraps withActions />}>
       <FromZohoRecordBody {...props} />
     </Suspense>
   );
