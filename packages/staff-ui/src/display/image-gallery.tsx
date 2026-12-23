@@ -105,7 +105,7 @@ export function ImageGallery({
               className="staff-focus group flex w-full flex-col gap-2 rounded-staff-md text-left"
               aria-label={`View ${item.title}, ${index + 1} of ${total}`}
             >
-              <span className="relative block aspect-square w-full overflow-hidden rounded-staff-md border border-staff-line bg-staff-sunken transition-[border-color] duration-150 group-hover:border-staff-line-hover">
+              <span className="relative block aspect-square w-full overflow-hidden rounded-staff-md border border-staff-line bg-staff-sunken transition-[border-color] duration-[var(--lax-motion-hover)] group-hover:border-staff-line-hover">
                 <Picture
                   item={item}
                   frameClassName="absolute inset-0 size-full"

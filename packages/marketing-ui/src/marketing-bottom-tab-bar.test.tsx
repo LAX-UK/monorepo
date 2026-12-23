@@ -153,7 +153,7 @@ describe("MarketingBottomTabBar", () => {
   it("fades in 150ms and not at all under reduced motion", () => {
     render(bar());
     const cls = screen.getByRole("navigation").className;
-    expect(cls).toContain("duration-150");
+    expect(cls).toContain("duration-[var(--lax-motion-hover)]");
     expect(cls).toContain("motion-reduce:transition-none");
   });
 

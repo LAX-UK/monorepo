@@ -67,7 +67,7 @@ export function MarketingFooterSection({
           <MarketingChevronDownIcon
             aria-hidden
             className={cn(
-              "shrink-0 transition-transform duration-200 motion-reduce:transition-none",
+              "shrink-0 transition-transform duration-[var(--lax-motion-enter)] motion-reduce:transition-none",
               open && "rotate-180",
             )}
           />

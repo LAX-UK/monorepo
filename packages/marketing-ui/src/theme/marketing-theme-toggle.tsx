@@ -48,7 +48,7 @@ export function MarketingThemeToggle({ headerTone = "on-light" }: MarketingTheme
       onClick={toggle}
       aria-pressed={isDark}
       className={cn(
-        "transition-[color,background-color] duration-300 ease-out motion-reduce:transition-none",
+        "transition-[color,background-color] duration-[var(--lax-motion-hover)] ease-[var(--lax-ease-out)] motion-reduce:transition-none",
         headerChromeIconClass(headerTone),
       )}
     >

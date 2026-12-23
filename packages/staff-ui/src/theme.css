@@ -412,6 +412,15 @@
   --staff-motion-live-pulse: 2s;
 }
 
+/* Tailwind declares its bare `transition-*` default on :root, so it resolves to the public 150ms and
+   is inherited as that value. Re-declared here against the staff hover token, a bare `transition-*`
+   inside the staff scope runs at the staff 100ms (TCM-20, MC9). Colour-class transitions only: the
+   staff scope has no press, lift or zoom. */
+[data-staff-ui],
+[data-lax-density="staff"] {
+  --default-transition-duration: var(--lax-motion-hover);
+}
+
 [data-staff-returned] {
   animation: staff-row-returned 2s ease-out;
 }

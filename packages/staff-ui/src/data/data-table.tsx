@@ -914,7 +914,7 @@ export function DataTable<T>({
                                 data-staff-returned={returnedId === id || undefined}
                                 className={cn(
                                   rowHeight,
-                                  "staff-focus-inset border-b border-staff-line-subtle transition-colors duration-100 last:border-b-0",
+                                  "staff-focus-inset border-b border-staff-line-subtle transition-colors duration-[var(--lax-motion-hover)] last:border-b-0",
                                   openable && "cursor-pointer",
                                   "hover:staff-overlay-hover",
                                   selected && "staff-overlay-selected hover:staff-overlay-selected",

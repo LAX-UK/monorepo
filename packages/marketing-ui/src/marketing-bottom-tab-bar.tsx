@@ -115,7 +115,7 @@ export function MarketingBottomTabBar({
       inert={!visible}
       style={style}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 bg-surface shadow-[inset_0_1px_0_0_color-mix(in_srgb,var(--color-outline-variant)_40%,transparent)] pb-[env(safe-area-inset-bottom,0px)] transition-opacity duration-150 motion-reduce:transition-none md:hidden",
+        "fixed inset-x-0 bottom-0 z-40 bg-surface shadow-[inset_0_1px_0_0_color-mix(in_srgb,var(--color-outline-variant)_40%,transparent)] pb-[env(safe-area-inset-bottom,0px)] transition-opacity duration-[var(--lax-motion-hover)] motion-reduce:transition-none md:hidden",
         visible ? "opacity-100" : "pointer-events-none opacity-0",
         className,
       )}

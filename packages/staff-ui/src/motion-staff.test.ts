@@ -27,13 +27,7 @@ const LITERAL = /\bduration-\d+\b|(?:animation|transition)[^;\n]*\b\d+(?:\.\d+)?
  * follow-up toward "tokens only"; the list only shrinks (a fixed file must leave it), and nothing
  * new may join it. The returned-row tint's `2s` is the one deliberate exception.
  */
-const KNOWN_LITERALS = [
-  "data/data-table.tsx",
-  "display/image-gallery.tsx",
-  "forms/file-dropzone.tsx",
-  "shell/sidebar-nav.tsx",
-  "theme.css",
-];
+const KNOWN_LITERALS = ["theme.css"];
 
 describe("staff kit motion (docs/design/motion.md, MO11)", () => {
   it("has no row stagger, row enter animation or local tab fade", () => {
@@ -59,6 +53,13 @@ describe("staff kit motion (docs/design/motion.md, MO11)", () => {
     expect(reduced).toMatch(
       /\[data-staff-nav-motion\] \[data-staff-nav-reveal\] \{\s*animation: none;\s*\}/,
     );
+  });
+
+  it("runs a bare transition-* in the staff scope at the staff hover token, 100ms (MC9)", () => {
+    expect(theme).toMatch(
+      /\[data-staff-ui\],\s*\[data-lax-density="staff"\] \{\s*--default-transition-duration: var\(--lax-motion-hover\);\s*\}/,
+    );
+    expect(theme).toMatch(/--lax-motion-hover: 100ms;/);
   });
 
   it("adds no new literal duration; motion runs on the --lax-motion-* tokens", () => {
