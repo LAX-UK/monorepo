@@ -17,7 +17,11 @@ import { CLIENT_ROUTES } from "@/lib/navigation/client-routes";
 import { loadDeliveryAddresses } from "@/lib/purchases/delivery-addresses.server";
 import { deliveryPanel } from "@/lib/purchases/purchase-delivery.vm";
 import { parsePaidLots, purchaseHandover } from "@/lib/purchases/purchase-handover";
-import { purchaseInvoiceCard, withBooksRefund } from "@/lib/purchases/purchase-invoice-card.vm";
+import {
+  purchaseInvoiceCard,
+  replacedInvoiceCard,
+  withBooksRefund,
+} from "@/lib/purchases/purchase-invoice-card.vm";
 import { getServerPurchaseInvoiceCard } from "@/lib/purchases/purchase-invoice.server";
 import { purchaseProblemPanel } from "@/lib/purchases/purchase-problem";
 import { loadPurchaseSources } from "@/lib/purchases/purchase-sources.server";
@@ -145,6 +149,7 @@ export default async function PurchaseDetailPage({ params, searchParams }: PageP
         })}
         shipperEmail={collection?.kind === "email" ? collection.email : SITE_CONTACT_EMAIL}
         invoiceCard={invoiceCard}
+        replacedInvoice={replacedInvoiceCard({ lotId, card: books, now: new Date() })}
       />
     </DashboardPage>
   );

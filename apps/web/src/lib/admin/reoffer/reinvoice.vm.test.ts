@@ -1,0 +1,99 @@
+import type { ReinvoiceStatus } from "@auction/validators";
+import { describe, expect, it } from "vitest";
+import { REINVOICE_COPY, reinvoiceVm } from "./reinvoice.vm";
+
+const INVOICE = "7f3a0a52-0b8e-4a63-b7a9-3c2a4b1f0d11";
+const NEW_INVOICE = "0c2a8a52-3f58-4c9c-8d3a-3b0f3d2f4b11";
+
+const available = (over: Partial<Extract<ReinvoiceStatus, { state: "available" }>> = {}) =>
+  ({
+    state: "available",
+    canAct: true,
+    invoiceId: INVOICE,
+    creditedInvoiceNumber: "LAX-B-2026-0412",
+    lotTitle: "The Winter Study",
+    buyerAccountName: "Defaulting Ltd",
+    totalMinor: 11_440_000,
+    ...over,
+  }) satisfies ReinvoiceStatus;
+
+describe("reinvoiceVm", () => {
+  it("leaves the row out when the status could not be read", () => {
+    expect(reinvoiceVm(null, "The Winter Study")).toBeNull();
+    expect(reinvoiceVm(undefined, "The Winter Study")).toBeNull();
+  });
+
+  it("offers Re-invoice with what the dialog will say, in plain words", () => {
+    const vm = reinvoiceVm(available(), "The Winter Study");
+    expect(vm).toEqual({
+      kind: "available",
+      summary: REINVOICE_COPY.availableSummary,
+      actionLabel: "Re-invoice",
+      dialog: {
+        title: "Raise a new invoice for The Winter Study?",
+        description: REINVOICE_COPY.dialogDescription,
+        confirmLabel: "Raise new invoice",
+        facts: [
+          { label: "Cancelled invoice", value: "LAX-B-2026-0412" },
+          { label: "New invoice total", value: "£114,400.00" },
+          { label: "Buyer", value: "Defaulting Ltd" },
+        ],
+      },
+    });
+  });
+
+  it("leaves out the facts it does not have", () => {
+    const vm = reinvoiceVm(
+      available({ creditedInvoiceNumber: null, buyerAccountName: null }),
+      "The Winter Study",
+    );
+    expect(vm?.kind === "available" && vm.dialog.facts).toEqual([
+      { label: "New invoice total", value: "£114,400.00" },
+    ]);
+  });
+
+  it("offers no button to someone without finance access, and says why", () => {
+    expect(reinvoiceVm(available({ canAct: false }), "The Winter Study")).toEqual({
+      kind: "no_permission",
+      summary: "You need finance access to raise a new invoice.",
+    });
+  });
+
+  it("says not available, with the reason the API gave", () => {
+    expect(
+      reinvoiceVm(
+        {
+          state: "not_available",
+          canAct: true,
+          invoiceId: INVOICE,
+          code: "not_credited",
+          reason: "The credit note for this invoice has not been issued yet.",
+        },
+        "The Winter Study",
+      ),
+    ).toEqual({
+      kind: "not_available",
+      summary: "Not available",
+      reason: "The credit note for this invoice has not been issued yet.",
+    });
+  });
+
+  it("says done, with the new invoice's number once it has one", () => {
+    const done = (number: string | null): ReinvoiceStatus => ({
+      state: "done",
+      canAct: true,
+      invoiceId: INVOICE,
+      newInvoiceId: NEW_INVOICE,
+      newInvoiceNumber: number,
+    });
+    expect(reinvoiceVm(done("LAX-B-2026-0500"), "x")).toEqual({
+      kind: "done",
+      summary: "A new invoice has been raised for this sale.",
+      detail: "Invoice LAX-B-2026-0500",
+    });
+    expect(reinvoiceVm(done(null), "x")).toMatchObject({
+      kind: "done",
+      detail: "It gets its number when it is sent to the books.",
+    });
+  });
+});

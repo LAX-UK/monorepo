@@ -47,6 +47,15 @@ export type PurchaseInvoiceCardVm =
       empty: string;
     };
 
+/** The earlier invoice a re-invoiced sale replaces, kept visible as cancelled and credited. */
+export type ReplacedInvoiceVm = {
+  /** "Invoice INV-0042 (cancelled)": the Books number once issued live, otherwise "Earlier invoice". */
+  title: string;
+  /** "Cancelled on Mon 16 Nov and credited in full. The invoice above replaces it." */
+  detail: string;
+  credits: InvoiceCardCredit[];
+};
+
 export const INVOICE_CARD_COPY = {
   preparingTitle: "Invoice being prepared",
   preparingDetail: "You can pay now. We'll email your invoice as soon as it's ready.",
@@ -61,6 +70,9 @@ export const INVOICE_CARD_COPY = {
   creditDownload: "Download (PDF)",
   refundedBadge: "Refunded",
   refundedNote: "Your payment has been refunded",
+  replacedTitle: "Earlier invoice (cancelled)",
+  replacedDetail:
+    "Credited in full. The invoice above replaces it, and you owe nothing on this one.",
 } as const;
 
 /**
@@ -202,4 +214,27 @@ export function purchaseInvoiceCard(input: {
     case "lax":
       return lax;
   }
+}
+
+/**
+ * The invoice a re-invoiced sale replaces, shown under the new one: still visible to the buyer, as
+ * cancelled and credited, with its credit notes to download. Null for any other invoice.
+ */
+export function replacedInvoiceCard(input: {
+  lotId: string;
+  card: PurchaseInvoiceCard | null;
+  now: Date;
+}): ReplacedInvoiceVm | null {
+  const replaced = input.card?.replaces;
+  if (!replaced) return null;
+  const { lotId, now } = input;
+  return {
+    title: replaced.number
+      ? `Invoice ${replaced.number} (cancelled)`
+      : INVOICE_CARD_COPY.replacedTitle,
+    detail: replaced.cancelledAt
+      ? `Cancelled on ${day(replaced.cancelledAt, now)} and credited in full. The invoice above replaces it.`
+      : INVOICE_CARD_COPY.replacedDetail,
+    credits: replaced.creditNotes.map((c) => creditLine(lotId, c, input.card?.paidWith ?? null)),
+  };
 }

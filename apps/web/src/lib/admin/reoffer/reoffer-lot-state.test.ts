@@ -12,6 +12,22 @@ describe("the lot after a buyer default", () => {
     expect(showsReofferCard(ready(), { status: "ended", hasWinner: true })).toBe(true);
   });
 
+  it("keeps the card once a new invoice was raised for the sale, as the record of it", () => {
+    const done = {
+      state: "done",
+      canAct: true,
+      invoiceId: "7f3a0a52-0b8e-4a63-b7a9-3c2a4b1f0d11",
+      newInvoiceId: "0c2a8a52-3f58-4c9c-8d3a-3b0f3d2f4b11",
+      newInvoiceNumber: null,
+    } as const;
+    const reinvoiced = { ...ready([]), reinvoice: done };
+    expect(showsReofferCard(reinvoiced, { status: "ended", hasWinner: true })).toBe(true);
+    expect(
+      showsReofferCard({ ...reinvoiced, buyerDefault: null }, { status: "ended", hasWinner: true }),
+    ).toBe(false);
+    expect(showsReofferCard(ready([]), { status: "ended", hasWinner: true })).toBe(false);
+  });
+
   it("shows no card without a default, or for a lot already back in inventory", () => {
     expect(showsReofferCard(ready([], null), waiting)).toBe(false);
     expect(showsReofferCard(ready([]), { status: "draft", hasWinner: false })).toBe(false);

@@ -181,6 +181,7 @@ const IMPERSONATION = {
  * `setup` names an in-page step run before the shot (a dialog open, say).
  * `freshAuth` signs the fixture in again for the route (a step-up needs a sign-in under 15 minutes old).
  * `viewports` narrows the widths when a state only exists at some of them.
+ * `standalone` marks a fixture page (under /dev) that needs no API or sign-in.
  */
 const ROUTES = [
   // lax bid (apps/web)
@@ -257,6 +258,22 @@ const ROUTES = [
   // Bid admin (apps/web /admin, staff fixture)
   { id: "admin-list", app: "web", path: "/admin/lots", auth: "staff" },
   { id: "admin-record", app: "web", path: `/admin/lots/${seeded.adminLot}`, auth: "staff" },
+  // The Buyer default card's Re-invoice row in each state, on the fixture page (no API or sign-in).
+  ...[
+    ["available", null],
+    ["not-available", null],
+    ["no-permission", null],
+    ["done", null],
+    ["confirm", "reinvoice-confirm"],
+    ["saving", "reinvoice-saving"],
+    ["error", "reinvoice-error"],
+  ].map(([state, setup]) => ({
+    id: `reinvoice-${state}`,
+    app: "web",
+    path: `/dev/reinvoice?only=${state}`,
+    standalone: true,
+    ...(setup ? { setup } : {}),
+  })),
   // Bid admin view models: the dashboard's metric tiles, a submission's header badges, the audit
   // log (event amounts) and the private sales list. The private sale needs `db:seed:demo-full`.
   { id: "admin-dashboard", app: "web", path: "/admin", auth: "staff" },
@@ -832,7 +849,35 @@ async function openAccountSwitcher(page) {
   await page.waitForTimeout(500);
 }
 
+/** The Re-invoice dialog open with a reason typed, as staff see it before they confirm. */
+async function reinvoiceDialog(page) {
+  await page.getByRole("button", { name: "Re-invoice", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.waitFor({ state: "visible", timeout: 20_000 });
+  await dialog
+    .getByRole("textbox")
+    .fill("The buyer paid by bank transfer the day after the default.");
+  return dialog;
+}
+
 const SETUPS = {
+  "reinvoice-confirm": async (page) => {
+    await reinvoiceDialog(page);
+  },
+  /** Confirmed, and the stand-in for the action has not answered: the dialog is busy. */
+  "reinvoice-saving": async (page) => {
+    const dialog = await reinvoiceDialog(page);
+    await dialog.getByRole("button", { name: "Raise new invoice", exact: true }).click();
+    await page.waitForTimeout(600);
+  },
+  /** Confirmed, and refused: the refusal stays in the dialog with the reason still typed. */
+  "reinvoice-error": async (page) => {
+    const dialog = await reinvoiceDialog(page);
+    await dialog.getByRole("button", { name: "Raise new invoice", exact: true }).click();
+    await dialog
+      .getByText("That did not go through")
+      .waitFor({ state: "visible", timeout: 20_000 });
+  },
   "account-switcher-open": openAccountSwitcher,
   /** The switcher open and a row reached with the Tab key, so its focus-visible ring shows. */
   async "account-switcher-focus"(page) {
@@ -1070,7 +1115,9 @@ async function pass(root, side) {
   for (const [appName, appRoutes] of byApp) {
     const app = APPS[appName];
     const down = [];
-    for (const u of app.needs) if (!(await reachable(u))) down.push(u);
+    // Fixture pages (a `standalone` route) answer from the app alone, with no API or sign-in behind them.
+    const needs = appRoutes.every((r) => r.standalone) ? [] : app.needs;
+    for (const u of needs) if (!(await reachable(u))) down.push(u);
     if (down.length) {
       for (const r of appRoutes)
         skipped.push({ route: r.id, reason: `backing service not answering: ${down.join(", ")}` });

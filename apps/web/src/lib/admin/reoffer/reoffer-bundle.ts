@@ -1,4 +1,9 @@
-import type { ReofferPreview, StaffBuyerDefault, StaffReoffer } from "@auction/validators";
+import type {
+  ReinvoiceStatus,
+  ReofferPreview,
+  StaffBuyerDefault,
+  StaffReoffer,
+} from "@auction/validators";
 
 /**
  * A lot's re-offer story for staff: the default, every offer so far and who is next in line.
@@ -11,5 +16,7 @@ export type LotReofferBundle =
       buyerDefault: StaffBuyerDefault | null;
       offers: StaffReoffer[];
       preview: ReofferPreview;
+      /** Where Re-invoice stands for the cancelled invoice; null when it could not be read. */
+      reinvoice?: ReinvoiceStatus | null;
     }
   | { status: "failed" };

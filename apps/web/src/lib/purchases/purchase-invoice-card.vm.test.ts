@@ -1,6 +1,11 @@
 import type { PurchaseInvoiceCard } from "@auction/types";
 import { describe, expect, it } from "vitest";
-import { purchaseInvoiceCard, refundedInFull, withBooksRefund } from "./purchase-invoice-card.vm";
+import {
+  purchaseInvoiceCard,
+  refundedInFull,
+  replacedInvoiceCard,
+  withBooksRefund,
+} from "./purchase-invoice-card.vm";
 import type { PurchaseCardVm } from "./purchases.vm";
 
 const LOT = "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f";
@@ -250,5 +255,58 @@ describe("refunded in full (Books' credit notes)", () => {
     };
     expect(withBooksRefund(paid, defaulted)).toBe(paid);
     expect(withBooksRefund(paid, null)).toBe(paid);
+  });
+});
+
+describe("replacedInvoiceCard", () => {
+  const CREDIT_DOC = "c0c0c0c0-0000-4000-8000-000000000009";
+  const replaces: NonNullable<PurchaseInvoiceCard["replaces"]> = {
+    number: "INV-000100",
+    cancelledAt: "2026-11-16T09:00:00.000Z",
+    creditNotes: [
+      {
+        documentId: CREDIT_DOC,
+        number: "CN-00007",
+        grossPence: 150_000,
+        issuedAt: "2026-11-16T09:30:00.000Z",
+        kind: "default",
+      },
+    ],
+  };
+  const replaced = (card: Partial<PurchaseInvoiceCard> | null) =>
+    replacedInvoiceCard({
+      lotId: LOT,
+      card: card === null ? null : { ...base, ...card },
+      now: NOW,
+    });
+
+  it("keeps the cancelled invoice visible as credited, with its credit note to download", () => {
+    expect(replaced({ state: "issued", replaces })).toEqual({
+      title: "Invoice INV-000100 (cancelled)",
+      detail: "Cancelled on Mon 16 Nov and credited in full. The invoice above replaces it.",
+      credits: [
+        {
+          text: "Credit note CN-00007",
+          download: {
+            label: "Download (PDF)",
+            href: `/purchases/${LOT}/documents/${CREDIT_DOC}`,
+          },
+        },
+      ],
+    });
+  });
+
+  it("says earlier invoice when Books has not numbered it live, and lists no credit note not yet issued", () => {
+    expect(replaced({ replaces: { number: null, cancelledAt: null, creditNotes: [] } })).toEqual({
+      title: "Earlier invoice (cancelled)",
+      detail: "Credited in full. The invoice above replaces it, and you owe nothing on this one.",
+      credits: [],
+    });
+  });
+
+  it("is nothing for an invoice that replaces none, or with no Books card", () => {
+    expect(replaced({ state: "issued" })).toBeNull();
+    expect(replaced({ state: "issued", replaces: null })).toBeNull();
+    expect(replaced(null)).toBeNull();
   });
 });

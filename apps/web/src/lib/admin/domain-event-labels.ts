@@ -163,6 +163,7 @@ const LABELS: Record<string, string> = {
   "lot.seller_settled_outside_lax": "ATG sale settled with the seller outside LAX",
 
   "invoice.raised": "Invoice raised",
+  "invoice.reinvoiced": "New invoice raised after a credit note",
 
   "page_cover.set": "Page picture set",
   "page_cover.cleared": "Page picture removed",

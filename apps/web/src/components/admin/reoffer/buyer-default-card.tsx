@@ -1,3 +1,4 @@
+import { REINVOICE_COPY, reinvoiceVm } from "@/lib/admin/reoffer/reinvoice.vm";
 import {
   KeyValueList,
   Section,
@@ -5,12 +6,19 @@ import {
   formatStaffDate,
   formatStaffMoney,
 } from "@auction/staff-ui";
-import type { StaffBuyerDefault, StaffReoffer } from "@auction/validators";
+import type { ReinvoiceStatus, StaffBuyerDefault, StaffReoffer } from "@auction/validators";
+import { type RaiseReinvoice, ReinvoiceAction } from "./reinvoice-action";
 
 type Props = {
   buyerDefault: StaffBuyerDefault;
   /** The latest offer, whose shortfall staff read here; none before the first offer. */
   latestOffer: StaffReoffer | null;
+  /** The lot, for the Re-invoice row; with no status the row is left out. */
+  lot?: { id: string; title: string };
+  /** Where Re-invoice stands for the cancelled invoice. */
+  reinvoice?: ReinvoiceStatus | null;
+  /** Only the fixture page passes this, to show each state without an API. */
+  raise?: RaiseReinvoice;
 };
 
 /**
@@ -18,9 +26,10 @@ type Props = {
  * the cancelled invoice, the reason, and what the default may be worth to LAX. The claimable amount
  * is for staff only and is recorded, never charged.
  */
-export function BuyerDefaultCard({ buyerDefault, latestOffer }: Props) {
+export function BuyerDefaultCard({ buyerDefault, latestOffer, lot, reinvoice, raise }: Props) {
   const shortfall = latestOffer?.claimableShortfall ?? null;
   const invoice = buyerDefault.voidedInvoiceNumber;
+  const reinvoiceRow = lot ? reinvoiceVm(reinvoice, lot.title) : null;
   return (
     <Section title="Buyer default">
       <KeyValueList
@@ -65,6 +74,21 @@ export function BuyerDefaultCard({ buyerDefault, latestOffer }: Props) {
                         </span>
                       ) : null}
                     </span>
+                  ),
+                },
+              ]
+            : []),
+          ...(reinvoiceRow && lot && buyerDefault.voidedInvoiceId
+            ? [
+                {
+                  label: REINVOICE_COPY.label,
+                  value: (
+                    <ReinvoiceAction
+                      lotId={lot.id}
+                      invoiceId={buyerDefault.voidedInvoiceId}
+                      vm={reinvoiceRow}
+                      {...(raise ? { raise } : {})}
+                    />
                   ),
                 },
               ]

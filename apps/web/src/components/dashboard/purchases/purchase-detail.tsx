@@ -4,7 +4,10 @@ import { COLLECT_COPY } from "@/lib/collect/collect-copy";
 import { dashboardCheckoutLotUrl } from "@/lib/dashboard/dashboard-copy";
 import type { DeliveryPanelVm } from "@/lib/purchases/purchase-delivery.vm";
 import type { PurchaseHandoverVm } from "@/lib/purchases/purchase-handover";
-import type { PurchaseInvoiceCardVm } from "@/lib/purchases/purchase-invoice-card.vm";
+import type {
+  PurchaseInvoiceCardVm,
+  ReplacedInvoiceVm,
+} from "@/lib/purchases/purchase-invoice-card.vm";
 import type { PurchaseProblemPanelVm } from "@/lib/purchases/purchase-problem";
 import type { PurchaseCardVm } from "@/lib/purchases/purchases.vm";
 import { ButtonLink } from "@auction/ui/lax/button-link";
@@ -16,7 +19,7 @@ import { cn } from "@auction/ui/lib/utils";
 import { OfficialTime } from "@auction/ui/time";
 import Link from "next/link";
 import { DeliveryPanel } from "./delivery-panel";
-import { PurchaseInvoiceCard } from "./purchase-invoice-card";
+import { PurchaseInvoiceCard, ReplacedInvoice } from "./purchase-invoice-card";
 
 /** Where "Choose delivery" in the hand-over notice scrolls to. */
 export const DELIVERY_ANCHOR = "delivery";
@@ -89,6 +92,7 @@ export function PurchaseDetail({
   handover,
   shipperEmail,
   invoiceCard,
+  replacedInvoice = null,
 }: {
   card: PurchaseCardVm;
   subtitle: string;
@@ -101,6 +105,8 @@ export function PurchaseDetail({
   shipperEmail: string;
   /** The invoice card: Books' invoice once it issues one, else LAX's own as before. */
   invoiceCard: PurchaseInvoiceCardVm;
+  /** The cancelled invoice this sale was re-invoiced from, when there is one. */
+  replacedInvoice?: ReplacedInvoiceVm | null;
 }) {
   const action = card.payable
     ? { label: `Pay ${card.amount}`, href: dashboardCheckoutLotUrl(card.lotId) }
@@ -224,6 +230,7 @@ export function PurchaseDetail({
           </WorkspacePanel>
           <WorkspacePanel title="Documents">
             <PurchaseInvoiceCard card={invoiceCard} />
+            {replacedInvoice ? <ReplacedInvoice replaced={replacedInvoice} /> : null}
           </WorkspacePanel>
           {problem ? (
             <WorkspacePanel title={problem.title}>
