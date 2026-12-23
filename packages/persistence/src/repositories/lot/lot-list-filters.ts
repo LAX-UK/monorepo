@@ -77,6 +77,7 @@ export function listWhere(input: ListWhereInput) {
         )})
     )`);
   }
+  if (input.ids) conditions.push(input.ids.length > 0 ? inArray(lot.id, input.ids) : sql`false`);
   if (input.sellerLegalEntityId)
     conditions.push(eq(lot.sellerLegalEntityId, input.sellerLegalEntityId));
   if (input.winnerId) conditions.push(eq(lot.winnerId, input.winnerId));

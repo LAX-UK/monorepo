@@ -34,6 +34,23 @@ export const listLotsQuerySchema = z.object({
     .refine((arr) => arr == null || arr.every((x) => z.string().uuid().safeParse(x).success), {
       message: "Invalid category ID in categoryIds",
     }),
+  /** Exactly these lots (at most one page of them), for a read by id such as the home's featured lots. */
+  ids: z
+    .string()
+    .optional()
+    .transform((s) => {
+      if (!s?.trim()) return undefined;
+      return s
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean);
+    })
+    .refine(
+      (arr) =>
+        arr == null ||
+        (arr.length <= 100 && arr.every((x) => z.string().uuid().safeParse(x).success)),
+      { message: "Invalid lot ID in ids (at most 100 UUIDs)" },
+    ),
   sellerId: z.string().uuid().optional(),
   winnerId: z.string().uuid().optional(),
   saleId: z.string().uuid().optional(),

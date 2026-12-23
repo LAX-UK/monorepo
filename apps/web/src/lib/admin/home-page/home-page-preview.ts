@@ -33,6 +33,9 @@ export type PreviewLot = {
   origin: LotOrigin;
 };
 
+/** A featured-lot issue, or `unchecked`: the by-id read of the sale's featured lots failed. */
+export type PreviewIssue = FeaturedLotIssue | "unchecked";
+
 export type MissingFeatured = {
   saleId: string;
   /** The sale's title, so a line reads whole for a sale the block does not list in its turns. */
@@ -45,7 +48,7 @@ export type MissingFeatured = {
     | { kind: "rowTrim" }
     | { kind: "notReached"; limit: number }
     | { kind: "saleNotReached"; turn: number }
-    | { kind: "cannotShow"; issue: FeaturedLotIssue };
+    | { kind: "cannotShow"; issue: PreviewIssue };
 };
 
 /** A sale named in a block, with where it stands in the turn order and the pins. */
@@ -143,13 +146,13 @@ export function lotLine(lot: Pick<PreviewLot, "lotNumber" | "title">): string {
   return lot.lotNumber === null ? lot.title : `Lot ${lot.lotNumber} · ${lot.title}`;
 }
 
-const ISSUE_REASON: Record<FeaturedLotIssue, string> = {
-  notInSale: "not on the public page (removed or not published)",
+const ISSUE_REASON: Record<PreviewIssue, string> = {
+  unchecked: "could not be checked; Refresh",
+  notInSale: "not on the public browse read (removed, not published, or closed)",
   withdrawn: "withdrawn",
   closed: "closed",
   notPublished: "not published yet",
   noPhoto: "no photo",
-  notRead: "too far down the catalogue for the home page to reach",
 };
 
 const ORDINAL: Record<number, string> = { 5: "5th", 6: "6th", 7: "7th", 8: "8th", 9: "9th" };
@@ -162,10 +165,21 @@ function ordinal(n: number): string {
  * the sale or may be unpublished. It says so, where the Cover tab (which reads every lot) can say
  * which.
  */
-function previewIssueLine(issue: FeaturedLotIssue): string {
+function previewIssueLine(issue: PreviewIssue): string {
+  if (issue === "unchecked") return "Could not be checked; Refresh.";
   return issue === "notInSale"
-    ? "Not on the public page (removed or not published)."
+    ? "Not on the public browse read (removed, not published, or closed)."
     : featuredIssueLine(issue);
+}
+
+/**
+ * A featured lot the read did not return is `notInSale` only when the read worked. When the read
+ * of the sale's featured lots failed, nothing is known about it, so the preview says so.
+ */
+function issueOf(ctx: Context, saleId: string, issue: FeaturedLotIssue): PreviewIssue {
+  return issue === "notInSale" && ctx.composition.trace.reads.featuredReadFailed.has(saleId)
+    ? "unchecked"
+    : issue;
 }
 
 /** The sentence for a featured lot that did not appear, in the words staff read. */
@@ -218,19 +232,12 @@ function reportFor(ctx: Context, saleId: string): FeaturedLotReport | null {
   const lots = ctx.composition.trace.reads.lots.get(saleId);
   if (!sale || !lots) return null;
   const featured = sale.featuredLotIds ?? [];
+  // The home page reads every featured lot of an open sale by id, besides the sale's first lots,
+  // so a featured lot missing from the read has left the sale or is not public: `notInSale`.
   const facts = coverHomeFacts(sale, lots);
-  // A featured lot the read did not return: past the read limit, or no longer public.
-  const full = lots.length >= ctx.composition.trace.reads.lotsReadPerSale;
-  const inRead = new Set(lots.map((lot) => lot.id));
-  const lotFacts = { ...facts.lots };
-  for (const id of featured) {
-    if (!inRead.has(id) && full && sale.status !== "ended" && sale.status !== "cancelled") {
-      lotFacts[id] = { issues: ["notRead"], canHang: false };
-    }
-  }
-  const report = featuredLotReport(sale.status, { ...facts, lots: lotFacts }, featured);
+  const report = featuredLotReport(sale.status, facts, featured);
   ctx.reports.set(saleId, report);
-  ctx.hangable.set(saleId, featured.filter((id) => lotFacts[id]?.canHang).length);
+  ctx.hangable.set(saleId, featured.filter((id) => facts.lots[id]?.canHang).length);
   return report;
 }
 
@@ -283,9 +290,9 @@ function missingFor(
   for (const check of report.lots) {
     if (shown.has(check.lotId)) continue;
     const base = { saleId, saleTitle: sale.title, lotId: check.lotId, rank: check.rank };
-    const issue = check.issues[0];
-    if (issue) {
-      out.push({ ...base, reason: { kind: "cannotShow", issue } });
+    const first = check.issues[0];
+    if (first) {
+      out.push({ ...base, reason: { kind: "cannotShow", issue: issueOf(ctx, saleId, first) } });
       continue;
     }
     const claimed = trace.claimedBy.get(check.lotId);
@@ -331,7 +338,9 @@ function warningsFor(
       if (explained.has(`${saleId}:${check.lotId}`)) return [];
       const lot = byId.get(check.lotId);
       const label = lot ? lotLine(lot) : `Featured #${check.rank}`;
-      return check.issues.map((issue) => `${label}: ${previewIssueLine(issue)}`);
+      return check.issues.map(
+        (issue) => `${label}: ${previewIssueLine(issueOf(ctx, saleId, issue))}`,
+      );
     }),
   ];
   return lines.length > 0 ? { saleId, title: sale.title, lines } : null;
