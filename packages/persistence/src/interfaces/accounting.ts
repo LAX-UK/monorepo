@@ -660,6 +660,11 @@ export interface QueueAge {
   readonly oldestSince: Date | null;
 }
 
+/** The payments of one company waiting for their invoice. */
+export interface WaitingPayments extends QueueAge {
+  readonly legalEntity: LegalEntity;
+}
+
 export interface AccountingAttention {
   /** Documents a person must look at (the Needs a person tab). */
   readonly needsPerson: QueueAge;
@@ -681,11 +686,14 @@ export interface IAccountingAttentionReader {
   delayedBidInvoices(modes: readonly TargetMode[], queuedBefore: Date): Promise<QueueAge>;
   /**
    * Payments queued for Books in one of `modes` since before `queuedBefore` that still wait for
-   * an invoice (`documentsAwaited`): nobody sends them until that invoice is in Books.
-   * `oldestSince` is when the oldest was queued.
+   * an invoice (`documentsAwaited`): nobody sends them until that invoice is in Books. One entry
+   * per company with any (Bid's payments are London Auction Xchange's, Shop's London Art
+   * Exchange's), oldest-first within it: `oldestSince` is when the oldest was queued.
    */
-  /** Bid payments only: the delayed-accounting alert they feed is London Auction Xchange's. */
-  waitingPayments(modes: readonly TargetMode[], queuedBefore: Date): Promise<QueueAge>;
+  waitingPayments(
+    modes: readonly TargetMode[],
+    queuedBefore: Date,
+  ): Promise<readonly WaitingPayments[]>;
   /**
    * Shop outside-UK delivery invoices in one of `modes`, issued before `issuedBefore`, whose order
    * payment's rest has not been applied to them yet (no `apply_remainder`): the buyer's credit is

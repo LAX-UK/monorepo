@@ -198,6 +198,22 @@ describe("toBooksCardModel for Bid admin's Accounting page", () => {
   });
 });
 
+describe("toBooksCardModel description while Books sign-in is not set up", () => {
+  it("does not ask for an organisation ID that cannot be used yet", () => {
+    const model = toBooksCardModel({
+      status: status([], false),
+      forbidden: false,
+      manage: true,
+    });
+    if (model.kind !== "ready") throw new Error("expected a ready card");
+    expect(model.description).not.toContain("Enter the organisation ID");
+    expect(model.description).toContain("not set up");
+    const set = toBooksCardModel({ status: status([]), forbidden: false, manage: true });
+    if (set.kind !== "ready") throw new Error("expected a ready card");
+    expect(set.description).toContain("Enter the organisation ID");
+  });
+});
+
 describe("toBooksCardModel for Finance › Zoho Books", () => {
   it("lists both companies with their product, and the connections that belong to none", () => {
     const stray: BooksConnectionDto = {

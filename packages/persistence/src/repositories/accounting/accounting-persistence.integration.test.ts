@@ -60,10 +60,11 @@ function invoice(product: Product, sourceId: string, unitNetPence = 10_000): Acc
   );
 }
 
-/** A Bid payment applied to the given invoices, each by its whole total. */
+/** A payment (Bid's unless told) applied to the given invoices, each by its whole total. */
 function paymentFor(
   invoices: readonly AccountingDocument[],
   sourceId = newId(),
+  product: Product = "bid",
 ): AccountingDocument {
   const allocations = invoices.map((i) => ({
     invoiceReference: i.reference,
@@ -71,9 +72,9 @@ function paymentFor(
   }));
   return must(
     buildPayment({
-      product: "bid",
+      product,
       sourceId,
-      contactReference: must(laxReference("bid", "contact", sourceId)),
+      contactReference: must(laxReference(product, "contact", sourceId)),
       receivedOn: "2031-03-02",
       amountPence: allocations.reduce((sum, a) => sum + a.amountPence, 0),
       allocations,
@@ -1676,6 +1677,13 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
       expect(must(await staff.browser.findById(randomUUID(), null))).toBeNull();
     });
 
+    it("finds a document by id only within the companies asked for", async () => {
+      const shop = await refused("zoho_books_validation_invalid_request", "shop");
+      const found = must(await staff.browser.findById(shop.id, ["london_art_exchange"]));
+      expect(found?.record.status).toBe("failed");
+      expect(must(await staff.browser.findById(shop.id, ["london_auction_xchange"]))).toBeNull();
+    });
+
     it("reports how long work has waited for a person and for the sender", async () => {
       await refused("zoho_books_validation_period_locked");
       const attention = await staff.attention.read(["dry_run"]);
@@ -1700,16 +1708,32 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
          where id = ${failedInvoice.stored.id}`);
       expect((await staff.attention.read(["dry_run"])).pending.count).toBe(0);
       const later = new Date(T0 + 7 * 60 * 60_000);
-      const waiting = await staff.attention.waitingPayments(["dry_run"], later);
-      expect(waiting.count).toBeGreaterThanOrEqual(1);
-      expect(waiting.oldestSince).toBeInstanceOf(Date);
-      expect((await staff.attention.waitingPayments(["dry_run"], new Date(T0 - 1))).count).toBe(0);
+      const waiting = (await staff.attention.waitingPayments(["dry_run"], later)).find(
+        (w) => w.legalEntity === "london_auction_xchange",
+      );
+      expect(waiting?.count).toBeGreaterThanOrEqual(1);
+      expect(waiting?.oldestSince).toBeInstanceOf(Date);
+      expect(await staff.attention.waitingPayments(["dry_run"], new Date(T0 - 1))).toEqual([]);
       const listed = await staff.browser.awaitedOf([
         must(await staff.browser.findById(payment.stored.id, null)) as never,
       ]);
       expect(listed.get(payment.stored.id)).toEqual([
         { reference: held.reference, state: "failed" },
       ]);
+    });
+
+    it("counts a Shop payment held by its goods invoice, under London Art Exchange", async () => {
+      await drain();
+      const goods = invoice("shop", newId());
+      nowMs = T0;
+      await register(paymentFor([goods], newId(), "shop"));
+      // Its goods invoice is not issued: the payment waits, and is counted for Shop's company.
+      const later = new Date(T0 + 7 * 60 * 60_000);
+      const byCompany = await staff.attention.waitingPayments(["dry_run"], later);
+      const shop = byCompany.find((w) => w.legalEntity === "london_art_exchange");
+      expect(shop?.count).toBeGreaterThanOrEqual(1);
+      expect(shop?.oldestSince).toBeInstanceOf(Date);
+      expect(await staff.attention.waitingPayments([], later)).toEqual([]);
     });
   });
 

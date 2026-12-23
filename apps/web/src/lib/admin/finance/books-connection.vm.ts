@@ -170,8 +170,13 @@ const MANAGED_DESCRIPTION =
 const STATUS_DESCRIPTION =
   "The Zoho Books organisation documents are sent to, and whether LAX can still reach it.";
 
-function descriptionFor(entities: readonly BooksEntityDto[]): string {
-  return entities.length === 1 ? STATUS_DESCRIPTION : MANAGED_DESCRIPTION;
+/** The managed card while Books sign-in is not set up: there is nothing to enter an ID into yet. */
+const NOT_SET_UP_DESCRIPTION =
+  "Books sign-in is not set up on this environment, so no company can be connected yet. Your platform administrator can set it up.";
+
+function descriptionFor(entities: readonly BooksEntityDto[], configured: boolean): string {
+  if (entities.length === 1) return STATUS_DESCRIPTION;
+  return configured ? MANAGED_DESCRIPTION : NOT_SET_UP_DESCRIPTION;
 }
 
 /**
@@ -195,7 +200,7 @@ export function toBooksCardModel(input: {
     kind: "ready",
     configured: status.configured,
     canManage: input.managedAt === undefined && input.manage,
-    description: descriptionFor(entities),
+    description: descriptionFor(entities, status.configured),
     managedElsewhere:
       input.managedAt === undefined ? null : { href: input.manage ? input.managedAt : null },
     rows: entities.map((entity) =>

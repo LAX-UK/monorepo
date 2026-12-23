@@ -148,19 +148,22 @@ export class AccountingWatch {
         page: "/admin/finance/accounting",
       });
     }
-    // A payment held by its invoice for hours: the same delayed-accounting alert, for payments.
-    // Only Bid payments are counted (the reader filters on product), so the tag is always Bid's.
+    // A payment held by its invoice for hours: the same delayed-accounting alert, for payments,
+    // raised for each company that has any (Bid's are London Auction Xchange's, Shop's London Art
+    // Exchange's).
     const waiting = await this.deps.attention.waitingPayments(
       modes,
       new Date(now.getTime() - PAYMENT_WAITING_AFTER_MS),
     );
-    const paymentWaiting = waiting.count > 0 && waiting.oldestSince !== null;
-    if (paymentWaiting) {
+    let paymentWaiting = false;
+    for (const company of waiting) {
+      if (company.count === 0 || company.oldestSince === null) continue;
+      paymentWaiting = true;
       this.deps.alerts.raise(ACCOUNTING_ALERTS.bidInvoiceDelayed, {
-        legalEntity: legalEntityFor("bid"),
+        legalEntity: company.legalEntity,
         documentType: "payment",
-        count: waiting.count,
-        oldestSince: waiting.oldestSince?.toISOString(),
+        count: company.count,
+        oldestSince: company.oldestSince.toISOString(),
         modes,
         page: "/admin/finance/accounting?tab=waiting",
       });

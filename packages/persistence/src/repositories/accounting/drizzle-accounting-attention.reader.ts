@@ -12,6 +12,7 @@ import type {
   IAccountingAttentionReader,
   QueueAge,
   StuckRefundReversal,
+  WaitingPayments,
 } from "../../interfaces/accounting.js";
 import { AWAITED_ISSUED } from "../../lib/accounting-awaited.js";
 import {
@@ -78,14 +79,20 @@ export class DrizzleAccountingAttentionReader implements IAccountingAttentionRea
     return { count: row?.count ?? 0, oldestSince: row?.oldest ?? null };
   }
 
-  async waitingPayments(modes: readonly TargetMode[], queuedBefore: Date): Promise<QueueAge> {
-    if (modes.length === 0) return { count: 0, oldestSince: null };
-    const [row] = await this.db
-      .select({ count: sql<number>`count(*)`.mapWith(Number), oldest: min(d.createdAt) })
+  async waitingPayments(
+    modes: readonly TargetMode[],
+    queuedBefore: Date,
+  ): Promise<readonly WaitingPayments[]> {
+    if (modes.length === 0) return [];
+    const rows = await this.db
+      .select({
+        legalEntity: d.legalEntity,
+        count: sql<number>`count(*)`.mapWith(Number),
+        oldest: min(d.createdAt),
+      })
       .from(d)
       .where(
         and(
-          eq(d.product, "bid"),
           eq(d.kind, "payment"),
           eq(d.state, "pending"),
           eq(d.targetProvider, "books"),
@@ -93,8 +100,14 @@ export class DrizzleAccountingAttentionReader implements IAccountingAttentionRea
           lt(d.createdAt, queuedBefore),
           not(AWAITED_ISSUED),
         ),
-      );
-    return { count: row?.count ?? 0, oldestSince: row?.oldest ?? null };
+      )
+      .groupBy(d.legalEntity)
+      .orderBy(asc(d.legalEntity));
+    return rows.map((r) => ({
+      legalEntity: r.legalEntity,
+      count: r.count,
+      oldestSince: r.oldest,
+    }));
   }
 
   async unsettledRemainders(modes: readonly TargetMode[], issuedBefore: Date): Promise<QueueAge> {
