@@ -3,6 +3,7 @@
 import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import * as React from "react";
+import { usePortalContainerScope } from "../../lib/portal-container.js";
 import { cn } from "../../lib/utils.js";
 
 const Sheet = SheetPrimitive.Root;
@@ -42,12 +43,13 @@ const SheetContent = React.forwardRef<
   SheetContentProps
 >(({ side = "right", className, overlayClassName, children, ...props }, ref) => {
   const isBottom = side === "bottom";
+  const scope = usePortalContainerScope<React.ElementRef<typeof SheetPrimitive.Content>>(ref);
 
   return (
     <SheetPortal>
       <SheetOverlay className={overlayClassName} />
       <SheetPrimitive.Content
-        ref={ref}
+        ref={scope.ref}
         data-lax-motion="sheet"
         data-side={side}
         className={cn(
@@ -58,35 +60,37 @@ const SheetContent = React.forwardRef<
         )}
         {...props}
       >
-        {isBottom ? (
-          <>
-            <div className="sticky top-0 z-10 flex items-center justify-end gap-2 bg-surface-container-lowest/95 px-3 pt-[max(env(safe-area-inset-top,0px),0.5rem)] pb-2 backdrop-blur supports-[backdrop-filter]:bg-surface-container-lowest/80">
+        {scope.provide(
+          isBottom ? (
+            <>
+              <div className="sticky top-0 z-10 flex items-center justify-end gap-2 bg-surface-container-lowest/95 px-3 pt-[max(env(safe-area-inset-top,0px),0.5rem)] pb-2 backdrop-blur supports-[backdrop-filter]:bg-surface-container-lowest/80">
+                <SheetPrimitive.Close
+                  className="relative inline-flex size-11 items-center justify-center rounded-full border border-outline-variant/40 bg-surface-container-high/90 text-on-surface shadow-sm ring-offset-background transition-colors hover:bg-surface-container-highest focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none"
+                  aria-label="Close"
+                >
+                  <X className="size-5" aria-hidden />
+                  <span className="sr-only">Close</span>
+                </SheetPrimitive.Close>
+              </div>
+              <div
+                className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+                data-lenis-prevent
+              >
+                {children}
+              </div>
+            </>
+          ) : (
+            <>
+              {children}
               <SheetPrimitive.Close
-                className="relative inline-flex size-11 items-center justify-center rounded-full border border-outline-variant/40 bg-surface-container-high/90 text-on-surface shadow-sm ring-offset-background transition-colors hover:bg-surface-container-highest focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none"
+                className="absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-md opacity-70 ring-offset-background transition-[opacity,background-color] hover:bg-surface-container-low hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none"
                 aria-label="Close"
               >
                 <X className="size-5" aria-hidden />
                 <span className="sr-only">Close</span>
               </SheetPrimitive.Close>
-            </div>
-            <div
-              className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
-              data-lenis-prevent
-            >
-              {children}
-            </div>
-          </>
-        ) : (
-          <>
-            {children}
-            <SheetPrimitive.Close
-              className="absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-md opacity-70 ring-offset-background transition-[opacity,background-color] hover:bg-surface-container-low hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none"
-              aria-label="Close"
-            >
-              <X className="size-5" aria-hidden />
-              <span className="sr-only">Close</span>
-            </SheetPrimitive.Close>
-          </>
+            </>
+          ),
         )}
       </SheetPrimitive.Content>
     </SheetPortal>
