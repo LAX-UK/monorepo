@@ -27,7 +27,7 @@ export function HomeTextLink({ href, children }: { href: string; children: React
   return (
     <Link
       href={href}
-      className="rounded-lax-badge text-lax-14 font-medium whitespace-nowrap text-lax-fg underline decoration-lax-line-strong underline-offset-4 transition-colors duration-150 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus"
+      className="rounded-lax-badge text-lax-14 font-medium whitespace-nowrap text-lax-fg underline decoration-lax-line-strong underline-offset-4 transition-colors hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus"
     >
       {children}
     </Link>
@@ -63,4 +63,4 @@ export function HomePanel({ className, children }: { className?: string; childre
 
 /** A link that fills a cell or row of a Home card: the hover layer, and a ring drawn inside. */
 export const HOME_CELL_LINK_CLASS =
-  "transition-colors duration-150 hover:bg-lax-hover active:bg-lax-pressed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lax-focus";
+  "transition-colors hover:bg-lax-hover active:bg-lax-pressed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lax-focus";

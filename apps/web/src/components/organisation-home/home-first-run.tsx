@@ -96,7 +96,7 @@ export function HomeFirstRun(props: Props) {
           <li key={card.id}>
             <Link
               href={card.href}
-              className="grid h-full grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 rounded-lax-card border border-lax-line bg-lax-surface p-4 transition-colors duration-150 hover:border-lax-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-5"
+              className="grid h-full grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 rounded-lax-card border border-lax-line bg-lax-surface p-4 transition-colors hover:border-lax-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-5"
             >
               <span
                 aria-hidden

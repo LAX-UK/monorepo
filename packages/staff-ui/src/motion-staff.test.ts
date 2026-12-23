@@ -67,8 +67,9 @@ describe("staff kit motion (docs/design/motion.md, MO11)", () => {
         .trim();
     };
     const tokenSelectors = selectorsOf("--lax-motion-press: 0ms;");
-    expect(tokenSelectors).toContain(
-      ':root:has([data-lax-density="staff"]) :is([data-lax-motion], [data-sonner-toaster])',
+    const flat = tokenSelectors.replace(/\s+/g, " ");
+    expect(flat).toContain(
+      ':root:has([data-lax-density="staff"]) :is([data-lax-motion], [data-sonner-toaster], [data-vaul-drawer], [data-vaul-overlay])',
     );
     expect(tokenSelectors).toContain(':root[data-view-transition="admin"]');
     expect(selectorsOf("--default-transition-duration: var(--lax-motion-hover);")).toBe(

@@ -92,7 +92,7 @@ export function NotificationRow({
       className={cn(
         "group/row relative flex items-start gap-3 py-3 pr-2 pl-4 md:items-center md:gap-4 md:pr-3 md:pl-5",
         "min-h-[72px] md:min-h-16",
-        "motion-safe:transition-colors motion-safe:duration-150",
+        "motion-safe:transition-colors",
         row.href && "hover:bg-lax-hover",
         selection.selected && "bg-lax-selected hover:bg-lax-selected",
         "has-[[data-row-link]:focus-visible]:outline-2 has-[[data-row-link]:focus-visible]:-outline-offset-2 has-[[data-row-link]:focus-visible]:outline-lax-focus has-[[data-row-link]:focus-visible]:outline-solid",

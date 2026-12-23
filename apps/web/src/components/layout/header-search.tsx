@@ -105,7 +105,7 @@ export function HeaderSearchPaletteTrigger({
       variant="ghost"
       onClick={open}
       className={cn(
-        "min-w-0 flex-1 items-center justify-start gap-2 rounded-none border-b text-left transition-[border-color,color,opacity] duration-300 ease-out hover:bg-transparent motion-reduce:transition-none",
+        "min-w-0 flex-1 items-center justify-start gap-2 rounded-none border-b text-left transition-[border-color,color,opacity] hover:bg-transparent motion-reduce:transition-none",
         HEADER_SEARCH_BAR_FROM[fullBarFrom].default.bar,
         headerSearchTriggerClass(tone, className),
       )}

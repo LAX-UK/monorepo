@@ -4,20 +4,22 @@ import type { ReviewStepProps } from "@/components/dashboard/submission-wizard/s
 import { PLATFORM_DEFAULT_CURRENCY, formatMoney } from "@/lib/format-currency";
 import { type WIZARD_STEPS, wizardStepIndex } from "@/lib/forms/submission/step-validation";
 import {
+  DISCLOSURE_ROW,
+  DISCLOSURE_ROW_CHEVRON,
+  DISCLOSURE_ROW_PANEL,
+  DISCLOSURE_ROW_SUMMARY,
+} from "@/lib/marketing/disclosure-look";
+import {
   SPECIALIST_RESPONSE_PROMISE,
   SUBMISSION_AFTER_SUBMIT_HINTS,
   SUBMISSION_FINISH_LATER_LABEL,
   SUBMISSION_SUBMIT_LABEL,
 } from "@/lib/marketing/sell-flow-copy";
 import { evaluateSubmissionQuality } from "@auction/domain";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@auction/ui/components/accordion";
 import { Button } from "@auction/ui/lax/button";
+import { Disclosure } from "@auction/ui/lax/disclosure";
 import { Notice } from "@auction/ui/lax/notice";
+import { cn } from "@auction/ui/lib/utils";
 import type { ItemSubmissionFormValues } from "@auction/validators";
 function formatProvenance(values: ItemSubmissionFormValues): string {
   if (values.provenance.length === 0) return "";
@@ -138,20 +140,24 @@ export function ReviewStep({
         ))}
       </ul>
 
-      <Accordion type="single" collapsible className="border-lax-line">
-        <AccordionItem value="after-submit" className="border-lax-line">
-          <AccordionTrigger className="font-headline text-sm font-semibold text-lax-fg hover:no-underline">
-            What happens after you send
-          </AccordionTrigger>
-          <AccordionContent>
-            <ul className="list-inside list-disc space-y-2 font-body text-sm text-lax-muted">
-              {SUBMISSION_AFTER_SUBMIT_HINTS.map((hint) => (
-                <li key={hint}>{hint}</li>
-              ))}
-            </ul>
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
+      <Disclosure
+        name="review-after-submit"
+        headingAs="h3"
+        title="What happens after you send"
+        className={cn(DISCLOSURE_ROW, "border-lax-line")}
+        summaryClassName={cn(
+          DISCLOSURE_ROW_SUMMARY,
+          "font-headline font-semibold text-lax-fg hover:text-lax-fg hover:no-underline",
+        )}
+        chevronClassName={DISCLOSURE_ROW_CHEVRON}
+        panelClassName={DISCLOSURE_ROW_PANEL}
+      >
+        <ul className="list-inside list-disc space-y-2 font-body text-sm text-lax-muted">
+          {SUBMISSION_AFTER_SUBMIT_HINTS.map((hint) => (
+            <li key={hint}>{hint}</li>
+          ))}
+        </ul>
+      </Disclosure>
 
       <div className="flex flex-col gap-3">
         {canSubmitForReview ? (

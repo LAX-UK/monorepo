@@ -100,7 +100,7 @@ function QuickLookImageStrip({
             variant="ghost"
             onClick={() => onSelect(index)}
             className={cn(
-              "relative h-auto min-h-0 overflow-hidden border-2 p-0 in-data-[lax-density=client]:px-0 font-normal transition-[opacity,border-color] duration-[var(--lax-motion-hover)] ease-[var(--lax-ease-out)] focus-visible:border-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-0 focus-visible:ring-offset-0",
+              "relative h-auto min-h-0 overflow-hidden border-2 p-0 in-data-[lax-density=client]:px-0 font-normal transition-[opacity,border-color] focus-visible:border-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-0 focus-visible:ring-offset-0",
               index === activeIndex
                 ? "border-primary hover:bg-transparent"
                 : "border-transparent opacity-70 hover:opacity-100 hover:bg-transparent",
@@ -190,7 +190,7 @@ export function QuickLookBody({
             alt={vm.imageAlt}
             label="Lot artwork"
             className="pointer-events-none absolute inset-0 size-full"
-            imgClassName="size-full object-contain object-center motion-safe:transition-opacity motion-safe:duration-300"
+            imgClassName="size-full object-contain object-center"
             sizes="(max-width: 640px) 100vw, 480px"
             priority
           />

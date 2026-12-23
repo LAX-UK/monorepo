@@ -47,6 +47,14 @@ export type DisclosureProps = {
   /** Panels with the same name open one at a time. */
   name?: string;
   className?: string;
+  /** Joined to the summary's classes (merged, so it can replace a kit class). */
+  summaryClassName?: string;
+  /** Joined to the panel's classes (merged, so it can replace a kit class). */
+  panelClassName?: string;
+  /** Joined to the chevron's classes (merged, so it can replace a kit class). */
+  chevronClassName?: string;
+  /** Leaves the trailing chevron out, for a title that draws its own (turn it with `group-open/d:`). */
+  hideChevron?: boolean;
 };
 
 function Panel({
@@ -58,15 +66,24 @@ function Panel({
   headingAs,
   name,
   className,
+  summaryClassName,
+  panelClassName,
+  chevronClassName,
+  hideChevron,
 }: Omit<DisclosureProps, "defaultOpen" | "framed">) {
   if (disabled) {
     return (
       <div data-slot="disclosure-disabled" className={className}>
         <div className={STATIC_ROW}>
           <Title as={headingAs}>{title}</Title>
-          <ChevronDown aria-hidden className={cn(CHEVRON, "text-lax-disabled-fg")} />
+          {hideChevron ? null : (
+            <ChevronDown
+              aria-hidden
+              className={cn(CHEVRON, "text-lax-disabled-fg", chevronClassName)}
+            />
+          )}
         </div>
-        {open ? <div className={PANEL}>{children}</div> : null}
+        {open ? <div className={cn(PANEL, panelClassName)}>{children}</div> : null}
       </div>
     );
   }
@@ -83,11 +100,11 @@ function Panel({
           }
         : {})}
     >
-      <summary data-slot="disclosure-summary" className={SUMMARY}>
+      <summary data-slot="disclosure-summary" className={cn(SUMMARY, summaryClassName)}>
         <Title as={headingAs}>{title}</Title>
-        <ChevronDown aria-hidden className={CHEVRON} />
+        {hideChevron ? null : <ChevronDown aria-hidden className={cn(CHEVRON, chevronClassName)} />}
       </summary>
-      <div data-slot="disclosure-panel" className={PANEL}>
+      <div data-slot="disclosure-panel" className={cn(PANEL, panelClassName)}>
         {children}
       </div>
     </details>
@@ -100,29 +117,18 @@ function Panel({
  * `summary`: the closed panel stays in the page and page search opens it.
  */
 export function Disclosure({
-  title,
-  children,
   defaultOpen,
   open,
-  onOpenChange,
-  disabled,
   framed = false,
-  headingAs,
-  name,
   className,
+  ...rest
 }: DisclosureProps) {
   return (
     <Panel
-      title={title}
+      {...rest}
       open={open ?? defaultOpen ?? false}
-      {...(onOpenChange ? { onOpenChange } : {})}
-      {...(disabled !== undefined ? { disabled } : {})}
-      {...(headingAs ? { headingAs } : {})}
-      {...(name ? { name } : {})}
       className={cn(framed && FRAME, className)}
-    >
-      {children}
-    </Panel>
+    />
   );
 }
 
@@ -187,6 +193,10 @@ export type DisclosureItemProps = {
   headingAs?: Heading;
   disabled?: boolean;
   className?: string;
+  summaryClassName?: string;
+  panelClassName?: string;
+  chevronClassName?: string;
+  hideChevron?: boolean;
   /** Set by `DisclosureGroup`. */
   name?: string;
   /** Set by `DisclosureGroup`. */
@@ -200,24 +210,16 @@ export type DisclosureItemProps = {
  * children of the group.
  */
 export function DisclosureItem({
-  title,
-  children,
-  headingAs,
-  disabled,
+  value: _value,
   className,
-  name,
   defaultOpen,
+  ...rest
 }: DisclosureItemProps) {
   return (
     <Panel
-      title={title}
+      {...rest}
       open={defaultOpen ?? false}
-      {...(disabled !== undefined ? { disabled } : {})}
-      {...(headingAs ? { headingAs } : {})}
-      {...(name ? { name } : {})}
       className={cn("border-b border-lax-line last:border-b-0", className)}
-    >
-      {children}
-    </Panel>
+    />
   );
 }

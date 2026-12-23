@@ -9,7 +9,7 @@ type Props = {
 };
 
 const LINK_CLASS =
-  "rounded-lax-badge underline decoration-lax-line-strong underline-offset-4 transition-colors duration-150 hover:text-lax-fg hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus";
+  "rounded-lax-badge underline decoration-lax-line-strong underline-offset-4 transition-colors hover:text-lax-fg hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus";
 
 /**
  * Things to know that are not this member's to do ("Waiting for an owner or admin to choose…").

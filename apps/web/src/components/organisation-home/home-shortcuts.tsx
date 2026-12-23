@@ -27,7 +27,7 @@ export function HomeShortcuts({ shortcuts }: { shortcuts: readonly HomeLinkView[
                 <li key={shortcut.id}>
                   <Link
                     href={shortcut.href}
-                    className="flex h-11 items-center gap-3 rounded-lax-menu px-4 text-lax-14 font-medium text-lax-fg transition-colors duration-150 hover:bg-lax-hover active:bg-lax-pressed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lax-focus"
+                    className="flex h-11 items-center gap-3 rounded-lax-menu px-4 text-lax-14 font-medium text-lax-fg transition-colors hover:bg-lax-hover active:bg-lax-pressed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lax-focus"
                   >
                     <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
                     {shortcut.label}

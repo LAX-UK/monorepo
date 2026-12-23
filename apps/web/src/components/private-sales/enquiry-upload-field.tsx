@@ -127,7 +127,7 @@ export function EnquiryUploadField({
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          "flex flex-col items-center gap-1 rounded-lax-control border-[1.5px] border-dashed px-4 py-4 text-center text-lax-13 text-lax-muted transition-colors duration-150",
+          "flex flex-col items-center gap-1 rounded-lax-control border-[1.5px] border-dashed px-4 py-4 text-center text-lax-13 text-lax-muted transition-colors",
           dragging ? "border-lax-ink bg-lax-hover" : "border-lax-control-edge bg-lax-sunken",
         )}
       >

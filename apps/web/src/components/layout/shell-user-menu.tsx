@@ -166,7 +166,7 @@ export function ShellUserMenu({ user, role, account = null }: ShellUserMenuProps
             </span>
             <ChevronDown
               className={cn(
-                "hidden size-4 shrink-0 text-on-surface-variant transition-transform duration-200 motion-reduce:transition-none lg:block",
+                "hidden size-4 shrink-0 text-on-surface-variant transition-transform motion-reduce:transition-none lg:block",
                 open ? "rotate-180" : "",
               )}
               aria-hidden

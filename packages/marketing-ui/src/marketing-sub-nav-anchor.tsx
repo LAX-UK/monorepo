@@ -227,7 +227,7 @@ export function MarketingSubNavAnchor({
           "w-full border-b border-outline-variant bg-surface/95 backdrop-blur-md supports-[backdrop-filter]:bg-surface/90",
           readingBar && "absolute inset-x-0 top-0",
           hidden ? "invisible -translate-y-2 opacity-0" : "visible translate-y-0 opacity-100",
-          "motion-safe:transition-[opacity,transform,visibility] motion-safe:duration-200",
+          "motion-safe:transition-[opacity,transform,visibility]",
         )}
       >
         <div

@@ -23,9 +23,11 @@
  * and LAX Account show and hide the sheet at once (a closed layer with no animation unmounts at
  * once). Bid's in-app switch is written beside the OS setting.
  *
- * Staff timings are not here yet. The staff token scope reaches a portalled layer only through
- * the `[data-lax-motion]` selector in packages/staff-ui/src/theme.css, so until that selector
- * also names the vaul sheet and scrim, a bottom sheet on a staff page runs the public timings.
+ * Staff pages (the staff shell is in the document) fade the sheet only, like every other staff
+ * layer in motion.css: no slide, at the staff timings. The staff token scope names the vaul sheet
+ * and scrim (`[data-vaul-drawer]`, `[data-vaul-overlay]` in packages/staff-ui/src/theme.css), so
+ * the tokens below already carry the staff values there. A release that springs back stays on
+ * vaul's inline 500ms; a swipe-dismiss runs the exit timing below.
  */
 
 /* The sheet. */
@@ -57,6 +59,17 @@
   animation-duration: var(--lax-motion-panel-exit);
   animation-timing-function: var(--lax-ease-in);
   animation-fill-mode: forwards;
+}
+
+/* Staff pages: fade only. Only the name changes: the panel timings above apply, like every other staff layer. The scrim already fades. */
+:root:has([data-lax-density="staff"])
+  [data-vaul-drawer][data-vaul-drawer-direction="bottom"][data-state="open"] {
+  animation-name: lax-fade-in;
+}
+
+:root:has([data-lax-density="staff"])
+  [data-vaul-drawer][data-vaul-drawer-direction="bottom"][data-state="closed"] {
+  animation-name: lax-fade-out;
 }
 
 /* Reduced motion: no movement. Public products fade over the fade token. */

@@ -1,5 +1,5 @@
 import { cn } from "@auction/ui";
-import { ChevronDownIcon } from "lucide-react";
+import { Disclosure } from "@auction/ui/lax/disclosure";
 import type { ReactNode } from "react";
 import { useId } from "react";
 
@@ -24,8 +24,8 @@ export type MarketingDetailAccordionProps = {
 };
 
 /**
- * Bid lot-page accordion: hairline rules, label-caps triggers, body-copy panels. Native `details`
- * and `summary`, so it ships no script, a closed answer stays in the page and page search opens it.
+ * Bid lot-page accordion: hairline rules, label-caps triggers, body-copy panels, drawn by the kit
+ * `Disclosure` (native `details` and `summary`), so it ships no script, a closed answer stays in the page and page search opens it.
  * The open fade follows in a separate change (CSS only, `::details-content`).
  */
 export function MarketingDetailAccordion({
@@ -40,31 +40,19 @@ export function MarketingDetailAccordion({
   return (
     <div className={cn("w-full border-t border-outline-variant/40", className)}>
       {items.map((item) => (
-        <details
+        <Disclosure
           key={item.id}
-          data-slot="disclosure"
-          className="group/d border-b border-outline-variant/40"
+          title={item.title}
+          className="border-b border-outline-variant/40"
+          summaryClassName="min-h-11 items-start rounded-md py-4 font-label text-sm font-semibold text-on-surface hover:text-on-surface"
+          chevronClassName="size-5 text-on-surface"
+          panelClassName="pb-8 font-[family-name:inherit] text-sm leading-7 text-on-surface-variant"
+          {...(Heading ? { headingAs: Heading } : {})}
           {...(exclusive ? { name } : {})}
-          {...(defaultOpen.includes(item.id) ? { open: true } : {})}
+          {...(defaultOpen.includes(item.id) ? { defaultOpen: true } : {})}
         >
-          <summary
-            data-slot="disclosure-summary"
-            className="flex min-h-11 w-full cursor-pointer list-none items-start justify-between gap-4 rounded-md py-4 text-left font-label text-sm font-semibold text-on-surface outline-none marker:content-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden"
-          >
-            {Heading ? (
-              <Heading className="m-0 min-w-0 flex-1 text-inherit [font:inherit]">
-                {item.title}
-              </Heading>
-            ) : (
-              <span className="min-w-0 flex-1">{item.title}</span>
-            )}
-            <ChevronDownIcon
-              aria-hidden
-              className="pointer-events-none size-5 shrink-0 text-on-surface transition-transform duration-lax-enter group-open/d:rotate-180 motion-reduce:transition-none"
-            />
-          </summary>
-          <div className="pb-8 text-sm leading-7 text-on-surface-variant">{item.content}</div>
-        </details>
+          {item.content}
+        </Disclosure>
       ))}
     </div>
   );
