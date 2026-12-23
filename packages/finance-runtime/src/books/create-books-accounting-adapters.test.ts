@@ -1,5 +1,10 @@
 import { buildContact } from "@auction/accounting-domain";
-import { ART_LIVE_ORGANISATION_ID, BOOKS_ORGANISATIONS } from "@auction/accounting-zoho-books";
+import {
+  ART_LIVE_ORGANISATION_ID,
+  BOOKS_ORGANISATIONS,
+  BOOKS_TEST_DEPLOYMENT_ORGANISATIONS,
+  TEST_SHARED_ORGANISATION_ID,
+} from "@auction/accounting-zoho-books";
 import { BID_ORG_ID, rawOrgSettings } from "@auction/accounting-zoho-books/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBooksAccountingAdapters } from "./create-books-accounting-adapters.js";
@@ -47,6 +52,29 @@ describe("Books accounting adapters", () => {
     expect(
       createBooksAccountingAdapters({ ZOHO_BOOKS_ORG_CONFIG: config("test") })?.destinations,
     ).toEqual({});
+  });
+
+  it("reads the test table only on APP_ENV=test, with both entities on the one shared organisation", () => {
+    const raw = rawOrgSettings() as Record<string, Record<string, unknown>>;
+    const shared = JSON.stringify(
+      Object.fromEntries(
+        Object.entries(raw).map(([k, v]) => [
+          k,
+          { ...v, environment: "test", organizationId: TEST_SHARED_ORGANISATION_ID },
+        ]),
+      ),
+    );
+    const test = createBooksAccountingAdapters({ ZOHO_BOOKS_ORG_CONFIG: shared, APP_ENV: "test" });
+    expect(test?.destinations).toEqual(BOOKS_TEST_DEPLOYMENT_ORGANISATIONS);
+    for (const APP_ENV of ["production", "development", undefined] as const) {
+      expect(() =>
+        createBooksAccountingAdapters({ ZOHO_BOOKS_ORG_CONFIG: shared, APP_ENV }),
+      ).toThrow("zoho_books_config_org_configs_shared_organization");
+      expect(
+        createBooksAccountingAdapters({ ZOHO_BOOKS_ORG_CONFIG: config("test"), APP_ENV })
+          ?.destinations,
+      ).toEqual({});
+    }
   });
 
   it("binds a test_org product to its test organisation, and refuses to start when the settings call it live", () => {

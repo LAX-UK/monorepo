@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { TargetMode } from "@auction/accounting-domain";
-import { BOOKS_ORGANISATIONS } from "@auction/accounting-zoho-books";
+import { booksOrganisationsFor } from "@auction/accounting-zoho-books";
 import type { createDb } from "@auction/db";
 import type { IEmailService } from "@auction/email";
 import {
@@ -79,13 +79,17 @@ export function createAccountingRuntime(deps: {
   /** Where the status check's finance tasks are written (domain events, with their alert). */
   domainEventSink: IWorkerDomainEventSink;
 }): AccountingRuntime | undefined {
-  const adapters = createBooksAccountingAdapters(deps.env, BOOKS_ORGANISATIONS, {
-    redis: deps.redis,
-    tokenStore: new DrizzleZohoTokenStore(deps.db),
-    logger: {
-      log: (level, event, fields) => deps.log[level]({ ...fields, event }, event),
+  const adapters = createBooksAccountingAdapters(
+    deps.env,
+    booksOrganisationsFor(deps.env.APP_ENV),
+    {
+      redis: deps.redis,
+      tokenStore: new DrizzleZohoTokenStore(deps.db),
+      logger: {
+        log: (level, event, fields) => deps.log[level]({ ...fields, event }, event),
+      },
     },
-  });
+  );
   if (!adapters) return undefined;
   const repos = createAccountingRepositories(deps.db, { now: () => new Date() });
   // One sink for every accounting alert: logged, and sent to Sentry where the alert rules page.

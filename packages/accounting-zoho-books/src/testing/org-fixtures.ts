@@ -71,9 +71,8 @@ export interface OrgFixtureOptions {
  * The raw settings the organisations are read from, as the start-up code would receive them.
  *
  * London Art Exchange (Shop, lax.art) is NOT VAT registered, matching the live Books organisation.
- * The Bid organisation does not exist yet and its VAT status is an open question for the owners
- * and accountant: this fixture models it as registered only so the VAT paths have an organisation
- * to run against. It is not a statement about the real company.
+ * The Bid organisation's VAT status is an open question for the owners and accountant: this
+ * fixture models it as registered only so the VAT paths have an organisation to run against. It is not a statement about the real company.
  */
 export function rawOrgSettings(options: OrgFixtureOptions = {}): Record<string, unknown> {
   return {
