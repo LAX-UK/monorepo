@@ -19,11 +19,13 @@ import {
   lot,
   lotFulfilment,
   payment,
+  paymentRefund,
   processedStripeEvents,
   saleSellerTerms,
 } from "@auction/db/schema";
 import {
   DrizzleAccountPurchaseFactsReader,
+  DrizzleAdminWorkItemsReader,
   DrizzleBidInvoiceBooksReader,
   DrizzleBidInvoiceRepository,
   DrizzleBidReinvoiceReader,
@@ -31,12 +33,15 @@ import {
   DrizzlePaySeveralInvoiceFlagsReader,
   DrizzlePaymentRefundRepository,
   DrizzlePaymentRepository,
+  DrizzlePaymentWebhookLookupReader,
+  DrizzlePayoutRepository,
   DrizzleUnappliedMoneyReader,
   createAccountingRepositories,
 } from "@auction/persistence/repositories";
 import { and, eq, inArray, like, sql } from "drizzle-orm";
 import type Stripe from "stripe";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { FakeChargeRefunds } from "../../test/fake-charge-refunds.js";
 import { transactionRunnerFromDb } from "../../test/transaction-runner-from-db.js";
 import {
   deleteIdentityUserFixtures,
@@ -46,8 +51,11 @@ import { DomainEventSink } from "../domain-event-sink.js";
 import { DomainEventPublisher } from "../domain-event.publisher.js";
 import { PurchaseCandidateReader } from "../organisation-buying/purchase-candidate.reader.js";
 import { PurchaseInvoiceBooksService } from "../organisation-buying/purchase-invoice-books.service.js";
+import { refundBlockedCapture } from "../payment/payment-blocked-capture-ops.js";
 import { PaymentCaptureService } from "../payment/payment-capture.service.js";
 import { UnappliedMoneyRecorder } from "../payment/unapplied-money.recorder.js";
+import { PayoutAdjustmentService } from "../payout/payout-adjustment.service.js";
+import { handleChargeRefunded } from "../stripe-webhook/checkout-refund-handlers.js";
 import { PaymentIntentSucceededHandler } from "../stripe-webhook/payment-intent-succeeded.handler.js";
 import type { StripePaymentWebhookDeps } from "../stripe-webhook/payment-webhook-lookup.js";
 import { BidReinvoiceService } from "./bid-reinvoice.service.js";
@@ -99,6 +107,38 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     unappliedMoney: recorder,
     paymentEligibility: null,
   } as unknown as StripePaymentWebhookDeps);
+  const refundLedger = new DrizzlePaymentRefundRepository(db);
+  const payouts = new DrizzlePayoutRepository(db);
+  const chargeRefunds = new FakeChargeRefunds();
+  const refundWebhookDeps = {
+    transactionRunner: runner,
+    paymentWebhookLookup: new DrizzlePaymentWebhookLookupReader(db),
+    payments,
+    payoutRepository: payouts,
+    paymentRefunds: refundLedger,
+    payoutAdjustments: new PayoutAdjustmentService(
+      runner,
+      payouts,
+      (_root, tx) => new DrizzlePayoutRepository(tx),
+    ),
+    paymentCapture: capture,
+    domainEventSink: events,
+    unappliedMoney: recorder,
+    paymentEligibility: null,
+    chargeRefunds,
+  } as unknown as StripePaymentWebhookDeps;
+  const createRefund = vi.fn();
+  const blockedDeps = {
+    payments,
+    paymentRefunds: refundLedger,
+    transactionRunner: runner,
+    domainEventSink: events,
+    stripePayments: { isConfigured: () => true, createRefund },
+  } as unknown as Parameters<typeof refundBlockedCapture>[0];
+  const blockedItems = async () =>
+    (await new DrizzleAdminWorkItemsReader(db).listBlockedCaptures(500)).filter(
+      (i) => i.sourceId === oldPaymentId,
+    );
   const service = new BidReinvoiceService({
     reader: new DrizzleBidReinvoiceReader(db),
     repository: new DrizzleBidReinvoiceRepository(db, {
@@ -351,6 +391,7 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     await db.delete(buyerDefault).where(eq(buyerDefault.lotId, lotId));
     await db.delete(lotFulfilment).where(eq(lotFulfilment.lotId, lotId));
     await db.delete(saleSellerTerms).where(eq(saleSellerTerms.lotId, lotId));
+    if (ids.length > 0) await db.delete(paymentRefund).where(inArray(paymentRefund.paymentId, ids));
     await db.delete(payment).where(eq(payment.lotId, lotId));
     await db
       .delete(bidInvoice)
@@ -374,6 +415,46 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     await closeDb(db);
   });
 
+  it("refuses late money of the wrong amount through the webhook: the buyer is not asked to pay again", async () => {
+    // The webhook checks the amount before the status, so this is kept as amount_mismatch.
+    const resolve = async (key: string, intent: string) =>
+      db.insert(domainEvent).values({
+        aggregateType: "payment",
+        aggregateId: oldPaymentId,
+        eventType: "payment.unapplied_money_resolved",
+        producer: "apps/api",
+        payload: { dedupeKey: key, via: "charge_refunded", stripeChargeId: `ch_${intent}` },
+        schemaVersion: 1,
+      });
+    for (const [amount, code] of [
+      [130_000, "late_money_overpaid"],
+      [60_000, "late_money_part_paid"],
+    ] as const) {
+      const intent = `pi_mm_${amount}_${run}`;
+      const taken = await webhook.handle(stripeEvent(), {
+        ...succeeded(),
+        id: intent,
+        amount,
+        amount_received: amount,
+        latest_charge: `ch_${intent}`,
+      } as unknown as Stripe.PaymentIntent);
+      expect(taken).toMatchObject({ action: "unapplied_money_recorded" });
+      expect(await unapplied.listOpen({ paymentIntentId: intent, limit: 5 })).toHaveLength(1);
+      const mismatch = await unapplied.listOpen({ paymentIntentId: intent, limit: 5 });
+      expect(mismatch[0]?.reason).toBe("amount_mismatch");
+
+      const status = (await service.status(finance, invoiceId))._unsafeUnwrap();
+      expect(status).toMatchObject({ state: "not_available", code });
+      const refused = await service.reinvoice(finance, invoiceId, { reason: "Wrong amount" });
+      expect(refused._unsafeUnwrapErr()).toMatchObject({ status: 409, code });
+      expect(
+        await db.select().from(bidInvoice).where(eq(bidInvoice.followsInvoiceId, invoiceId)),
+      ).toEqual([]);
+      await resolve(`amount_mismatch:${intent}`, intent);
+      expect(await unapplied.listOpen({ paymentIntentId: intent, limit: 5 })).toEqual([]);
+    }
+  });
+
   it("default, cancelled, late payment succeeds, re-invoice: the new invoice is paid and nothing is charged twice", async () => {
     // The buyer's card payment for the cancelled invoice goes through: kept, never applied.
     const taken = await webhook.handle(stripeEvent(), succeeded());
@@ -381,6 +462,9 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     expect(await unapplied.listOpen({ paymentIntentId: pi, limit: 5 })).toHaveLength(1);
     const [stillCancelled] = await db.select().from(payment).where(eq(payment.id, oldPaymentId));
     expect(stillCancelled?.status).toBe("cancelled");
+
+    // The closed-payment item is in finance's inbox while the money is unapplied.
+    expect(await blockedItems()).toHaveLength(1);
 
     // The card says what it will do before anyone confirms.
     const status = (await service.status(finance, invoiceId))._unsafeUnwrap();
@@ -452,6 +536,25 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     const [lotRow] = await db.select().from(lot).where(eq(lot.id, lotId));
     expect(lotRow).toMatchObject({ winnerId: buyerId, buyerLegalEntityId: buyerEntity });
     expect(Number(lotRow?.currentPrice)).toBe(1000);
+
+    // The money now pays the new invoice: the closed-payment item is gone, and refunding the
+    // charge from it is refused, so the new invoice is never left unpaid.
+    expect(await blockedItems()).toEqual([]);
+    const refund = await refundBlockedCapture(
+      blockedDeps,
+      staffId,
+      "staff",
+      oldPaymentId,
+      ["finance"],
+      "Refund it",
+    );
+    expect(refund._unsafeUnwrapErr()).toMatchObject({
+      status: 409,
+      message: "This money now pays the new invoice. Refund it from that invoice.",
+    });
+    expect(createRefund).not.toHaveBeenCalled();
+    const [stillClosed] = await db.select().from(payment).where(eq(payment.id, oldPaymentId));
+    expect(stillClosed?.status).toBe("cancelled");
 
     // Nothing is paid twice: a second request, with a new key, is refused as already done...
     const again = await service.reinvoice(finance, invoiceId, { reason: "Again" });
@@ -595,5 +698,43 @@ describe.skipIf(!HAS_DB)("re-invoice applies late money (integration)", { timeou
     });
     // It is not also a credit note of the new invoice's own.
     expect(card.creditNotes).toEqual([]);
+  });
+
+  it("a refund of the late charge refunds the new payment, not the cancelled one named in its metadata", async () => {
+    if (!reinvoiced) throw new Error("the first case raises the invoice");
+    chargeRefunds.show(charge, 120_000);
+    const result = await handleChargeRefunded(
+      refundWebhookDeps,
+      { id: `evt_lm_${run}_${randomUUID()}` } as unknown as Stripe.Event,
+      {
+        id: charge,
+        amount: 120_000,
+        amount_refunded: 120_000,
+        currency: "gbp",
+        payment_intent: pi,
+        // The charge was opened for the payment the default cancelled.
+        metadata: { paymentId: oldPaymentId },
+      } as unknown as Stripe.Charge,
+    );
+    expect(result).toMatchObject({ processed: true, action: expect.stringMatching(/refund/) });
+    const [fresh] = await db.select().from(payment).where(eq(payment.id, reinvoiced.newPaymentId));
+    const [old] = await db.select().from(payment).where(eq(payment.id, oldPaymentId));
+    expect(fresh?.status).toBe("refunded");
+    expect(old?.status).toBe("cancelled");
+    const refunds = await db
+      .select({ paymentId: paymentRefund.paymentId, amount: paymentRefund.amountPence })
+      .from(paymentRefund)
+      .where(inArray(paymentRefund.paymentId, [reinvoiced.newPaymentId, oldPaymentId]));
+    expect(refunds).toEqual([{ paymentId: reinvoiced.newPaymentId, amount: 120_000 }]);
+    const refunded = await db
+      .select({ aggregateId: domainEvent.aggregateId })
+      .from(domainEvent)
+      .where(
+        and(
+          eq(domainEvent.eventType, "payment.refunded"),
+          inArray(domainEvent.aggregateId, [reinvoiced.newPaymentId, oldPaymentId]),
+        ),
+      );
+    expect(refunded.map((e) => e.aggregateId)).toEqual([reinvoiced.newPaymentId]);
   });
 });

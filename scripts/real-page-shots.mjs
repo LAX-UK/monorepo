@@ -861,6 +861,11 @@ async function reinvoiceDialog(page) {
   await dialog
     .getByRole("textbox")
     .fill("The buyer paid by bank transfer the day after the default.");
+  // Typing scrolls a long dialog (at 375) down to the field; the shot starts from its top.
+  await dialog.evaluate((el) => {
+    el.scrollTop = 0;
+    for (const child of el.querySelectorAll("*")) child.scrollTop = 0;
+  });
   return dialog;
 }
 

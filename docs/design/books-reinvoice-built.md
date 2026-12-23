@@ -44,6 +44,17 @@ Refused, with the reason shown on the card, and left as they are for a refund (r
   usable intent or charge, money already on the cancelled payment, or a payment already in the
   books against the cancelled invoice. Releasing a parked Books payment against a different invoice
   is not supported (a parked `invoice_cancelled` payment must come out exactly as stored).
+- money of the wrong amount: the webhook checks the amount before the status, so late money of
+  another amount is kept as `amount_mismatch`; it is read the same way and refused as overpaid or
+  part paid;
+- money with no charge id recorded (`late_money_no_charge`): the capture would have to ask Stripe
+  for it inside the locked transaction, which is never done.
+
+After a re-invoice that applied late money, the charge belongs to the new payment: the "Payment
+taken on a closed payment" inbox item is dropped (the invoice has a follow-up, or another payment
+holds the charge), staff cannot refund it from there (409, "This money now pays the new invoice.
+Refund it from that invoice."), and a `charge.refunded` for that charge is matched to the payment
+that holds the charge, not to the cancelled one named in the charge's metadata.
 
 ## What the buyer is told
 

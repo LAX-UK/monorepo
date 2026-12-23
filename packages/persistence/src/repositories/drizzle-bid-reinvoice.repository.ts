@@ -114,6 +114,16 @@ async function creditedBy(
   return { pence, noteReference };
 }
 
+/**
+ * The open tasks that hold money which reached the cancelled payment: the payment webhook checks
+ * the amount before the status, so late money of the wrong amount is kept as `amount_mismatch`,
+ * not `invoice_cancelled`, and must be read the same way.
+ */
+const LATE_MONEY_REASONS: ("invoice_cancelled" | "amount_mismatch")[] = [
+  "invoice_cancelled",
+  "amount_mismatch",
+];
+
 type LateMoneyRead = {
   readonly money: ReinvoiceLateMoney | null;
   readonly refusal: { code: ReinvoiceStoredRefusalCode; message: string } | null;
@@ -142,7 +152,7 @@ async function lateMoneyOf(
   credit: { pence: number; noteReference: string | null },
 ): Promise<LateMoneyRead> {
   const open = await new DrizzleUnappliedMoneyReader(db).listOpen(
-    { paymentId: paid.id, reasons: ["invoice_cancelled"], limit: 5 },
+    { paymentId: paid.id, reasons: LATE_MONEY_REASONS, limit: 5 },
     db,
   );
   const [item] = open;
@@ -168,6 +178,14 @@ async function lateMoneyOf(
     return lateMoneyRefusal(
       "late_money_unreadable",
       "The money that arrived is not recorded clearly enough to apply to a new invoice. Handle it from the payments page.",
+    );
+  }
+  // Applying the money records its charge on the new payment. A charge id that is not recorded
+  // would be looked up at Stripe, which is never done inside this locked transaction.
+  if (!item.stripeChargeId) {
+    return lateMoneyRefusal(
+      "late_money_no_charge",
+      "The money that arrived has no charge recorded yet, so it cannot be applied to a new invoice. Handle it from the payments page.",
     );
   }
   if (paid.stripeChargeId !== null && paid.stripeChargeId === item.stripeChargeId) {
@@ -388,7 +406,7 @@ export class DrizzleBidReinvoiceRepository implements IBidReinvoiceRepository {
       const unapplied = new DrizzleUnappliedMoneyReader(database);
       for (const row of lockedPayments) {
         const open = await unapplied.listOpen(
-          { paymentId: row.id, reasons: ["invoice_cancelled"], limit: 5 },
+          { paymentId: row.id, reasons: LATE_MONEY_REASONS, limit: 5 },
           database,
         );
         for (const task of open) await unapplied.lockKey(database, task.dedupeKey);
@@ -411,7 +429,9 @@ export class DrizzleBidReinvoiceRepository implements IBidReinvoiceRepository {
       // The payment that was made for the credited invoice says who bought it and what the seller
       // was to be paid; the new invoice takes the same, unchanged.
       const paid = read.paid;
-      if (!paid) return refuse("not_credited", "This invoice has no payment record to follow.");
+      if (!paid) {
+        return refuse("payment_record_missing", "This invoice has no payment record to follow.");
+      }
       if (paid.status !== "cancelled") {
         return refuse(
           "payment_not_cancelled",
@@ -426,7 +446,7 @@ export class DrizzleBidReinvoiceRepository implements IBidReinvoiceRepository {
       const late = read.view.lateMoney;
       if (late && !this.lateMoney) {
         return refuse(
-          "late_money_unreadable",
+          "late_money_not_supported_here",
           "Money has arrived for the cancelled invoice, and this environment cannot apply it to a new invoice.",
         );
       }

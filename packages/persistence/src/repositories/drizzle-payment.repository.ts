@@ -9,7 +9,20 @@ import {
   paymentExternalRef,
   sale,
 } from "@auction/db/schema";
-import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { InferSelectModel, SQL } from "drizzle-orm";
 import type {
   AdminPaymentTableRowDto,
@@ -154,6 +167,28 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
       .where(eq(buyerDefault.paymentId, paymentId))
       .limit(1);
     return row !== undefined;
+  }
+
+  async isBlockedMoneyApplied(paymentId: string, stripeChargeId: string | null): Promise<boolean> {
+    const [closed] = await this.db
+      .select({ invoiceId: payment.invoiceId })
+      .from(payment)
+      .where(eq(payment.id, paymentId));
+    if (closed?.invoiceId) {
+      const [follower] = await this.db
+        .select({ id: bidInvoice.id })
+        .from(bidInvoice)
+        .where(eq(bidInvoice.followsInvoiceId, closed.invoiceId))
+        .limit(1);
+      if (follower) return true;
+    }
+    if (!stripeChargeId) return false;
+    const [holder] = await this.db
+      .select({ id: payment.id })
+      .from(payment)
+      .where(and(eq(payment.stripeChargeId, stripeChargeId), ne(payment.id, paymentId)))
+      .limit(1);
+    return holder !== undefined;
   }
 
   findBlockedCapture(paymentId: string): Promise<BlockedCapture | null> {

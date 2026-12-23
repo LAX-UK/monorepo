@@ -49,7 +49,7 @@ describe("reinvoiceVm", () => {
     expect(vm).toMatchObject({
       kind: "available",
       dialog: {
-        description: REINVOICE_COPY.dialogDescriptionPaid("£114,400.00"),
+        description: REINVOICE_COPY.dialogDescriptionPaid,
         contactBuyer: REINVOICE_COPY.contactBuyerPaid,
       },
     });
@@ -57,7 +57,7 @@ describe("reinvoiceVm", () => {
       label: "Already paid",
       value: "£114,400.00",
     });
-    expect(REINVOICE_COPY.dialogDescriptionPaid("£114,400.00")).toMatch(
+    expect(REINVOICE_COPY.dialogDescriptionPaid).toMatch(
       /payment is applied to it, so the new invoice is paid at once/,
     );
     // The other case never claims money has arrived.

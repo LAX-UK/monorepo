@@ -32,6 +32,7 @@ import {
   DrizzleBidReinvoiceRepository,
 } from "./drizzle-bid-reinvoice.repository.js";
 import { DrizzleLotReofferRepository } from "./drizzle-lot-reoffer.repository.js";
+import { DrizzlePaymentRepository } from "./drizzle-payment.repository.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
 
@@ -621,7 +622,7 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
     /** What the payment webhook leaves for a payment taken on a cancelled payment. */
     async function lateMoney(
       s: { paymentId: string },
-      over: { amountCents?: number; group?: boolean; pi?: string } = {},
+      over: { amountCents?: number; group?: boolean; pi?: string; noCharge?: boolean } = {},
     ) {
       const pi = over.pi ?? `pi_late_${randomUUID()}`;
       const key = `invoice_cancelled:${pi}`;
@@ -635,7 +636,7 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
           paymentId: s.paymentId,
           paymentGroupId: over.group ? randomUUID() : null,
           stripePaymentIntentId: pi,
-          stripeChargeId: `ch_${pi}`,
+          stripeChargeId: over.noCharge ? null : `ch_${pi}`,
           stripeCustomerId: null,
           amountCents: over.amountCents ?? 120_000,
           currency: "GBP",
@@ -759,6 +760,90 @@ describe.skipIf(!HAS_DB)("re-invoice after a credit note (integration)", () => {
         const view = await reader.read(s.invoiceId, "dry_run");
         expect(view?.lateMoneyRefusal?.message).toMatch(/\w/);
       }
+    });
+
+    it("refuses money with no charge recorded, so Stripe is never asked inside the transaction", async () => {
+      const s = await defaultedSale();
+      await lateMoney(s, { noCharge: true });
+      expect(await run(s.invoiceId)).toMatchObject({
+        kind: "refused",
+        code: "late_money_no_charge",
+      });
+    });
+
+    it("reads late money kept as an amount mismatch, and refuses it with the reason", async () => {
+      const s = await defaultedSale();
+      const pi = `pi_mm_${randomUUID()}`;
+      await db.insert(domainEvent).values({
+        aggregateType: "payment",
+        aggregateId: s.paymentId,
+        eventType: "payment.unapplied_money_received",
+        producer: "apps/api",
+        payload: {
+          reason: "amount_mismatch",
+          paymentId: s.paymentId,
+          paymentGroupId: null,
+          stripePaymentIntentId: pi,
+          stripeChargeId: `ch_${pi}`,
+          stripeCustomerId: null,
+          amountCents: 60_000,
+          currency: "GBP",
+          dedupeKey: `amount_mismatch:${pi}`,
+        },
+        schemaVersion: 1,
+      });
+      expect(await run(s.invoiceId)).toMatchObject({
+        kind: "refused",
+        code: "late_money_part_paid",
+      });
+    });
+
+    const blockedEvent = (paymentId: string, chargeId: string) =>
+      db.insert(domainEvent).values({
+        aggregateType: "payment",
+        aggregateId: paymentId,
+        eventType: "payment.capture_blocked_terminal_status",
+        payload: {
+          paymentId,
+          stripePaymentIntentId: `pi_${chargeId}`,
+          stripeChargeId: chargeId,
+          amountCents: 120_000,
+          statusBefore: "cancelled",
+        },
+        producer: "integration-test",
+        schemaVersion: 1,
+      });
+    const inbox = async (paymentId: string) =>
+      (await new DrizzleAdminWorkItemsReader(db).listBlockedCaptures(500)).filter(
+        (i) => i.sourceId === paymentId,
+      );
+
+    it("drops the closed-payment item once the invoice has a follow-up", async () => {
+      const s = await defaultedSale();
+      await blockedEvent(s.paymentId, `ch_follow_${randomUUID()}`);
+      expect(await inbox(s.paymentId)).toHaveLength(1);
+      expect((await run(s.invoiceId)).kind).toBe("raised");
+      expect(await inbox(s.paymentId)).toEqual([]);
+    });
+
+    it("drops the closed-payment item once another payment holds its charge", async () => {
+      const s = await defaultedSale();
+      const chargeId = `ch_held_${randomUUID()}`;
+      await blockedEvent(s.paymentId, chargeId);
+      expect(await inbox(s.paymentId)).toHaveLength(1);
+      const [source] = await db.select().from(payment).where(eq(payment.id, s.paymentId));
+      const { id: _id, ...copy } = source as typeof payment.$inferSelect;
+      await db.insert(payment).values({
+        ...copy,
+        invoiceId: null,
+        status: "captured",
+        stripeChargeId: chargeId,
+        stripePaymentIntentId: null,
+      });
+      expect(await inbox(s.paymentId)).toEqual([]);
+      expect(
+        await new DrizzlePaymentRepository(db).isBlockedMoneyApplied(s.paymentId, chargeId),
+      ).toBe(true);
     });
 
     it("points the closed-payment work item at the lot's Buyer default card", async () => {

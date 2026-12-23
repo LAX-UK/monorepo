@@ -32,14 +32,14 @@ export const REINVOICE_COPY = {
   confirm: "Raise new invoice",
   /** Nothing has been paid since the default: the buyer pays the new invoice themselves. */
   dialogDescription:
-    "A new invoice is raised for the same lot, the same buyer and the same amount, and the buyer pays it. Nothing is charged to them. The cancelled invoice and its credit note are not changed.",
+    "A new invoice is raised for the same lot, the same buyer and the same amount, and the buyer pays it. The buyer is asked to pay it; LAX does not charge their card. The cancelled invoice and its credit note are not changed.",
   /** The buyer already paid after the default: that payment becomes the new invoice's payment. */
-  dialogDescriptionPaid: (amount: string) =>
-    `The buyer has already paid ${amount} since the sale was cancelled. A new invoice is raised for the same lot, the same buyer and the same amount, and that payment is applied to it, so the new invoice is paid at once. The cancelled invoice and its credit note are not changed.`,
+  dialogDescriptionPaid:
+    "The buyer has already paid since the sale was cancelled. A new invoice is raised for the same lot, the same buyer and the same amount, and that payment is applied to it, so the new invoice is paid at once. The cancelled invoice and its credit note are not changed.",
   contactBuyer:
-    "LAX does not tell the buyer that the sale is back on. Once the books issue the new invoice they email it to the buyer (live only). Contact the buyer yourself to say the sale has been taken up again.",
+    "LAX does not tell the buyer that the sale is back on. Once the books issue the new invoice they email it to the buyer only from the live books, not in test. Contact the buyer yourself to say the sale has been taken up again.",
   contactBuyerPaid:
-    "LAX does not tell the buyer that the sale is back on or that their payment has been applied. Once the books issue the new invoice they email it to the buyer (live only). Contact the buyer yourself.",
+    "LAX does not tell the buyer that the sale is back on or that their payment has been applied. Once the books issue the new invoice they email it to the buyer only from the live books, not in test. Contact the buyer yourself.",
   reasonLabel: "Reason",
   reasonHelp: "Kept in the audit log.",
   reasonPlaceholder: "For example: the buyer paid by bank transfer the day after the default.",
@@ -88,7 +88,7 @@ export function reinvoiceVm(
           description:
             status.lateMoneyMinor === null
               ? REINVOICE_COPY.dialogDescription
-              : REINVOICE_COPY.dialogDescriptionPaid(formatStaffMoney(status.lateMoneyMinor)),
+              : REINVOICE_COPY.dialogDescriptionPaid,
           confirmLabel: REINVOICE_COPY.confirm,
           facts: [
             ...(status.creditedInvoiceNumber
@@ -129,7 +129,10 @@ export const REINVOICE_STATE_CHANGED_CODES: ReadonlySet<string> = new Set([
   "sold_on_atg",
   "artwork_offered_elsewhere",
   "money_paused",
+  "payment_record_missing",
   "late_money_unreadable",
+  "late_money_no_charge",
+  "late_money_not_supported_here",
   "late_money_more_than_one",
   "late_money_in_group",
   "late_money_overpaid",

@@ -160,6 +160,15 @@ export async function refundBlockedCapture(
   }
   const blocked = await deps.payments.findBlockedCapture(paymentId);
   if (!blocked) return err(new AuthzError("No payment was taken on this one", 409));
+  // After a re-invoice the money pays the new invoice: refunding the charge from here would take
+  // it back from a paid invoice. It is refunded from that invoice instead.
+  if (await deps.payments.isBlockedMoneyApplied(paymentId, blocked.stripeChargeId)) {
+    return err(
+      new AuthzError("This money now pays the new invoice. Refund it from that invoice.", 409, {
+        code: "blocked_capture_money_applied",
+      }),
+    );
+  }
   const chargeId = blocked.stripeChargeId ?? payment.stripeChargeId;
   if (!chargeId) {
     return err(new PaymentProviderError("Cannot refund: no Stripe charge was recorded", 400));
