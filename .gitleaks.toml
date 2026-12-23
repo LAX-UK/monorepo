@@ -12,6 +12,8 @@ paths = [
   # Vitest-only HMAC fixture; historical commits used a hex-looking literal.
   '''apps/api/src/routes/auth-email-change\.routes\.test\.ts''',
   '''packages/auth/src/oidc-first-party-consent\.test\.ts''',
+  # Vitest-only sealing key for the bank refund tests (a counting hex string, not a real key).
+  '''apps/api/src/services/direct-bank-refund/(bank-source-sealer|direct-bank-refund\.service)\.test\.ts''',
   # Server-side fetch fixtures use synthetic internal base URLs, not secrets.
   '''apps/web/src/lib/data/http/.*\.server\.test\.ts''',
   '''apps/web/src/app/api/display/.*\.test\.ts''',
