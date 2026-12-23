@@ -179,6 +179,11 @@ export function useFeatureOnHome({ canManage }: { canManage: boolean }) {
           }
           return next;
         });
+        // That earlier change may have lost its clean-up while this one ran (the refresh ended and
+        // the token had moved on), so queue it again; the effect clears it once no refresh is pending.
+        if (previous && !previous.busy) {
+          setSettled((current) => [...current, { lotId: target.lotId, token: previous.token }]);
+        }
         const verb = direction === "feature" ? "featured" : "removed";
         if (result.status === 403) {
           notify.error("Your role can't change featured lots.");

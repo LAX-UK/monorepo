@@ -209,6 +209,39 @@ describe("useFeatureOnHome: a change made while the page is still catching up", 
     expect(hook.result.current.badgeFor(lot)).toBeNull();
   });
 
+  it("clears a saved change that an Undo refused to replace, once the page has caught up", async () => {
+    const refresh = deferred<void>();
+    router.refresh.mockReturnValueOnce(refresh.promise);
+    const hook = setup();
+    await choose(hook, target());
+
+    // Undo while the refresh is pending; the removal is still in flight when the refresh ends.
+    const unfeature = deferred<unknown>();
+    unfeatureAction.mockReturnValue(unfeature.promise);
+    const { onUndo } = toastUndo.mock.calls[0]?.[0] as { onUndo: () => void };
+    await act(async () => onUndo());
+    await act(async () => refresh.resolve());
+
+    // The removal fails, so the lot is featured, as the refreshed page now says.
+    await act(async () =>
+      unfeature.resolve({
+        ok: false,
+        error: "changed",
+        errorCode: "featured_lots_changed",
+        status: 409,
+      }),
+    );
+    const fresh = target({ featuredRank: 11, saleFeaturedCount: 11 });
+    // A leftover overlay would add one to the sale's count and fill it at 12.
+    const other = target({ lotId: "lot_13", lotNumber: 13, saleFeaturedCount: 11 });
+    await waitFor(() =>
+      expect(hook.result.current.itemFor(other)).not.toHaveProperty("disabledReason"),
+    );
+    expect(hook.result.current.badgeFor(fresh)).toBe("Featured #11");
+    expect(hook.result.current.itemFor(fresh)).toMatchObject({ label: "Remove from home" });
+    expect(hook.result.current.itemFor(fresh)).not.toHaveProperty("disabled");
+  });
+
   it("numbers an Undo from the page as it is now", async () => {
     const hook = setup();
     await choose(hook, target({ featuredRank: 2, saleFeaturedCount: 4 }));
