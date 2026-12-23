@@ -1,9 +1,14 @@
 "use client";
 
 import type { ReviewStepProps } from "@/components/dashboard/submission-wizard/step-props";
-import { NativeAccordionItem } from "@/components/ui/native-accordion";
 import { PLATFORM_DEFAULT_CURRENCY, formatMoney } from "@/lib/format-currency";
 import { type WIZARD_STEPS, wizardStepIndex } from "@/lib/forms/submission/step-validation";
+import {
+  DISCLOSURE_ROW,
+  DISCLOSURE_ROW_CHEVRON,
+  DISCLOSURE_ROW_PANEL,
+  DISCLOSURE_ROW_SUMMARY,
+} from "@/lib/marketing/disclosure-look";
 import {
   SPECIALIST_RESPONSE_PROMISE,
   SUBMISSION_AFTER_SUBMIT_HINTS,
@@ -12,7 +17,9 @@ import {
 } from "@/lib/marketing/sell-flow-copy";
 import { evaluateSubmissionQuality } from "@auction/domain";
 import { Button } from "@auction/ui/lax/button";
+import { Disclosure } from "@auction/ui/lax/disclosure";
 import { Notice } from "@auction/ui/lax/notice";
+import { cn } from "@auction/ui/lib/utils";
 import type { ItemSubmissionFormValues } from "@auction/validators";
 function formatProvenance(values: ItemSubmissionFormValues): string {
   if (values.provenance.length === 0) return "";
@@ -133,18 +140,24 @@ export function ReviewStep({
         ))}
       </ul>
 
-      <NativeAccordionItem
+      <Disclosure
         name="review-after-submit"
+        headingAs="h3"
         title="What happens after you send"
-        className="border-lax-line"
-        titleClassName="font-headline text-sm font-semibold text-lax-fg hover:no-underline"
+        className={cn(DISCLOSURE_ROW, "border-lax-line")}
+        summaryClassName={cn(
+          DISCLOSURE_ROW_SUMMARY,
+          "font-headline font-semibold text-lax-fg hover:text-lax-fg hover:no-underline",
+        )}
+        chevronClassName={DISCLOSURE_ROW_CHEVRON}
+        panelClassName={DISCLOSURE_ROW_PANEL}
       >
         <ul className="list-inside list-disc space-y-2 font-body text-sm text-lax-muted">
           {SUBMISSION_AFTER_SUBMIT_HINTS.map((hint) => (
             <li key={hint}>{hint}</li>
           ))}
         </ul>
-      </NativeAccordionItem>
+      </Disclosure>
 
       <div className="flex flex-col gap-3">
         {canSubmitForReview ? (

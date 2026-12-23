@@ -113,6 +113,9 @@ describe("MarketingDetailAccordion", () => {
   it("is native details and summary with the answers in the page while closed", () => {
     const { container } = render(<MarketingDetailAccordion items={ITEMS} />);
     expect(container.querySelectorAll("details > summary")).toHaveLength(2);
+    expect(container.querySelectorAll('details[data-slot="disclosure"]')).toHaveLength(2);
+    expect(container.querySelectorAll('summary[data-slot="disclosure-summary"]')).toHaveLength(2);
+    expect(container.querySelector("details[open]")).toBeNull();
     // Closed, yet in the document: page search can find it and open the item.
     expect(screen.getByText("Private collection")).toBeInTheDocument();
     expect(container.querySelector("[hidden]")).toBeNull();

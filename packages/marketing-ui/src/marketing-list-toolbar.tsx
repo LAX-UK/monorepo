@@ -71,7 +71,7 @@ export function MarketingListToolbar({
         aria-hidden
       />
       <div
-        data-scrolled={scrolled ? "true" : undefined}
+        data-scrolled={String(scrolled)}
         className={cn(
           "sticky z-30 border-b border-border-hairline bg-surface/85 backdrop-blur-md motion-safe:transition-shadow",
           stickyTopClassName,

@@ -61,19 +61,15 @@
   animation-fill-mode: forwards;
 }
 
-/* Staff pages: fade only, at the staff enter and exit timings. The scrim already fades. */
+/* Staff pages: fade only. Only the name changes: the panel timings above apply, like every other staff layer. The scrim already fades. */
 :root:has([data-lax-density="staff"])
   [data-vaul-drawer][data-vaul-drawer-direction="bottom"][data-state="open"] {
   animation-name: lax-fade-in;
-  animation-duration: var(--lax-motion-enter);
-  animation-timing-function: var(--lax-ease-out);
 }
 
 :root:has([data-lax-density="staff"])
   [data-vaul-drawer][data-vaul-drawer-direction="bottom"][data-state="closed"] {
   animation-name: lax-fade-out;
-  animation-duration: var(--lax-motion-exit);
-  animation-timing-function: var(--lax-ease-in);
 }
 
 /* Reduced motion: no movement. Public products fade over the fade token. */

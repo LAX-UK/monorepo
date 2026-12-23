@@ -22,38 +22,25 @@
  * this list.
  */
 @layer components {
-  /* Colour of text. */
+  /*
+   * Colour: text, underline, background and border. One rule for every colour class, because an
+   * element that carries two of them (a chip's clear button with `hover:text-lax-fg` and
+   * `hover:bg-lax-hover`) would otherwise take the last matching rule's one property and fade only
+   * that. The four properties are the ones `transition-colors` names, so a part fades exactly as it
+   * would with that utility on it.
+   */
   :where(:root:not(:has([data-lax-density="staff"])))
     :is(
       [class~="hover:text-link"],
       [class~="hover:text-lax-fg"],
       [class~="hover:text-on-surface"],
       [class~="hover:text-hero-foreground"],
-      [class~="group-hover:text-link"]
+      [class~="group-hover:text-link"],
+      [class~="hover:decoration-current"],
+      [class~="hover:bg-lax-hover"],
+      [class~="hover:border-lax-control-edge-hover"]
     ) {
-    transition-property: color;
-    transition-duration: var(--lax-motion-hover);
-    transition-timing-function: var(--lax-ease-out);
-  }
-
-  /* Colour of an underline. */
-  :where(:root:not(:has([data-lax-density="staff"]))) :is([class~="hover:decoration-current"]) {
-    transition-property: text-decoration-color;
-    transition-duration: var(--lax-motion-hover);
-    transition-timing-function: var(--lax-ease-out);
-  }
-
-  /* Background of a row or icon link. */
-  :where(:root:not(:has([data-lax-density="staff"]))) :is([class~="hover:bg-lax-hover"]) {
-    transition-property: background-color;
-    transition-duration: var(--lax-motion-hover);
-    transition-timing-function: var(--lax-ease-out);
-  }
-
-  /* Border of a card link. */
-  :where(:root:not(:has([data-lax-density="staff"])))
-    :is([class~="hover:border-lax-control-edge-hover"]) {
-    transition-property: border-color;
+    transition-property: color, background-color, border-color, text-decoration-color;
     transition-duration: var(--lax-motion-hover);
     transition-timing-function: var(--lax-ease-out);
   }
@@ -63,6 +50,24 @@
     transition-property: opacity;
     transition-duration: var(--lax-motion-hover);
     transition-timing-function: var(--lax-ease-out);
+  }
+
+  /*
+   * A part that carries a colour class and `hover:opacity-80` fades all five properties: this rule
+   * names two classes, so it is more specific than either rule above and the one that applies.
+   */
+  :where(:root:not(:has([data-lax-density="staff"])))
+    :is(
+      [class~="hover:text-link"],
+      [class~="hover:text-lax-fg"],
+      [class~="hover:text-on-surface"],
+      [class~="hover:text-hero-foreground"],
+      [class~="group-hover:text-link"],
+      [class~="hover:decoration-current"],
+      [class~="hover:bg-lax-hover"],
+      [class~="hover:border-lax-control-edge-hover"]
+    ):is([class~="hover:opacity-80"]) {
+    transition-property: color, background-color, border-color, text-decoration-color, opacity;
   }
 
   /*

@@ -190,7 +190,7 @@ export function QuickLookBody({
             alt={vm.imageAlt}
             label="Lot artwork"
             className="pointer-events-none absolute inset-0 size-full"
-            imgClassName="size-full object-contain object-center motion-safe:transition-opacity"
+            imgClassName="size-full object-contain object-center"
             sizes="(max-width: 640px) 100vw, 480px"
             priority
           />

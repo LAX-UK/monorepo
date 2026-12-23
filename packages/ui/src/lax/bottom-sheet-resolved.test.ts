@@ -97,15 +97,11 @@ function expected(
     };
   }
   if (who === "staff") {
-    // The staff token scope names the vaul sheet and scrim: the sheet only fades (enter 150ms,
-    // exit 100ms) and its scrim runs the staff panel tokens (200ms, 150ms).
-    if (part === "scrim") {
-      return {
-        name: direction === "in" ? "fadeIn" : "fadeOut",
-        duration: direction === "in" ? 200 : 150,
-      };
-    }
-    return { name: `lax-fade-${direction}`, duration: direction === "in" ? 150 : 100 };
+    // The staff token scope names the vaul sheet and scrim: the sheet only fades, and the sheet and
+    // its scrim both run the staff panel tokens (200ms in, 150ms out) like every other staff layer.
+    const duration = direction === "in" ? 200 : 150;
+    if (part === "scrim") return { name: direction === "in" ? "fadeIn" : "fadeOut", duration };
+    return { name: `lax-fade-${direction}`, duration };
   }
   const duration = direction === "in" ? 260 : 180;
   if (part === "scrim") return { name: direction === "in" ? "fadeIn" : "fadeOut", duration };

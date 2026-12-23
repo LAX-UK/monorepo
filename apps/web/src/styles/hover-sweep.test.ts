@@ -1,6 +1,11 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { HomeRoleGuide } from "../components/organisation-home/home-role-guide";
+import { SaleroomOverviewTerms } from "../components/sections/saleroom/saleroom-overview-terms";
+import type { SaleOverviewVM } from "../components/sections/saleroom/view-models";
 
 /**
  * Motion on Bid's public site and client workspace (docs/design/motion-coverage.md, PR 7): hover
@@ -29,28 +34,62 @@ function namedClasses(css: string): string[] {
   return [...body.matchAll(/\[class~="([^"]+)"\]/g)].map((m) => m[1] as string);
 }
 
+/**
+ * Compound selectors (`svg[class~="a"][class~="b"]`): every class in one run has to sit on one
+ * element, so the classes of a run are returned together.
+ */
+function compoundRuns(css: string): string[][] {
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  return [...body.matchAll(/(?:[a-z]+)?((?:\[class~="[^"]+"\]){2,})/g)].map((m) =>
+    [...(m[1] as string).matchAll(/\[class~="([^"]+)"\]/g)].map((c) => c[1] as string),
+  );
+}
+
+/**
+ * The whitespace-separated tokens of every string literal in a file, as a set. A class is "in use"
+ * when it is a whole token of a class string, never when it is a substring of a longer class
+ * (`hover:text-link` inside `hover:text-link-strong`).
+ */
+function classStrings(text: string): Set<string>[] {
+  const strings = [...text.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/g)].map((m) => m[2] as string);
+  return strings.map((value) => new Set(value.split(/\s+/).filter(Boolean)));
+}
+
+const CLASS_STRINGS = FILES.flatMap((file) => classStrings(file.text));
+
 describe("hover sweep (hover-sweep.css)", () => {
-  it("names only classes that parts still carry, so a class that leaves the code leaves the list", () => {
+  it("names only classes that parts still carry, as whole class tokens", () => {
     const stale = [...new Set(namedClasses(SWEEP))].filter(
-      (cls) => !FILES.some((file) => file.text.includes(cls)),
+      (cls) => !CLASS_STRINGS.some((tokens) => tokens.has(cls)),
     );
     expect(stale).toEqual([]);
   });
 
-  it("transitions one named property on the hover token and never a layout, shadow or filter", () => {
+  it("matches a compound selector only if one class string carries all its classes", () => {
+    const runs = compoundRuns(SWEEP);
+    expect(runs.length).toBeGreaterThan(0);
+    const stale = runs.filter(
+      (run) => !CLASS_STRINGS.some((tokens) => run.every((c) => tokens.has(c))),
+    );
+    expect(stale).toEqual([]);
+  });
+
+  it("transitions only colour properties and opacity on the hover token and never a layout, shadow or filter", () => {
     const body = SWEEP.replace(/\/\*[\s\S]*?\*\//g, "");
     const properties = [...body.matchAll(/transition-property:\s*([^;]+);/g)].map((m) =>
       (m[1] as string).trim(),
     );
     expect(properties.length).toBeGreaterThan(0);
     for (const property of properties) {
-      expect([
-        "color",
-        "text-decoration-color",
-        "background-color",
-        "border-color",
-        "opacity",
-      ]).toContain(property);
+      for (const name of property.split(",").map((part) => part.trim())) {
+        expect([
+          "color",
+          "text-decoration-color",
+          "background-color",
+          "border-color",
+          "opacity",
+        ]).toContain(name);
+      }
     }
     expect(body).not.toMatch(/transition-duration:\s*\d/);
     expect(body).not.toMatch(
@@ -93,17 +132,47 @@ describe("literal durations on the public site", () => {
 });
 
 describe("hand-rolled disclosures that carry their content", () => {
-  it("draws the converted ones through the native disclosure, with the closed content in the page", () => {
+  const overview = { terms: "The full terms." } as unknown as SaleOverviewVM;
+
+  it("draws the converted ones as the kit's native details, with the closed content in the page", () => {
+    const rendered = {
+      "home role guide": renderToStaticMarkup(
+        createElement(HomeRoleGuide, { question: "What can I do?", explanation: "Bid and sell." }),
+      ),
+      "saleroom terms": renderToStaticMarkup(createElement(SaleroomOverviewTerms, { overview })),
+    };
+    const content = { "home role guide": "Bid and sell.", "saleroom terms": "The full terms." };
+    for (const [name, html] of Object.entries(rendered)) {
+      expect(html, name).toContain('<details data-slot="disclosure"');
+      expect(html, name).toContain('data-slot="disclosure-summary"');
+      expect(html, name).not.toMatch(/<details[^>]*\sopen[=\s>]/);
+      expect(html, name).not.toMatch(/\shidden[=\s>]/);
+      expect(html, name).toContain(content[name as keyof typeof content]);
+    }
+  });
+
+  it("draws every other converted one through the kit disclosure, with no script", () => {
     for (const path of [
       "components/organisation-home/home-role-guide.tsx",
       "components/sections/saleroom/saleroom-overview-terms.tsx",
-      "components/ui/native-accordion.tsx",
+      "components/marketing/sell-journey/sell-prepare-section.tsx",
+      "components/marketing/sell-journey/sell-photos-section.tsx",
+      "components/dashboard/submission-wizard/steps/review-step.tsx",
     ]) {
       const text = FILES.find((file) => file.path === path)?.text ?? "";
-      expect(text, path).toContain("MarketingDisclosure");
-      expect(text, path).not.toMatch(
-        /from "radix-ui"|components\/(?:collapsible|accordion)|"use client"|useState/,
-      );
+      expect(text, path).toContain('from "@auction/ui/lax/disclosure"');
+      expect(text, path).not.toMatch(/from "radix-ui"|components\/(?:collapsible|accordion)/);
     }
+    for (const path of ["components/organisation-home/home-role-guide.tsx"]) {
+      const text = FILES.find((file) => file.path === path)?.text ?? "";
+      expect(text, path).not.toMatch(/"use client"|useState/);
+    }
+  });
+
+  it("keeps no copy of the disclosure markup in the app", () => {
+    const copies = FILES.filter((file) => /<details[\s>]|<summary[\s>]/.test(file.text)).map(
+      (file) => file.path,
+    );
+    expect(copies).toEqual([]);
   });
 });

@@ -601,7 +601,6 @@ export {
   type MarketingDetailAccordionItem,
   type MarketingDetailAccordionProps,
 } from "./marketing-detail-accordion.js";
-export { MarketingDisclosure } from "./marketing-disclosure.js";
 export {
   MarketingCatalogList,
   MarketingCatalogListRow,
