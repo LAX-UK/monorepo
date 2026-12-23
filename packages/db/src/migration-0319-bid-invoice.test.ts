@@ -65,6 +65,7 @@ describe("migration 0319 bid invoices", () => {
         "number",
         "source",
         "voidedAt",
+        "followsInvoiceId",
         "createdAt",
       ].sort(),
     );
