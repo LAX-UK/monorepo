@@ -1,6 +1,7 @@
 import { DEPARTMENTS } from "@auction/domain";
 import { userStaffRoles } from "@auction/types";
 import { describe, expect, it } from "vitest";
+import { homeMetricsSchema } from "./admin-home-metrics-response.js";
 import {
   HOME_CHART_DEFINITIONS,
   HOME_CHART_IDS,
@@ -9,7 +10,6 @@ import {
   HOME_ROLE_SETS,
   homeKpiDefinition,
   homeMetricsQuerySchema,
-  homeMetricsSchema,
   planHomeMetrics,
 } from "./admin-home-metrics.js";
 
@@ -262,5 +262,24 @@ describe("home metrics response contract", () => {
     expect(bad({ kpis: [{ ...sample.kpis[0], value: 12.5 }] })).toBe(false);
     expect(bad({ timeZone: "UTC" })).toBe(false);
     expect(bad({ period: "14d" })).toBe(false);
+  });
+});
+
+describe("home metrics response: ATG", () => {
+  const sale = { id: "s", title: "t", department: null, endedAt: "2031-07-10T18:00:00Z" };
+  it("keeps the ATG flags a response carries, and leaves them off when absent", async () => {
+    const { homeMetricsSaleRefSchema, homeMoneyPipelineSchema } = await import(
+      "./admin-home-metrics-response.js"
+    );
+    expect(homeMetricsSaleRefSchema.parse({ ...sale, platform: "atg" }).platform).toBe("atg");
+    expect(homeMetricsSaleRefSchema.parse(sale).platform).toBeUndefined();
+    expect(() => homeMetricsSaleRefSchema.parse({ ...sale, platform: "other" })).toThrow();
+    const pipeline = {
+      windowDays: 30,
+      fromBuyers: { invoicedPence: 0, paidPence: 0, unpaidPence: 0 },
+      toSellers: { owedPence: 0, paidOutPence: 0, duePence: 0, failedPence: 0 },
+    };
+    expect(homeMoneyPipelineSchema.parse({ ...pipeline, atgOnly: true }).atgOnly).toBe(true);
+    expect(homeMoneyPipelineSchema.parse(pipeline).atgOnly).toBeUndefined();
   });
 });

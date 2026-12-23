@@ -21,7 +21,7 @@
   aspect-ratio: 4 / 5;
   outline: 2px solid transparent;
   outline-offset: 4px;
-  transition: outline-color var(--motion-duration-sm) ease;
+  transition: outline-color var(--lax-motion-hover) var(--lax-ease-out);
 }
 
 .shop-edition-card__print {

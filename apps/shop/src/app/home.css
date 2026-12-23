@@ -379,7 +379,7 @@ a.shop-home-trust__line {
   background: var(--color-paper);
   outline: 2px solid transparent;
   outline-offset: 4px;
-  transition: outline-color var(--motion-duration-sm) ease;
+  transition: outline-color var(--lax-motion-hover) var(--lax-ease-out);
 }
 
 /* One distinct work is shown alone, across the tile. */

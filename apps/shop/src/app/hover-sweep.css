@@ -1,0 +1,22 @@
+/*
+ * Hover on lax shop's links (docs/design/motion-coverage.md, MC2 and section 7.3).
+ *
+ * A link that changes its colour on hover used to switch at once, because its class string names the
+ * hover state and no transition. Naming a transition on each one would add a class to every route
+ * that draws it, and motion changes may not grow route JavaScript (MO14). So the transition is
+ * declared here, once, against the hover class the element already carries: a part that carries
+ * `hover:text-on-surface` and no transition of its own fades its colour over `--lax-motion-hover` on
+ * `--lax-ease-out`, exactly as a `transition-colors` class would.
+ *
+ * In the components layer, below Tailwind's utilities: a kit Button or any part with its own
+ * `transition-*` utility keeps it whole. Underlines (`hover:underline`) cannot transition and stay
+ * instant. Reduced motion needs no rule: the tokens are 0 there. hover-sweep.test.ts keeps every
+ * class named here in use and lists what stays literal.
+ */
+@layer components {
+  [class~="hover:text-on-surface"] {
+    transition-property: color, background-color, border-color, text-decoration-color;
+    transition-duration: var(--lax-motion-hover);
+    transition-timing-function: var(--lax-ease-out);
+  }
+}

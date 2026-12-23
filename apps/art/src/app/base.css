@@ -5,6 +5,7 @@
 @import "@auction/branding/lax-radius.css";
 @import "@auction/marketing-ui/marketing-ui.css";
 @import "@auction/marketing-ui/marketing-header.css" layer(base);
+@import "./hover-sweep.css";
 /* Labels, tabs, buttons and navigation are sentence case on lax.art, as on Shop. */
 @import "@auction/marketing-ui/marketing-sentence-case.css";
 
