@@ -55,10 +55,6 @@ export function createContainerAuthenticators(
   const authenticator = new BidContextEnrichedAuthenticator(identity, bidContextLoader);
   return {
     authenticator,
-    portfolioReadAuthenticator: new ProfilelessPortfolioReadAuthenticator(
-      authenticator,
-      identity,
-      bidContextLoader,
-    ),
+    portfolioReadAuthenticator: new ProfilelessPortfolioReadAuthenticator(authenticator, identity),
   };
 }

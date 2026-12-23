@@ -1,7 +1,7 @@
 import { LaxMoneyResponseV1, LaxPortfolioResponseV1 } from "@auction/lax-ecosystem";
 import { Value } from "@sinclair/typebox/value";
 import { Hono } from "hono";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Container } from "../container.js";
 import { createUserRouteServices } from "../container/create-user-route-services.js";
 import {
@@ -37,7 +37,7 @@ function app(opts: { verified: boolean; context: BidUserContext | null; scopes?:
   };
   const loader: IBidUserContextLoader = { loadContext: vi.fn().mockResolvedValue(opts.context) };
   const strict = new BidContextEnrichedAuthenticator(identity, loader);
-  const portfolioRead = new ProfilelessPortfolioReadAuthenticator(strict, identity, loader);
+  const portfolioRead = new ProfilelessPortfolioReadAuthenticator(strict, identity);
   const loadForPerson = vi.fn().mockResolvedValue(NO_FACTS);
   const userRoutes = createUserRouteServices(
     createTestUserRouteServicesInput({
@@ -58,7 +58,7 @@ function app(opts: { verified: boolean; context: BidUserContext | null; scopes?:
   } as unknown as Container;
   const hono = new Hono();
   hono.route("/users", createUserRoutes(container, strict, portfolioRead));
-  return { hono, loadForPerson };
+  return { hono, loadForPerson, loader };
 }
 
 describe.each([
@@ -106,6 +106,31 @@ describe.each([
     const res = await get(hono);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(empty);
+  });
+});
+
+describe("a refused portfolio read", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    [
+      "lax-portfolio",
+      profile({ identityDisabledAt: new Date("2026-08-01T00:00:00Z") }),
+      "identity_disabled",
+    ],
+    ["lax-money", profile({ mergedIntoSubjectId: "canonical-user" }), "merged"],
+  ])("loads the profile once and logs the real reason on /%s", async (path, context, reason) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { hono, loader } = app({ verified: true, context });
+    expect((await hono.request(`/users/me/${path}`)).status).toBe(401);
+    expect(loader.loadContext).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith("auth_rejected", expect.objectContaining({ reason }));
+  });
+
+  it("loads the profile once for a person with no profile yet, who is let in", async () => {
+    const { hono, loader } = app({ verified: true, context: null });
+    expect((await hono.request("/users/me/lax-portfolio")).status).toBe(200);
+    expect(loader.loadContext).toHaveBeenCalledTimes(1);
   });
 });
 
