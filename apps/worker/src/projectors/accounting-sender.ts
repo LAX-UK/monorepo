@@ -8,7 +8,8 @@ export const ACCOUNTING_SENDER = "accounting_sender";
  */
 export async function processAccountingSender(ctx: ProjectorRunContext): Promise<void> {
   if (!ctx.accounting) return;
-  const { sender, senderCheckIn, invoiceCopy, remainder, creditNoteRefund } = ctx.accounting;
+  const { sender, senderCheckIn, invoiceCopy, remainder, creditNoteRefund, directBankRefund } =
+    ctx.accounting;
   try {
     await senderCheckIn(async () => {
       const tick = await sender.tick();
@@ -36,6 +37,15 @@ export async function processAccountingSender(ctx: ProjectorRunContext): Promise
     }
   } catch (err) {
     ctx.log.error({ err }, "accounting_credit_note_refund_tick_failed");
+  }
+  // After the sender: a bank refund staff recorded as paid is recorded in Books against its credit note.
+  try {
+    const recorded = await directBankRefund.tick();
+    if (recorded.refunded + recorded.refused > 0) {
+      ctx.log.info({ ...recorded }, "accounting_direct_bank_refund_tick");
+    }
+  } catch (err) {
+    ctx.log.error({ err }, "accounting_direct_bank_refund_tick_failed");
   }
   // After the sender, so a document issued this tick gets its copy (and email) straight away.
   try {

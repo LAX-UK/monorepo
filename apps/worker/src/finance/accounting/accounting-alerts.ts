@@ -65,6 +65,12 @@ export const ACCOUNTING_ALERTS = {
    */
   creditNoteRefundRefused: { message: "accounting_credit_note_refund_refused", level: "error" },
   /**
+   * Books refused a direct bank refund, or it could not be planned from the credit note. The
+   * credit note is held for a person ("Needs a person"); record the refund by hand in Books (see
+   * the runbook).
+   */
+  directBankRefundRefused: { message: "accounting_direct_bank_refund_refused", level: "error" },
+  /**
    * LAX stopped fetching the PDF of issued documents after repeated failures (the cap in
    * `copyRetryExhausted`): no stored copy, no buyer email. Raised every tick while any is left. A
    * person fetches the PDF from Books, or resets the document's row in
