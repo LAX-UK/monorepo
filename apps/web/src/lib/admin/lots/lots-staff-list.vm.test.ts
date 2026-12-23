@@ -37,6 +37,8 @@ const row: AdminLotTableRow = {
   canDelete: false,
   hasWinner: true,
   createdAtIso: "2026-09-01T09:00:00.000Z",
+  featuredRank: null,
+  saleFeaturedCount: 0,
 };
 
 describe("lots staff list view model", () => {
@@ -48,6 +50,16 @@ describe("lots staff list view model", () => {
     expect(lot?.context).toBe("Lot 12 · Ada Lovelace");
     expect(lot?.inDraftSale).toBe(true);
     expect(lot?.withdrawalRequestedAt).toBe("2026-10-21T10:00:00.000Z");
+  });
+
+  it("carries where the lot is featured and how full its sale's list is", () => {
+    const [lot] = toLotsStaffRows([{ ...row, featuredRank: 3, saleFeaturedCount: 7 }]);
+    expect(lot).toMatchObject({
+      saleId: "sale_1",
+      saleStatus: "draft",
+      featuredRank: 3,
+      saleFeaturedCount: 7,
+    });
   });
 
   describe("a lot that sells on ATG", () => {
