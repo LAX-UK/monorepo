@@ -4,6 +4,7 @@ import {
   ConsignorSectionSkeleton,
 } from "@/components/artwork-consignor/consignor-section";
 import { FromZohoRecord } from "@/components/from-zoho/from-zoho-record.client";
+import { RecordLoading } from "@/components/loading/record-loading";
 import {
   LocationPanelSection,
   LocationPanelSkeleton,
@@ -24,7 +25,15 @@ export async function generateMetadata({ params }: { params: Promise<{ registerI
   return { title: result.status === "ok" ? result.data.title : "Artwork from Zoho" };
 }
 
-export default async function FromZohoRecordPage({
+export default function FromZohoRecordPage(props: Parameters<typeof FromZohoRecordBody>[0]) {
+  return (
+    <Suspense fallback={<RecordLoading />}>
+      <FromZohoRecordBody {...props} />
+    </Suspense>
+  );
+}
+
+async function FromZohoRecordBody({
   params,
 }: {
   params: Promise<{ registerId: string }>;

@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { EnquiryConversation } from "@/components/enquiries/enquiry-conversation.client";
+import { RecordLoading } from "@/components/loading/record-loading";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { getShopAdminContainer } from "@/server/container";
 import { enquiryContextLinks } from "@/server/domain/enquiry-detail.vm";
@@ -9,12 +10,21 @@ import {
   ENQUIRY_KINDS,
 } from "@auction/shop-contracts";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata = { title: "Enquiry" };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function EnquiryDetailPage({
+export default function EnquiryDetailPage(props: Parameters<typeof EnquiryDetailBody>[0]) {
+  return (
+    <Suspense fallback={<RecordLoading />}>
+      <EnquiryDetailBody {...props} />
+    </Suspense>
+  );
+}
+
+async function EnquiryDetailBody({
   params,
 }: {
   params: Promise<{ kind: string; id: string }>;

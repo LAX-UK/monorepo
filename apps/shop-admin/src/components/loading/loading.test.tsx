@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -15,6 +15,12 @@ describe("RecordLoading", () => {
     expect(html).toContain("xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]");
   });
 
+  it("sets the fixed 360px rail the order and lead pages set", () => {
+    const html = renderToStaticMarkup(<RecordLoading railWidth="360px" />);
+    expect(html).toContain("xl:grid-cols-[minmax(0,1fr)_360px]");
+    expect(html).not.toContain("xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]");
+  });
+
   it("drops the rail, and adds the summary card, when the page says so", () => {
     expect(renderToStaticMarkup(<RecordLoading withRail={false} />)).not.toContain(
       "xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]",
@@ -24,34 +30,31 @@ describe("RecordLoading", () => {
   });
 });
 
-describe("loading files stay server only", () => {
-  const loadingFiles = (dir: string): string[] =>
+describe("loading screens stay server only, and cost no route JavaScript", () => {
+  const files = (dir: string, match: (name: string) => boolean): string[] =>
     readdirSync(dir).flatMap((name) => {
       const full = path.join(dir, name);
-      if (statSync(full).isDirectory()) return loadingFiles(full);
-      return name === "loading.tsx" ? [full] : [];
+      if (statSync(full).isDirectory()) return files(full, match);
+      return match(name) ? [full] : [];
     });
   // What a loading screen may import: the staff kit's `server` entry (which reaches no client
   // module) and this app's own screens. Next adds every client module a server import graph
   // reaches to the route's script, so the `@auction/staff-ui` entry, which re-exports the whole
   // kit, is out, whatever is taken from it.
   const ALLOWED = ["@auction/staff-ui/server", "@/components/loading/"];
-  // Older screens, whose pages already ship the kit client skeletons they use.
-  const OLDER = ["framing", "editorial/featured", "settings/delivery-regions"];
-  const files = [
-    ...loadingFiles(app).filter(
-      (file) => !OLDER.some((older) => file.includes(`${older}${path.sep}`)),
-    ),
-    ...readdirSync(here)
-      .filter((name) => /\.tsx$/.test(name) && !/\.test\./.test(name))
-      .map((name) => path.join(here, name)),
-  ];
+  const screens = readdirSync(here)
+    .filter((name) => /\.tsx$/.test(name) && !/\.test\./.test(name))
+    .map((name) => path.join(here, name));
+  const pages = files(app, (name) => name === "page.tsx").filter((file) =>
+    readFileSync(file, "utf8").includes("@/components/loading/"),
+  );
+  const rel = (file: string) => path.relative(path.resolve(here, "..", ".."), file);
 
   it("has the screens it should", () => {
-    expect(loadingFiles(app).length).toBeGreaterThan(8);
+    expect(pages.length).toBeGreaterThanOrEqual(8);
   });
 
-  it.each(files.map((file) => [path.relative(path.resolve(here, "..", ".."), file), file]))(
+  it.each(screens.map((file) => [rel(file), file]))(
     "%s has no client directive, effect, link status or kit client import",
     (_name, file) => {
       const text = readFileSync(file as string, "utf8");
@@ -64,6 +67,21 @@ describe("loading files stay server only", () => {
           `${from} in ${file}`,
         ).toBe(true);
       }
+    },
+  );
+
+  // A `loading.tsx` adds a client entry to its route's start-up scripts even when it is a server
+  // component (MO14: route JS never grows), so a record page draws its screen as the fallback of
+  // its own `Suspense` and awaits nothing before it: its work is an async body under the boundary.
+  it.each(pages.map((file) => [rel(file), file]))(
+    "%s draws its screen as a Suspense fallback and awaits nothing before it",
+    (_name, file) => {
+      const text = readFileSync(file as string, "utf8");
+      expect(text).toMatch(/<Suspense fallback=\{<RecordLoading/);
+      const page = /export default (async )?function \w+\(/.exec(text);
+      expect(page?.[1], "the page itself must not be async").toBeUndefined();
+      expect(text).toMatch(/\nasync function \w+Body\(/);
+      expect(existsSync(path.join(path.dirname(file as string), "loading.tsx"))).toBe(false);
     },
   );
 });
