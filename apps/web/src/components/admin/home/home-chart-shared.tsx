@@ -23,7 +23,21 @@ export type ChartBuildContext = {
   Link: LinkComponent;
 };
 
-export type BuiltChart = Pick<ChartCardProps, "title" | "caption" | "legend"> & {
+/** What the Sales list and the sale header call a sale that runs on ATG. */
+export const ATG_SALE_LABEL = "On ATG";
+
+/** The quiet caption line on a figure that counts results of sales run on ATG. */
+export const ATG_INCLUDED_NOTE = "Includes ATG sales";
+
+/** `caption`, with "Includes ATG sales" after it when the figure counts ATG results. */
+export function withAtgNote(caption: string, includesAtg: boolean | undefined): string {
+  return includesAtg ? `${caption} · ${ATG_INCLUDED_NOTE}` : caption;
+}
+
+export type BuiltChart = Pick<
+  ChartCardProps,
+  "title" | "caption" | "legend" | "emptyText" | "emptyDetail"
+> & {
   /** Nothing to draw yet: the card shows "No trend yet". */
   empty: boolean;
   body: React.ReactNode;
@@ -67,6 +81,8 @@ export function against(current: number, before: number | null | undefined, what
   return `, ${change.direction} ${change.exact} on ${what}`;
 }
 
+/** "Sale · Department · 28 Nov", then "On ATG" (the selling-platform badge's label) for an ATG sale. */
 export function saleHeading(sale: HomeMetricsSaleRef): string {
-  return `${sale.title} · ${departmentLabel(sale.department)} · ${dayLabel(sale.endedAt)}`;
+  const heading = `${sale.title} · ${departmentLabel(sale.department)} · ${dayLabel(sale.endedAt)}`;
+  return sale.platform === "atg" ? `${heading} · ${ATG_SALE_LABEL}` : heading;
 }

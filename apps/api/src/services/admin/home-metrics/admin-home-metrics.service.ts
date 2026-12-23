@@ -55,7 +55,10 @@ const bps = (part: number, whole: number): number | null =>
   whole > 0 ? Math.round((part * 10_000) / whole) : null;
 const mean = (a: Agg | undefined): number | null =>
   a && a.m > 0 ? Math.round(a.total / a.m) : null;
-/** Bids per lot in hundredths, from the bids drawn by `lots` closed lots. */
+/**
+ * Bids per lot in hundredths, from the bids drawn by `lots` closed lots. `lots` counts only lots
+ * whose bids LAX holds: ATG lots are not in it, so a result with none is unknown (null), not 0.
+ */
 const perLotHundredths = (bids: number, lots: number): number | null =>
   lots > 0 ? Math.round((bids * 100) / lots) : null;
 
@@ -155,7 +158,13 @@ function sumRows(rows: Map<string, Agg>, keys: readonly string[]): Agg {
 }
 
 function toRef(s: HomeSaleRow): HomeMetricsSaleRef {
-  return { id: s.id, title: s.title, department: s.department, endedAt: s.endedAt.toISOString() };
+  return {
+    id: s.id,
+    title: s.title,
+    department: s.department,
+    endedAt: s.endedAt.toISOString(),
+    platform: s.platform,
+  };
 }
 
 const AGE_DAYS = [
@@ -503,6 +512,7 @@ class Computation {
         soldLots: 0,
         hammerPence: 0,
         bids: 0,
+        bidLots: 0,
       };
       switch (def.id) {
         case "hammer_total":
@@ -512,7 +522,7 @@ class Computation {
         case "sell_through":
           return bps(r.soldLots, r.closedLots);
         case "bids_per_lot":
-          return perLotHundredths(r.bids, r.closedLots);
+          return perLotHundredths(r.bids, r.bidLots);
         default:
           return null;
       }
@@ -590,17 +600,17 @@ class Computation {
 
   // ---- charts -----------------------------------------------------------------------------
 
-  private async chart(id: HomeChartId, charts: HomeMetricsCharts): Promise<void> {
+  private async chart(id: HomeChartId, charts: HomeMetricsCharts): Promise<boolean> {
     const { current, previous } = this.periodWindows();
     const inSale = this.period === "sale";
     switch (id) {
       case "salesPerformance": {
-        if (inSale) return;
+        if (inSale) return false;
         charts.salesPerformance = await this.salesPerformance(current, previous);
-        return;
+        return false;
       }
       case "salesColumns": {
-        if (!inSale) return;
+        if (!inSale) return false;
         const sales = (await this.closedSales(8)).slice().reverse();
         const results = await this.saleResults(sales.map((s) => s.id));
         const byId = new Map(results.map((r) => [r.saleId, r]));
@@ -612,16 +622,20 @@ class Computation {
             closedLots: byId.get(s.id)?.closedLots ?? 0,
           })),
         };
-        return;
+        return false;
       }
-      case "sellThroughByDepartment":
-        charts.sellThroughByDepartment = await this.sellThroughByDepartment(current, previous);
-        return;
+      case "sellThroughByDepartment": {
+        const result = await this.sellThroughByDepartment(current, previous);
+        charts.sellThroughByDepartment = result.chart;
+        return result.sawAtg;
+      }
       case "moneyPipeline": {
         const w = buildPeriodWindows(30, this.now).current;
         const p = await this.reader.pipeline(w.range);
         charts.moneyPipeline = {
           windowDays: 30,
+          // Money is LAX invoices only; a window that closed only ATG sales has none to draw.
+          ...(p.atgSalesClosed > 0 && p.laxSalesClosed === 0 ? { atgOnly: true } : {}),
           fromBuyers: {
             invoicedPence: p.invoicedPence,
             paidPence: p.paidPence,
@@ -634,7 +648,7 @@ class Computation {
             failedPence: p.failedPence,
           },
         };
-        return;
+        return false;
       }
       case "cashInOut": {
         const w = inSale ? buildPeriodWindows(30, this.now) : { current, previous };
@@ -655,7 +669,7 @@ class Computation {
           cashIn: running(inRows),
           cashOut: running(outRows),
         };
-        return;
+        return false;
       }
       case "unpaidInvoicesByAge": {
         const iv = await this.intervalsFor("unpaid_invoices", this.now, null);
@@ -671,7 +685,7 @@ class Computation {
           }
         }
         charts.unpaidInvoicesByAge = { buckets };
-        return;
+        return false;
       }
       case "sellThroughBySale": {
         const sales = (await this.closedSales(8)).slice().reverse();
@@ -688,7 +702,7 @@ class Computation {
             };
           }),
         };
-        return;
+        return false;
       }
       case "consignmentsFunnel": {
         const range = (inSale ? buildPeriodWindows(30, this.now).current : current).range;
@@ -701,7 +715,7 @@ class Computation {
             { id: "converted", count: f.converted },
           ],
         };
-        return;
+        return false;
       }
       case "tonightBidding": {
         const t = buildTonightWindow(this.now, "scheduled");
@@ -713,7 +727,7 @@ class Computation {
             bids: s.bids,
           })),
         };
-        return;
+        return false;
       }
       case "registrations": {
         if (this.plan.kpiIds.includes("bidders_registered")) {
@@ -727,7 +741,7 @@ class Computation {
               return { at: b.key, runningCount: total };
             }),
           };
-          return;
+          return false;
         }
         const w = inSale ? buildPeriodWindows(30, this.now).current : current;
         const rows = await this.flowChunks("registrations", w.range, "day", null);
@@ -739,7 +753,7 @@ class Computation {
             return { at: b.key, runningCount: total };
           }),
         };
-        return;
+        return false;
       }
       case "dispatch": {
         const w = inSale ? buildPeriodWindows(30, this.now).current : current;
@@ -758,7 +772,7 @@ class Computation {
           })),
           bookedAhead: ahead.keys.map((k) => ({ at: k, count: bookedAheadRows.get(k)?.n ?? 0 })),
         };
-        return;
+        return false;
       }
       case "waitingByAge": {
         const iv = await this.intervalsFor("to_dispatch", this.now, null);
@@ -771,7 +785,7 @@ class Computation {
           if (slot) slot.count += 1;
         }
         charts.waitingByAge = { buckets };
-        return;
+        return false;
       }
       case "caseFlow": {
         const w = inSale ? buildPeriodWindows(30, this.now).current : current;
@@ -787,7 +801,7 @@ class Computation {
             closed: sumRows(closed, b.sourceKeys).n,
           })),
         };
-        return;
+        return false;
       }
       case "openCasesByAge": {
         const iv = await this.intervalsFor("open_cases", this.now, null);
@@ -800,7 +814,7 @@ class Computation {
           if (slot) slot.count += 1;
         }
         charts.openCasesByAge = { buckets };
-        return;
+        return false;
       }
     }
   }
@@ -841,7 +855,11 @@ class Computation {
   private async sellThroughByDepartment(
     current: HomePeriodWindow,
     previous: HomePeriodWindow,
-  ): Promise<NonNullable<HomeMetricsCharts["sellThroughByDepartment"]>> {
+  ): Promise<{
+    chart: NonNullable<HomeMetricsCharts["sellThroughByDepartment"]>;
+    /** A By sale row drew an ATG sale (the closed-sales list may not carry it). */
+    sawAtg: boolean;
+  }> {
     const rate = (sold: number, closed: number) => bps(sold, closed);
     const perLot = (bids: number, closed: number) =>
       closed > 0 ? Math.round((bids * 100) / closed) : null;
@@ -857,6 +875,8 @@ class Computation {
       let houseSold = 0;
       let houseClosed = 0;
       let houseBids = 0;
+      let houseBidLots = 0;
+      let sawAtg = false;
       const rows = DEPARTMENTS.map((d) => {
         const own = sales.filter((s) => s.department === d.slug);
         const latest = own[0];
@@ -866,20 +886,25 @@ class Computation {
         houseSold += r?.soldLots ?? 0;
         houseClosed += r?.closedLots ?? 0;
         houseBids += r?.bids ?? 0;
+        houseBidLots += r?.bidLots ?? 0;
+        if (latest?.platform === "atg") sawAtg = true;
         return {
           department: d.slug,
           closedLots: r?.closedLots ?? 0,
           soldLots: r?.soldLots ?? 0,
           sellThroughBps: rate(r?.soldLots ?? 0, r?.closedLots ?? 0),
           previousSellThroughBps: p ? rate(p.soldLots, p.closedLots) : null,
-          bidsPerLotHundredths: perLot(r?.bids ?? 0, r?.closedLots ?? 0),
+          bidsPerLotHundredths: perLot(r?.bids ?? 0, r?.bidLots ?? 0),
           ...(latest ? { sale: toRef(latest) } : {}),
         };
       });
       return {
-        rows,
-        houseSellThroughBps: rate(houseSold, houseClosed),
-        houseBidsPerLotHundredths: perLot(houseBids, houseClosed),
+        chart: {
+          rows,
+          houseSellThroughBps: rate(houseSold, houseClosed),
+          houseBidsPerLotHundredths: perLot(houseBids, houseBidLots),
+        },
+        sawAtg,
       };
     }
 
@@ -892,23 +917,27 @@ class Computation {
       ),
     ]);
     const of = (rows: typeof now, slug: string) => rows.find((r) => r.department === slug);
-    const sum = (rows: typeof now, field: "soldLots" | "closedLots" | "bids") =>
+    const sum = (rows: typeof now, field: "soldLots" | "closedLots" | "bids" | "bidLots") =>
       rows.reduce((t, r) => t + r[field], 0);
+    const rows = DEPARTMENTS.map((d) => {
+      const r = of(now, d.slug);
+      const p = of(before, d.slug);
+      return {
+        department: d.slug,
+        closedLots: r?.closedLots ?? 0,
+        soldLots: r?.soldLots ?? 0,
+        sellThroughBps: rate(r?.soldLots ?? 0, r?.closedLots ?? 0),
+        previousSellThroughBps: p ? rate(p.soldLots, p.closedLots) : null,
+        bidsPerLotHundredths: perLot(r?.bids ?? 0, r?.bidLots ?? 0),
+      };
+    });
     return {
-      rows: DEPARTMENTS.map((d) => {
-        const r = of(now, d.slug);
-        const p = of(before, d.slug);
-        return {
-          department: d.slug,
-          closedLots: r?.closedLots ?? 0,
-          soldLots: r?.soldLots ?? 0,
-          sellThroughBps: rate(r?.soldLots ?? 0, r?.closedLots ?? 0),
-          previousSellThroughBps: p ? rate(p.soldLots, p.closedLots) : null,
-          bidsPerLotHundredths: perLot(r?.bids ?? 0, r?.closedLots ?? 0),
-        };
-      }),
-      houseSellThroughBps: rate(sum(now, "soldLots"), sum(now, "closedLots")),
-      houseBidsPerLotHundredths: perLot(sum(now, "bids"), sum(now, "closedLots")),
+      chart: {
+        rows,
+        houseSellThroughBps: rate(sum(now, "soldLots"), sum(now, "closedLots")),
+        houseBidsPerLotHundredths: perLot(sum(now, "bids"), sum(now, "bidLots")),
+      },
+      sawAtg: false,
     };
   }
 
@@ -917,7 +946,7 @@ class Computation {
   async run(): Promise<HomeMetricsDto> {
     const inSale = this.period === "sale";
     const charts: HomeMetricsCharts = {};
-    const [kpis] = await Promise.all([
+    const [kpis, sawAtgByChart] = await Promise.all([
       Promise.all(this.plan.kpiIds.map((id) => this.buildKpi(id))),
       Promise.all(this.plan.chartIds.map((id) => this.chart(id, charts))),
     ]);
@@ -931,15 +960,26 @@ class Computation {
           };
         })();
     let sales: HomeMetricsDto["sales"];
+    let includesAtg = sawAtgByChart.some(Boolean);
     if (inSale) {
       const two = await this.closedSales(8);
+      includesAtg = includesAtg || two.some((s) => s.platform === "atg");
       sales = {
         latest: two[0] ? toRef(two[0]) : null,
         previous: two[1] ? toRef(two[1]) : null,
       };
     }
+    if (!inSale) {
+      const { current, previous } = this.periodWindows();
+      includesAtg =
+        (await this.reader.atgSalesClosed({
+          range: { start: previous.range.start, end: current.range.end },
+          department: this.departmentFilter,
+        })) > 0;
+    }
     return {
       period: this.period,
+      ...(includesAtg ? { includesAtg: true } : {}),
       department: this.departmentFilter ?? HOME_ALL_DEPARTMENTS,
       timeZone: HOME_METRICS_TIME_ZONE,
       generatedAt: this.now.toISOString(),

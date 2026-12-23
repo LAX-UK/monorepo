@@ -11,6 +11,7 @@ import { PlainLink } from "@auction/ui/lax/link";
 import type { LinkComponent } from "@auction/ui/lax/link";
 import { Skeleton } from "@auction/ui/lax/skeleton";
 import type { HomeKpiDto, HomeMetricsDto, HomeMetricsSaleRef } from "@auction/validators";
+import { withAtgNote } from "./home-chart-shared";
 import {
   buildHomeMetrics,
   dayLabel,
@@ -132,7 +133,14 @@ function tileFor(
       change={change}
       series={series}
       {...(change ? { basis: `from ${plainValue(metric, kpi.comparison.value)}${since}` } : {})}
-      context={trend ? contextFor(kpi, state, metrics.generatedAt) : "No trend yet"}
+      context={
+        trend
+          ? withAtgNote(
+              contextFor(kpi, state, metrics.generatedAt),
+              metrics.includesAtg && (entry.id === "hammer_total" || entry.id === "sell_through"),
+            )
+          : "No trend yet"
+      }
       href={homeKpiHref(entry.id)}
       Link={Link}
     />
