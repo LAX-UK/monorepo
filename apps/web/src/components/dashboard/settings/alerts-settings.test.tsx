@@ -90,6 +90,24 @@ describe("AlertsSettings identity and registration rows", () => {
   });
 });
 
+describe("AlertsSettings alerts that are not emailed", () => {
+  it("says so under Lot closing soon and A lot sold to someone else, and keeps their Email switches", () => {
+    render(<AlertsSettings initial={prefs} initialEngine={engine} />);
+    for (const label of ["Lot closing soon", "A lot sold to someone else"]) {
+      const row = screen.getByRole("rowheader", { name: new RegExp(label) });
+      expect(row).toHaveTextContent("Not sent by email");
+      expect(screen.getByRole("switch", { name: `${label} by email` })).toBeInTheDocument();
+    }
+  });
+
+  it("does not say it under an alert that is emailed", () => {
+    render(<AlertsSettings initial={prefs} initialEngine={engine} />);
+    expect(screen.getByRole("rowheader", { name: /^Outbid/ })).not.toHaveTextContent(
+      "Not sent by email",
+    );
+  });
+});
+
 describe("AlertsSettings after stopping all alerts", () => {
   it("says alerts are back on, with only the one switched on, after an explicit press", async () => {
     setAlertTopic.mockResolvedValue({ ok: true });

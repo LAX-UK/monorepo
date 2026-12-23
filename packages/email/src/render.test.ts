@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RecipientClock } from "./recipient-clock.js";
 import { renderEmail } from "./render.js";
 
 describe("renderEmail", () => {
@@ -431,6 +432,46 @@ describe("renderEmail", () => {
 
     expect(rendered.html).toContain("Manage email preferences");
     expect(rendered.html).not.toMatch(/unsubscribe/i);
+  });
+
+  describe("lot-won pay-by line", () => {
+    const wonVars = {
+      userName: "Ada",
+      lotTitle: "Untitled",
+      lotUrl: "https://lax.bid/lot/lot",
+      paymentUrl: "https://lax.bid/purchases/checkout/lot",
+      manageUrl: "https://lax.bid/settings#alerts",
+    };
+    const DUE = new Date("2026-12-15T17:00:00Z");
+
+    it("says when to pay, in London time, in both versions", async () => {
+      const clock = new RecipientClock(null, new Date("2026-12-10T09:00:00Z"), "https://x.test/tz");
+      const rendered = await renderEmail("lot-won", { ...wonVars, due: clock.moment(DUE) });
+      expect(rendered.html).toContain("Pay by");
+      expect(rendered.html).toContain("Tue 15 Dec, 17:00 GMT");
+      expect(rendered.text).toContain("Pay by Tue 15 Dec, 17:00 GMT");
+    });
+
+    it("shows the reader's own time under it, with where it comes from", async () => {
+      const clock = new RecipientClock(
+        "Australia/Sydney",
+        new Date("2026-12-10T09:00:00Z"),
+        "https://x.test/tz",
+      );
+      const rendered = await renderEmail("lot-won", {
+        ...wonVars,
+        due: clock.moment(DUE),
+        ...(clock.zoneNote ? { zoneNote: clock.zoneNote } : {}),
+      });
+      expect(rendered.text).toContain("Tue 15 Dec, 17:00 GMT");
+      expect(rendered.text).toContain("Sydney time comes from your lax account");
+    });
+
+    it("leaves the line out when there is no due date yet", async () => {
+      const rendered = await renderEmail("lot-won", wonVars);
+      expect(rendered.html).not.toContain("Pay by");
+      expect(rendered.text).not.toContain("Pay by");
+    });
   });
 
   it("renders admin impersonation notice with dynamic subject", async () => {

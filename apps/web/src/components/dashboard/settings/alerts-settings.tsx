@@ -17,6 +17,7 @@ import {
   withAlertCell,
   withAlertPreset,
 } from "@/lib/notifications/alert-matrix";
+import { NOT_SENT_BY_EMAIL } from "@/lib/notifications/alert-matrix-copy";
 import {
   type NotificationPreferencesFormValues,
   formValuesToPatch,
@@ -179,6 +180,9 @@ export function AlertsSettings({
                     <span className="block text-lax-13 text-lax-muted max-md:hidden">
                       {row.description}
                     </span>
+                    {row.emailNotSent ? (
+                      <span className="block text-lax-13 text-lax-muted">{NOT_SENT_BY_EMAIL}</span>
+                    ) : null}
                   </th>
                   {CHANNELS.map((channel) => (
                     <td key={channel.id} className="px-1 py-3 text-center">
@@ -239,7 +243,7 @@ function AlertSwitch({
 }) {
   const cell = alertCell(row, channel.id, values, engine);
   if (cell.kind === "none") {
-    const notSent = channel.id === "app" ? "Not sent in the app" : "Not sent by email";
+    const notSent = channel.id === "app" ? "Not sent in the app" : NOT_SENT_BY_EMAIL;
     return (
       <ReasonTooltip reason={notSent}>
         <span

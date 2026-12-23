@@ -109,6 +109,8 @@ export class EmailNotificationChannel implements INotificationChannel {
       if (found.kind === "skip") return;
       invoice = found.details;
     }
+    // A win is emailed whether or not its invoice exists yet; the pay-by line waits for one.
+    const wonDueAt = template === "lot-won" ? await this.invoiceDueAtFor(payload) : null;
     const emailKey = payload.meta?.emailIdempotencyKey ?? payload.meta?.outboxIdempotencyKey;
     await this.email.enqueue({
       template,
@@ -118,7 +120,15 @@ export class EmailNotificationChannel implements INotificationChannel {
       // The outbox row's own key keeps a retry (a push failing after the email went out) from
       // sending the email again.
       ...(emailKey ? { idempotencyKey: emailKey } : {}),
-      vars: this.varsFor(template, payload, recipient.name, userId, clock, invoice) as never,
+      vars: this.varsFor(
+        template,
+        payload,
+        recipient.name,
+        userId,
+        clock,
+        invoice,
+        wonDueAt,
+      ) as never,
     });
     if (template === "payment-invoice" || template === "payment-reminder") {
       await this.copyInvoiceToBilling(template, payload, recipient.email);
@@ -168,6 +178,8 @@ export class EmailNotificationChannel implements INotificationChannel {
     userId: string,
     clock: RecipientClock,
     invoice: PaymentInvoiceDetails | null = null,
+    /** The won lot's invoice due date, when the invoice is already raised. */
+    wonDueAt: Date | null = null,
   ): TemplateVarsByName[TemplateName] {
     const lotUrl = this.lotUrl(payload);
     const lotTitle = notificationLotTitle(payload);
@@ -198,6 +210,8 @@ export class EmailNotificationChannel implements INotificationChannel {
           manageUrl: this.manageUrl(),
           ...(hammerPrice ? { hammerPrice } : {}),
           ...(totalDue ? { totalDue } : {}),
+          ...(wonDueAt ? { due: clock.moment(wonDueAt, LONDON_TIME_ZONE) } : {}),
+          ...(wonDueAt && clock.zoneNote ? { zoneNote: clock.zoneNote } : {}),
         };
       }
       case "lot-ended-seller":
@@ -423,6 +437,12 @@ export class EmailNotificationChannel implements INotificationChannel {
       buyerLegalEntityId: payload.legalEntityId,
       recipientUserId,
     });
+  }
+
+  /** The invoice due date of the lot a notice is about, for the account that bought it. */
+  private async invoiceDueAtFor(payload: NotificationPayload): Promise<Date | null> {
+    if (!payload.lotId || !payload.legalEntityId) return null;
+    return this.paymentInvoices.dueAtForLot(payload.lotId, payload.legalEntityId);
   }
 
   /** Settings, Alerts: where email preferences are managed. */

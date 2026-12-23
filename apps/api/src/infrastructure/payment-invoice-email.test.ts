@@ -90,6 +90,7 @@ async function sentInvoice(
         asked.push(request);
         return lookup;
       },
+      dueAtForLot: async () => null,
     },
     ADDRESS_BOOK,
     () => NOW,

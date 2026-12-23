@@ -1,6 +1,7 @@
 import { Button } from "../components/Button.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { ZoneNoteLine } from "../components/ZoneNoteLine.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = "You won the lot";
@@ -14,6 +15,8 @@ export default function LotWonEmail({
   manageUrl,
   hammerPrice,
   totalDue,
+  due,
+  zoneNote,
 }: TemplateVarsByName["lot-won"]) {
   const bidLine =
     hammerPrice && totalDue
@@ -31,6 +34,20 @@ export default function LotWonEmail({
     >
       <TextBlock>Hi {userName || "there"},</TextBlock>
       <TextBlock>{bidLine} Complete payment from checkout when you are ready.</TextBlock>
+      {due ? (
+        <>
+          <TextBlock>
+            <strong>Pay by {due.official}</strong>
+            {due.local ? (
+              <>
+                <br />
+                {due.local}
+              </>
+            ) : null}
+          </TextBlock>
+          <ZoneNoteLine note={zoneNote} />
+        </>
+      ) : null}
       <Button href={paymentUrl || lotUrl}>Go to checkout</Button>
     </Layout>
   );

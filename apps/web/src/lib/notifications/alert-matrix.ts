@@ -30,6 +30,12 @@ export type AlertRow = {
    * it on and held, with this reason, and there is nothing to switch.
    */
   emailAlways?: string;
+  /**
+   * The Email switch is kept, but no worker or job sends an email for this alert yet (its
+   * notification types have no email template in `notification-preference-keys.ts`), so the row
+   * says so. Remove this once a sender exists.
+   */
+  emailNotSent?: true;
 };
 
 /** What the alert engine holds for the signed-in client, per topic. */
@@ -53,6 +59,7 @@ export const ALERT_ROWS: readonly AlertRow[] = [
     id: "closing",
     ...ALERT_ROW_COPY.closing,
     email: "endingSoonEmail",
+    emailNotSent: true,
     app: ["endingSoonInApp", "endingSoonPush"],
   },
   {
@@ -65,6 +72,7 @@ export const ALERT_ROWS: readonly AlertRow[] = [
     id: "lost",
     ...ALERT_ROW_COPY.lost,
     email: "lostEmail",
+    emailNotSent: true,
     app: ["lostInApp"],
   },
   {

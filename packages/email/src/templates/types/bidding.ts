@@ -30,6 +30,10 @@ type BiddingTemplateVars = {
     paymentUrl?: string | null;
     hammerPrice?: string;
     totalDue?: string;
+    /** When the invoice is due, from the stored invoice; left out until one is raised. */
+    due?: EmailMoment | null;
+    /** Says where the local time under `due` comes from. */
+    zoneNote?: ZoneNote | null;
   };
   "lot-ended-seller": OptOutableLotVars & {
     outcome: "sold" | "unsold";

@@ -57,7 +57,10 @@ async function renderedReminder() {
     { find: async () => null },
     { zonesFor: async () => new Map<string, string>() },
     "https://account.test.lax.bid/account/profile#time-zone",
-    { forPayment: async () => ({ kind: "skip" as const, reason: "voided" as const }) },
+    {
+      forPayment: async () => ({ kind: "skip" as const, reason: "voided" as const }),
+      dueAtForLot: async () => null,
+    },
     "https://account.test.lax.bid/account/profile#addresses",
   );
   await channel.send("u-buyer", payloads[0] as NotificationPayload);

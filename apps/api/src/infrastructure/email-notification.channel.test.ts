@@ -40,6 +40,7 @@ function setup(
   billingEmail: string | null = null,
   savedZone: string | null = null,
   details: PaymentInvoiceDetails = INVOICE_DETAILS,
+  wonDueAt: Date | null = null,
 ) {
   const enqueued: EmailEnqueueInput<TemplateName>[] = [];
   const email: IEmailService = {
@@ -64,12 +65,17 @@ function setup(
     },
     { zonesFor: async () => new Map(savedZone ? [[USER_ID, savedZone]] : []) },
     CHANGE_ZONE_URL,
-    { forPayment: async () => ({ kind: "ready" as const, details }) },
+    {
+      forPayment: async () => ({ kind: "ready" as const, details }),
+      dueAtForLot: async () => wonDueAt,
+    },
     ADDRESS_BOOK_URL,
     () => NOW,
   );
   return { channel, enqueued };
 }
+
+const DUE_AT = new Date("2026-12-15T17:00:00Z");
 
 function payload(overrides: Partial<NotificationPayload>): NotificationPayload {
   return {
@@ -100,6 +106,23 @@ describe("EmailNotificationChannel outbid and won", () => {
     expect(enqueued[0]?.vars).not.toHaveProperty("unsubscribeUrl");
     expect(enqueued[0]?.vars).toMatchObject({ manageUrl: "https://test.lax.bid/settings#alerts" });
     expect(JSON.stringify(enqueued[0]?.vars)).not.toContain("higher bid");
+  });
+
+  it("tells the buyer when to pay, from the lot's invoice due date, on their own clock too", async () => {
+    const { channel, enqueued } = setup(null, "Australia/Sydney", INVOICE_DETAILS, DUE_AT);
+    await channel.send(USER_ID, payload({ type: "lot_won", legalEntityId: "acct-1" }));
+    expect(enqueued[0]?.vars).toMatchObject({
+      due: { official: "Tue 15 Dec, 17:00 GMT", local: expect.stringContaining("Sydney") },
+      zoneNote: { city: "Sydney" },
+    });
+  });
+
+  it("leaves the pay-by line out until the lot has an invoice", async () => {
+    const { channel, enqueued } = setup();
+    await channel.send(USER_ID, payload({ type: "lot_won", legalEntityId: "acct-1" }));
+    expect(enqueued[0]?.template).toBe("lot-won");
+    expect(enqueued[0]?.vars).not.toHaveProperty("due");
+    expect(enqueued[0]?.vars).not.toHaveProperty("zoneNote");
   });
 
   it("leaves the amount out for an older outbid row that has no structured amount", async () => {
