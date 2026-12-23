@@ -147,11 +147,11 @@ const STICKY_HEAD_CELL =
  * For route `loading` files, which cannot pass the page's column functions.
  *
  * A server component with no client module in its imports, so a page that draws it as a `Suspense`
- * fallback adds no JavaScript to its route. It is the one `ListPageSkeleton`: the `@auction/staff-ui`
- * entry re-exports it (`data/list-page-skeleton.tsx`), so there is no second copy to drift. The
- * table is `DataTable`'s own loading markup (its card, header cells, eight rows and the phone
- * list) and the strip is `MetricStrip`'s; `list-page-skeleton.test.tsx` renders both and fails
- * when they differ. The busy state is announced once: `aria-busy` on the page and one polite
+ * fallback adds no JavaScript to its route. It is the one list skeleton: the kit's client entry
+ * (`data/list-page-skeleton.tsx`) draws this same markup and nothing of its own, so there is no
+ * second copy to drift. The table is `DataTable`'s own loading markup (its card, header cells,
+ * eight rows and the phone list) and the strip is `MetricStrip`'s; `list-page-skeleton.test.tsx`
+ * renders both and fails when they differ. The busy state is announced once: `aria-busy` on the page and one polite
  * "Loading" output, as the record screens do.
  */
 export function ListPageSkeleton({

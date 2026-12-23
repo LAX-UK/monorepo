@@ -1,10 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DataTable } from "../data/data-table.js";
-import {
-  ListPageSkeleton as KitListPageSkeleton,
-  NeutralPageSkeleton as KitNeutralPageSkeleton,
-} from "../data/list-page-skeleton.js";
 import type { DataColumn } from "../data/types.js";
 import { MetricStrip } from "../display/metric-strip.js";
 import { ListPageSkeleton, NeutralPageSkeleton } from "./list-page-skeleton.js";
@@ -125,11 +121,6 @@ describe("loading skeletons", () => {
     const loading = [...container.querySelectorAll("output")];
     expect(loading.map((node) => node.textContent)).toEqual(["Loading"]);
     expect(container.querySelectorAll("[aria-live]")).toHaveLength(0);
-  });
-
-  it("the kit entry's ListPageSkeleton is this one", () => {
-    expect(KitListPageSkeleton).toBe(ListPageSkeleton);
-    expect(KitNeutralPageSkeleton).toBe(NeutralPageSkeleton);
   });
 
   it("ListPageSkeleton draws a footnote under the table, as a bar or as text", () => {
