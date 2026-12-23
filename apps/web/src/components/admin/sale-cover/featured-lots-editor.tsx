@@ -73,6 +73,7 @@ export function FeaturedLotsEditor({
 
   return (
     <Section
+      id="featured-lots"
       title="Featured lots"
       description="Order used by the hero's plate and the hang."
       action={

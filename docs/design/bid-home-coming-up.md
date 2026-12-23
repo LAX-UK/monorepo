@@ -201,7 +201,7 @@ Dark: [1440](assets/bid-home-coming-up/m-C-1440-dark.png), [375](assets/bid-home
 |---|---|---|
 | 1 | Shared sale row and sale picture (cover fill at focal point, lead-lot fallback whole on the mat, hatch); Also live moves onto it (CU3, CU4, CU10) | Approval |
 | 2 | Coming up on the shared row: `when`, suffix, picture and source from `buildComingUp`; strip and date block removed; two per line from 768px; ghost Remind me with the sale in its name; shared toggle icon fix; `/dev/coming-up` fixture and spec (CU2, CU5–CU9, CU11, CU12) | PR 1 |
-| 3 | Bid admin home preview: Coming up line names each row's picture source; featuring doc updated (CU7) | PR 2 |
+| 3 | Bid admin home preview: Coming up line names each row's picture source; featuring doc updated (CU7). **Done** (with the preview in PR #2298) | PR 2 |
 
 Each PR: screenshots at 1440, 768, 375 and 320, light and dark, every state above; keyboard and screen reader walk; home JS budget unchanged; independent review against this document.
 
