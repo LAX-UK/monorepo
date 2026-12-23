@@ -6,8 +6,10 @@
 -- (it would otherwise be free to set `state = 'issued'`). Its SELECT stays: the buyer's invoice
 -- card read these tables before this change. db:roles needs no separate rollback; it revokes every
 -- table privilege and grants again from the code, so running it on the rolled-back code does the
--- same. Safe when 0448 never ran or shop_app does not exist. Also removes this migration's ledger
--- row so a later deploy reapplies it.
+-- same. On the rolled-back code it also restores shop_app's earlier column-level SELECT on the
+-- accounting tables (`SHOP_ACCOUNTING_READ_COLUMNS`) in place of the whole-row SELECT. Safe when
+-- 0448 never ran or shop_app does not exist. Also removes this migration's ledger row so a later
+-- deploy reapplies it.
 BEGIN;
 
 SET LOCAL lock_timeout = '30s';

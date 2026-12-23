@@ -42,14 +42,13 @@ const rows = toAccountingStaffRows([
 ]);
 const counts = { needs_person: 4, failed: 2, waiting: 0, issued: 9 };
 
-type ListData = Omit<AccountingQueueListProps, "ports" | "listKey" | "sourceName">;
+type ListData = Omit<AccountingQueueListProps, "ports" | "listKey">;
 
 /** The list with its ports stood in for, as an admin would wire them. */
-function Wired(props: ListData & { sourceName?: string }) {
+function Wired(props: ListData) {
   const stepUp = useStaffStepUp({ onReauthenticate: vi.fn() });
   return (
     <AccountingQueueList
-      sourceName="Bid"
       {...props}
       listKey="test.accounting"
       ports={{
@@ -64,8 +63,8 @@ function Wired(props: ListData & { sourceName?: string }) {
   );
 }
 
-function renderList(patch: Partial<ListData & { sourceName: string }> = {}) {
-  const props: ListData & { sourceName?: string } = {
+function renderList(patch: Partial<ListData> = {}) {
+  const props: ListData = {
     search: {},
     tab: "failed",
     rows,
@@ -161,6 +160,28 @@ describe("AccountingQueueList", () => {
     ).toHaveClass("line-clamp-2");
     expect(within(first).getByText("Failed")).toBeInTheDocument();
     expect(within(first).getByText(/Tried twice|Tried 2 times/)).toBeInTheDocument();
+  });
+
+  it("on a phone, leaves the last-problem line out when there is no problem; the table keeps an empty value", () => {
+    renderList({
+      tab: "waiting",
+      rows: toAccountingStaffRows([
+        accountingRow({
+          id: "doc-n",
+          reference: "LAX-BID-INV-none",
+          state: "pending",
+          problem: null,
+        }),
+      ]),
+    });
+    const list = screen.getByRole("list", { name: "Accounting documents" });
+    const [card] = within(list).getAllByRole("listitem");
+    if (!card) throw new Error("no rows");
+    expect(card.querySelector('[data-mobile-slot="detail"]')).toBeNull();
+    expect(within(card).queryByText("None", { exact: true })).toBeNull();
+    // The table cell still reads as "None" to assistive tech.
+    const table = screen.getByRole("grid", { name: "Accounting documents" });
+    expect(within(table).getAllByText("None").length).toBeGreaterThan(0);
   });
 
   it("on a phone, lets the Tried line wrap beside Try again instead of cutting the time off", () => {
@@ -431,14 +452,14 @@ describe("AccountingQueueList: payments", () => {
     expect(tryAgain).not.toHaveBeenCalled();
   });
 
-  it("names the source product in the release dialog", async () => {
+  it("names the row's own product in the release dialog", async () => {
     renderList({
-      sourceName: "Shop",
       tab: "needs_person",
       rows: toAccountingStaffRows([
         accountingRow({
           id: "doc-s",
           reference: "LAX-SHOP-INV-dlv-0b6a7c1e",
+          product: "shop",
           state: "needs_review",
           parked: "vat_on_delivery",
           canTryAgain: false,

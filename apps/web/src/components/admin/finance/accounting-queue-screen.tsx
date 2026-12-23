@@ -21,9 +21,7 @@ const ACTIONS: AccountingQueuePorts["actions"] = {
 };
 
 /** Bid admin's Finance › Accounting: the shared queue screen on Bid admin's routes and actions. */
-export function AccountingQueueScreen(
-  props: Omit<AccountingQueueListProps, "ports" | "listKey" | "sourceName">,
-) {
+export function AccountingQueueScreen(props: Omit<AccountingQueueListProps, "ports" | "listKey">) {
   const router = useRouter();
   const navigation = useStaffListNavigation();
   const stepUp = useAdminStepUp();
@@ -31,7 +29,6 @@ export function AccountingQueueScreen(
     <AccountingQueueList
       {...props}
       listKey="bid-admin.accounting"
-      sourceName="Bid"
       ports={{
         href: accountingHref,
         navigation,

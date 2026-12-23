@@ -5,6 +5,7 @@ import {
   ACCOUNTING_LOCKED_PERIOD_TEXT,
   ACCOUNTING_PARKED_STATUS,
   ACCOUNTING_PAYMENT_ORDER_TEXT,
+  ACCOUNTING_PRODUCT_LABELS,
   ACCOUNTING_QUEUE_TABS,
   ACCOUNTING_QUEUE_TAB_LABELS,
   type AccountingDocumentState,
@@ -128,6 +129,8 @@ export type AccountingStaffRow = {
   /** "Invoice · Bid" under the reference. */
   kind: string;
   documentType: string;
+  /** The product the document came from, as staff name it: Bid, Shop or Art. */
+  productLabel: string;
   amount: string;
   grossPence: number;
   attempts: number;
@@ -171,6 +174,7 @@ export function toAccountingStaffRows(rows: readonly AccountingQueueRow[]): Acco
       reference: row.reference,
       kind: row.label,
       documentType,
+      productLabel: ACCOUNTING_PRODUCT_LABELS[row.product],
       amount: formatStaffMoney(row.grossPence, "GBP"),
       grossPence: row.grossPence,
       attempts: row.attempts,

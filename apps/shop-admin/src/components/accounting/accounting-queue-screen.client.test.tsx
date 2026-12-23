@@ -154,4 +154,49 @@ describe("LAX Admin Accounting screen", () => {
     expect(await screen.findByText("This document cannot be tried again.")).toBeTruthy();
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["shop", "Shop"],
+    ["lax_art", "Art"],
+  ] as const)("names %s as %s in the release dialog, not both products", async (product, label) => {
+    const row = accountingRow({
+      id: "6c1f3a50-1f43-4f63-9f2b-5e8f3f7f1a11",
+      reference: "LAX-SHOP-INV-0002",
+      organisation: "london_art_exchange",
+      product,
+      state: "needs_review",
+      parked: "vat_on_delivery",
+      canTryAgain: false,
+      canRelease: true,
+    });
+    render(
+      <StaffTooltipProvider>
+        <StaffAccessProvider
+          access={laxStaffAccess(["accounting.read", "accounting.write"], "Finance")}
+        >
+          <AccountingQueueScreen
+            search={{}}
+            tab="needs_person"
+            rows={toAccountingStaffRows([row])}
+            counts={{ needs_person: 1, failed: 0, waiting: 0, issued: 0 }}
+            issuedToday={0}
+            lastSent={null}
+            reference=""
+            referenceError={null}
+            pageSize={50}
+            pagination={null}
+            filtered={false}
+            loadError={null}
+            canAct
+            rehearsal={false}
+            unreadable={0}
+          />
+        </StaffAccessProvider>
+      </StaffTooltipProvider>,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "Release" })[0] as HTMLElement);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent(`It is checked against what ${label} holds now`);
+    expect(dialog).not.toHaveTextContent("Shop and Art");
+  });
 });

@@ -119,7 +119,23 @@ export function MetaLine({ row }: { row: AccountingStaffRow }) {
   );
 }
 
-export function ProblemCell({ row, issued }: { row: AccountingStaffRow; issued: boolean }) {
+/**
+ * Whether the problem column has anything to say. When it has not, the column's cell is null: the
+ * table shows the kit's dash (read as "None") and a phone card leaves the line out.
+ */
+export function hasProblemCell(row: AccountingStaffRow, issued: boolean): boolean {
+  return (
+    issued || Boolean(row.problem) || waitingForLine(row) !== null || row.state.tone === "danger"
+  );
+}
+
+export function ProblemCell({
+  row,
+  issued,
+}: {
+  row: AccountingStaffRow;
+  issued: boolean;
+}) {
   if (issued) {
     if (row.books.kind === "link") {
       return (
@@ -137,10 +153,12 @@ export function ProblemCell({ row, issued }: { row: AccountingStaffRow; issued: 
   if (waiting) {
     return <span className="line-clamp-2 whitespace-normal text-staff-muted">{waiting}</span>;
   }
-  // A failed document with no stored reason still reads as an answer from Books, not a blank.
   if (!row.problem) {
-    const text = row.state.tone === "danger" ? ACCOUNTING_NO_REASON_TEXT : "None";
-    return <span className="text-staff-muted">{text}</span>;
+    // A failed document with no stored reason still reads as an answer from Books, not a blank.
+    if (row.state.tone === "danger") {
+      return <span className="text-staff-muted">{ACCOUNTING_NO_REASON_TEXT}</span>;
+    }
+    return null;
   }
   // Up to two lines, then an ellipsis; the whole reason is in the details sheet.
   return <span className="line-clamp-2 whitespace-normal">{row.problem}</span>;

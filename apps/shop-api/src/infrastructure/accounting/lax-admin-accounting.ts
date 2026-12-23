@@ -18,7 +18,7 @@ import type {
   IPartFundedTransfersReader,
   IUnattributedRefundsReader,
 } from "@auction/persistence/interfaces";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import {
   type AccountingBooksStatusReader,
   LAX_ADMIN_LEGAL_ENTITY,
@@ -90,7 +90,9 @@ export function createLaxAdminAccountingQueue(input: {
 
 /**
  * The company's Books connection, read only. It selects the non-secret columns shop_app is granted
- * and no others: never a sealed token, never who connected it.
+ * and no others: never a sealed token, never who connected it. Rows come newest connection first, so
+ * with a duplicate connection the dates shown are the same on every load. The tie-break uses only
+ * granted columns (shop_app cannot read `id`, and ordering by a column needs its SELECT).
  */
 export function createBooksStatusReader(db: Database): AccountingBooksStatusReader {
   return {
@@ -103,7 +105,13 @@ export function createBooksStatusReader(db: Database): AccountingBooksStatusRead
           lastRefreshErrorCode: zohoBooksConnection.lastRefreshErrorCode,
         })
         .from(zohoBooksConnection)
-        .where(eq(zohoBooksConnection.legalEntity, LAX_ADMIN_LEGAL_ENTITY));
+        .where(eq(zohoBooksConnection.legalEntity, LAX_ADMIN_LEGAL_ENTITY))
+        .orderBy(
+          desc(zohoBooksConnection.connectedAt),
+          desc(zohoBooksConnection.lastRefreshedAt),
+          desc(zohoBooksConnection.connectionStatus),
+          desc(zohoBooksConnection.lastRefreshErrorCode),
+        );
       return booksStatusOf(rows);
     },
   };

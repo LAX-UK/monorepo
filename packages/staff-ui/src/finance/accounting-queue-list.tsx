@@ -27,6 +27,7 @@ import {
   RowAction,
   type RowActionKind,
   UnattributedRefundsNotice,
+  hasProblemCell,
   rowMenuActions,
 } from "./accounting-queue-cells.js";
 import {
@@ -91,8 +92,6 @@ export type AccountingQueueListProps = {
   ports: AccountingQueuePorts;
   /** Stable key for this list's saved view and column settings, one per admin. */
   listKey: string;
-  /** The product the documents come from, as staff name it ("what X holds now"). */
-  sourceName: string;
   /** The company whose documents these are, named once in the header ("London Art Exchange Ltd"). */
   companyName?: string;
   search: AccountingSearch;
@@ -196,7 +195,10 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
         minWidth: "180px", // matters most after Document, so it takes the spare room
         truncate: false,
         mobile: "detail",
-        cell: (row) => <ProblemCell row={row} issued={tab === "issued"} />,
+        cell: (row) =>
+          hasProblemCell(row, tab === "issued") ? (
+            <ProblemCell row={row} issued={tab === "issued"} />
+          ) : null,
       },
       {
         id: "amount",
@@ -305,7 +307,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
   const releasing = confirming?.action === "release";
   const dialogCopy = dialogRow
     ? releasing
-      ? releaseCopy(dialogRow, props.sourceName)
+      ? releaseCopy(dialogRow, dialogRow.productLabel)
       : tryAgainCopy(dialogRow)
     : null;
   const lockedConfirm = !releasing && Boolean(dialogRow?.lockedPeriod);

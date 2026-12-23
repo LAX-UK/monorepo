@@ -108,16 +108,16 @@ worth it on its own and is left out of the plan.
 ### Bid admin › Finance › Accounting, proposed
 
 ```
-┌ Accounting ───────────────────────────────────────────────────────────────┐
+┌ Accounting ────────────────────────────────────────────────────────────────┐
 │ Zoho Books · London Auction Xchange LTD · last sent 10:42                  │
-│ ┌ Books connection ─────────────────────────────────────────────────────┐ │
-│ │ London Auction Xchange LTD                 [Connected]   [Disconnect] │ │
-│ │ Both connections are managed in Finance › Zoho Books →│ │
-│ └───────────────────────────────────────────────────────────────────────┘ │
+│ ┌ Books connection ──────────────────────────────────────────────────────┐ │
+│ │ London Auction Xchange LTD                 [Connected]   [Disconnect]  │ │
+│ │ Both connections are managed in Finance › Zoho Books →                 │ │
+│ └────────────────────────────────────────────────────────────────────────┘ │
 │ (part-funded transfers / unattributed refunds notices, as today)           │
-│ [Needs a person 2] [Failed 0] [Waiting 9] [Issued today 31]               │
+│ [Needs a person 2] [Failed 0] [Waiting 9] [Issued today 31]                │
 │ Search by LAX reference [__________]                                       │
-│ Document            State          Problem              Updated     ⋯     │
+│ Document            State          Problem              Updated     ⋯      │
 │ LAX-BID-INV-…       Needs a person …                                       │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -127,12 +127,12 @@ No Company control and no Company column.
 ### LAX Admin › Finance › Accounting, new
 
 ```
-┌ Finance ─────┐┌ Accounting ──────────────────────────────────────────────┐
+┌ Finance ─────┐┌ Accounting ───────────────────────────────────────────────┐
 │ Payouts      ││ Zoho Books · London Art Exchange Ltd · last sent 10:39    │
 │ Disputes     ││ ┌ Books connection ─────────────────────────────────────┐ │
 │ Accounting ◀ ││ │ London Art Exchange Ltd              [Connected]      │ │
 │              ││ │ Connected 2 Dec · last renewed 09:00                  │ │
-│              ││ │ Managed in Bid admin › Finance › Zoho Books.        │ │
+│              ││ │ Managed in Bid admin › Finance › Zoho Books.        │   │
 │              ││ └───────────────────────────────────────────────────────┘ │
 │              ││ [Needs a person 1] [Failed 1] [Waiting 3] [Issued today 9]│
 │              ││ Search by LAX reference [__________]                      │

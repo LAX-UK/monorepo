@@ -23,7 +23,7 @@ import {
 } from "@auction/staff-ui/finance";
 import { usePathname, useRouter } from "next/navigation";
 
-type Props = Omit<AccountingQueueListProps, "ports" | "listKey" | "sourceName" | "companyName">;
+type Props = Omit<AccountingQueueListProps, "ports" | "listKey" | "companyName">;
 
 /** The shared list's answer shape from a server action's: a stale sign-in keeps its code. */
 export function toAccountingActionResult<T>(
@@ -80,7 +80,6 @@ export function AccountingQueueScreen(props: Props) {
     <AccountingQueueList
       {...props}
       listKey="lax-admin.accounting"
-      sourceName="Shop and Art"
       companyName={legalEntityFor("shop").name}
       ports={{
         href: accountingHref,
