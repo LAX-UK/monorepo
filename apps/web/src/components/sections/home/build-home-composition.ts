@@ -39,12 +39,9 @@ import { coverSaleIds } from "@/lib/marketing-cover/home-cover";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import { type HomeSaleFacts, liveCardSaleIds, resolveHomeState } from "@auction/domain";
 import { HANG_MAX_WORKS } from "@auction/marketing-ui/hang/hang-layout";
-import type { Lot } from "@auction/types";
+import { type Lot, SALE_HOME_PINS_MAX } from "@auction/types";
 
-import {
-  HOME_PINNED_SALES_LIMIT,
-  HOME_UPCOMING_LIMIT,
-} from "@/components/sections/home/get-home-data.constants";
+import { HOME_UPCOMING_LIMIT } from "@/components/sections/home/get-home-data.constants";
 import { withPinnedSales } from "@/components/sections/home/with-pinned-sales";
 
 /** Lots a home section may show: on sale, coming up or sold. Withdrawn and draft lots never. */
@@ -88,15 +85,19 @@ export async function buildHomeComposition(now: Date): Promise<HomeComposition> 
     salesLoaded = false;
     console.error("[buildHomeComposition] data load failed", err);
   }
-  try {
-    // A pinned sale past the 12 above is still read, so pins hold on a long calendar.
-    pinnedRows = await fetchHomeSales({
-      statuses: ["scheduled", "active"],
-      pinned: true,
-      limit: HOME_PINNED_SALES_LIMIT,
-    });
-  } catch (err) {
-    console.error("[buildHomeComposition] pinned sales load failed", err);
+  // When the 12-sales read failed, pinned rows are not shown alone either: the page falls back
+  // as if no sales were read.
+  if (salesLoaded) {
+    try {
+      // A pinned sale past the 12 above is still read, so pins hold on a long calendar.
+      pinnedRows = await fetchHomeSales({
+        statuses: ["scheduled", "active"],
+        pinned: true,
+        limit: SALE_HOME_PINS_MAX,
+      });
+    } catch (err) {
+      console.error("[buildHomeComposition] pinned sales load failed", err);
+    }
   }
   try {
     // "The last 12 months" is the newest 12 ended sales within the results window: a cap on the

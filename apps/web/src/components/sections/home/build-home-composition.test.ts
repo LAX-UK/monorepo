@@ -514,6 +514,20 @@ describe("buildHomeComposition", () => {
         expect(composition.homeState.liveSaleIds).toEqual(["a"]);
         error.mockRestore();
       });
+
+      it("does not read or show pinned sales when the sales read failed", async () => {
+        fetchHomeLots.mockReset().mockResolvedValue([]);
+        fetchHomeSales.mockReset().mockImplementation(async (q) => {
+          if (q.pinned) return fixture().rows;
+          throw new Error("down");
+        });
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const composition = await buildHomeComposition(NOW);
+        expect(composition.salesLoaded).toBe(false);
+        expect(composition.homeState.liveSaleIds).toEqual([]);
+        expect(fetchHomeSales.mock.calls.some(([q]) => q.pinned)).toBe(false);
+        error.mockRestore();
+      });
     });
 
     it("reports a failed sales read, and shows no sale", async () => {

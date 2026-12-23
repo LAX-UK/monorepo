@@ -2,6 +2,7 @@ import type { ILegalEntityRepository, IRepositoryFactory } from "@auction/persis
 import {
   NO_STAFF_ROLES,
   SALE_ADMIN_DETAIL_ACCESS,
+  SALE_HOME_PINS_MAX,
   type UserRole,
   requirementCapabilities,
   roleHasCapability,
@@ -26,7 +27,6 @@ import type { SaleListReadService } from "../sale-list-read.service.js";
 import type { ISaleResultsSummaryService } from "../sale-results-summary.service.js";
 
 /** The home page pins at most 3 sales (a database check), so a pinned list never needs more. */
-const MAX_PINNED_SALES = 3;
 
 export class CatalogSaleReadHttpApplicationService
   implements ICatalogSaleReadHttpApplicationService
@@ -62,7 +62,7 @@ export class CatalogSaleReadHttpApplicationService
       staffState: query.staffState ? { bucket: query.staffState, now: new Date() } : undefined,
       saleIds: query.ids,
       pinnedOnly: query.pinned === "1",
-      limit: query.pinned === "1" ? Math.min(query.limit, MAX_PINNED_SALES) : query.limit,
+      limit: query.pinned === "1" ? Math.min(query.limit, SALE_HOME_PINS_MAX) : query.limit,
       offset: query.offset,
       sort: query.sort,
     };

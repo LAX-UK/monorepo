@@ -47,12 +47,11 @@ function soldLotMissingSettledPayment() {
 function listWhere(input: Omit<ListSalesFilter, "limit" | "offset" | "sort">) {
   const conditions = [saleNotDeleted()];
   if (input.excludeTestSales) conditions.push(eq(sale.isTest, false));
-  const statuses = input.statuses?.length
-    ? input.statuses
-    : input.status
-      ? [input.status]
-      : undefined;
-  if (statuses) {
+  // An empty status list matches nothing (like an empty saleIds), never "any status".
+  const statuses = input.statuses ? input.statuses : input.status ? [input.status] : undefined;
+  if (statuses && statuses.length === 0) {
+    conditions.push(sql`false`);
+  } else if (statuses) {
     const byStatus = inArray(sale.status, statuses);
     const atgDrafts = input.includeAtgOwnedDrafts
       ? atgOwnedDraftSaleForStatusesSql(statuses)

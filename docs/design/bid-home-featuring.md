@@ -66,7 +66,7 @@ Each number matches the section of the same number below.
   - They choose the lead among live sales (`pickLive`). When several live sales are pinned, the lead is the pinned sale that **closes soonest**, not pin 1.
   - They add slides to the cover (`coverSaleIds`: the lead, then pinned live sales, then pinned scheduled sales in pin order, up to 3).
   - Through the cover, they reach the pool only indirectly: lots the cover and wall claim are left out of it.
-- A pinned sale that is 5th or later by close or start time gives no lots to the pool at all. A pinned sale outside the 12 sales read is not seen by any section.
+- A pinned sale that is 5th or later by close or start time gives no lots to the pool at all. A pinned sale outside the 12 sales read is not seen by any section (before PR I).
 - So pins do **not** already lead the lot mix. Item 3 stays.
 
 **What the public page does with invalid picks.** Every section filters with its own predicate before it orders, so a withdrawn, ended, unphotographed, unpublished or foreign lot in a featured list is skipped. The page never throws, and it never shows a gap. Staff are told nothing.
@@ -594,7 +594,7 @@ Small PRs, each with the screenshots and tests above and an independent review a
 | F | **Preview.** `explainHomePage`, `getHomePagePreview`, the settings section, its states and the `#featured-lots` anchor. | B, C, D | E |
 | G (after Q3) | **Featured lots always read.** The home reads a sale's featured ids alongside its first 100 lots; the `notRead` line is removed. | C | E, F |
 | H (after Q1) | **Lead among pinned live sales by pin order** in `pickLive`. | none | any |
-| I (after Q6) | **Pinned sales always read.** Built: `GET /sales?pinned=1` (public, at most 3, pin order) and one extra server read merged into the home sales read. | B | any |
+| I (after Q6) | **Built.** **Pinned sales always read.** `GET /sales?pinned=1` (public, at most 3, pin order) and one extra server read merged into the home sales read. | B | any |
 
 Order: A, B and D start together. C starts once B has merged. Then E (after A) and F (after B, C and D). G and H follow if the questions go that way. No migrations: `featured_lot_ids` and `home_pin_order` exist, and the check constraint stays.
 
@@ -605,6 +605,6 @@ Order: A, B and D start together. C starts once B has merged. Then E (after A) a
 3. **Featured lots past the first 100 lots read.** The home reads 100 lots per sale, newest catalogued first, so in a large sale an older featured lot is never considered. The sale page already reads every lot when staff have featured some (`saleroom-page-data.service.ts`). **Default:** do the same kind of thing on the home page, but cheaper: read the featured ids by id, at most 12 more rows per sale (PR G). Until then, show the `notRead` line in the preview.
 4. **Featuring a lot in a draft sale from the lists.** **Default:** allowed, as in the Cover tab. It lets staff prepare before the sale is published. The badge shows.
 5. **A bulk "Feature on home" for selected rows.** **Default:** not now. Order matters, and the Cover tab is the place to order. Revisit if staff ask.
-6. **A pinned sale outside the 12 scheduled or live sales read.** Pins are found on the sales already read (`homePinnedSaleIds(allSales)`), so a pinned sale outside those 12 is not seen. **Default:** add a read of the pinned sales (at most 3) to the home page's sales read. That needs a small public list filter, such as `pinned=1` on `GET /sales`. It is a separate PR, I, after B. Today this matters only with more than 12 scheduled or live sales.
+6. **A pinned sale outside the 12 scheduled or live sales read.** Before PR I, pins were found only on the sales already read (`homePinnedSaleIds(allSales)`), so a pinned sale outside those 12 was not seen. **Decided:** add a read of the pinned sales (at most 3) to the home page's sales read. That needs a small public list filter, such as `pinned=1` on `GET /sales`. It is a separate PR, I, after B. It mattered only with more than 12 scheduled or live sales. (PR I, built)
 7. **Preview freshness.** **Default:** use the same 60-second cache as the public page, with "Built at" and Refresh. Saves on the Cover tab and the new actions already clear that cache.
 8. **"Featured #n" after the sale ends.** **Default:** hidden once the sale has ended or been cancelled. Staff can still see the list on the Cover tab.

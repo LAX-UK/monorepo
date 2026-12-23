@@ -1,5 +1,6 @@
 import { type Database, createDb } from "@auction/db";
 import { legalEntity, sale, user } from "@auction/db/schema";
+import { isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { DrizzleSaleRepository } from "./drizzle-sale.repository.js";
 
@@ -21,7 +22,7 @@ describe.skipIf(!HAS_DB)("pinned sales list (integration)", () => {
     try {
       await db.transaction(async (tx) => {
         // Other test files may hold pins in the shared database; this transaction is rolled back.
-        await tx.update(sale).set({ homePinOrder: null });
+        await tx.update(sale).set({ homePinOrder: null }).where(isNotNull(sale.homePinOrder));
         await tx.insert(user).values({
           id: SELLER,
           name: "Seller",

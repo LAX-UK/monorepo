@@ -239,15 +239,15 @@ describe("SaleListReadService pinned sales", () => {
 
   it("does not offer a pinned draft or cancelled sale to the public, even if asked", async () => {
     const { svc, saleRepo } = withPinned("draft");
-    await svc.listForPublicApi({
+    const { data } = await svc.listForPublicApi({
       pinnedOnly: true,
       statuses: ["draft", "cancelled"],
       limit: 3,
       offset: 0,
     });
-    expect(saleRepo.list).toHaveBeenCalledWith(
-      expect.objectContaining({ pinnedOnly: true, statuses: [] }),
-    );
+    // No status is left to show, so nothing is read: an empty list must not mean "any status".
+    expect(data).toEqual([]);
+    expect(saleRepo.list).not.toHaveBeenCalled();
   });
 
   it("drops a sale the public may not see, whatever the repository returned", async () => {
@@ -320,9 +320,15 @@ describe("SaleListReadService title search", () => {
   it("does not offer a hidden sale status to the public, whatever the text", async () => {
     const { svc, saleRepo } = build();
 
-    await svc.listForPublicApi({ q: "winter", status: "draft", limit: 3, offset: 0 });
+    const { data } = await svc.listForPublicApi({
+      q: "winter",
+      status: "draft",
+      limit: 3,
+      offset: 0,
+    });
 
-    expect(saleRepo.list).toHaveBeenCalledWith(expect.objectContaining({ statuses: [] }));
+    expect(data).toEqual([]);
+    expect(saleRepo.list).not.toHaveBeenCalled();
   });
 });
 
