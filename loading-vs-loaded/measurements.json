@@ -117,5 +117,159 @@
     "note": "Table card heights differ by design: the skeleton draws 8 rows, the loaded list has as many as the data."
   },
   "ariaBusyElementsInLoadingScreen": 1,
-  "unmeasuredRecords": "leads, production task, artist application, enquiry and From Zoho record: no seeded rows in the local stack, so their flags (withMeta, metaWraps, withActions, plainBreadcrumbs, railWidth) come from reading their components, not from a box measurement."
+  "unmeasuredRecords": "leads, production task, artist application, enquiry and From Zoho record: no seeded rows in the local stack, so their flags (withMeta, metaWraps, withActions, plainBreadcrumbs, railWidth) come from reading their components, not from a box measurement.",
+  "lists": {
+    "orders-375": {
+      "theme": "dark",
+      "before": {
+        "firstCardTop": 44,
+        "headerHeight": 44
+      },
+      "after_headerHeight": 0,
+      "after_firstCardTop": 0,
+      "after_tableCardTop": 0,
+      "after_tableHeadTop": 0,
+      "loaded": {
+        "header": {
+          "top": 16,
+          "height": 116
+        },
+        "firstCard": {
+          "top": 156,
+          "height": 171
+        },
+        "tableHead": {
+          "top": 0,
+          "height": 0
+        }
+      },
+      "loading": {
+        "header": {
+          "top": 16,
+          "height": 116
+        },
+        "firstCard": {
+          "top": 156,
+          "height": 171
+        },
+        "tableHead": {
+          "top": 0,
+          "height": 0
+        }
+      }
+    },
+    "orders-1440": {
+      "theme": "light",
+      "before": null,
+      "after_headerHeight": 0,
+      "after_firstCardTop": 0,
+      "after_tableCardTop": 0,
+      "after_tableHeadTop": 0,
+      "loaded": {
+        "header": {
+          "top": 32,
+          "height": 72
+        },
+        "firstCard": {
+          "top": 128,
+          "height": 100
+        },
+        "tableHead": {
+          "top": 347,
+          "height": 564
+        }
+      },
+      "loading": {
+        "header": {
+          "top": 32,
+          "height": 72
+        },
+        "firstCard": {
+          "top": 128,
+          "height": 100
+        },
+        "tableHead": {
+          "top": 347,
+          "height": 388
+        }
+      }
+    },
+    "audit-1440": {
+      "theme": "light",
+      "before": {
+        "tableHeadTop": 41
+      },
+      "after_headerHeight": 0,
+      "after_firstCardTop": 0,
+      "after_tableCardTop": 0,
+      "after_tableHeadTop": 0,
+      "loaded": {
+        "header": {
+          "top": 32,
+          "height": 52
+        },
+        "firstCard": {
+          "top": 108,
+          "height": 668
+        },
+        "tableHead": {
+          "top": 162,
+          "height": 564
+        }
+      },
+      "loading": {
+        "header": {
+          "top": 32,
+          "height": 52
+        },
+        "firstCard": {
+          "top": 108,
+          "height": 443
+        },
+        "tableHead": {
+          "top": 162,
+          "height": 388
+        }
+      }
+    },
+    "audit-375": {
+      "theme": "dark",
+      "before": {
+        "tableHeadTop": 41
+      },
+      "after_headerHeight": 0,
+      "after_firstCardTop": 0,
+      "after_tableCardTop": 0,
+      "after_tableHeadTop": 0,
+      "loaded": {
+        "header": {
+          "top": 16,
+          "height": 72
+        },
+        "firstCard": {
+          "top": 112,
+          "height": 1403
+        },
+        "tableHead": {
+          "top": 0,
+          "height": 0
+        }
+      },
+      "loading": {
+        "header": {
+          "top": 16,
+          "height": 72
+        },
+        "firstCard": {
+          "top": 112,
+          "height": 448
+        },
+        "tableHead": {
+          "top": 0,
+          "height": 0
+        }
+      }
+    }
+  },
+  "lists_about": "List swap, head fab61823: loaded minus loading, px. firstCardTop is the first card below the header (the summary strip on Orders, the table card on the audit log); tableHeadTop is the table's header row; headerHeight is the page header. 'before' is 49331d4c: orders 375 header 44 taller when loaded (Export page button wrapped under the description and was not drawn while loading), audit log table 41 lower (a view-tab row the page does not have). The loaded lists are the real OrderList and AuditLogList with 12 fixture rows and a 30-day summary, and the loading screens the real ListLoading, in one bare page in the root layout (no signed-in staff shell, no backend locally), Chromium at 2x, reduced motion, 900ms after load, dev server, Next dev badge hidden."
 }
