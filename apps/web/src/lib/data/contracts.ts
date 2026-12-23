@@ -22,6 +22,8 @@ export type ListLotsParams = {
   sellerId?: string;
   winnerId?: string;
   saleId?: string;
+  /** Exactly these lots (at most 100), read in one request. */
+  ids?: string[];
   /** Filter to a single canonical artist via `lot.artist_id` FK. Used by the
    * admin "Lots by this artist" panel and the public artist detail rail. */
   artistId?: string;

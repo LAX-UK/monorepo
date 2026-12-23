@@ -7,10 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 const fetchHomeSales = vi.fn<(q: { status?: string }) => Promise<SaleListRow[]>>();
-const fetchHomeLots = vi.fn<(q: { saleId?: string }) => Promise<Lot[]>>();
+const fetchHomeLots = vi.fn<(q: { saleId?: string; ids?: string[] }) => Promise<Lot[]>>();
 vi.mock("@/components/sections/home/home-fetchers", () => ({
   fetchHomeSales: (q: { status?: string }) => fetchHomeSales(q),
-  fetchHomeLots: (q: { saleId?: string }) => fetchHomeLots(q),
+  fetchHomeLots: (q: { saleId?: string; ids?: string[] }) => fetchHomeLots(q),
   fetchHomeSellingStaffImage: async () => null,
 }));
 let categories: Category[] = [];
@@ -367,6 +367,41 @@ describe("explainHomePage", () => {
     );
     // Said once: the sale's warnings do not repeat the lot.
     expect(text.filter((line) => line.includes("removed or not published"))).toHaveLength(1);
+  });
+
+  it("reads a featured lot beyond the first 100 lots, so the preview never says it is too far down", async () => {
+    const late = hangLot({
+      id: "solo-late",
+      saleId: "solo",
+      status: "active",
+      lotNumber: 400,
+      title: "Late lot",
+      images: ["/late.jpg"],
+    });
+    const base = (fixtures["one live sale with no featured lots"] as () => Fixture)();
+    const row = base.rows[0] as SaleListRow;
+    const big = {
+      ...row,
+      lotCount: 400,
+      sale: { ...row.sale, featuredLotIds: ["solo-late", "solo-removed"] },
+    };
+    serve({ rows: [big], lots: base.lots });
+    const bySale = fetchHomeLots.getMockImplementation();
+    fetchHomeLots.mockImplementation(async (q) =>
+      q.ids ? q.ids.flatMap((id) => (id === "solo-late" ? [late] : [])) : (bySale?.(q) ?? []),
+    );
+    const { blocks } = explainHomePage(await buildHomeComposition(NOW), NOW);
+    const text = blocks.flatMap((entry) => [
+      ...entry.missing.map((missing) => missingLine(missing)),
+      ...entry.warnings.flatMap((warning) => warning.lines),
+    ]);
+    expect(text.join("\n")).not.toMatch(/too far down/i);
+    // The lot the API returned is read; the one it did not is "removed or not published".
+    expect(text).toContain(
+      "Featured #2 cannot show: not on the public page (removed or not published)",
+    );
+    expect(text.join("\n")).not.toMatch(/Featured #1 cannot show/);
+    expect(fetchHomeLots.mock.calls.filter(([q]) => q.ids)).toHaveLength(1);
   });
 
   it("labels a pick featured only when the pool's own trace says so", async () => {

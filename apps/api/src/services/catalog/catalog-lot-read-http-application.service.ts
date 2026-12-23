@@ -97,6 +97,7 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
           statuses: query.statuses,
           categoryId: query.categoryId,
           categoryIds: query.categoryIds,
+          ids: query.ids,
           sellerLegalEntityId: query.sellerId,
           winnerId: query.winnerId,
           saleId: query.saleId,

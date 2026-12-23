@@ -15,6 +15,8 @@ export type ListLotsFilter = {
   categoryId?: string | undefined;
   categoryIds?: string[] | undefined;
   sellerLegalEntityId?: string | undefined;
+  /** Exactly these lots (the other filters still apply). */
+  ids?: string[] | undefined;
   winnerId?: string | undefined;
   /** Lots won on behalf of this legal entity, whichever member placed the winning bid. */
   buyerLegalEntityId?: string | undefined;

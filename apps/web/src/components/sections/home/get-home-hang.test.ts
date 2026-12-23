@@ -31,3 +31,74 @@ describe("getHomeHangSales", () => {
     expect(fetchHomeLots).toHaveBeenCalledWith({ saleId: "live", limit: 100 });
   });
 });
+
+describe("getHomeHangSales featured lots", () => {
+  const lot = (id: string, saleId: string, over: Partial<Lot> = {}) =>
+    ({ id, saleId, status: "active", images: [`/${id}.jpg`], ...over }) as unknown as Lot;
+  const bigSale = (id: string, featuredLotIds: string[], lotCount = 180) =>
+    ({
+      sale: { id, status: "active", featuredLotIds },
+      lotCount,
+    }) as unknown as Pick<SaleListRow, "sale" | "lotCount">;
+
+  beforeEach(() => {
+    fetchHomeLots.mockReset();
+  });
+
+  it("reads a featured lot past the first 100 and adds it", async () => {
+    fetchHomeLots.mockImplementation(async (params) =>
+      params.ids ? [lot("old", "live")] : [lot("a", "live")],
+    );
+    const [sale] = await getHomeHangSales(["live"], [bigSale("live", ["old"])]);
+    expect(sale?.lots.map((l) => l.id)).toEqual(["a", "old"]);
+  });
+
+  it("reads the featured lots of every sale in one request, by sorted id", async () => {
+    fetchHomeLots.mockResolvedValue([]);
+    await getHomeHangSales(["s1", "s2"], [bigSale("s1", ["z", "b"]), bigSale("s2", ["m"])]);
+    const byId = fetchHomeLots.mock.calls.filter(([params]) => params.ids);
+    expect(byId).toEqual([[{ ids: ["b", "m", "z"], limit: 100 }]]);
+  });
+
+  it("does not double a featured lot the first read already holds", async () => {
+    fetchHomeLots.mockImplementation(async (params) =>
+      params.ids ? [lot("a", "live")] : [lot("a", "live"), lot("b", "live")],
+    );
+    const [sale] = await getHomeHangSales(["live"], [bigSale("live", ["a"])]);
+    expect(sale?.lots.map((l) => l.id)).toEqual(["a", "b"]);
+  });
+
+  it("shows no featured lot the API did not return (removed, unpublished or withdrawn)", async () => {
+    fetchHomeLots.mockImplementation(async (params) => (params.ids ? [] : [lot("a", "live")]));
+    const [sale] = await getHomeHangSales(["live"], [bigSale("live", ["gone"])]);
+    expect(sale?.lots.map((l) => l.id)).toEqual(["a"]);
+  });
+
+  it("ignores a featured id that belongs to another sale", async () => {
+    fetchHomeLots.mockImplementation(async (params) =>
+      params.ids ? [lot("x", "other")] : [lot("a", "live")],
+    );
+    const [sale] = await getHomeHangSales(["live"], [bigSale("live", ["x"])]);
+    expect(sale?.lots.map((l) => l.id)).toEqual(["a"]);
+  });
+
+  it("makes no extra read for a sale whose lots all fit in the first read, or an ended one", async () => {
+    fetchHomeLots.mockResolvedValue([]);
+    const ended = { sale: { id: "old", status: "ended", featuredLotIds: ["q"] }, lotCount: 180 };
+    await getHomeHangSales(
+      ["small", "old"],
+      [bigSale("small", ["a"], 40), ended as unknown as Pick<SaleListRow, "sale" | "lotCount">],
+    );
+    expect(fetchHomeLots.mock.calls.filter(([params]) => params.ids)).toEqual([]);
+  });
+
+  it("keeps the first 100 lots when the featured read fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchHomeLots.mockImplementation(async (params) => {
+      if (params.ids) throw new Error("boom");
+      return [lot("a", "live")];
+    });
+    const [sale] = await getHomeHangSales(["live"], [bigSale("live", ["old"])]);
+    expect(sale?.lots.map((l) => l.id)).toEqual(["a"]);
+  });
+});

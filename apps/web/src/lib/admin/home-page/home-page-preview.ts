@@ -149,7 +149,6 @@ const ISSUE_REASON: Record<FeaturedLotIssue, string> = {
   closed: "closed",
   notPublished: "not published yet",
   noPhoto: "no photo",
-  notRead: "too far down the catalogue for the home page to reach",
 };
 
 const ORDINAL: Record<number, string> = { 5: "5th", 6: "6th", 7: "7th", 8: "8th", 9: "9th" };
@@ -218,19 +217,12 @@ function reportFor(ctx: Context, saleId: string): FeaturedLotReport | null {
   const lots = ctx.composition.trace.reads.lots.get(saleId);
   if (!sale || !lots) return null;
   const featured = sale.featuredLotIds ?? [];
+  // The home page reads every featured lot of an open sale by id, besides the sale's first lots,
+  // so a featured lot missing from the read has left the sale or is not public: `notInSale`.
   const facts = coverHomeFacts(sale, lots);
-  // A featured lot the read did not return: past the read limit, or no longer public.
-  const full = lots.length >= ctx.composition.trace.reads.lotsReadPerSale;
-  const inRead = new Set(lots.map((lot) => lot.id));
-  const lotFacts = { ...facts.lots };
-  for (const id of featured) {
-    if (!inRead.has(id) && full && sale.status !== "ended" && sale.status !== "cancelled") {
-      lotFacts[id] = { issues: ["notRead"], canHang: false };
-    }
-  }
-  const report = featuredLotReport(sale.status, { ...facts, lots: lotFacts }, featured);
+  const report = featuredLotReport(sale.status, facts, featured);
   ctx.reports.set(saleId, report);
-  ctx.hangable.set(saleId, featured.filter((id) => lotFacts[id]?.canHang).length);
+  ctx.hangable.set(saleId, featured.filter((id) => facts.lots[id]?.canHang).length);
   return report;
 }
 
