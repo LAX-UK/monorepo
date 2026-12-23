@@ -223,21 +223,29 @@ Ports (narrow, in `apps/api/src/services/interfaces/`):
 - `IMarketingConsentRecorder` with `record(action, subjectId, requestConsent)` and
   `revokeAllFor(subjectId, reason)`. Used by the four start routes and the revoke route.
   Implemented by a Drizzle repository.
-- `IServerConversions` with `purchaseCaptured({ paymentId, paymentGroupId, lotId, valueMinor,
-  currency }, tx)` and `identityCheckApproved({ kycSessionId, userId }, tx)`. This is what
-  `PaymentCaptureService` and `KycDecisionProcessor` receive (nullable, like other optional
-  dependencies). They pass facts; they never see consent.
+- `IServerConversions` with three methods. `purchaseCaptured({ paymentId, paymentGroupId, lotId,
+  valueMinor, currency }, tx)` and `privateSalePaymentSettled({ dealPaymentId, valueMinor,
+  currency }, tx)` build a Purchase. `identityCheckApproved({ kycSessionId, userId }, tx)` builds a
+  CompleteRegistration. `PaymentCaptureService`, `DealPaymentSettlementService` and
+  `KycDecisionProcessor` receive it (nullable, like other optional dependencies). They pass facts;
+  they never see consent.
 
-Inside `IServerConversions`:
+Inside `IServerConversions`, each method names the records it may use (the payment, then its group
+for `purchaseCaptured`; the deal payment for `privateSalePaymentSettled`; the KYC session for
+`identityCheckApproved`) and runs the same steps. The built order is:
 
-1. Find the record for the action (payment, else its group, else private-sale payment; or the KYC
-   session). None, revoked, or older than 30 days → count the reason and stop.
-2. Build the event with `actionSource: "system_generated"`, `consent: { marketing: true,
+1. Open a savepoint inside the caller's transaction, so a failure here is rolled back alone and
+   the capture, settlement or approval is never undone by marketing.
+2. Lock the record with `FOR UPDATE`. None, revoked, or older than 30 days → count the reason and
+   stop.
+3. Build the event with `actionSource: "system_generated"`, `consent: { marketing: true,
    analytics: false, basis: "consent", source: "carried", capturedAt }`, and the record's
    `_fbp`/`_fbc`.
-3. Call `MarketingEventService.stage(event, tx)` in the capture/approval transaction, then
-   `enqueue` after commit, as before the removal. The gate decides; the service does not.
-4. Set `used_at` on the record.
+4. Call `MarketingEventService.stage(event, tx)`. If a row with the event id already exists
+   (a duplicate), stop and leave the record unused. Otherwise set `used_at` on the record
+   (`markUsed`).
+5. Commit. Only then call `enqueue` for the staged event, as before the removal. The gate
+   decides; the service does not.
 
 Type changes in `packages/types/src/marketing-events.ts`:
 

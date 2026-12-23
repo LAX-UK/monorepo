@@ -207,6 +207,8 @@ export class DealPaymentSettlementService {
           reason: "private_sale_payment_not_applied",
         };
       }
+      const deal = await scope.deals.findById(payment.dealId);
+      if (!deal) return UNKNOWN;
       // Only the settlement that marked it paid gets here, so a repeat stages nothing. The port
       // contains its own failures; the payment stays paid whatever marketing does.
       const conversions = this.deps.serverConversions;
@@ -225,8 +227,6 @@ export class DealPaymentSettlementService {
               )),
         ),
       );
-      const deal = await scope.deals.findById(payment.dealId);
-      if (!deal) return UNKNOWN;
       await this.publish(scope, deal, dealPaymentPaidEvent(deal, paid), null, payment);
 
       const moved = await this.deps.transitions.transition(

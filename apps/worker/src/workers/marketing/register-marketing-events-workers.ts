@@ -75,6 +75,7 @@ export function createMarketingEventsContext(
     1000,
     1000,
     metaCircuitBreaker,
+    (eventId) => marketingEventOutboxWorker.isClaimed(eventId),
   );
 
   const marketingEventsQueue = new Queue<MarketingEvent>(

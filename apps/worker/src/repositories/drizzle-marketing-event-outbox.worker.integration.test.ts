@@ -73,6 +73,13 @@ describe.skipIf(!HAS_DB)(
       expect(await worker.claimSingle(e.eventId)).toBe(false);
     });
 
+    it("does not overwrite a skipped row with a sent write", async () => {
+      const e = await claimedEvent();
+      await withdraw(e);
+      await worker.applyPublishOutcome(e, { status: "sent", vendor: "meta_capi" } as never);
+      expect(await stateOf(e)).toBe("skipped");
+    });
+
     it("does not fail or reopen the row on a permanent failure either", async () => {
       const e = await claimedEvent();
       await withdraw(e);

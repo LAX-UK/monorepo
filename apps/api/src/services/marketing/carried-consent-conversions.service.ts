@@ -153,6 +153,9 @@ export class CarriedConsentConversions implements IServerConversions {
    * while the capture is open waits for it, and then also skips the event staged here (it runs
    * after this commit and matches the pending row). A withdrawal that came first is seen here as
    * `revoked_at`, because the read after the lock sees the committed revoke.
+   *
+   * At most one record is locked: the first action with a record wins and the loop stops, so there
+   * is no second lock to order. (`revokeAllFor` locks its records in id order.)
    */
   private async firstRecord(
     records: IMarketingConsentRecordRepository,

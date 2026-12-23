@@ -104,7 +104,13 @@ export class DrizzleMarketingEventOutboxWorker implements IMarketingEventOutboxW
       await this.db
         .update(marketingEventOutbox)
         .set({ state: "sent", sentAt: new Date(), lastError: null })
-        .where(eq(marketingEventOutbox.eventId, event.eventId));
+        // Only a claimed row becomes sent: one skipped by a withdrawal stays skipped.
+        .where(
+          and(
+            eq(marketingEventOutbox.eventId, event.eventId),
+            eq(marketingEventOutbox.state, "claimed"),
+          ),
+        );
       return null;
     }
 
