@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
 import {
+  GZIP_NOISE_MAX_BYTES,
   main as compareMain,
   compareReports,
   isMotionSource,
@@ -335,6 +336,29 @@ test("main: the route-js-gzip-noise label waives gzip-only growth and nothing el
   write(headPath, { "/a/page": raw(1003, 3000), "/b/page": raw(500, 900), "/c/page": raw(5, 9) });
   assert.equal(run(motion), 1);
   assert.match(logs.join("\n"), /error: apps\/web \/c\/page is a new route/);
+
+  // Label plus raw smaller but gzip far up (an inlined blob): real transfer growth, fails.
+  write(headPath, { "/a/page": raw(1500, 2800), "/b/page": raw(500, 900) });
+  assert.equal(run(motion), 1);
+  assert.match(logs.join("\n"), /error: apps\/web \/a\/page grew by 500 bytes/);
+
+  // Raw equal and gzip at exactly the cap: waived. One byte over: fails.
+  write(headPath, { "/a/page": raw(1000 + GZIP_NOISE_MAX_BYTES, 3000), "/b/page": raw(500, 900) });
+  assert.equal(run(motion), 0);
+  write(headPath, {
+    "/a/page": raw(1000 + GZIP_NOISE_MAX_BYTES + 1, 3000),
+    "/b/page": raw(500, 900),
+  });
+  assert.equal(run(motion), 1);
+
+  // All grown routes waived: the summary does not claim that no route grew.
+  write(headPath, { "/a/page": raw(1003, 3000), "/b/page": raw(500, 900) });
+  assert.equal(run(motion), 0);
+  assert.match(
+    logs.join("\n"),
+    /No route grew beyond the waived gzip-only noise, and no route is new\./,
+  );
+  assert.doesNotMatch(logs.join("\n"), /No route grew and no route is new/);
 
   // No label plus raw-equal growth on a motion PR: fails as today.
   write(headPath, { "/a/page": raw(1003, 3000), "/b/page": raw(500, 900) });

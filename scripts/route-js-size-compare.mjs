@@ -9,9 +9,11 @@
  * motion or performance work (a label or a title word matching `NO_GROWTH_PATTERN`, or a changed
  * motion source file matching `isMotionSource`) any growth of an existing route, and any new route,
  * fails, because those changes promise no route JavaScript growth (`docs/design/motion.md`); there
- * is no allowance. The one exception is the per-PR label `route-js-gzip-noise`: a grown route whose
- * raw (uncompressed) bytes did not grow is waived as gzip-only noise. Real growth and new routes
- * are never waived.
+ * is no allowance. The one exception is the per-PR label `route-js-gzip-noise`: a grown route is
+ * waived as gzip-only noise only when its raw (uncompressed) bytes did not grow AND its gzip grew
+ * by at most `GZIP_NOISE_MAX_BYTES`. A route whose raw bytes shrink but whose gzip grows more (for
+ * example an inlined base64 blob) is real transfer growth and still fails. Real growth and new
+ * routes are never waived.
  *
  * Usage: node scripts/route-js-size-compare.mjs --base <base.json> --head <head.json>
  *                                               [--title <pr title>] [--labels <a,b>]
@@ -36,10 +38,13 @@ import { REPORT_VERSION } from "./route-js-size-report.mjs";
 /**
  * The per-PR label a maintainer applies when a motion or performance PR changes no shipped code on
  * a route but gzip moves by a few bytes (module ids, chunk hashes or the Sentry debug-id UUID
- * shift). It waives a grown route only when that route's raw bytes did not grow. It never waives
- * a route whose raw bytes grew, nor a new route.
+ * shift). It waives a grown route only when that route's raw bytes did not grow and its gzip grew
+ * by at most `GZIP_NOISE_MAX_BYTES`. It never waives a route whose raw bytes grew, nor a new route.
  */
 export const GZIP_NOISE_LABEL = "route-js-gzip-noise";
+
+/** The most gzip growth, in bytes, the gzip-noise label can waive on one route (observed: 1-4 B). */
+export const GZIP_NOISE_MAX_BYTES = 16;
 
 /** A label or a title word that marks motion or performance work. */
 export const NO_GROWTH_PATTERN = /\b(motion|perf|performance)\b/i;
@@ -196,11 +201,17 @@ export function compareReports(base, head) {
 
 /**
  * Splits grown routes for a PR carrying the gzip-noise label: a route is waived only when its raw
- * (uncompressed) bytes did not grow. A route with no raw sizes is not waivable.
+ * (uncompressed) bytes did not grow and its gzip grew by at most `GZIP_NOISE_MAX_BYTES`. A route
+ * with no raw sizes is not waivable.
  */
 export function splitWaived(grown, { labels = [] } = {}) {
   if (!labels.includes(GZIP_NOISE_LABEL)) return { waived: [], failing: grown };
-  const waived = grown.filter((row) => row.rawDeltaBytes !== null && row.rawDeltaBytes <= 0);
+  const waived = grown.filter(
+    (row) =>
+      row.rawDeltaBytes !== null &&
+      row.rawDeltaBytes <= 0 &&
+      row.deltaBytes <= GZIP_NOISE_MAX_BYTES,
+  );
   const failing = grown.filter((row) => !waived.includes(row));
   return { waived, failing };
 }
@@ -274,22 +285,26 @@ export function renderMarkdown(
       const raw =
         row.rawDeltaBytes === 0 ? "raw bytes unchanged" : `raw bytes ${-row.rawDeltaBytes} smaller`;
       lines.push(
-        `- \`${row.route}\` (${row.app}): gzip ${signedBytes(row.deltaBytes)} B, ${raw}. Waived as gzip-only noise (raw unchanged or smaller).`,
+        `- \`${row.route}\` (${row.app}): gzip ${signedBytes(row.deltaBytes)} B, ${raw}. Waived as gzip-only noise (raw unchanged or smaller, gzip within ${GZIP_NOISE_MAX_BYTES} B).`,
       );
     }
     lines.push("");
   }
+  const noGrowth =
+    waived.length > 0
+      ? "No route grew beyond the waived gzip-only noise, and no route is new."
+      : "No route grew and no route is new.";
   if (reason) {
     lines.push(
       any
         ? `**${grownText}${addedText}.** This PR counts as motion or performance work (${reason}): it may not grow any route or add one (docs/design/motion.md), so this step fails.`
-        : `No route grew and no route is new. This PR counts as motion or performance work (${reason}), so any growth or new route would fail this step.`,
+        : `${noGrowth} This PR counts as motion or performance work (${reason}), so any growth or new route would fail this step.`,
     );
   } else {
     lines.push(
       any
         ? `${grownText}${addedText}. Reported only: the budget and ratchet step above decides pass or fail for this PR.`
-        : "No route grew and no route is new.",
+        : noGrowth,
     );
   }
   return lines.join("\n");

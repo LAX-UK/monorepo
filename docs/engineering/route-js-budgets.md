@@ -547,7 +547,7 @@ The steady state, once `main` has the pins, depends on the remote cache:
   excluded. The path rule keeps the check on if a motion PR is renamed or loses its label. The step
   reads the PR's current title and labels, so after adding a label, re-run the `build` job. If the
   base cannot be built, such a PR fails too, since the proof is missing; re-run the job once the
-  base builds. Growth is never waved through as variation: every grown byte fails such a PR.
+  base builds. Growth is never waved through as variation: every grown byte fails such a PR. The one exception is the per-PR maintainer label `route-js-gzip-noise`, which waives only routes whose raw bytes did not grow and whose gzip grew by at most `GZIP_NOISE_MAX_BYTES` (16 B, in `scripts/route-js-size-compare.mjs`); new routes always fail.
 - **Every other PR**: the table only reports (a notice per grown or new route). Pass or fail is
   decided by the budget and ratchet rules above, unchanged. New routes are judged by their group's
   budget as before.
