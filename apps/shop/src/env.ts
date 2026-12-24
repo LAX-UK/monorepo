@@ -36,6 +36,12 @@ const shopEnvSchema = z.object({
    * shop-api's secret key). Without a valid `pk_` key the row stays hidden even with the flag on.
    */
   SHOP_STRIPE_PUBLISHABLE_KEY: z.string().min(1).optional(),
+  /**
+   * Shared with shop-api; authenticates its POST /api/revalidate calls. Unset disables the
+   * endpoint. Its length is checked in that route, not here: a bad value must only take the
+   * route down, never every page that loads this env.
+   */
+  SHOP_REVALIDATE_SECRET: z.string().optional(),
 });
 
 export type ShopEnv = z.infer<typeof shopEnvSchema>;
@@ -61,6 +67,7 @@ export function loadShopEnv(
       source.SHOP_COLLECTION_READY_WORKING_DAYS?.trim() || undefined,
     SHOP_EXPRESS_CHECKOUT: source.SHOP_EXPRESS_CHECKOUT?.trim() || undefined,
     SHOP_STRIPE_PUBLISHABLE_KEY: source.SHOP_STRIPE_PUBLISHABLE_KEY?.trim() || undefined,
+    SHOP_REVALIDATE_SECRET: source.SHOP_REVALIDATE_SECRET?.trim() || undefined,
   });
   const isNextProductionBuild = source.NEXT_PHASE === "phase-production-build";
   const hasBidPublicUrl = Boolean(parsed.LAX_BID_PUBLIC_URL ?? parsed.WEB_ORIGIN);

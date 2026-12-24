@@ -250,6 +250,10 @@ import {
   noopArtCacheInvalidator,
 } from "./infrastructure/http-art-cache-invalidator.js";
 import { createHttpAuctionOfferGateway } from "./infrastructure/http-auction-offer.gateway.js";
+import {
+  createHttpShopCacheInvalidator,
+  noopShopCacheInvalidator,
+} from "./infrastructure/http-shop-cache-invalidator.js";
 import { idempotentAdminCommand } from "./infrastructure/idempotent-admin-command.js";
 import { createInMemoryFixedWindowCounter } from "./infrastructure/in-memory-fixed-window-counter.js";
 import { createDrizzleOriginalSaleWriter } from "./infrastructure/phase/drizzle-original-sale.writer.js";
@@ -702,6 +706,13 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
           secret: env.ART_REVALIDATE_SECRET,
         })
       : noopArtCacheInvalidator;
+  const shopCache =
+    env.SHOP_REVALIDATE_URL && env.SHOP_REVALIDATE_SECRET
+      ? createHttpShopCacheInvalidator({
+          url: env.SHOP_REVALIDATE_URL,
+          secret: env.SHOP_REVALIDATE_SECRET,
+        })
+      : noopShopCacheInvalidator;
   const adjustMerchandiseStock = createAdjustMerchandiseStockHandler({ merchandiseStock });
   const createMerchandiseProduct = createCreateMerchandiseProductHandler({ merchandiseStock });
   const invoiceGateway = createStripeShopInvoiceGateway({ secretKey: env.STRIPE_SECRET_KEY });
@@ -986,6 +997,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
         printFulfilment,
         artistCatalogue,
         artCache,
+        shopCache,
         homeFeatures,
         homeCover: createAdminHomeCoverPort(homeCoverService, resolveMediaUrl),
         framing,
