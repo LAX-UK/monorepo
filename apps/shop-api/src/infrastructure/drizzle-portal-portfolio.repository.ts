@@ -5,7 +5,6 @@ import {
   shopCertificate,
   shopEdition,
   shopFulfilment,
-  shopMediaAsset,
   shopOrder,
   shopOrderLine,
   shopOriginalSale,
@@ -31,6 +30,7 @@ import { liveEditionSnapshots } from "./edition-snapshot-source.js";
 import { orderStorefrontChannelSql } from "./order-storefront-channel.js";
 import { portalPartyRows, resolvePortalPartyScope } from "./portal-party-scope.js";
 import { portalPayoutRows } from "./portal-payout-scope.js";
+import { primaryImageAssetsByArtworkId } from "./primary-image-assets.js";
 
 const ORIGINAL_SALE_STATUSES = ["deposit_due", "invoiced", "paid", "assigned"] as const;
 
@@ -49,17 +49,27 @@ async function loadWorks(
       slug: shopArtwork.slug,
       title: shopArtwork.title,
       imageKey: shopArtwork.primaryImageUrl,
-      imageBlurDataUrl: shopMediaAsset.blurDataUrl,
-      imageDominantHex: shopMediaAsset.dominantHex,
       channel: shopArtwork.salesChannel,
       artistName: shopParty.displayName,
     })
     .from(shopArtwork)
     .innerJoin(shopArtist, eq(shopArtwork.artistId, shopArtist.id))
     .innerJoin(shopParty, eq(shopArtist.partyId, shopParty.id))
-    .leftJoin(shopMediaAsset, eq(shopMediaAsset.key, shopArtwork.primaryImageUrl))
     .where(inArray(shopArtwork.id, unique));
-  return new Map(rows.map((row) => [row.artworkId, row]));
+  const assets = await primaryImageAssetsByArtworkId(
+    db,
+    rows.map((row) => ({ artworkId: row.artworkId, primaryImageUrl: row.imageKey })),
+  );
+  return new Map(
+    rows.map((row) => [
+      row.artworkId,
+      {
+        ...row,
+        imageBlurDataUrl: assets.get(row.artworkId)?.blurDataUrl ?? null,
+        imageDominantHex: assets.get(row.artworkId)?.dominantHex ?? null,
+      },
+    ]),
+  );
 }
 
 export function createDrizzlePortalPortfolioRepository(db: Database): PortalPortfolioReader {

@@ -123,12 +123,15 @@ export function toPublicArtworkSummary(
 }
 
 export function toPublicArtworkDetail(row: ArtworkCatalogueRow): ArtworkDetailReadModel {
-  // A work's page carries every picture's own preview in `images`, so the card's pair is not repeated.
+  // A work's page carries every picture's own preview in `images`, so the card's pair is left
+  // off. An older work with no gallery rows keeps it: the stage has nothing else to draw under
+  // its one picture.
   const {
     imageBlurDataUrl: _preview,
     imagePlate: _plate,
-    ...summary
+    ...withoutPair
   } = toPublicArtworkSummary(row);
+  const summary = row.images.length === 0 ? toPublicArtworkSummary(row) : withoutPair;
   return {
     ...summary,
     description: row.description,

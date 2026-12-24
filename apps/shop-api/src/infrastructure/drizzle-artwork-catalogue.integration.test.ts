@@ -750,4 +750,66 @@ describe.skipIf(!ownerUrl || !shopUrl)("drizzle artwork catalogue", () => {
     });
     expect(pick("nothing")).toMatchObject({ imageBlurDataUrl: null, imagePlate: null });
   });
+
+  it("finds the asset of a staff-made work whose primary column holds a resolved public URL", async () => {
+    const db = createDbFromPool(shopPool);
+    const writer = createPublishedArtworkImportWriter(db);
+    const repository = createDrizzleArtworkCatalogueRepository(db);
+    const suffix = `${Date.now()}-${crypto.randomUUID()}`;
+    const artistSlug = `integration-resolved-artist-${suffix}`;
+    const small = `data:image/jpeg;base64,${"A".repeat(300)}`;
+    const keys = {
+      withStorage: `integration/${suffix}/with-storage.webp`,
+      noStorage: `integration/${suffix}/no-storage.webp`,
+    };
+    await db.insert(shopMediaAsset).values(
+      [
+        [keys.withStorage, "#0a0b0c"],
+        [keys.noStorage, "#0d0e0f"],
+      ].map(([key, dominantHex]) => ({
+        key: key as string,
+        kind: "artwork_image" as const,
+        status: "active" as const,
+        contentType: "image/webp",
+        byteSize: 1,
+        width: 10,
+        height: 10,
+        blurDataUrl: small,
+        dominantHex: dominantHex as string,
+      })),
+    );
+    const staffMade = async (name: string, key: string, resolved: string) => {
+      const work = await writer.importArtwork({
+        importKey: `integration:resolved:${suffix}:${name}`,
+        slug: `integration-resolved-${suffix}-${name}`,
+        title: `Resolved ${name}`,
+        description: null,
+        // What the staff writer stores: the resolved public URL, not the key.
+        primaryImageUrl: resolved,
+        artistSlug,
+        artistDisplayName: "Resolved Artist",
+        eligibleForEditionAllocation: false,
+      });
+      await db
+        .insert(shopArtworkImage)
+        .values({ artworkId: work.artworkId, mediaKey: key, position: 0 });
+    };
+    // With storage the column holds `storage.getPublicUrl(key)`; without, `/key`.
+    await staffMade("with-storage", keys.withStorage, `https://cdn.test/${keys.withStorage}`);
+    await staffMade("no-storage", keys.noStorage, `/${keys.noStorage}`);
+
+    const { items } = await repository.listPublicArtworks({
+      limit: 50,
+      filter: { q: "Resolved Artist", artworkType: "all", sort: "titleAsc" },
+    });
+    const bySlug = new Map(items.map((item) => [item.slug, item]));
+    expect(bySlug.get(`integration-resolved-${suffix}-with-storage`)).toMatchObject({
+      imageBlurDataUrl: small,
+      imagePlate: "#0a0b0c",
+    });
+    expect(bySlug.get(`integration-resolved-${suffix}-no-storage`)).toMatchObject({
+      imageBlurDataUrl: small,
+      imagePlate: "#0d0e0f",
+    });
+  });
 });

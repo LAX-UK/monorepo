@@ -3,6 +3,7 @@ import { createDb } from "@auction/db";
 import {
   shopArtist,
   shopArtwork,
+  shopArtworkImage,
   shopCertificate,
   shopDocument,
   shopEdition,
@@ -15,6 +16,7 @@ import {
   shopPayoutLedger,
   shopRefund,
 } from "@auction/db/schema";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createDrizzlePortalPortfolioRepository } from "./drizzle-portal-portfolio.repository.js";
 
@@ -99,6 +101,23 @@ describe.skipIf(!ownerUrl)("portal portfolio reader (integration)", () => {
             artwork(offeredArt, "offered", "shop"),
             artwork(resoldArt, "resold", "shop"),
           ]);
+        // A staff-made work: the column holds the RESOLVED public URL, the key is its gallery row's.
+        await tx.insert(shopMediaAsset).values({
+          key: "media/offered-staff.webp",
+          kind: "artwork_image",
+          status: "active",
+          contentType: "image/webp",
+          byteSize: 1,
+          blurDataUrl: "data:image/webp;base64,BBBB",
+          dominantHex: "#aabbcc",
+        });
+        await tx
+          .insert(shopArtworkImage)
+          .values({ artworkId: offeredArt, mediaKey: "media/offered-staff.webp", position: 0 });
+        await tx
+          .update(shopArtwork)
+          .set({ primaryImageUrl: "https://cdn.test/media/offered-staff.webp" })
+          .where(eq(shopArtwork.id, offeredArt));
 
         const newOrder = (
           orderId: string,
@@ -285,8 +304,8 @@ describe.skipIf(!ownerUrl)("portal portfolio reader (integration)", () => {
           },
         });
         expect(byId.get(offeredEdition)?.work).toMatchObject({
-          imageBlurDataUrl: null,
-          imageDominantHex: null,
+          imageBlurDataUrl: "data:image/webp;base64,BBBB",
+          imageDominantHex: "#aabbcc",
         });
         expect(byId.get(offeredEdition)).toMatchObject({
           listingStatus: "authorised",

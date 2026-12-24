@@ -29,10 +29,11 @@ import { seoMetadataDescription, seoMetadataTitle } from "@/lib/seo/seo-metadata
 import { GALLERY_CONTACT, type JsonLd } from "@auction/branding";
 import { marketingArtistFactsLine, marketingRailHasEnough } from "@auction/marketing-ui";
 import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
-import type {
-  PublicArtistDetail,
-  PublicArtworkDetail,
-  PublicArtworkSummary,
+import {
+  type PublicArtistDetail,
+  type PublicArtworkDetail,
+  type PublicArtworkSummary,
+  artworkImagePreview,
 } from "@auction/shop-contracts";
 import {
   ARTWORK_FAQS,
@@ -329,11 +330,20 @@ function buildGalleryImages(artwork: PublicArtworkDetail): ArtworkGalleryImageVm
       ? listed.map((image) => ({
           url: image.url,
           staffAlt: image.alt,
-          ...(image.blurDataUrl ? { blurDataUrl: image.blurDataUrl } : {}),
-          ...(image.dominantHex ? { plate: image.dominantHex } : {}),
+          ...artworkImagePreview(image),
         }))
       : artwork.imageUrl
-        ? [{ url: artwork.imageUrl, staffAlt: null }]
+        ? [
+            {
+              url: artwork.imageUrl,
+              staffAlt: null,
+              // An older work with no gallery rows: the card's pair stands in for the picture's own.
+              ...artworkImagePreview({
+                blurDataUrl: artwork.imageBlurDataUrl,
+                dominantHex: artwork.imagePlate,
+              }),
+            },
+          ]
         : [];
   return pictures.map(({ url, staffAlt, ...preview }, i) => ({
     url,

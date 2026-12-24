@@ -5,6 +5,7 @@ import { cn } from "@auction/ui";
 import { TextLink } from "@auction/ui/lax/text-link";
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useCallback, useId, useMemo, useState } from "react";
+import { previewLayerStyle } from "../media/media-preview-layer.js";
 import { ResponsiveImg } from "../media/responsive-img.js";
 import {
   HANG_DESKTOP_FIT_PX,
@@ -18,6 +19,22 @@ import { MarketingHangArrows } from "./marketing-hang-arrows.js";
 import { MarketingHangFigure } from "./marketing-hang-figure.js";
 import { MarketingHangFooter } from "./marketing-hang-footer.js";
 import { useHangScroll } from "./use-hang-scroll.js";
+
+/** The preview or plate behind a hung picture while it loads, covering the box like the picture. */
+function hangPreviewStyle(
+  blurDataURL: string | undefined,
+  plate: string | undefined,
+): CSSProperties | undefined {
+  const layer = previewLayerStyle(blurDataURL, plate);
+  return layer
+    ? {
+        ...layer,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+      }
+    : undefined;
+}
 
 export type MarketingHangWork = HangWorkInput & {
   href: string;
@@ -36,6 +53,10 @@ export type MarketingHangWork = HangWorkInput & {
    * is the sheet, so `aspect` and `longSideCm` describe the sheet and the picture sits inside it.
    */
   sheetInset?: number | undefined;
+  /** The stored preview, drawn under the picture while it loads; absent when none is stored. */
+  blurDataURL?: string | undefined;
+  /** The picture's main colour as `#rrggbb`, drawn under it when there is no preview. */
+  plate?: string | undefined;
   /** The wall label beside the work. A live label can swap its text in place. */
   label: ReactNode;
 };
@@ -306,6 +327,7 @@ export function MarketingHang({
                           height={work.sourceHeightPx ?? undefined}
                           loading="lazy"
                           decoding="async"
+                          style={hangPreviewStyle(work.blurDataURL, work.plate)}
                           onError={() => dropWork(work.id)}
                           className={cn(
                             "block object-cover",

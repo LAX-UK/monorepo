@@ -12,10 +12,12 @@ import {
 import { type ArtworkScaleVm, presentArtworkScale } from "@/lib/presenters/artwork-scale.presenter";
 import { artworkSizeText } from "@/lib/presenters/artwork-size.presenter";
 import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
-import type {
-  PublicArtistDetail,
-  PublicArtworkDetail,
-  PublicArtworkSummary,
+import {
+  type ArtworkImagePreview,
+  type PublicArtistDetail,
+  type PublicArtworkDetail,
+  type PublicArtworkSummary,
+  artworkImagePreview,
 } from "@auction/shop-contracts";
 import {
   type PublicEditionRun,
@@ -139,34 +141,28 @@ export function artworkImageAlt(artwork: AltSubject): string {
   return artworkAlt(altSubject(artwork));
 }
 
-type PicturePreview = { blurDataUrl?: string; plate?: string };
-
-/** What a picture's stage draws under it while it loads; absent values stay absent. */
-function picturePreview(image: {
-  blurDataUrl?: string | null | undefined;
-  dominantHex?: string | null | undefined;
-}): PicturePreview {
-  return {
-    ...(image.blurDataUrl ? { blurDataUrl: image.blurDataUrl } : {}),
-    ...(image.dominantHex ? { plate: image.dominantHex } : {}),
-  };
-}
-
 /** Every image the API returns, in order; the primary image alone for older records. */
 export function buildGalleryImages(artwork: PublicArtworkDetail): ArtworkGalleryImageVm[] {
   const seen = new Set<string>();
   const pictures: Array<{
     url: string;
     staffAlt: string | null | undefined;
-    preview: PicturePreview;
+    preview: ArtworkImagePreview;
   }> = [];
   for (const image of artwork.images ?? []) {
     if (!image.url || seen.has(image.url)) continue;
     seen.add(image.url);
-    pictures.push({ url: image.url, staffAlt: image.alt, preview: picturePreview(image) });
+    pictures.push({ url: image.url, staffAlt: image.alt, preview: artworkImagePreview(image) });
   }
   if (pictures.length === 0 && artwork.imageUrl) {
-    pictures.push({ url: artwork.imageUrl, staffAlt: null, preview: {} });
+    pictures.push({
+      url: artwork.imageUrl,
+      staffAlt: null,
+      preview: artworkImagePreview({
+        blurDataUrl: artwork.imageBlurDataUrl,
+        dominantHex: artwork.imagePlate,
+      }),
+    });
   }
   return pictures.map(({ url, staffAlt, preview }, i) => ({
     url,

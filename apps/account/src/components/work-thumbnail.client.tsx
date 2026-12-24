@@ -10,8 +10,8 @@ import { type RefCallback, useCallback, useState } from "react";
  * assistive technology because the title is always printed beside them.
  *
  * While the picture loads, its frame shows the stored preview, else a plate in its main colour
- * (the same layer the other products draw, `previewLayerStyle`); a picture with neither loads as
- * before. A failed picture always shows the hatch.
+ * (the same layer the other products draw, `previewLayerStyle`), else the hatched placeholder.
+ * A failed picture always shows the hatch.
  */
 export function WorkThumbnail({
   src,
@@ -46,21 +46,16 @@ export function WorkThumbnail({
     );
   }
 
+  // Preview, then plate, then today's hatch: a picture with neither stored shows the hatched
+  // placeholder under it until it has loaded, not an empty box.
   const layer = previewLayerStyle(blurDataURL, plate);
-  if (!layer) {
-    return (
-      <img
-        ref={brokenRef}
-        src={src}
-        alt=""
-        loading="lazy"
-        onError={onError}
-        className={`${className} rounded-lg object-cover`}
-      />
-    );
-  }
   return (
-    <span className={`${className} lax-frame block rounded-lg`} style={layer}>
+    <span className={`${className} lax-frame relative block rounded-lg`} style={layer}>
+      {layer || loaded ? null : (
+        <span aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-lg">
+          <MediaPlaceholder fill />
+        </span>
+      )}
       <img
         ref={ref}
         src={src}
@@ -68,7 +63,7 @@ export function WorkThumbnail({
         loading="lazy"
         onLoad={() => setLoadedSrc(src)}
         onError={onError}
-        className={`lax-image-fade size-full object-cover${loaded ? " opacity-100" : ""}`}
+        className={`lax-image-fade relative size-full object-cover${loaded ? " opacity-100" : ""}`}
       />
     </span>
   );

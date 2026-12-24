@@ -10,6 +10,7 @@ import { HeroVerticalScrim } from "@/components/ui/hero-tone-scrim";
 import { OverlayToneText } from "@/components/ui/overlay-tone-text";
 import { archiveLotResult } from "@/lib/archive/archive-lot-result";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
+import { lotImagePreview } from "@/lib/media/lot-image-preview";
 import { EDITORIAL_BOLD_SLOTS } from "@/lib/media/overlay-slot-presets";
 import { toPublicStatusBadgeProps } from "@/lib/presenters/public-status-badge";
 import { resolveLotStatusPresentation } from "@/lib/presenters/status-presentation";
@@ -57,6 +58,7 @@ function ArchiveHeroCardInner({
             // alt: the link this picture sits in is named by the lot title printed over it
             alt=""
             objectFit="cover"
+            preview={lotImagePreview(a)}
             label="Lot artwork"
             className="absolute inset-0 size-full"
             imgClassName="size-full object-cover lax-card-zoom"

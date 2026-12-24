@@ -36,6 +36,22 @@ describe("mapSiblingsToRailVM", () => {
     expect(JSON.stringify(rail)).not.toMatch(/Private seller/);
   });
 
+  it("carries the lot's stored preview and colour, and leaves them off when there are none", () => {
+    const current = lot("current");
+    const withPair = lot("a", {
+      imageAssets: [
+        { src: "/a.webp", blurDataURL: "data:image/jpeg;base64,AA", dominantHex: "#aabbcc" },
+      ],
+    });
+    const without = lot("b");
+    const rail = mapSiblingsToRailVM(current, SALE, [current, withPair, without], [], () => null);
+    expect(rail.cards[0]?.preview).toEqual({
+      blurDataURL: "data:image/jpeg;base64,AA",
+      plate: "#aabbcc",
+    });
+    expect(rail.cards[1] && "preview" in rail.cards[1]).toBe(false);
+  });
+
   it("falls back to the seller's other lots with a heading that names no person", () => {
     const current = lot("current", { saleId: null });
     const rail = mapSiblingsToRailVM(current, null, null, [lot("a")], () => null);

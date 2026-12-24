@@ -55,7 +55,19 @@ describe("WorkThumbnail preview", () => {
         plate="red"
       />,
     );
-    expect(container.querySelector(".lax-frame")).toBeNull();
+    const frame = container.querySelector(".lax-frame") as HTMLElement;
+    expect(frame.style.backgroundImage).toBe("");
+    expect(frame.style.backgroundColor).toBe("");
+    expect(container.querySelector("img")).not.toBeNull();
+    // Neither applies: the hatched placeholder shows while the picture loads.
+    expect(container.querySelector("svg pattern")).not.toBeNull();
+  });
+
+  it("shows the hatch under a picture with neither preview nor plate until it loads", () => {
+    const { container } = render(<WorkThumbnail src="/a.webp" className="size-12" />);
+    expect(container.querySelector("svg pattern")).not.toBeNull();
+    fireEvent.load(container.querySelector("img") as HTMLImageElement);
+    expect(container.querySelector("svg pattern")).toBeNull();
     expect(container.querySelector("img")).not.toBeNull();
   });
 

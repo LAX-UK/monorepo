@@ -1,7 +1,6 @@
+import { PLATE_HEX } from "@auction/types";
 import type { CSSProperties } from "react";
 
-/** A stored colour is drawn only when it is exactly `#rrggbb`. */
-const PLATE_HEX = /^#[\da-f]{6}$/i;
 /** A preview is drawn only when it is an inline image. */
 const INLINE_IMAGE = /^data:image\//;
 

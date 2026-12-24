@@ -20,6 +20,7 @@ import {
   parseDbNumeric,
   toPublicArtworkSummary,
 } from "./map-public-artwork.js";
+import { primaryImageAssetsByArtworkId } from "./primary-image-assets.js";
 import { sellableEditionCountSql } from "./shop-edition-availability.js";
 
 type EditionCounts = { total: number; available: number };
@@ -211,35 +212,6 @@ async function coverImagesForWorksWithoutPrimary(
 }
 
 /**
- * The stored preview and main colour of each work's primary picture, by artwork id. A work whose
- * primary picture has no asset row (a seed path, an external address) is absent.
- */
-async function primaryImageAssetsByArtworkId(
-  db: Database,
-  rows: SelectedArtworkRow[],
-): Promise<Map<string, NonNullable<ArtworkCatalogueRow["primaryImageAsset"]>>> {
-  const keys = [
-    ...new Set(rows.flatMap((row) => (row.primaryImageUrl ? [row.primaryImageUrl] : []))),
-  ];
-  if (keys.length === 0) return new Map();
-  const assets = await db
-    .select({
-      key: shopMediaAsset.key,
-      blurDataUrl: shopMediaAsset.blurDataUrl,
-      dominantHex: shopMediaAsset.dominantHex,
-    })
-    .from(shopMediaAsset)
-    .where(inArray(shopMediaAsset.key, keys));
-  const byKey = new Map(assets.map((asset) => [asset.key, asset]));
-  const out = new Map<string, NonNullable<ArtworkCatalogueRow["primaryImageAsset"]>>();
-  for (const row of rows) {
-    const asset = row.primaryImageUrl ? byKey.get(row.primaryImageUrl) : undefined;
-    if (asset) out.set(row.artworkId, asset);
-  }
-  return out;
-}
-
-/**
  * For proof and companion listings, the slug of the main run they hang from, keyed by artwork id.
  * A listing that is itself a main run (or an original) is absent: its own slug names the work.
  */
@@ -269,7 +241,10 @@ export async function toPublicArtworkSummaries(
       rows.map((row) => row.artworkId),
     ),
     coverImagesForWorksWithoutPrimary(db, rows, resolveMediaUrl),
-    primaryImageAssetsByArtworkId(db, rows),
+    primaryImageAssetsByArtworkId(
+      db,
+      rows.map((row) => ({ artworkId: row.artworkId, primaryImageUrl: row.primaryImageUrl })),
+    ),
     editionCardLines(
       createDrizzleEditionCardFactsReader(db),
       rows.map((row) => row.artworkId),

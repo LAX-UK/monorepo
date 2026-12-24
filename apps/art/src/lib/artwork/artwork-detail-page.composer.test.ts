@@ -79,6 +79,25 @@ describe("composeArtworkDetailPage", () => {
     ]);
   });
 
+  it("gives an older work with no gallery rows the card's pair the detail carries", async () => {
+    const services = fakeArtServices();
+    services.catalogue.getArtwork.mockResolvedValue(
+      artworkDetail({ imageBlurDataUrl: "data:image/jpeg;base64,AA", imagePlate: "#aabbcc" }),
+    );
+    services.catalogue.listArtworks.mockResolvedValue({ items: [] });
+
+    const result = await composeArtworkDetailPage(services, {
+      slug: "warm-basket",
+      enquireRequested: false,
+      siteUrl: SITE_URL,
+    });
+
+    const images = result.kind === "ok" ? result.vm.galleryImages : [];
+    expect(images.map(({ blurDataUrl, plate }) => ({ blurDataUrl, plate }))).toEqual([
+      { blurDataUrl: "data:image/jpeg;base64,AA", plate: "#aabbcc" },
+    ]);
+  });
+
   it("titles the related rail after where its works came from", async () => {
     const services = fakeArtServices();
     services.catalogue.getArtwork.mockResolvedValue(

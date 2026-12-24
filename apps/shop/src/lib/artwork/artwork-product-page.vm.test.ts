@@ -126,6 +126,14 @@ describe("product page view model", () => {
     expect(buildGalleryImages(detail({ imageUrl: null }))).toEqual([]);
   });
 
+  it("gives an older work with no gallery rows the card's pair the detail carries", () => {
+    expect(
+      buildGalleryImages(
+        detail({ imageBlurDataUrl: "data:image/jpeg;base64,AA", imagePlate: "#aabbcc" }),
+      ).map(({ blurDataUrl, plate }) => ({ blurDataUrl, plate })),
+    ).toEqual([{ blurDataUrl: "data:image/jpeg;base64,AA", plate: "#aabbcc" }]);
+  });
+
   it("keeps each picture's stored preview and colour for the stage to draw while it loads", () => {
     expect(
       buildGalleryImages(

@@ -88,11 +88,30 @@ describe("toPublicArtworkSummary picture preview", () => {
 });
 
 describe("toPublicArtworkDetail", () => {
-  it("leaves the card's pair off: its images carry each picture's own preview", () => {
+  it("leaves the card's pair off when images carry each picture's own preview", () => {
     const detail = toPublicArtworkDetail(
-      row({ primaryImageAsset: { blurDataUrl: small, dominantHex: "#aabbcc" } }),
+      row({
+        primaryImageAsset: { blurDataUrl: small, dominantHex: "#aabbcc" },
+        images: [
+          {
+            url: "https://cdn.test/a.webp",
+            alt: null,
+            caption: null,
+            blurDataUrl: small,
+            dominantHex: "#112233",
+          },
+        ],
+      }),
     );
     expect("imageBlurDataUrl" in detail).toBe(false);
     expect("imagePlate" in detail).toBe(false);
+  });
+
+  it("keeps the card's pair for an older work with no gallery rows", () => {
+    const detail = toPublicArtworkDetail(
+      row({ primaryImageAsset: { blurDataUrl: small, dominantHex: "#aabbcc" } }),
+    );
+    expect(detail.imageBlurDataUrl).toBe(small);
+    expect(detail.imagePlate).toBe("#aabbcc");
   });
 });

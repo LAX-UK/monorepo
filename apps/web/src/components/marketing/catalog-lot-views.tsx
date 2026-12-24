@@ -254,6 +254,7 @@ export function CatalogLotListView({
                 image={
                   <MediaImage
                     src={img}
+                    {...lotImagePreview(a)}
                     // alt: the row's title link names the lot
                     alt=""
                     label="Lot artwork"

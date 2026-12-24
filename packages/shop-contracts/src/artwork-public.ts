@@ -346,6 +346,14 @@ export const PublicArtworkDetailSchema = Type.Object(
     artistSlug: Type.String({ minLength: 1 }),
     description: Type.Union([Type.String(), Type.Null()]),
     imageUrl: Type.Union([Type.String({ minLength: 1, maxLength: 2048 }), Type.Null()]),
+    /**
+     * The card's preview and main colour for `imageUrl`, sent only when `images` is empty (an older
+     * work with no gallery rows): the stage then has no image of its own to take them from.
+     */
+    imageBlurDataUrl: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+    imagePlate: Type.Optional(
+      Type.Union([Type.String({ pattern: "^#[0-9a-f]{6}$" }), Type.Null()]),
+    ),
     // 0215 fields stay optional so storefronts parse responses from an older shop-api.
     images: Type.Optional(Type.Array(PublicArtworkImageSchema)),
     saleState: PublicArtworkSaleStateSchema,

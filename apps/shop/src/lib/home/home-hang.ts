@@ -1,7 +1,7 @@
 import { artworkCatalogueHref } from "@/lib/catalogue/artwork-catalogue-params";
 import { type EditionSizeCm, editionSizeCm, editionSizeLabel } from "@/lib/home/home-edition-size";
 import type { ShopImageFacts } from "@/lib/home/home-image-facts";
-import type { PublicArtworkSummary } from "@auction/shop-contracts";
+import { type PublicArtworkSummary, artworkCardPreview } from "@auction/shop-contracts";
 import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 
 /** The wall needs at least two works: with one, the cover already shows it. */
@@ -23,6 +23,10 @@ export type HomeHangWork = {
   slug: string;
   href: string;
   imageSrc: string;
+  /** The stored preview of the picture, drawn under it while it loads; absent when none is stored. */
+  blurDataURL?: string;
+  /** The picture's main colour as `#rrggbb`; absent when none is stored. */
+  plate?: string;
   /** The sheet's width over its height. */
   aspect: number;
   /** The long side of the sheet in centimetres; null when the catalogue gives no size. */
@@ -50,6 +54,15 @@ export function sheetAround(facts: Pick<ShopImageFacts, "width" | "height">): {
   const margin = SHEET_MARGIN * Math.min(facts.width, facts.height);
   const sheetWidth = facts.width + 2 * margin;
   return { aspect: sheetWidth / (facts.height + 2 * margin), inset: margin / sheetWidth };
+}
+
+/** The card's stored preview and colour under their names on a hung print. */
+function hangPreview(item: PublicArtworkSummary): { blurDataURL?: string; plate?: string } {
+  const { imageBlurDataUrl, imagePlate } = artworkCardPreview(item);
+  return {
+    ...(imageBlurDataUrl ? { blurDataURL: imageBlurDataUrl } : {}),
+    ...(imagePlate ? { plate: imagePlate } : {}),
+  };
 }
 
 function editionsLabel(count: number): string {
@@ -97,6 +110,7 @@ export function buildHomeHang(input: {
       slug: item.slug,
       href: `/artworks/${encodeURIComponent(item.slug)}`,
       imageSrc: src,
+      ...hangPreview(item),
       aspect: sheet.aspect,
       longSideCm: size ? Math.max(size.heightCm, size.widthCm) : null,
       sourceWidthPx: facts.width,
