@@ -1,5 +1,3 @@
-import { motionIsReduced } from "./motion-is-reduced.js";
-
 /**
  * View Transitions API helper for page changes (lot navigation, admin router), shared by LAX Bid,
  * LAX Shop and lax.art.
@@ -24,13 +22,20 @@ type ViewTransitionDocument = Document & {
 
 /**
  * Runs `update` inside a view transition, or plainly when transitions are unsupported or motion is
- * reduced (motion.md: skip transitions under reduced motion). Reduced motion is resolved by
- * `motionIsReduced`: the in-app switch wins, otherwise the OS preference applies. Returns the transition when one
+ * reduced (motion.md: skip transitions under reduced motion). Reduced motion is resolved as
+ * `motionIsReduced` does (`./motion-is-reduced.ts`): the in-app switch wins, otherwise the OS
+ * preference applies. The check is written out here, not imported, so the helper stays one
+ * dependency-free module in the page chunks that navigate. Returns the transition when one
  * started. Client-only: call it from event handlers.
  */
 export function withViewTransition(update: () => void): { finished: Promise<void> } | undefined {
   const doc: ViewTransitionDocument = document;
-  if (!doc.startViewTransition || motionIsReduced(doc.documentElement)) {
+  const override = doc.documentElement.dataset.reduceMotion;
+  if (
+    !doc.startViewTransition ||
+    override === "force-reduce" ||
+    (override !== "force-allow" && matchMedia("(prefers-reduced-motion: reduce)").matches)
+  ) {
     update();
     return;
   }
