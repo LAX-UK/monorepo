@@ -1,4 +1,10 @@
-import { LONDON_TIME_ZONE, startOfMonth, startOfWeek } from "@auction/datetime";
+import {
+  LONDON_TIME_ZONE,
+  dayKey,
+  isoDateStart,
+  startOfMonth,
+  startOfWeek,
+} from "@auction/datetime";
 import type { AdminUserMatchFilter, IAdminUserBrowseReader } from "@auction/persistence/interfaces";
 
 type PeriodCounts = { week: number; month: number };
@@ -10,7 +16,11 @@ export type LaxAuctionsSummary =
       recordingStarted: true;
       /** The day recording started: the "Recorded from" date on every screen. */
       recordedFrom: string;
-      /** Monday 00:00 and the 1st 00:00 in London, as instants. Both periods run to now. */
+      /**
+       * The London calendar dates (YYYY-MM-DD) of this week's Monday and this month's 1st. Both
+       * periods run to now. The counts and the links' "from" dates both come from these values,
+       * read through the list's own date mapping, so a count equals the rows its link opens.
+       */
       weekStart: string;
       monthStart: string;
       /** Accounts created during a LAX Auctions sign-in. */
@@ -35,15 +45,16 @@ export class LaxAuctionsSummaryQueryService {
     const now = this.now();
     if (!this.recordingFrom || now < this.recordingFrom) return { recordingStarted: false };
 
-    const weekStart = startOfWeek(now, LONDON_TIME_ZONE);
-    const monthStart = startOfMonth(now, LONDON_TIME_ZONE);
-    const joined = (from: Date): AdminUserMatchFilter => ({
+    const weekStart = dayKey(startOfWeek(now, LONDON_TIME_ZONE), LONDON_TIME_ZONE);
+    const monthStart = dayKey(startOfMonth(now, LONDON_TIME_ZONE), LONDON_TIME_ZONE);
+    // The same date strings the links carry, read the way the list reads them (isoDateStart).
+    const joined = (from: string): AdminUserMatchFilter => ({
       laxAuctions: "joined",
-      createdFrom: from,
+      createdFrom: isoDateStart(from),
     });
-    const existing = (from: Date): AdminUserMatchFilter => ({
+    const existing = (from: string): AdminUserMatchFilter => ({
       laxAuctions: "existing",
-      laxFirstFrom: from,
+      laxFirstFrom: isoDateStart(from),
     });
 
     const [joinedWeek, joinedMonth, existingWeek, existingMonth] = await Promise.all([
@@ -56,8 +67,8 @@ export class LaxAuctionsSummaryQueryService {
     return {
       recordingStarted: true,
       recordedFrom: this.recordingFrom.toISOString(),
-      weekStart: weekStart.toISOString(),
-      monthStart: monthStart.toISOString(),
+      weekStart,
+      monthStart,
       joined: { week: joinedWeek, month: joinedMonth },
       existing: { week: existingWeek, month: existingMonth },
     };

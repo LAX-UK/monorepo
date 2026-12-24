@@ -1,18 +1,9 @@
+import { isoDateEndExclusive, isoDateStart } from "@auction/datetime";
 import type { adminUserListQuerySchema } from "@auction/validators";
 import type { z } from "zod";
 
 type AdminUserListQuery = z.infer<typeof adminUserListQuerySchema>;
 import type { AdminUserListFilter } from "@auction/persistence/interfaces";
-
-function isoDateStart(iso: string): Date {
-  return new Date(`${iso}T00:00:00.000Z`);
-}
-
-function isoDateEndExclusive(iso: string): Date {
-  const d = isoDateStart(iso);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d;
-}
 
 function triStateToBool(value: "1" | "0" | undefined): boolean | undefined {
   if (value === "1") return true;

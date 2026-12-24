@@ -250,8 +250,8 @@ describe("admin users routes — LAX Auctions", () => {
   const summary = {
     recordingStarted: true,
     recordedFrom: "2027-01-11T09:00:00.000Z",
-    weekStart: "2027-02-22T00:00:00.000Z",
-    monthStart: "2027-02-01T00:00:00.000Z",
+    weekStart: "2027-02-22",
+    monthStart: "2027-02-01",
     joined: { week: 4, month: 23 },
     existing: { week: 6, month: 31 },
   };
