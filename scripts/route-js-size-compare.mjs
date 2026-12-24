@@ -9,7 +9,11 @@
  * motion or performance work (a label or a title word matching `NO_GROWTH_PATTERN`, or a changed
  * motion source file matching `isMotionSource`) any growth of an existing route, and any new route,
  * fails, because those changes promise no route JavaScript growth (`docs/design/motion.md`); there
- * is no allowance.
+ * is no allowance. The one exception is the per-PR label `route-js-gzip-noise`: a grown route is
+ * waived as gzip-only noise only when its raw (uncompressed) bytes did not grow AND its gzip grew
+ * by at most `GZIP_NOISE_MAX_BYTES`. A route whose raw bytes shrink but whose gzip grows more (for
+ * example an inlined base64 blob) is real transfer growth and still fails. Real growth and new
+ * routes are never waived.
  *
  * Usage: node scripts/route-js-size-compare.mjs --base <base.json> --head <head.json>
  *                                               [--title <pr title>] [--labels <a,b>]
@@ -30,6 +34,17 @@ import { appendFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { REPORT_VERSION } from "./route-js-size-report.mjs";
+
+/**
+ * The per-PR label a maintainer applies when a motion or performance PR changes no shipped code on
+ * a route but gzip moves by a few bytes (module ids, chunk hashes or the Sentry debug-id UUID
+ * shift). It waives a grown route only when that route's raw bytes did not grow and its gzip grew
+ * by at most `GZIP_NOISE_MAX_BYTES`. It never waives a route whose raw bytes grew, nor a new route.
+ */
+export const GZIP_NOISE_LABEL = "route-js-gzip-noise";
+
+/** The most gzip growth, in bytes, the gzip-noise label can waive on one route (observed: 1-4 B). */
+export const GZIP_NOISE_MAX_BYTES = 16;
 
 /** A label or a title word that marks motion or performance work. */
 export const NO_GROWTH_PATTERN = /\b(motion|perf|performance)\b/i;
@@ -157,6 +172,11 @@ export function compareReports(base, head) {
         baseBytes: before?.gzipBytes ?? null,
         headBytes: after?.gzipBytes ?? null,
         deltaBytes: before && after ? after.gzipBytes - before.gzipBytes : null,
+        // null when either side has no raw size: such a route can never be waived.
+        rawDeltaBytes:
+          before && after && Number.isFinite(before.rawBytes) && Number.isFinite(after.rawBytes)
+            ? after.rawBytes - before.rawBytes
+            : null,
       });
     }
     apps.push({
@@ -179,6 +199,23 @@ export function compareReports(base, head) {
   return { apps, onlyBase, onlyHead, grown, added, changedCount };
 }
 
+/**
+ * Splits grown routes for a PR carrying the gzip-noise label: a route is waived only when its raw
+ * (uncompressed) bytes did not grow and its gzip grew by at most `GZIP_NOISE_MAX_BYTES`. A route
+ * with no raw sizes is not waivable.
+ */
+export function splitWaived(grown, { labels = [] } = {}) {
+  if (!labels.includes(GZIP_NOISE_LABEL)) return { waived: [], failing: grown };
+  const waived = grown.filter(
+    (row) =>
+      row.rawDeltaBytes !== null &&
+      row.rawDeltaBytes <= 0 &&
+      row.deltaBytes <= GZIP_NOISE_MAX_BYTES,
+  );
+  const failing = grown.filter((row) => !waived.includes(row));
+  return { waived, failing };
+}
+
 const kb = (bytes) => (bytes / 1024).toFixed(2);
 const signedBytes = (bytes) => (bytes > 0 ? `+${bytes}` : String(bytes));
 const signedKb = (bytes) => (bytes > 0 ? `+${kb(bytes)}` : kb(bytes));
@@ -186,7 +223,7 @@ const signedKb = (bytes) => (bytes > 0 ? `+${kb(bytes)}` : kb(bytes));
 /** The Markdown the job summary shows, and the console prints. */
 export function renderMarkdown(
   result,
-  { base, head, reason, heading = "Route JS: base vs head", requireUnchanged = false },
+  { base, head, reason, heading = "Route JS: base vs head", requireUnchanged = false, labels = [] },
 ) {
   const lines = [
     `### ${heading}`,
@@ -233,20 +270,41 @@ export function renderMarkdown(
     );
     return lines.join("\n");
   }
-  const grownText = `${result.grown.length} route(s) grew`;
+  const { waived, failing } = reason
+    ? splitWaived(result.grown, { labels })
+    : { waived: [], failing: result.grown };
+  const grownText = `${failing.length} route(s) grew`;
   const addedText = result.added.length > 0 ? ` and ${result.added.length} route(s) are new` : "";
-  const any = result.grown.length + result.added.length > 0;
+  const any = failing.length + result.added.length > 0;
+  if (waived.length > 0) {
+    lines.push(
+      `${waived.length} route(s) grew by gzip only and are waived by the ${GZIP_NOISE_LABEL} label:`,
+      "",
+    );
+    for (const row of waived) {
+      const raw =
+        row.rawDeltaBytes === 0 ? "raw bytes unchanged" : `raw bytes ${-row.rawDeltaBytes} smaller`;
+      lines.push(
+        `- \`${row.route}\` (${row.app}): gzip ${signedBytes(row.deltaBytes)} B, ${raw}. Waived as gzip-only noise (raw unchanged or smaller, gzip within ${GZIP_NOISE_MAX_BYTES} B).`,
+      );
+    }
+    lines.push("");
+  }
+  const noGrowth =
+    waived.length > 0
+      ? "No route grew beyond the waived gzip-only noise, and no route is new."
+      : "No route grew and no route is new.";
   if (reason) {
     lines.push(
       any
         ? `**${grownText}${addedText}.** This PR counts as motion or performance work (${reason}): it may not grow any route or add one (docs/design/motion.md), so this step fails.`
-        : `No route grew and no route is new. This PR counts as motion or performance work (${reason}), so any growth or new route would fail this step.`,
+        : `${noGrowth} This PR counts as motion or performance work (${reason}), so any growth or new route would fail this step.`,
     );
   } else {
     lines.push(
       any
         ? `${grownText}${addedText}. Reported only: the budget and ratchet step above decides pass or fail for this PR.`
-        : "No route grew and no route is new.",
+        : noGrowth,
     );
   }
   return lines.join("\n");
@@ -277,7 +335,9 @@ export function main(argv, { env = process.env, log = console.log } = {}) {
     head = JSON.parse(readFileSync(args.head, "utf8"));
     for (const report of [base, head]) {
       if (report.version !== REPORT_VERSION) {
-        throw new UsageError(`report version ${report.version}, expected ${REPORT_VERSION}`);
+        throw new UsageError(
+          `report version ${report.version}, expected ${REPORT_VERSION}: a report from an older version has no raw sizes and cannot be compared; rebuild it with the current scripts`,
+        );
       }
     }
   } catch (error) {
@@ -286,7 +346,15 @@ export function main(argv, { env = process.env, log = console.log } = {}) {
   }
   const result = compareReports(base, head);
   const { heading, requireUnchanged } = args;
-  const markdown = renderMarkdown(result, { base, head, reason, heading, requireUnchanged });
+  const labels = parseLabels(args.labels);
+  const markdown = renderMarkdown(result, {
+    base,
+    head,
+    reason,
+    heading,
+    requireUnchanged,
+    labels,
+  });
   log(markdown);
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${markdown}\n`);
   if (requireUnchanged) {
@@ -306,7 +374,24 @@ export function main(argv, { env = process.env, log = console.log } = {}) {
     }
     return selfCheckFailures(result) > 0 ? 1 : 0;
   }
-  for (const row of result.grown) {
+  const { waived, failing } = reason
+    ? splitWaived(result.grown, { labels })
+    : { waived: [], failing: result.grown };
+  if (labels.includes(GZIP_NOISE_LABEL)) {
+    for (const row of failing) {
+      if (reason && row.rawDeltaBytes === null) {
+        log(
+          `error: ${row.app} ${row.route} has no raw size in one of the reports, so the ${GZIP_NOISE_LABEL} label cannot waive it`,
+        );
+      }
+    }
+  }
+  for (const row of waived) {
+    log(
+      `::notice title=Route JS gzip noise::${row.app} ${row.route} grew by ${row.deltaBytes} bytes gzip with raw bytes unchanged or smaller; waived by the ${GZIP_NOISE_LABEL} label`,
+    );
+  }
+  for (const row of failing) {
     const message = `${row.app} ${row.route} grew by ${row.deltaBytes} bytes (${kb(row.deltaBytes)} KB gzip) against the base`;
     log(reason ? `error: ${message}` : `::notice title=Route JS vs base::${message}`);
   }
@@ -314,7 +399,7 @@ export function main(argv, { env = process.env, log = console.log } = {}) {
     const message = `${row.app} ${row.route} is a new route (${kb(row.headBytes)} KB gzip)`;
     log(reason ? `error: ${message}` : `::notice title=Route JS vs base::${message}`);
   }
-  return reason && result.grown.length + result.added.length > 0 ? 1 : 0;
+  return reason && failing.length + result.added.length > 0 ? 1 : 0;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

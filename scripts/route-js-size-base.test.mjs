@@ -75,7 +75,7 @@ test("plan CLI: writes GITHUB_OUTPUT, and a bad head report is exit 2", () => {
   const head = path.join(dir, "head.json");
   const out = path.join(dir, "output.txt");
   // apps/web exists at HEAD of this repository, so the real git and package.json lookups work.
-  writeFileSync(head, JSON.stringify({ version: 1, apps: { "apps/web": {} } }));
+  writeFileSync(head, JSON.stringify({ version: 2, apps: { "apps/web": {} } }));
   writeFileSync(out, "");
   const logs = [];
   const env = { GITHUB_OUTPUT: out };

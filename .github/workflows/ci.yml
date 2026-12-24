@@ -1150,7 +1150,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/route-js-base.json
-          key: route-js-size-v2-${{ steps.route_js_base.outputs.sha }}-${{ steps.route_js_base.outputs.key }}-${{ hashFiles('scripts/route-js-*', 'scripts/route-js-budgets.json', '.github/workflows/ci.yml', 'turbo.json') }}
+          key: route-js-size-v3-${{ steps.route_js_base.outputs.sha }}-${{ steps.route_js_base.outputs.key }}-${{ hashFiles('scripts/route-js-*', 'scripts/route-js-budgets.json', '.github/workflows/ci.yml', 'turbo.json') }}
 
       # Builds the same apps at the base with the same size-build settings, in this same checkout
       # path (scripts/route-js-size-build-base.sh): the head's report is already written, so the
@@ -1177,7 +1177,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/route-js-base.json
-          key: route-js-size-v2-${{ steps.route_js_base.outputs.sha }}-${{ steps.route_js_base.outputs.key }}-${{ hashFiles('scripts/route-js-*', 'scripts/route-js-budgets.json', '.github/workflows/ci.yml', 'turbo.json') }}
+          key: route-js-size-v3-${{ steps.route_js_base.outputs.sha }}-${{ steps.route_js_base.outputs.key }}-${{ hashFiles('scripts/route-js-*', 'scripts/route-js-budgets.json', '.github/workflows/ci.yml', 'turbo.json') }}
 
       # Prints the per-route base-vs-head table in the job summary. It reports growth for every PR
       # and fails only motion or performance work (a label or title word, or a changed motion
