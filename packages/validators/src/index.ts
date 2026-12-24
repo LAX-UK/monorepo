@@ -15,6 +15,7 @@ export * from "./lot-sale-timing.js";
 export * from "./sale-settlement.js";
 export * from "./stream-embed.js";
 export * from "./bid.js";
+export { MAX_BID_AMOUNT } from "./bid-amount.js";
 export * from "./lot-live-events.js";
 export * from "./lot-realtime-events.js";
 export * from "./lot-bid-update.js";

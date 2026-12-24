@@ -73,7 +73,9 @@ export function BidMaximumField({
             </Button>
           }
         >
-          {money(maximum.large.amount)} is more than ten times the high estimate. Are you sure?
+          {money(maximum.large.amount)} is more than ten times the{" "}
+          {maximum.large.referenceKind === "estimate_high" ? "high estimate" : "next bid"} of{" "}
+          {money(maximum.large.reference)}. Are you sure?
         </Notice>
       ) : null}
       <div className="flex">

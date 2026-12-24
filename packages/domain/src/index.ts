@@ -1301,6 +1301,22 @@ export {
   type AccessDecisionRefusal,
   type AccessRequestStatus,
 } from "./access-request.js";
+export {
+  LARGE_BID_FACTOR,
+  LARGE_BID_FLOOR_MINOR,
+  PLATFORM_DEFAULT_BID_CEILING,
+  PLATFORM_DEFAULT_BID_CEILING_MINOR,
+  TECHNICAL_MAXIMUM_BID_CEILING,
+  TECHNICAL_MAXIMUM_BID_CEILING_MINOR,
+  bidReference,
+  decideBidAmount,
+  effectiveCeiling,
+  isLargeBidAmount,
+  maxAllowedBidAmount,
+  type BidAmountDecision,
+  type BidAmountFacts,
+  type BidReferenceKind,
+} from "./bid-amount-rules.js";
 export * from "./lot-page/index.js";
 export {
   HOME_SELLING_IMAGES,
