@@ -49,7 +49,7 @@ function mount() {
   const send = (path: string, method: string, body: unknown) =>
     app.request(`/${LOT_ID}/${path}`, {
       method,
-      headers: { "Content-Type": "application/json", "Idempotency-Key": "idem-12345678" },
+      headers: { "Content-Type": "application/json", "Idempotency-Key": "clerk-confirm-abc123" },
       body: JSON.stringify(body),
     });
   return { send, setAutoBid, scheduleAbsentee };

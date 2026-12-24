@@ -1,4 +1,4 @@
-import type { BidAmountDecision } from "@auction/domain";
+import { type BidAmountDecision, parseMoneyToMinorUnits } from "@auction/domain";
 import type { LargeBidConfirmationRejection } from "./large-bid-confirmation.tokens.js";
 
 /**
@@ -59,12 +59,30 @@ export type ConfirmAction =
   /** Shadow mode: count what would have been asked, and let it through. */
   | { type: "shadow_would_confirm"; large: LargeDecision };
 
+/** What the confirmation stage reads of the lot. */
+export type ConfirmLot = {
+  auctionType: string;
+  buyNowPrice: string | null | undefined;
+};
+
+/** A Dutch lot, or a buy-it-now lot taken at exactly its buy-now price, takes no confirmation. */
+export function isConfirmExempt(lot: ConfirmLot, committed: string): boolean {
+  if (lot.auctionType === "dutch") return true;
+  const buyNow = lot.buyNowPrice?.trim();
+  return (
+    lot.auctionType === "buy_it_now" &&
+    !!buyNow &&
+    parseMoneyToMinorUnits(committed) === parseMoneyToMinorUnits(buyNow)
+  );
+}
+
 /**
  * Stage two: the large-bid confirmation.
  *
  * - An amount that is not large needs nothing, and a token sent with it is ignored (the reference
  *   may have moved since the server asked).
  * - A Dutch lot has no confirmation: the amount is the price as it stands.
+ * - Buy-it-now at the buy-now price is never asked to confirm: the price is set by the seller.
  * - An absentee maximum replayed at opening was confirmed when it was booked and is never asked
  *   again.
  * - In shadow mode nothing is asked, whatever the request carries.
@@ -74,11 +92,17 @@ export function decideConfirmStage(input: {
   mode: LargeBidConfirmMode;
   evidence: ConfirmationEvidence;
   absenteeReplay: boolean;
-  /** The lot takes no confirmation (a Dutch lot). */
-  exempt: boolean;
+  lot: ConfirmLot;
+  /** What the placement commits the bidder to, as a money string. */
+  committed: string;
 }): ConfirmAction {
   const { decision } = input;
-  if (decision.kind !== "large" || input.exempt || input.absenteeReplay) return { type: "proceed" };
+  if (
+    decision.kind !== "large" ||
+    input.absenteeReplay ||
+    isConfirmExempt(input.lot, input.committed)
+  )
+    return { type: "proceed" };
   if (input.mode === "shadow") return { type: "shadow_would_confirm", large: decision };
   switch (input.evidence.kind) {
     case "valid":

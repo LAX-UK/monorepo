@@ -19,7 +19,7 @@ import {
 } from "../bid-money.js";
 import type { BidPolicyConfig } from "../bid-policy.js";
 import type { IDomainEventSink, ILotStrategyFactory, PlaceBidInput } from "../ports.js";
-import type { IBidAmountGuard } from "./bid-amount-guard.js";
+import type { BidAmountAssessment, IBidAmountGuard } from "./bid-amount-guard.js";
 import type { BidCriticalNotificationStager } from "./bid-critical-notification.stager.js";
 import { publishBidMilestoneDomainEvents } from "./bid-milestone-domain-events.js";
 import type { BidNotificationCoordinator } from "./bid-notification.coordinator.js";
@@ -52,6 +52,8 @@ export type PlaceBidTxOutcome = {
   lot: Lot;
   nextEnd: Date;
   endedEarly: boolean;
+  /** What the amount guard held back to count once this transaction commits. */
+  amountAssessment?: BidAmountAssessment | undefined;
 };
 
 export type PlaceBidInTransactionInput = PlaceBidInput & {
@@ -497,7 +499,7 @@ export async function runPlaceBidInTransaction(
     nextEnd,
   );
 
-  return { ...outcome, prevWinnerId };
+  return { ...outcome, prevWinnerId, amountAssessment: assessment };
 }
 
 export async function notifyAfterBidCommitted(

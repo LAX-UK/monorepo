@@ -3,6 +3,7 @@ import {
   bidReference,
   decideBidAmount,
   minorUnitsToMoneyString,
+  numberToMoneyString,
   parseMoneyToMinorUnits,
 } from "@auction/domain";
 import type {
@@ -16,7 +17,7 @@ import {
   bidAmountChannel,
   isStaffBidChannel,
 } from "./bid-amount-channel.js";
-import { type BidAmountLot, bidAmountFactsFor, committedBidAmount } from "./bid-amount-facts.js";
+import { type BidAmountLot, bidAmountFactsFor } from "./bid-amount-facts.js";
 import {
   type BidAmountGuardOutcome,
   type CeilingAction,
@@ -28,6 +29,7 @@ import {
   decideCeilingStage,
   decideConfirmStage,
 } from "./bid-amount-guard.decision.js";
+import { committedAmount } from "./bid-placement-limit.guard.js";
 import type {
   ILargeBidConfirmationTokens,
   LargeBidConfirmationClaims,
@@ -73,6 +75,11 @@ export type BidAmountAssessment = {
   /** Set when an absentee maximum above the ceiling was capped at it: the maximum to use instead. */
   cappedMaximum: number | undefined;
   readonly plan: ConfirmationPlan;
+  /**
+   * Outcomes that are counted only once the transaction has committed (`confirmed`,
+   * `capped_ceiling`), so a rolled-back bid is never counted. See `recordCommitted`.
+   */
+  readonly afterCommit: BidAmountGuardOutcome[];
 };
 
 type ConfirmationPlan = {
@@ -80,6 +87,8 @@ type ConfirmationPlan = {
   lotId: string;
   channel: BidAmountChannel;
   claims: LargeBidConfirmationClaims;
+  /** The bidder the amount is for; on a staff channel `claims.userId` is the clerk instead. */
+  bidderUserId: string;
   multiple: number | null;
 };
 
@@ -112,6 +121,11 @@ export interface IBidAmountGuard {
    * when a large amount was confirmed with a token here.
    */
   confirmInTransaction(tx: Database, assessment: BidAmountAssessment): Promise<boolean>;
+  /**
+   * Call once the bid transaction has committed: counts the outcomes held back until then
+   * (`confirmed`, `capped_ceiling`). Never throws.
+   */
+  recordCommitted(assessment: BidAmountAssessment | null | undefined): void;
 }
 
 export type BidAmountGuardDeps = {
@@ -156,7 +170,8 @@ export class BidAmountGuard implements IBidAmountGuard {
     input: BidAmountGuardInput,
     lot: BidAmountLot,
   ): Promise<BidAmountAssessment> {
-    const ceiling = await this.deps.ceilings.forLot(input.lotId);
+    // Read on the transaction, not a second pool connection, while the lot is locked.
+    const ceiling = await this.deps.ceilings.forLot(input.lotId, tx);
     if (ceiling === null) throw new BidError("Lot not found", 404);
     const { ceilingAction, plan } = this.evaluate(input, lot, ceiling);
     if (ceilingAction.type === "refuse") {
@@ -165,9 +180,14 @@ export class BidAmountGuard implements IBidAmountGuard {
     }
     if (ceilingAction.type === "cap_maximum") {
       await this.recordCapped(tx, input, plan, ceilingAction);
-      return { ceiling, cappedMaximum: Number.parseFloat(ceilingAction.ceiling), plan };
+      return {
+        ceiling,
+        cappedMaximum: Number.parseFloat(ceilingAction.ceiling),
+        plan,
+        afterCommit: ["capped_ceiling"],
+      };
     }
-    return { ceiling, cappedMaximum: undefined, plan };
+    return { ceiling, cappedMaximum: undefined, plan, afterCommit: [] };
   }
 
   async confirmInTransaction(tx: Database, assessment: BidAmountAssessment): Promise<boolean> {
@@ -197,11 +217,17 @@ export class BidAmountGuard implements IBidAmountGuard {
             rejected: "used",
           });
         }
-        this.observe("confirmed", plan);
         await this.recordConfirmed(tx, plan, action.large);
+        assessment.afterCommit.push("confirmed");
         return true;
       }
     }
+  }
+
+  recordCommitted(assessment: BidAmountAssessment | null | undefined): void {
+    if (!assessment) return;
+    for (const outcome of assessment.afterCommit) this.observe(outcome, assessment.plan);
+    assessment.afterCommit.length = 0;
   }
 
   /** The pure decisions for a placement against a lot and its ceiling. No effects. */
@@ -211,7 +237,7 @@ export class BidAmountGuard implements IBidAmountGuard {
     ceiling: string,
   ): { ceilingAction: CeilingAction; plan: ConfirmationPlan } {
     const channel = bidAmountChannel(input);
-    const committed = committedBidAmount(input);
+    const committed = numberToMoneyString(committedAmount(input));
     const claims: LargeBidConfirmationClaims = {
       userId:
         isStaffBidChannel(channel) && input.placement?.clerkUserId
@@ -243,7 +269,8 @@ export class BidAmountGuard implements IBidAmountGuard {
       mode: this.deps.mode,
       evidence: this.evidenceFor(input.largeBidConfirmation, claims),
       absenteeReplay,
-      exempt: lot.auctionType === "dutch",
+      lot,
+      committed,
     });
     return {
       ceilingAction,
@@ -252,6 +279,7 @@ export class BidAmountGuard implements IBidAmountGuard {
         lotId: input.lotId,
         channel,
         claims,
+        bidderUserId: input.placedByUserId,
         multiple,
       },
     };
@@ -339,7 +367,9 @@ export class BidAmountGuard implements IBidAmountGuard {
         reference_kind: large.referenceKind,
         lot_id: plan.lotId,
         // On a staff channel the clerk confirmed, for the bidder on the line or in the room.
-        ...(isStaffBidChannel(plan.channel) ? { clerk_user_id: claims.userId } : {}),
+        ...(isStaffBidChannel(plan.channel)
+          ? { clerk_user_id: claims.userId, bidder_user_id: plan.bidderUserId }
+          : {}),
       },
       actorUserId: claims.userId,
       actingLegalEntityId: claims.buyerLegalEntityId,
@@ -353,7 +383,6 @@ export class BidAmountGuard implements IBidAmountGuard {
     plan: ConfirmationPlan,
     capped: Extract<CeilingAction, { type: "cap_maximum" }>,
   ): Promise<void> {
-    this.observe("capped_ceiling", plan);
     await this.deps.domainEventSink?.withTx(tx).publish({
       aggregateType: "lot",
       aggregateId: plan.lotId,

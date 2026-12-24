@@ -506,7 +506,13 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "request_key",
   ]),
   /** a confirmed large bid: the channel, what it was measured against and money only. */
-  "bid.large_bid_confirmed": new Set(["channel", "reference", "reference_kind", "clerk_user_id"]),
+  "bid.large_bid_confirmed": new Set([
+    "channel",
+    "reference",
+    "reference_kind",
+    "clerk_user_id",
+    "bidder_user_id",
+  ]),
   /** an absentee maximum bid at the ceiling: the channel and money only. */
   "bid.amount_capped_at_ceiling": new Set(["channel", "ceiling"]),
   /** Automatic or self-service status progression (Stripe, KYC, org submit, etc.). */

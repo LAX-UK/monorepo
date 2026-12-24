@@ -49,6 +49,7 @@ function setup(
       calls.push("confirm");
       return false;
     }),
+    recordCommitted: vi.fn(),
     ...options.guard,
   };
   const resolve = vi.fn(async (_bids, _lotId, _lot, last: Bid) => last);

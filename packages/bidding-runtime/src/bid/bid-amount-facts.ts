@@ -9,19 +9,17 @@ import type { Lot } from "@auction/types";
 /** The parts of a lot the amount rules read. */
 export type BidAmountLot = Pick<
   Lot,
-  "id" | "auctionType" | "currentPrice" | "startingPrice" | "minBidIncrement" | "marketingDetails"
+  | "id"
+  | "auctionType"
+  | "currentPrice"
+  | "startingPrice"
+  | "minBidIncrement"
+  | "marketingDetails"
+  | "buyNowPrice"
 >;
 
-/** The most a placement commits the bidder to: the bid, or its maximum when higher (rule R1). */
-export function committedBidAmount(input: {
-  amount: number;
-  maxAutoBidAmount?: number | null | undefined;
-}): string {
-  const max = input.maxAutoBidAmount;
-  const committed =
-    max != null && Number.isFinite(max) ? Math.max(input.amount, max) : input.amount;
-  return numberToMoneyString(committed);
-}
+/** The currency the platform sells in; an estimate with no currency recorded is read as this. */
+const PLATFORM_CURRENCY = "GBP";
 
 export type BidAmountFactsResult =
   | { ok: true; facts: BidAmountFacts }
@@ -37,7 +35,10 @@ export function bidAmountFactsFor(input: {
   const { lot } = input;
   const estimate = lot.marketingDetails?.estimate;
   const hasEstimate = estimate != null && parseMoneyToMinorUnits(estimate.high || "0") > 0n;
-  if (hasEstimate && estimate.currency.toUpperCase() !== "GBP") {
+  if (
+    hasEstimate &&
+    (estimate.currency?.toUpperCase() ?? PLATFORM_CURRENCY) !== PLATFORM_CURRENCY
+  ) {
     return { ok: false, reason: "estimate_currency" };
   }
   return {

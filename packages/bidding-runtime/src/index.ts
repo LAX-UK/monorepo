@@ -142,8 +142,10 @@ export {
 } from "./bid/bid-amount-channel.js";
 export type {
   BidAmountGuardOutcome,
+  ConfirmLot,
   LargeBidConfirmMode,
 } from "./bid/bid-amount-guard.decision.js";
+export { decideConfirmStage } from "./bid/bid-amount-guard.decision.js";
 export {
   HmacLargeBidConfirmationTokens,
   LARGE_BID_CONFIRMATION_MIN_SECRET_LENGTH,

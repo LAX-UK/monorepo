@@ -19,7 +19,11 @@ import type { Bid, LegalEntityMemberRole, Lot } from "@auction/types";
 import { saleModeAllowsBidding } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import { BidError } from "./bid-error.js";
-import type { BidAmountGuardInput, IBidAmountGuard } from "./bid/bid-amount-guard.js";
+import type {
+  BidAmountAssessment,
+  BidAmountGuardInput,
+  IBidAmountGuard,
+} from "./bid/bid-amount-guard.js";
 import { bidAuthorityError } from "./bid/bid-authority-error.js";
 import type { IBidAuthority } from "./bid/bid-authority.service.js";
 import type { IBidderSuspensionGate } from "./bid/bidder-suspension.gate.js";
@@ -156,9 +160,21 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     book: (conn?: Database, largeConfirmedAt?: Date | null) => Promise<T>,
   ): Promise<Result<T | typeof LOT_OPENED, AbsenteeBidServiceError>> {
     const runner = this.transactionRunner;
-    if (!runner) return ok(await book());
+    if (!runner) {
+      // Without a runner the in-transaction guard cannot run: fail closed rather than book unchecked.
+      if (this.amountGuard) {
+        return err(
+          bidErrorToServiceError(new BidError("Absentee bids cannot be booked right now.", 503)),
+        );
+      }
+      return ok(await book());
+    }
     try {
-      return ok(await this.lockAndBook(runner, input, saleId, authority, book));
+      const assessed: { current?: BidAmountAssessment | null } = {};
+      const booked = await this.lockAndBook(runner, input, saleId, authority, book, assessed);
+      // Committed: only now are `confirmed` and `capped_ceiling` counted.
+      this.amountGuard?.recordCommitted(assessed.current);
+      return ok(booked);
     } catch (e) {
       if (e instanceof BidError) return err(bidErrorToServiceError(e));
       throw e;
@@ -171,12 +187,14 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     saleId: string | null,
     authority: BidAuthorityDecision,
     book: (conn?: Database, largeConfirmedAt?: Date | null) => Promise<T>,
+    assessed: { current?: BidAmountAssessment | null },
   ): Promise<T | typeof LOT_OPENED> {
     return runner.runInTransaction(async (tx) => {
       const conn = tx as unknown as Database;
       if (!(await this.absenteeBidRepo.lockScheduledLot(input.lotId, conn))) return LOT_OPENED;
       // The same order as a bid: the ceiling, then the limits, then the large-bid confirmation.
       const assessment = await this.assessAmount(conn, input);
+      assessed.current = assessment;
       const limits = await this.biddingLimitGate.checkInTransaction(conn, {
         legalEntityId: input.buyerLegalEntityId,
         placedByUserId: input.userId,

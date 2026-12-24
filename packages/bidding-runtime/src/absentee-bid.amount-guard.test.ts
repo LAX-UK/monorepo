@@ -10,7 +10,13 @@ const lotId = "00000000-0000-4000-8000-0000000000d1";
 const tx = { marker: "booking-transaction" } as unknown as Database;
 const CEILING = "100000000.00";
 
-function setup(options: { mode?: LargeBidConfirmMode; status?: "scheduled" | "active" } = {}) {
+function setup(
+  options: {
+    mode?: LargeBidConfirmMode;
+    status?: "scheduled" | "active";
+    noRunner?: boolean;
+  } = {},
+) {
   const calls: string[] = [];
   const used = new Set<string>();
   const lotRow = {
@@ -82,7 +88,11 @@ function setup(options: { mode?: LargeBidConfirmMode; status?: "scheduled" | "ac
     gate as never,
     null,
     null,
-    { runInTransaction: vi.fn(async (fn: (t: unknown) => Promise<unknown>) => fn(tx)) } as never,
+    options.noRunner
+      ? null
+      : ({
+          runInTransaction: vi.fn(async (fn: (t: unknown) => Promise<unknown>) => fn(tx)),
+        } as never),
     null,
     () => new Date("2026-12-21T12:00:00Z"),
     undefined,
@@ -126,7 +136,7 @@ describe("booking an absentee maximum under the amount guard", () => {
     });
     expect(result._unsafeUnwrap()).toEqual({ id: "ab-1" });
     // The token is used up in the booking's own transaction, and the row records the confirmation.
-    expect(calls).toEqual(["limits", "claim:in-tx", "observed:confirmed", "insert"]);
+    expect(calls).toEqual(["limits", "claim:in-tx", "insert", "observed:confirmed"]);
     expect(absenteeBidRepo.insertScheduled).toHaveBeenCalledWith(
       expect.objectContaining({
         maxAmount: "56000.00",
@@ -134,6 +144,13 @@ describe("booking an absentee maximum under the amount guard", () => {
       }),
       tx,
     );
+  });
+
+  it("fails closed when there is no transaction runner to run the guard in", async () => {
+    const { svc, absenteeBidRepo } = setup({ noRunner: true });
+    const result = await svc.schedule({ ...base, maxAmount: 3000 });
+    expect(result._unsafeUnwrapErr()).toMatchObject({ status: 503 });
+    expect(absenteeBidRepo.insertScheduled).not.toHaveBeenCalled();
   });
 
   it("refuses the same token a second time", async () => {

@@ -128,6 +128,7 @@ describe("DOMAIN_EVENT_REGISTRY", () => {
       reference_kind: "estimate_high",
       lot_id: "lot-1",
       clerk_user_id: "clerk-1",
+      bidder_user_id: "user-9",
     };
     expect(parseDomainEventPayload("bid.large_bid_confirmed", 1, payload).ok).toBe(true);
     expect(

@@ -193,6 +193,9 @@ export class AutoBidService {
       }
       if (settingsOnly) {
         let updated: AutoBidSettings | null;
+        let assessed: Awaited<
+          ReturnType<NonNullable<typeof this.opts.amountGuard>["assessInTransaction"]>
+        > | null = null;
         try {
           updated = await this.opts.repos.runInTransaction(async ({ lot: lots, bid: bids }, tx) => {
             const lotRow = await lots.findByIdForUpdate(input.lotId);
@@ -214,6 +217,7 @@ export class AutoBidService {
               ...guardFields,
             };
             const assessment = await this.opts.amountGuard?.assessInTransaction(tx, raised, lotRow);
+            assessed = assessment ?? null;
             await this.opts.limitGuard?.assertInTransaction(tx, {
               placedByUserId: input.placedByUserId,
               buyerLegalEntityId: input.buyerLegalEntityId,
@@ -233,6 +237,8 @@ export class AutoBidService {
           if (e instanceof BidError) return err(e);
           throw e;
         }
+        // Committed: only now are `confirmed` and `capped_ceiling` counted.
+        this.opts.amountGuard?.recordCommitted(assessed);
         if (updated) {
           this.opts.paddles?.ensure({
             userId: input.placedByUserId,

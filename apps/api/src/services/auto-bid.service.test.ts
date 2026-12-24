@@ -651,6 +651,7 @@ describe("AutoBidService amount guard", () => {
         calls.push("confirm");
         return true;
       }),
+      recordCommitted: vi.fn(),
       ...overrides,
     });
 

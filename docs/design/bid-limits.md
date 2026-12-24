@@ -392,7 +392,7 @@ All three use the shared kit (`@auction/staff-ui`): `FormSection`, `StaffMoneyFi
 
   These are new columns and tables only, with no rewrites.
 - **Defaults.** Nothing is set per sale or per lot, so every lot uses £100,000,000.
-- **Before deploy.** A read-only query lists, on each environment, every lot whose current price, starting price, reserve, buy-now price or estimate is above £100m, and every open maximum or absentee maximum above it. We expect none on prod. Test has the incident lot, which is ended, so the guard does not touch it.
+- **Before deploy.** A read-only query lists, on each environment, every lot whose current price, starting price, reserve, buy-now price or estimate is above £100m, and every open maximum or absentee maximum above it. The same query also lists lots whose estimate has a currency other than GBP (such lots take no bids online until the estimate is fixed). An estimate with no currency recorded is read as GBP, the platform currency, and is not listed. We expect none on prod. Test has the incident lot, which is ended, so the guard does not touch it.
 - **Existing maximums.** Any maximum above the ceiling is capped when it is next used (see "Auto-bid maximums and absentee bids"). Nothing is rewritten.
 - **New secret.** `BID_LARGE_CONFIRM_SECRET` is set per environment. Without it, the API refuses to start in `enforce` mode.
 

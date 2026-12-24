@@ -241,6 +241,9 @@ export class BidService implements IBidPlacerWithIdempotency {
         throw e;
       }
 
+      // The transaction has committed: only now are `confirmed` and `capped_ceiling` counted.
+      pipelineDeps.amountGuard?.recordCommitted(txOutcome.amountAssessment);
+
       // Scheduled, not awaited: the bid is saved and its response does not wait for a paddle.
       this.paddles.ensure({
         userId: input.placedByUserId,

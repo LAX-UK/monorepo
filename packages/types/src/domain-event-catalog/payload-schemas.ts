@@ -233,7 +233,8 @@ export const bidStaffBidRefusedAtLimitPayloadSchemaV1 = z
 /**
  * A large amount that was confirmed with a token and let through, on any channel. Audit only:
  * what was confirmed and what it was measured against. The bidder is the actor on a web bid, the
- * clerk on a staff channel (and then `clerk_user_id` says so). No names or contact details.
+ * clerk on a staff channel (and then `clerk_user_id` says so and `bidder_user_id` names the
+ * bidder the amount was confirmed for). No names or contact details.
  */
 export const bidLargeBidConfirmedPayloadSchemaV1 = z
   .object({
@@ -243,6 +244,7 @@ export const bidLargeBidConfirmedPayloadSchemaV1 = z
     reference_kind: z.enum(["estimate_high", "next_bid"]),
     lot_id: z.string().min(1),
     clerk_user_id: z.string().min(1).optional(),
+    bidder_user_id: z.string().min(1).optional(),
   })
   .strict();
 

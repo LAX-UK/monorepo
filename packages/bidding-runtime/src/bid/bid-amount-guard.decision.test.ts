@@ -1,6 +1,10 @@
 import type { BidAmountDecision } from "@auction/domain";
 import { describe, expect, it } from "vitest";
-import { decideCeilingStage, decideConfirmStage } from "./bid-amount-guard.decision.js";
+import {
+  type ConfirmLot,
+  decideCeilingStage,
+  decideConfirmStage,
+} from "./bid-amount-guard.decision.js";
 
 const large: BidAmountDecision = {
   kind: "large",
@@ -57,7 +61,8 @@ describe("decideConfirmStage", () => {
     mode: "enforce" as const,
     evidence: { kind: "none" } as const,
     absenteeReplay: false,
-    exempt: false,
+    lot: { auctionType: "english", buyNowPrice: null } as ConfirmLot,
+    committed: "56000.00",
   };
 
   it("needs nothing for an amount that is not large, and ignores a token sent with it", () => {
@@ -116,8 +121,53 @@ describe("decideConfirmStage", () => {
     expect(decideConfirmStage({ ...base, decision: large, absenteeReplay: true })).toEqual({
       type: "proceed",
     });
-    expect(decideConfirmStage({ ...base, decision: large, exempt: true })).toEqual({
-      type: "proceed",
+    expect(
+      decideConfirmStage({
+        ...base,
+        decision: large,
+        lot: { auctionType: "dutch", buyNowPrice: null },
+      }),
+    ).toEqual({ type: "proceed" });
+  });
+
+  describe("buy-it-now", () => {
+    const buyNowLot = { auctionType: "buy_it_now", buyNowPrice: "56000.00" } as const;
+
+    it("never asks for an amount equal to the buy-now price, in either mode", () => {
+      for (const mode of ["enforce", "shadow"] as const) {
+        expect(decideConfirmStage({ ...base, mode, decision: large, lot: buyNowLot })).toEqual({
+          type: "proceed",
+        });
+      }
+    });
+
+    it("compares as money, not text", () => {
+      expect(
+        decideConfirmStage({
+          ...base,
+          decision: large,
+          lot: { ...buyNowLot, buyNowPrice: "56000" },
+        }),
+      ).toEqual({ type: "proceed" });
+    });
+
+    it("still asks for any other large amount on a buy-it-now lot", () => {
+      expect(
+        decideConfirmStage({ ...base, decision: large, lot: buyNowLot, committed: "60000.00" }),
+      ).toMatchObject({ type: "require_confirmation" });
+      expect(
+        decideConfirmStage({ ...base, decision: large, lot: { ...buyNowLot, buyNowPrice: null } }),
+      ).toMatchObject({ type: "require_confirmation" });
+    });
+
+    it("does not exempt the buy-now price on a lot that is not buy-it-now", () => {
+      expect(
+        decideConfirmStage({
+          ...base,
+          decision: large,
+          lot: { ...buyNowLot, auctionType: "english" },
+        }),
+      ).toMatchObject({ type: "require_confirmation" });
     });
   });
 

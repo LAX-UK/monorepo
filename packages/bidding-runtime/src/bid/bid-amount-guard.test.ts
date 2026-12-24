@@ -23,6 +23,10 @@ function lot(over: Partial<Lot> = {}): Lot {
   } as Lot;
 }
 
+function buyNowLotFixture(): Lot {
+  return lot({ auctionType: "buy_it_now", buyNowPrice: "56000.00" } as Partial<Lot>);
+}
+
 function setup(
   options: {
     mode?: LargeBidConfirmMode;
@@ -60,9 +64,13 @@ function setup(
     used.add(tokenId);
     return true;
   });
+  const ceilingConns: unknown[] = [];
   const guard = new BidAmountGuard({
     ceilings: {
-      forLot: async () => (options.ceiling === undefined ? CEILING : options.ceiling),
+      forLot: async (_lotId, conn) => {
+        ceilingConns.push(conn);
+        return options.ceiling === undefined ? CEILING : options.ceiling;
+      },
       forLots: async () => new Map(),
       platformDefault: async () => CEILING,
     },
@@ -73,7 +81,7 @@ function setup(
     observer: { record: (event) => observed.push(event) },
     domainEventSink: sink,
   });
-  return { guard, lotRow, events, observed, claim, tokens, used };
+  return { guard, lotRow, events, observed, claim, tokens, used, ceilingConns };
 }
 
 const bid = (over: Partial<BidAmountGuardInput> = {}): BidAmountGuardInput => ({
@@ -98,6 +106,8 @@ async function failure(promise: Promise<unknown>): Promise<BidError> {
 async function place(guard: BidAmountGuard, input: BidAmountGuardInput, lotRow: Lot) {
   const assessment = await guard.assessInTransaction(tx, input, lotRow);
   const confirmed = await guard.confirmInTransaction(tx, assessment);
+  // The transaction has committed: the outcomes held back are counted now.
+  guard.recordCommitted(assessment);
   return { assessment, confirmed };
 }
 
@@ -122,6 +132,65 @@ const CHANNELS: {
 ];
 
 describe("BidAmountGuard", () => {
+  describe("the transaction connection", () => {
+    it("reads the ceiling on the transaction inside it, and on none before it", async () => {
+      const { guard, lotRow, ceilingConns } = setup();
+      await guard.assertBeforeTransaction(bid());
+      await guard.assessInTransaction(tx, bid(), lotRow);
+      expect(ceilingConns).toEqual([undefined, tx]);
+    });
+  });
+
+  describe("outcomes counted after commit", () => {
+    it("holds `confirmed` back until recordCommitted, and never counts a rolled-back bid", async () => {
+      const { guard, lotRow, observed } = setup();
+      const request = bid({ amount: 56_000 });
+      const asked = await failure(place(guard, request, lotRow));
+      const withToken = {
+        ...request,
+        largeBidConfirmation: asked.details?.confirmationToken ?? "",
+      };
+      const assessment = await guard.assessInTransaction(tx, withToken, lotRow);
+      await guard.confirmInTransaction(tx, assessment);
+      expect(observed.map((o) => o.outcome)).toEqual(["confirm_required"]);
+      // The transaction rolls back here: recordCommitted is never called.
+      guard.recordCommitted(assessment);
+      expect(observed.map((o) => o.outcome)).toEqual(["confirm_required", "confirmed"]);
+      guard.recordCommitted(assessment);
+      expect(observed).toHaveLength(2);
+    });
+  });
+
+  describe("buy-it-now", () => {
+    const buyNow = () =>
+      lot({ auctionType: "buy_it_now", buyNowPrice: "56000.00" } as Partial<Lot>);
+
+    it("does not ask for the buy-now price, and shadow mode does not count it", async () => {
+      for (const mode of ["enforce", "shadow"] as const) {
+        const { guard, lotRow, observed } = setup({ mode, lotRow: buyNow() });
+        const { confirmed } = await place(guard, bid({ amount: 56_000 }), lotRow);
+        expect(confirmed).toBe(false);
+        expect(observed).toEqual([]);
+      }
+    });
+
+    it("still asks for another large amount on a buy-it-now lot", async () => {
+      const { guard, lotRow } = setup({ lotRow: buyNowLotFixture() });
+      const error = await failure(place(guard, bid({ amount: 60_000 }), lotRow));
+      expect(error.code).toBe("large_bid_confirmation_required");
+    });
+  });
+
+  describe("an estimate with no currency", () => {
+    it("is read as pounds", async () => {
+      const lotRow = lot({
+        marketingDetails: { estimate: { low: "1000.00", high: "2000.00" } },
+      } as unknown as Partial<Lot>);
+      const { guard } = setup({ lotRow });
+      await expect(place(guard, bid({ amount: 2600 }), lotRow)).resolves.toBeDefined();
+    });
+  });
+
   describe.each(CHANNELS)("channel $channel", ({ channel, input, confirmedBy }) => {
     it("refuses an amount above the ceiling, with the ceiling and the highest step that fits", async () => {
       const { guard, lotRow, observed } = setup();
@@ -192,7 +261,9 @@ describe("BidAmountGuard", () => {
             reference: "2600.00",
             reference_kind: "next_bid",
             lot_id: "lot-1",
-            ...(confirmedBy === "clerk-1" ? { clerk_user_id: "clerk-1" } : {}),
+            ...(confirmedBy === "clerk-1"
+              ? { clerk_user_id: "clerk-1", bidder_user_id: "user-1" }
+              : {}),
           },
         }),
       ]);
