@@ -37,6 +37,10 @@ const user: AdminUserDetailPayload = {
   amlHoldStatus: null,
   amlHoldReason: null,
   amlHoldAt: null,
+  laxAuctionsJoinedAt: null,
+  laxAuctionsFirstSignedInAt: null,
+  laxAuctionsLastSignedInAt: null,
+  laxAuctionsRecordedFrom: null,
 };
 
 const renderPanel = (value: AdminUserDetailPayload) =>

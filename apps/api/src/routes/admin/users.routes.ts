@@ -119,7 +119,15 @@ export function attachAdminUsersDirectoryRoutes(
       const actorStaff = c.get("userStaffRoles") as StaffRoles | undefined;
       const row = await container.admin.users.getById(actorRole, actorStaff, userId);
       if (!row) return c.json({ error: "Not found" }, 404);
-      return c.json({ data: row });
+      // Same gate as the route (client.read or platform.admin.full): the client page's LAX
+      // Auctions section needs the start date without reading the directory-wide summary.
+      const recording = container.admin.laxAuctionsSummary.getRecording();
+      return c.json({
+        data: {
+          ...row,
+          laxAuctionsRecordedFrom: recording.recordingStarted ? recording.recordedFrom : null,
+        },
+      });
     },
   );
 
