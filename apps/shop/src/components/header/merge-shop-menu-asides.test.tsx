@@ -26,7 +26,8 @@ describe("withShopMenuAsides", () => {
       "Available now",
       "All categories",
     ]);
-    expect(editions?.viewAllHref).toBe("/artworks");
+    expect(editions?.viewAllHref).toBeUndefined();
+    expect(editions?.viewAllLabel).toBeUndefined();
   });
 
   it("opens the Artists panel on its tiles, with one link to the full list", () => {

@@ -35,8 +35,8 @@ export type ShopHeaderNavData = {
 
 /** A menu panel needs at least this many real destinations; below it the entry is a plain link. */
 export const MIN_PANEL_LINKS = 3;
-export const SHOP_HEADER_NAV_ARTIST_LIMIT = 6;
-export const SHOP_HEADER_NAV_CATEGORY_LIMIT = 6;
+/** The most artists, categories and tiles a menu shows; CSS shows 4, 5 or 6 tiles by width. */
+export const SHOP_MENU_LIMIT = 6;
 
 export const EDITION_LINKS: readonly ShopMegaMenuItem[] = [
   { href: "/artworks", label: "All editions" },
@@ -64,8 +64,8 @@ export function buildShopPhoneMenuSections(
   merchandiseEnabled: boolean,
   data: ShopHeaderNavData | null = null,
 ): ShopMegaMenuSection[] {
-  const categories = (data?.categories ?? []).slice(0, SHOP_HEADER_NAV_CATEGORY_LIMIT);
-  const artists = (data?.artists ?? []).slice(0, SHOP_HEADER_NAV_ARTIST_LIMIT);
+  const categories = (data?.categories ?? []).slice(0, SHOP_MENU_LIMIT);
+  const artists = (data?.artists ?? []).slice(0, SHOP_MENU_LIMIT);
   const sections: ShopMegaMenuSection[] = [
     {
       id: "editions",

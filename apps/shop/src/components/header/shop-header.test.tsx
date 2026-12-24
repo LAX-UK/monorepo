@@ -1,5 +1,5 @@
-import { withShopMenuAsides } from "@/components/header/merge-shop-menu-asides";
 /** @vitest-environment jsdom */
+import { withShopMenuAsides } from "@/components/header/merge-shop-menu-asides";
 import { buildShopDesktopMenuSections } from "@/components/header/shop-desktop-sections";
 import { ShopHeaderClient } from "@/components/header/shop-header.client";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";

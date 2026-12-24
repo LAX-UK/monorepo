@@ -1,4 +1,4 @@
-import type { ShopMegaMenuSection } from "@/components/header/header-nav.config";
+import { EDITION_LINKS, type ShopMegaMenuSection } from "@/components/header/header-nav.config";
 import type { ReactNode } from "react";
 
 type SectionBrowse = (section: ShopMegaMenuSection) => ShopMegaMenuSection;
@@ -9,8 +9,9 @@ type SectionBrowse = (section: ShopMegaMenuSection) => ShopMegaMenuSection;
  */
 const BROWSE_BESIDE_TILES: Record<string, SectionBrowse> = {
   editions: (section) => {
-    const { columns, ...rest } = section;
-    return { ...rest, items: columns?.[0]?.items ?? section.items };
+    // The tiles lead to the full list through "View all editions" on their own row.
+    const { columns: _columns, viewAllHref: _href, viewAllLabel: _label, ...rest } = section;
+    return { ...rest, items: EDITION_LINKS };
   },
   artists: (section) => {
     const { viewAllHref: _href, viewAllLabel: _label, linkHref: _link, ...rest } = section;

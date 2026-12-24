@@ -30,12 +30,13 @@ describe("selectMenuCategoryTiles", () => {
     expect(tiles[0]).toMatchObject({ title: "A", href: "/categories/a", line: null });
   });
 
-  it("uses the cover picture, else the hatch", () => {
-    const [withCover, without] = selectMenuCategoryTiles([
-      category("a"),
-      category("b", { imageUrl: null }),
-    ]);
+  it("uses the cover picture, else the newest edition on the mat, else the hatch", () => {
+    const [withCover, fallback, without] = selectMenuCategoryTiles(
+      [category("a"), category("b", { imageUrl: null }), category("c", { imageUrl: null })],
+      { a: "https://img.example/ignored.jpg", b: "https://img.example/edition-b.jpg" },
+    );
     expect(withCover?.picture).toEqual({ kind: "cover", url: "https://img.example/a.jpg" });
+    expect(fallback?.picture).toEqual({ kind: "work", url: "https://img.example/edition-b.jpg" });
     expect(without?.picture).toEqual({ kind: "none" });
   });
 

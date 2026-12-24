@@ -34,6 +34,13 @@ describe("POST /api/revalidate", () => {
     expect(cache.revalidateTag).not.toHaveBeenCalled();
   });
 
+  it("answers 500 for a secret that is too short, without touching the cache", async () => {
+    vi.stubEnv("SHOP_REVALIDATE_SECRET", "short");
+    const response = await call({ tags: ["shop:categories"] }, { "x-revalidate-secret": "short" });
+    expect(response.status).toBe(500);
+    expect(cache.revalidateTag).not.toHaveBeenCalled();
+  });
+
   it("rejects a missing or wrong secret", async () => {
     expect((await call({ tags: ["shop:categories"] })).status).toBe(401);
     const wrong = await call(

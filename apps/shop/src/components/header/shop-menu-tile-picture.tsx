@@ -1,7 +1,6 @@
 import type { ShopMenuTile } from "@/lib/header-menus/shop-menu-tiles";
 import { SHOP_MEDIA_LABELS } from "@/lib/media/shop-media-labels";
 import { MenuTilePicture } from "@auction/marketing-ui/header/menu-tile-picture";
-import { marketingArtistInitials } from "@auction/marketing-ui/marketing-artist-initials";
 import { nextImageSrcSet } from "@auction/marketing-ui/media/next-image-src-set";
 
 /** Turns a catalogue picture address into one this site can serve (seed paths are rebased). */
@@ -17,13 +16,13 @@ export function shopTilePictureSrc(url: string): string | null {
 }
 
 /**
- * A tile's picture node and whether it sits on the work mat: a cover fills the frame, a work sits
- * whole on the mat, anything else (or a picture the image route cannot resize) is the hatch.
- * `person` gives the hatch initials, as the artist card does.
+ * A category tile's picture node and whether it sits on the work mat: a cover fills the frame, a
+ * work (the newest edition of a category with no cover) sits whole on the mat, anything else (or
+ * a picture the image route cannot resize) is the hatch.
  */
 export function shopMenuTilePicture(
   tile: ShopMenuTile,
-  options: { person: boolean; resolveImage: ShopMenuImageResolver },
+  options: { resolveImage: ShopMenuImageResolver },
 ) {
   const { picture, title } = tile;
   const address = picture.kind === "none" ? null : options.resolveImage(picture.url);
@@ -31,14 +30,12 @@ export function shopMenuTilePicture(
   if (src && picture.kind === "work") {
     return { node: <MenuTilePicture fit="work" src={src} />, onMat: true };
   }
-  const placeholder = options.person
-    ? { monogram: marketingArtistInitials(title) }
-    : { label: SHOP_MEDIA_LABELS.category };
+  const label = SHOP_MEDIA_LABELS.category;
   return {
     node: src ? (
-      <MenuTilePicture fit="cover" src={src} title={title} {...placeholder} />
+      <MenuTilePicture fit="cover" src={src} title={title} label={label} />
     ) : (
-      <MenuTilePicture fit="none" title={title} {...placeholder} />
+      <MenuTilePicture fit="none" title={title} label={label} />
     ),
     onMat: false,
   };

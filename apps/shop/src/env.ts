@@ -36,8 +36,12 @@ const shopEnvSchema = z.object({
    * shop-api's secret key). Without a valid `pk_` key the row stays hidden even with the flag on.
    */
   SHOP_STRIPE_PUBLISHABLE_KEY: z.string().min(1).optional(),
-  /** Shared with shop-api; authenticates its POST /api/revalidate calls. Unset disables the endpoint. */
-  SHOP_REVALIDATE_SECRET: z.string().min(32).optional(),
+  /**
+   * Shared with shop-api; authenticates its POST /api/revalidate calls. Unset disables the
+   * endpoint. Its length is checked in that route, not here: a bad value must only take the
+   * route down, never every page that loads this env.
+   */
+  SHOP_REVALIDATE_SECRET: z.string().optional(),
 });
 
 export type ShopEnv = z.infer<typeof shopEnvSchema>;

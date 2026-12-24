@@ -1,8 +1,7 @@
 import {
   EDITION_LINKS,
   MIN_PANEL_LINKS,
-  SHOP_HEADER_NAV_ARTIST_LIMIT,
-  SHOP_HEADER_NAV_CATEGORY_LIMIT,
+  SHOP_MENU_LIMIT,
   type ShopHeaderNavData,
   type ShopMegaMenuSection,
   shopMerchandiseNavSection,
@@ -10,7 +9,7 @@ import {
 import type { MarketingMegaNavColumn } from "@auction/marketing-ui";
 
 function editionsSection(data: ShopHeaderNavData | null): ShopMegaMenuSection {
-  const categories = (data?.categories ?? []).slice(0, SHOP_HEADER_NAV_CATEGORY_LIMIT);
+  const categories = (data?.categories ?? []).slice(0, SHOP_MENU_LIMIT);
   const columns: MarketingMegaNavColumn[] = [
     { id: "browse", title: "Browse", items: EDITION_LINKS },
     ...(categories.length > 0
@@ -29,7 +28,7 @@ function editionsSection(data: ShopHeaderNavData | null): ShopMegaMenuSection {
 }
 
 function artistsSection(data: ShopHeaderNavData | null): ShopMegaMenuSection {
-  const artists = (data?.artists ?? []).slice(0, SHOP_HEADER_NAV_ARTIST_LIMIT);
+  const artists = (data?.artists ?? []).slice(0, SHOP_MENU_LIMIT);
   const base = {
     id: "artists",
     href: "/artists",

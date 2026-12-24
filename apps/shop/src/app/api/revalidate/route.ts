@@ -1,5 +1,6 @@
 import { loadShopEnv } from "@/env";
 import {
+  MIN_REVALIDATE_SECRET_LENGTH,
   REVALIDATE_SECRET_HEADER,
   createRevalidateRateLimiter,
   parseRevalidateTags,
@@ -30,6 +31,8 @@ const resolveCallerIp = createServerClientIpResolver();
 export async function POST(request: NextRequest) {
   const expected = loadShopEnv().SHOP_REVALIDATE_SECRET;
   if (!expected) return respond(404);
+  // Checked here so a bad value breaks this route only, not every page that reads the env.
+  if (expected.length < MIN_REVALIDATE_SECRET_LENGTH) return respond(500, "misconfigured");
 
   const caller = resolveCallerIp(request.headers);
   if (!limiter.allow(caller)) return respond(429, "rate_limited");

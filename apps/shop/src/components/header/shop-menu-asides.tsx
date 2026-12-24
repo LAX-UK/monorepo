@@ -1,32 +1,36 @@
 import {
   type ShopMenuImageResolver,
   shopMenuTilePicture,
+  shopTilePictureSrc,
 } from "@/components/header/shop-menu-tile-picture";
+import type { ShopMenuTiles } from "@/lib/header-menus/shop-menu-catalogue";
 import type { ShopMenuTile } from "@/lib/header-menus/shop-menu-tiles";
-import type { ShopMenuTiles } from "@/lib/header-menus/shop-menu-tiles.composer";
+import {
+  MarketingMegaMenuArtistRow,
+  type MarketingMegaMenuArtistTile,
+} from "@auction/marketing-ui/header/marketing-mega-menu-artist-row";
 import { MarketingMegaMenuTileRow } from "@auction/marketing-ui/header/marketing-mega-menu-tile-row";
 import { MarketingMenuTile } from "@auction/marketing-ui/header/marketing-menu-tile";
+import { MenuTilePicture } from "@auction/marketing-ui/header/menu-tile-picture";
+import { marketingArtistInitials } from "@auction/marketing-ui/marketing-artist-initials";
 import type { ReactNode } from "react";
 
 const MENU_LINK = { "data-megamenu-link": "" } as const;
 
-function TileRow({
-  heading,
+/** Editions' categories row, drawn on the server (no client code). */
+export function EditionsMenuAside({
   tiles,
-  person,
   resolveImage,
-  testId,
-}: {
-  heading: string;
-  tiles: readonly ShopMenuTile[];
-  person: boolean;
-  resolveImage: ShopMenuImageResolver;
-  testId: string;
-}) {
+}: { tiles: readonly ShopMenuTile[]; resolveImage: ShopMenuImageResolver }) {
   return (
-    <MarketingMegaMenuTileRow heading={heading} testId={testId}>
+    <MarketingMegaMenuTileRow
+      heading="Categories"
+      viewAllHref="/artworks"
+      viewAllLabel="View all editions"
+      testId="editions-menu-tile-row"
+    >
       {tiles.map((tile) => {
-        const { node, onMat } = shopMenuTilePicture(tile, { person, resolveImage });
+        const { node, onMat } = shopMenuTilePicture(tile, { resolveImage });
         return (
           <MarketingMenuTile
             key={tile.id}
@@ -43,34 +47,45 @@ function TileRow({
   );
 }
 
-/** Editions' categories row, drawn on the server (no client code). */
-export function EditionsMenuAside({
-  tiles,
-  resolveImage,
-}: { tiles: readonly ShopMenuTile[]; resolveImage: ShopMenuImageResolver }) {
-  return (
-    <TileRow
-      heading="Categories"
-      tiles={tiles}
-      person={false}
-      resolveImage={resolveImage}
-      testId="editions-menu-tile-row"
-    />
-  );
+/**
+ * The shared artist card's view of a tile, as lax bid maps it: a portrait fills the frame, a work
+ * sits on the mat, and with no usable picture the card draws its own initials placeholder.
+ */
+function toMegaMenuArtistTile(
+  tile: ShopMenuTile,
+  resolveImage: ShopMenuImageResolver,
+): MarketingMegaMenuArtistTile {
+  const { picture } = tile;
+  const address = picture.kind === "none" ? null : resolveImage(picture.url);
+  const src = address ? shopTilePictureSrc(address) : null;
+  const base = { id: tile.id, href: tile.href, name: tile.title, detail: tile.line };
+  if (!src) return base;
+  return picture.kind === "work"
+    ? { ...base, work: <MenuTilePicture fit="work" src={src} /> }
+    : {
+        ...base,
+        portrait: (
+          <MenuTilePicture
+            fit="cover"
+            src={src}
+            monogram={marketingArtistInitials(tile.title)}
+            title={tile.title}
+          />
+        ),
+      };
 }
 
-/** Artists' row, drawn on the server (no client code). */
+/** Artists' row on the shared artist card, drawn on the server (no client code). */
 export function ArtistsMenuAside({
   tiles,
   resolveImage,
 }: { tiles: readonly ShopMenuTile[]; resolveImage: ShopMenuImageResolver }) {
   return (
-    <TileRow
-      heading="Artists"
-      tiles={tiles}
-      person
-      resolveImage={resolveImage}
-      testId="artists-menu-tile-row"
+    <MarketingMegaMenuArtistRow
+      heading="Featured artists"
+      viewAllHref="/artists"
+      viewAllLabel="View all artists"
+      tiles={tiles.map((tile) => toMegaMenuArtistTile(tile, resolveImage))}
     />
   );
 }

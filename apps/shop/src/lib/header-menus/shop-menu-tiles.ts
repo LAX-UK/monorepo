@@ -1,8 +1,6 @@
+import { SHOP_MENU_LIMIT } from "@/components/header/header-nav.config";
 import { isOriginalWorksCategory } from "@/lib/original-works-redirect";
 import type { PublicArtistSummary, PublicCategorySummary } from "@auction/shop-contracts";
-
-/** The most tiles a menu row draws; CSS shows 4, 5 or 6 of them by width. */
-export const SHOP_MENU_TILE_LIMIT = 6;
 
 /** An Artists panel needs at least this many artists; below it the entry stays a plain link. */
 export const SHOP_MENU_MIN_ARTIST_TILES = 3;
@@ -23,21 +21,49 @@ export type ShopMenuTile = {
   line: string | null;
 };
 
-/** Categories that hold a live edition, with their cover picture, else the hatched placeholder. */
-export function selectMenuCategoryTiles(
+/** The categories a menu lists: those that hold a live edition, not original works, up to six. */
+export function selectMenuCategories(
   categories: readonly PublicCategorySummary[],
-  limit: number = SHOP_MENU_TILE_LIMIT,
-): ShopMenuTile[] {
+  limit: number = SHOP_MENU_LIMIT,
+): PublicCategorySummary[] {
   return categories
     .filter((category) => category.artworkCount > 0 && !isOriginalWorksCategory(category))
-    .slice(0, limit)
-    .map((category) => ({
+    .slice(0, limit);
+}
+
+/** The artists a menu lists: those with at least one edition, up to six. */
+export function selectMenuArtists(
+  artists: readonly PublicArtistSummary[],
+  limit: number = SHOP_MENU_LIMIT,
+): PublicArtistSummary[] {
+  return artists.filter((artist) => artist.artworkCount > 0).slice(0, limit);
+}
+
+/**
+ * The categories' tiles. The cover picture fills the frame; a category with no cover uses the
+ * newest edition's picture in it (`fallbackPictures`, by slug), whole on the mat; with neither it
+ * is the hatch.
+ */
+export function selectMenuCategoryTiles(
+  categories: readonly PublicCategorySummary[],
+  fallbackPictures: Readonly<Record<string, string>> = {},
+  limit: number = SHOP_MENU_LIMIT,
+): ShopMenuTile[] {
+  return selectMenuCategories(categories, limit).map((category) => {
+    const fallback = fallbackPictures[category.slug];
+    const picture: ShopMenuTilePicture = category.imageUrl
+      ? { kind: "cover", url: category.imageUrl }
+      : fallback
+        ? { kind: "work", url: fallback }
+        : { kind: "none" };
+    return {
       id: category.slug,
       title: category.label,
       href: `/categories/${category.slug}`,
-      picture: category.imageUrl ? { kind: "cover", url: category.imageUrl } : { kind: "none" },
+      picture,
       line: null,
-    }));
+    };
+  });
 }
 
 /**
@@ -47,24 +73,21 @@ export function selectMenuCategoryTiles(
  */
 export function selectMenuArtistTiles(
   artists: readonly PublicArtistSummary[],
-  limit: number = SHOP_MENU_TILE_LIMIT,
+  limit: number = SHOP_MENU_LIMIT,
 ): ShopMenuTile[] {
-  const tiles = artists
-    .filter((artist) => artist.artworkCount > 0)
-    .slice(0, limit)
-    .map((artist): ShopMenuTile => {
-      const picture: ShopMenuTilePicture = artist.portraitUrl
-        ? { kind: "cover", url: artist.portraitUrl }
-        : artist.leadImageUrl
-          ? { kind: "work", url: artist.leadImageUrl }
-          : { kind: "none" };
-      return {
-        id: artist.slug,
-        title: artist.name,
-        href: `/artists/${artist.slug}`,
-        picture,
-        line: artist.discipline,
-      };
-    });
+  const tiles = selectMenuArtists(artists, limit).map((artist): ShopMenuTile => {
+    const picture: ShopMenuTilePicture = artist.portraitUrl
+      ? { kind: "cover", url: artist.portraitUrl }
+      : artist.leadImageUrl
+        ? { kind: "work", url: artist.leadImageUrl }
+        : { kind: "none" };
+    return {
+      id: artist.slug,
+      title: artist.name,
+      href: `/artists/${artist.slug}`,
+      picture,
+      line: artist.discipline,
+    };
+  });
   return tiles.length < SHOP_MENU_MIN_ARTIST_TILES ? [] : tiles;
 }

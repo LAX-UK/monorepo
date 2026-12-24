@@ -7,6 +7,9 @@ import { z } from "zod";
 
 export const REVALIDATE_SECRET_HEADER = "x-revalidate-secret";
 
+/** The shortest secret the route accepts; a shorter one is a misconfiguration, not a login. */
+export const MIN_REVALIDATE_SECRET_LENGTH = 32;
+
 const MAX_TAGS_PER_REQUEST = 2;
 
 const RevalidateBodySchema = z.object({

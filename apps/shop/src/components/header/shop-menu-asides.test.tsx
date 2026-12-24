@@ -58,8 +58,59 @@ describe("buildShopMenuAsides", () => {
       resolveImage,
     );
     const { container } = render(artists);
-    expect(screen.getByRole("list", { name: "Artists" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Featured artists" })).toBeTruthy();
     expect(screen.getByText("Printmaker")).toBeTruthy();
+    expect(container.querySelector('[data-tile-picture="contain"]')).not.toBeNull();
+  });
+
+  it("draws Artists on the shared artist card, as lax bid does, with its view-all link", () => {
+    const { artists } = buildShopMenuAsides(
+      {
+        editions: null,
+        artists: [
+          tile("p", {
+            href: "/artists/p",
+            picture: { kind: "cover", url: "https://img.example/p.jpg" },
+          }),
+          tile("n", { href: "/artists/n", picture: { kind: "none" } }),
+        ],
+      },
+      resolveImage,
+    );
+    const { container } = render(artists);
+    expect(container.querySelector('[data-testid="mega-menu-artist-row"]')).not.toBeNull();
+    expect(screen.getByRole("heading", { level: 3, name: "Featured artists" })).toBeTruthy();
+    const viewAll = screen.getByRole("link", { name: "View all artists" });
+    expect(viewAll.getAttribute("href")).toBe("/artists");
+    const list = screen.getByRole("list", { name: "Featured artists" });
+    for (const link of within(list).getAllByRole("link")) {
+      expect(link.hasAttribute("data-megamenu-link")).toBe(true);
+    }
+    // The portrait fills the frame; an artist with no picture gets the card's own initials.
+    expect(list.querySelectorAll("[data-tile-picture]")).toHaveLength(1);
+    expect(within(list).getByText("TN")).toBeTruthy();
+  });
+
+  it("puts 'View all editions' on the Categories row heading line", () => {
+    const { editions } = buildShopMenuAsides(
+      { editions: [tile("a")], artists: null },
+      resolveImage,
+    );
+    render(editions);
+    const viewAll = screen.getByRole("link", { name: "View all editions" });
+    expect(viewAll.getAttribute("href")).toBe("/artworks");
+    expect(viewAll.previousElementSibling?.textContent).toBe("Categories");
+  });
+
+  it("sits a category's newest edition whole on the mat when it has no cover", () => {
+    const { editions } = buildShopMenuAsides(
+      {
+        editions: [tile("a", { picture: { kind: "work", url: "https://img.example/e.jpg" } })],
+        artists: null,
+      },
+      resolveImage,
+    );
+    const { container } = render(editions);
     expect(container.querySelector('[data-tile-picture="contain"]')).not.toBeNull();
   });
 
