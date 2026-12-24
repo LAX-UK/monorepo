@@ -478,6 +478,44 @@ describe("the alerts pictures", () => {
     expect(srcsOf(input)).toEqual(["/img/ok.jpg"]);
   });
 
+  it("uses a coming-up sale's own lots when lotsBySale holds none for it", () => {
+    const input = source({
+      sales: [next],
+      lotsBySale: new Map([["next", []]]),
+      comingUpLots: new Map([["next", [lotOf("n1", "next"), lotOf("n2", "next")]]]),
+    });
+    expect(srcsOf(input)).toEqual(["/img/n1.jpg", "/img/n2.jpg"]);
+  });
+
+  it("leaves Coming up unchanged: the same merged lots draw its picture", () => {
+    const input = source({
+      sales: [live, next],
+      lotsBySale: new Map([["next", []]]),
+      comingUpLots: new Map([["next", [lotOf("n1", "next", { status: "scheduled" })]]]),
+    });
+    expect(buildHomeSections(input).comingUp?.rows[0]?.picture).toMatchObject({
+      kind: "lot",
+      lotId: "n1",
+    });
+  });
+
+  it("skips a non-public scheduled sale and a voided lot", () => {
+    const hidden = hangSale({
+      id: "hidden",
+      status: "scheduled",
+      isTest: true,
+      startTime: new Date("2026-11-11T18:00:00.000Z"),
+    });
+    const input = source({
+      sales: [next, hidden],
+      comingUpLots: new Map([
+        ["next", [lotOf("v1", "next", { status: "cancelled" }), lotOf("ok", "next")]],
+        ["hidden", [lotOf("h1", "hidden")]],
+      ]),
+    });
+    expect(srcsOf(input)).toEqual(["/img/ok.jpg"]);
+  });
+
   it("with nothing else, shows the department pictures", () => {
     const input = source({ sales: [next], categories: departmentCovers });
     expect(srcsOf(input)).toEqual(DEPARTMENTS.slice(0, 3).map((d) => `staff/${d.slug}.jpg`));

@@ -165,9 +165,24 @@ const selling: Builder<"selling"> = (source) =>
     now: source.now,
   });
 
+const mergedLots = new WeakMap<HomeSectionsSource, ReadonlyMap<string, readonly Lot[]>>();
+
+/**
+ * The lots of each sale for the sections about open sales: the full read, with the lots read for
+ * the sales coming up winning. Built once per source, so Coming up and the alerts card agree.
+ */
+function openSaleLots(source: HomeSectionsSource): ReadonlyMap<string, readonly Lot[]> {
+  let merged = mergedLots.get(source);
+  if (!merged) {
+    merged = new Map([...source.lotsBySale, ...(source.comingUpLots ?? [])]);
+    mergedLots.set(source, merged);
+  }
+  return merged;
+}
+
 const comingUp: Builder<"comingUp"> = (source) =>
   buildComingUp(source.rows, source.state.comingUpSaleIds, source.now, {
-    lotsBySale: new Map([...source.lotsBySale, ...(source.comingUpLots ?? [])]),
+    lotsBySale: openSaleLots(source),
     claimed: source.claimedLotIds ?? new Set(),
   });
 
@@ -205,7 +220,7 @@ function alertPictureSources(source: HomeSectionsSource): AlertPictureSource[] {
   const open = openSaleIds.flatMap((id) => {
     const sale = id ? rowOf(source, id)?.sale : undefined;
     if (!sale) return [];
-    const lots = source.lotsBySale.get(sale.id) ?? source.comingUpLots?.get(sale.id) ?? [];
+    const lots = openSaleLots(source).get(sale.id) ?? [];
     return [
       catalogueOrder(
         lots.filter((lot) => isPreviewableLot(lot, sale)),
