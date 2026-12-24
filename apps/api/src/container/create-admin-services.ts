@@ -82,6 +82,8 @@ export type CreateAdminServicesInput = {
   userMisc: ContainerUserMiscServices;
   payoutStatementApplication: IPayoutStatementApplicationService;
   buyerDefaultService: BuyerDefaultService;
+  /** Parsed once in the container, shared with the sign-in route. */
+  laxAuctionsRecordingFrom: Date | null;
 };
 
 export function createAdminServices(input: CreateAdminServicesInput): ContainerAdminServices {
@@ -291,6 +293,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     payoutSettlementService: platform.payoutSettlementService,
     payoutStatementApplication: input.payoutStatementApplication,
     env,
+    laxAuctionsRecordingFrom: input.laxAuctionsRecordingFrom,
   });
 
   const adminLotsKpiTrendService = new AdminLotsKpiTrendService(lotRepo);

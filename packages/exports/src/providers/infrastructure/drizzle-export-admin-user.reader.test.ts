@@ -30,14 +30,19 @@ describe("DrizzleExportAdminUserReader", () => {
       kycVerifiedAt: null,
       kycRetryCount: 0,
       deletionRequestedAt: null,
+      laxAuctionsJoinedAt: null,
+      laxAuctionsFirstSignedInAt: null,
+      laxAuctionsLastSignedInAt: null,
     };
     const countWhere = vi.fn().mockResolvedValue([{ n: 1 }]);
     const rowsWhere = vi.fn().mockResolvedValue([projectedRow]);
-    const countLeftJoin = vi.fn().mockReturnValue({ where: countWhere });
+    const countLaxJoin = vi.fn().mockReturnValue({ where: countWhere });
+    const countLeftJoin = vi.fn().mockReturnValue({ leftJoin: countLaxJoin });
     const rowsOffset = vi.fn().mockReturnValue({ where: rowsWhere });
     const rowsLimit = vi.fn().mockReturnValue({ offset: rowsOffset });
     const rowsOrderBy = vi.fn().mockReturnValue({ limit: rowsLimit });
-    const rowsLeftJoin = vi.fn().mockReturnValue({ orderBy: rowsOrderBy });
+    const rowsLaxJoin = vi.fn().mockReturnValue({ orderBy: rowsOrderBy });
+    const rowsLeftJoin = vi.fn().mockReturnValue({ leftJoin: rowsLaxJoin });
     const select = vi
       .fn()
       .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ leftJoin: countLeftJoin }) })

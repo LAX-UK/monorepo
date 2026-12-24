@@ -257,6 +257,8 @@ export type CreateAdminRouteServicesInput = {
     | "NODE_ENV"
   > &
     Partial<Pick<Env, "STRIPE_ABSOLUTE_MAX">>;
+  /** The day LAX Auctions recording started, parsed once in the container; null until set. */
+  laxAuctionsRecordingFrom: Date | null;
 };
 
 export function createAdminRouteServices(
@@ -388,6 +390,7 @@ export function createAdminRouteServices(
     adminLegalEntityBrowseReader: input.adminLegalEntityBrowseReader,
     adminOnboardingIssuesReader: input.adminOnboardingIssuesReader,
     adminFinanceIssueSnapshotReader: input.adminFinanceIssueSnapshotReader,
+    laxAuctionsRecordingFrom: input.laxAuctionsRecordingFrom,
   });
 
   const { domainEventsService: _domainEventsService, ...operationsServices } = operations;

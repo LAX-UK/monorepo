@@ -99,6 +99,7 @@ describe("AdminSourceOfFundsQueryService", () => {
     };
     adminUserReader = {
       list: vi.fn(),
+      count: vi.fn(),
       summarize: vi.fn(),
       getById: vi.fn(),
       getByIds: vi

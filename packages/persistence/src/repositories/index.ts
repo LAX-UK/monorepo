@@ -187,6 +187,7 @@ export {
   adminUserListSelect,
   buildAdminUserListOrderBy,
   buildAdminUserListWhere,
+  laxAuctionsUseJoin,
   mapAdminUserListRow,
 } from "./admin-user-list-sql.js";
 export { DrizzleAdminUserBidsReader } from "./drizzle-admin-user-bids.reader.js";

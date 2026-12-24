@@ -19,6 +19,7 @@ import { AdminInvitationApplicationService } from "./admin-invitation-applicatio
 import { AdminLegalEntityBrowseQueryService } from "./admin-legal-entity-browse-query.service.js";
 import { AdminOnboardingIssuesQueryService } from "./admin-onboarding-issues-query.service.js";
 import { AdminUserApplicationService } from "./admin-user-application.service.js";
+import { LaxAuctionsSummaryQueryService } from "./lax-auctions-summary-query.service.js";
 
 export type CreateAdminPeopleServicesInput = {
   transactionRunner: ITransactionRunner;
@@ -34,6 +35,8 @@ export type CreateAdminPeopleServicesInput = {
   adminLegalEntityBrowseReader: IAdminLegalEntityBrowseReader;
   adminOnboardingIssuesReader: IAdminOnboardingIssuesReader;
   adminFinanceIssueSnapshotReader: IAdminFinanceIssueSnapshotReader;
+  /** The day LAX Auctions recording started; null until it is set. */
+  laxAuctionsRecordingFrom: Date | null;
 };
 
 export function createAdminPeopleServices(
@@ -50,6 +53,10 @@ export function createAdminPeopleServices(
     users: new AdminUserApplicationService(
       input.adminUserService,
       input.profileService,
+      input.adminUserReader,
+    ),
+    laxAuctionsSummary: new LaxAuctionsSummaryQueryService(
+      input.laxAuctionsRecordingFrom,
       input.adminUserReader,
     ),
     invitations: new AdminInvitationApplicationService(

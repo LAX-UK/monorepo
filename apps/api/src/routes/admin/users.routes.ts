@@ -65,6 +65,13 @@ export function attachAdminUsersDirectoryRoutes(
     },
   );
 
+  // The overview's LAX Auctions strip. Same access as the list whose counts it repeats.
+  platform.get("/clients/lax-auctions-summary", requireUsersDirectory, async (c) => {
+    const data = await container.admin.laxAuctionsSummary.getSummary();
+    c.header("Cache-Control", "private, no-store");
+    return c.json({ data });
+  });
+
   platform.get(
     "/users/lookup",
     requireUsersDirectory,

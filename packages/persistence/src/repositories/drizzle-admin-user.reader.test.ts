@@ -27,7 +27,8 @@ describe("DrizzleAdminUserReader.summarize", () => {
         role_read_only: 0,
       },
     ]);
-    const leftJoin = vi.fn().mockReturnValue({ where });
+    const laxJoin = vi.fn().mockReturnValue({ where });
+    const leftJoin = vi.fn().mockReturnValue({ leftJoin: laxJoin });
     const from = vi.fn().mockReturnValue({ leftJoin });
     const select = vi.fn().mockReturnValue({ from });
     const reader = new DrizzleAdminUserReader({ select } as never);

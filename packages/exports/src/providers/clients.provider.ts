@@ -30,6 +30,9 @@ export function createClientsProvider(
       { key: "suspendedAt", header: "suspended_at" },
       { key: "createdAt", header: "created_at" },
       { key: "updatedAt", header: "updated_at" },
+      { key: "laxAuctionsJoinedAt", header: "lax_auctions_joined_at" },
+      { key: "laxAuctionsFirstSignedInAt", header: "lax_auctions_first_signed_in_at" },
+      { key: "laxAuctionsLastSignedInAt", header: "lax_auctions_last_signed_in_at" },
     ],
     async estimateCount(_ctx, filters) {
       const result = await adminUserReader.list(
@@ -61,6 +64,9 @@ export function createClientsProvider(
           suspendedAt: u.suspendedAt?.toISOString() ?? "",
           createdAt: u.createdAt.toISOString(),
           updatedAt: u.updatedAt.toISOString(),
+          laxAuctionsJoinedAt: u.laxAuctionsJoinedAt?.toISOString() ?? "",
+          laxAuctionsFirstSignedInAt: u.laxAuctionsFirstSignedInAt?.toISOString() ?? "",
+          laxAuctionsLastSignedInAt: u.laxAuctionsLastSignedInAt?.toISOString() ?? "",
         }),
       );
     },

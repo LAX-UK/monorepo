@@ -96,7 +96,19 @@ export const adminUserListSortEnum = z.enum([
   "name_asc",
   "name_desc",
   "kyc_status",
+  "lax_first_desc",
 ]);
+
+/**
+ * Which clients to show by their use of LAX Auctions: joined there, existing accounts that signed
+ * in, anyone who signed in, or nobody yet (accounts that joined there but did not finish count).
+ */
+export const adminUserListLaxAuctionsFilterEnum = z.enum([
+  "joined",
+  "existing",
+  "signed_in",
+  "none",
+] as const);
 
 export const adminUserListStatusEnum = z.enum(["active", "suspended"]);
 
@@ -147,12 +159,16 @@ export const adminUserListQuerySchema = z
     createdTo: adminUserListIsoDateSchema.optional(),
     kycVerifiedFrom: adminUserListIsoDateSchema.optional(),
     kycVerifiedTo: adminUserListIsoDateSchema.optional(),
+    laxAuctions: adminUserListLaxAuctionsFilterEnum.optional(),
+    laxFirstFrom: adminUserListIsoDateSchema.optional(),
+    laxFirstTo: adminUserListIsoDateSchema.optional(),
     sort: adminUserListSortEnum.optional().default("created_desc"),
   })
   .superRefine((data, ctx) => {
     const ranges: [string | undefined, string | undefined, string][] = [
       [data.createdFrom, data.createdTo, "created"],
       [data.kycVerifiedFrom, data.kycVerifiedTo, "kycVerified"],
+      [data.laxFirstFrom, data.laxFirstTo, "laxFirst"],
     ];
     for (const [from, to, label] of ranges) {
       if (from && to && from > to) {

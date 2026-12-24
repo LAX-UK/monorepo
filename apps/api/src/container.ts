@@ -150,6 +150,10 @@ export function createContainer(env: Env): Container {
     createDbPoolErrorReporter(createBaseLogger(env)),
   );
   const infra = createInfra(env, db);
+  // Parsed once: the sign-in route and the Bid admin summary must read the same start.
+  const laxAuctionsRecordingFrom = env.LAX_AUCTIONS_RECORDING_FROM
+    ? new Date(env.LAX_AUCTIONS_RECORDING_FROM)
+    : null;
   const oauthAttributionStore = new RedisOAuthAttributionStore(infra.redis);
   const identityIssuer = new HttpIdentityIssuerClient({
     issuerBaseUrl: env.OIDC_INTERNAL_BASE_URL ?? env.OIDC_ISSUER_URL,
@@ -402,6 +406,7 @@ export function createContainer(env: Env): Container {
     userMisc,
     buyerDefaultService: buyerDefault.buyerDefaultService,
     payoutStatementApplication: finance.payoutStatement,
+    laxAuctionsRecordingFrom,
   });
 
   const twoFactorPolicy = new TwoFactorPolicyService({
@@ -907,7 +912,7 @@ export function createContainer(env: Env): Container {
     accountDeletionEligibilityService: cron.accountDeletionEligibilityService,
     auctionsBidderProfile: new AuctionsBidderProfileService(auctionsSignInAccounts),
     laxAuctionsSignIn: new LaxAuctionsSignInService(
-      env.LAX_AUCTIONS_RECORDING_FROM ? new Date(env.LAX_AUCTIONS_RECORDING_FROM) : null,
+      laxAuctionsRecordingFrom,
       new DrizzleLaxAuctionsSubjectReader(db),
       new DrizzleLaxAuctionsUseRepository(db),
     ),
