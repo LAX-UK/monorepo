@@ -125,20 +125,23 @@ describe.skipIf(!OWNER_URL)(
       });
 
       /** A bid transaction: the ceiling, then the confirmation, then `after` (the rest of the bid). */
-      const placeInTransaction = (
+      /**
+       * A bid transaction: the ceiling, the confirmation, then `after` (the rest of the bid). Like
+       * the pipeline, it counts the held-back outcomes only once the transaction has committed.
+       */
+      const placeInTransaction = async (
         guard: BidAmountGuard,
         input: BidAmountGuardInput,
         after: () => Promise<void> = async () => undefined,
-      ) =>
-        db.transaction(async (tx) => {
-          const assessment = await guard.assessInTransaction(
-            tx as unknown as Database,
-            input,
-            lotRow,
-          );
+      ) => {
+        let assessment: Awaited<ReturnType<BidAmountGuard["assessInTransaction"]>> | undefined;
+        await db.transaction(async (tx) => {
+          assessment = await guard.assessInTransaction(tx as unknown as Database, input, lotRow);
           await guard.confirmInTransaction(tx as unknown as Database, assessment);
           await after();
         });
+        guard.recordCommitted(assessment);
+      };
 
       const asked = async (guard: BidAmountGuard, input: BidAmountGuardInput) => {
         const error = await placeInTransaction(guard, input).then(
@@ -187,7 +190,7 @@ describe.skipIf(!OWNER_URL)(
       });
 
       it("gives the token back when the rest of the bid fails, so the bidder can try again", async () => {
-        const { guard } = newGuard();
+        const { guard, outcomes } = newGuard();
         const input = request("lot-1");
         const token = await asked(guard, input);
         await expect(
@@ -198,6 +201,8 @@ describe.skipIf(!OWNER_URL)(
         await expect(
           placeInTransaction(guard, { ...input, largeBidConfirmation: token }),
         ).resolves.toBeUndefined();
+        // Only the bid that committed was counted as confirmed.
+        expect(outcomes.filter((o) => o === "confirmed")).toHaveLength(1);
       });
 
       it("lets two different bidders each use their own token at the same moment", async () => {
