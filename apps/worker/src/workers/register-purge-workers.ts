@@ -1,6 +1,7 @@
 import { pruneAlertRetention } from "@auction/alerts";
 import {
   PURGE_ALERT_RETENTION_QUEUE_NAME,
+  PURGE_BID_LARGE_CONFIRMATIONS_QUEUE_NAME,
   PURGE_COLLECTION_HANDOVER_QUEUE_NAME,
   PURGE_EMAIL_SNAPSHOTS_QUEUE_NAME,
   PURGE_ENQUIRY_INBOUND_QUARANTINE_QUEUE_NAME,
@@ -9,6 +10,7 @@ import {
   PURGE_QR_CODE_SCANS_QUEUE_NAME,
 } from "@auction/queues";
 import { Queue, Worker } from "bullmq";
+import { purgeBidLargeConfirmations } from "../jobs/purge-bid-large-confirmations.js";
 import { purgeCollectionHandoverRecords } from "../jobs/purge-collection-handover-records.js";
 import { purgeEmailSnapshots } from "../jobs/purge-email-snapshots.js";
 import {
@@ -244,6 +246,34 @@ export function registerPurgeWorkers(
     },
   );
 
+  // Used large-bid confirmation token ids, deleted once the token expired long ago (replay is
+  // impossible by then). The table has no expiry column, so the cut-off is used_at + TTL + margin.
+  const purgeBidLargeConfirmationsQueue = new Queue(
+    PURGE_BID_LARGE_CONFIRMATIONS_QUEUE_NAME,
+    queueOpts(PURGE_BID_LARGE_CONFIRMATIONS_QUEUE_NAME),
+  );
+  const purgeBidLargeConfirmationsWorker = new Worker(
+    PURGE_BID_LARGE_CONFIRMATIONS_QUEUE_NAME,
+    async () => {
+      await withSentryCronMonitor("purge-bid-large-confirmations", sentryMonitorSlugs, async () => {
+        await purgeBidLargeConfirmations({ transactionRunner, log });
+      });
+    },
+    bullConnection,
+  );
+  purgeBidLargeConfirmationsWorker.on("failed", (job, err) => {
+    reportWorkerJobFailure(PURGE_BID_LARGE_CONFIRMATIONS_QUEUE_NAME, job, err);
+  });
+  void purgeBidLargeConfirmationsQueue.add(
+    "purge",
+    {},
+    {
+      jobId: "purge-bid-large-confirmations-daily",
+      repeat: { every: 24 * 60 * 60 * 1000 },
+      removeOnComplete: 5,
+    },
+  );
+
   // The stored payload of retried and discarded failed jobs, cleared after 90 days.
   const purgeFailedJobPayloadsQueue = new Queue(
     PURGE_FAILED_JOB_PAYLOADS_QUEUE_NAME,
@@ -283,6 +313,10 @@ export function registerPurgeWorkers(
 
   return {
     errorHandlers: [
+      {
+        worker: purgeBidLargeConfirmationsWorker,
+        queue: PURGE_BID_LARGE_CONFIRMATIONS_QUEUE_NAME,
+      },
       { worker: purgeFailedJobPayloadsWorker, queue: PURGE_FAILED_JOB_PAYLOADS_QUEUE_NAME },
       { worker: purgeEmailSnapshotsWorker, queue: PURGE_EMAIL_SNAPSHOTS_QUEUE_NAME },
       { worker: purgeCollectionHandoverWorker, queue: PURGE_COLLECTION_HANDOVER_QUEUE_NAME },
@@ -296,6 +330,8 @@ export function registerPurgeWorkers(
     ],
     close: () =>
       closeAll([
+        purgeBidLargeConfirmationsWorker,
+        purgeBidLargeConfirmationsQueue,
         purgeFailedJobPayloadsWorker,
         purgeFailedJobPayloadsQueue,
         purgeEmailSnapshotsWorker,
