@@ -27,7 +27,7 @@ const vm: MyBidsVm = {
   liveLots: [],
 };
 
-function renderView(offersSales: boolean) {
+function renderView(offersSales: boolean, pointer?: ReactNode) {
   render(
     <BidsView
       vm={vm}
@@ -38,9 +38,41 @@ function renderView(offersSales: boolean) {
       offersSales={offersSales}
       bidBlockedReason={null}
       userId={null}
+      pointer={pointer}
     />,
   );
 }
+
+describe("BidsView pointer row", () => {
+  const row = <p>pointer row</p>;
+
+  it("shows above the list, with bids and in the empty state", () => {
+    renderView(true, row);
+    expect(screen.getByText("pointer row")).toBeInTheDocument();
+  });
+
+  it("shows when the filter leaves nothing", () => {
+    render(
+      <BidsView
+        vm={vm}
+        registrations={undefined}
+        query={parseBidsListQuery({ q: "zzz", view: "won" })}
+        organisation={null}
+        shared={false}
+        offersSales
+        bidBlockedReason={null}
+        userId={null}
+        pointer={row}
+      />,
+    );
+    expect(screen.getByText("pointer row")).toBeInTheDocument();
+  });
+
+  it("is absent when none is given", () => {
+    renderView(true);
+    expect(screen.queryByText("pointer row")).not.toBeInTheDocument();
+  });
+});
 
 describe("BidsView", () => {
   it("keeps Active as the view and points its empty state to the sales", () => {

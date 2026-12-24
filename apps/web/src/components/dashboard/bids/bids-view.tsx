@@ -28,7 +28,7 @@ import { ButtonLink } from "@auction/ui/lax/button-link";
 import { ListToolbar, ShowingCount, SortMenu } from "@auction/ui/lax/list-toolbar";
 import type { TabNavItem } from "@auction/ui/lax/tabs";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { BidRow } from "./bid-row";
 import { BidsFilterSheet } from "./bids-filter-sheet";
 import { MyBidsLiveUpdates } from "./my-bids-live-updates";
@@ -60,6 +60,8 @@ export type BidsViewProps = {
    * rows were placed by different members.
    */
   salePaddle?: { saleId: string; paddle: number } | null;
+  /** The row pointing to bids in partner sales, drawn between the toolbar and the list in every state. */
+  pointer?: ReactNode;
 };
 
 const EMPTY_VIEW: Record<
@@ -106,6 +108,7 @@ export function BidsView({
   bidBlockedReason,
   userId,
   salePaddle = null,
+  pointer = null,
 }: BidsViewProps) {
   const { query, setQuery, search, setSearch } = useListQuery(initialQuery, bidsListSearch);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -169,6 +172,7 @@ export function BidsView({
   return (
     <div className="flex flex-col gap-4">
       {toolbar}
+      {pointer}
       {view === "sales" ? (
         <SalesList
           rows={registrationRows}
