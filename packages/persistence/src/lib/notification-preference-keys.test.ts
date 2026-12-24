@@ -88,7 +88,7 @@ const EXPECTED: Record<(typeof NOTIFICATION_TYPES)[number], ExpectedRow> = {
     whatsapp: "endingSoonWhatsapp",
     inApp: "endingSoonInApp",
     push: "endingSoonPush",
-    template: null,
+    template: "lot-closing-soon",
   },
   watchlist_starting: {
     email: "watchlistEmail",
@@ -102,7 +102,7 @@ const EXPECTED: Record<(typeof NOTIFICATION_TYPES)[number], ExpectedRow> = {
     whatsapp: "endingSoonWhatsapp",
     inApp: "endingSoonInApp",
     push: "endingSoonPush",
-    template: null,
+    template: "lot-closing-soon",
   },
   payment_received: {
     email: "paymentEmail",
