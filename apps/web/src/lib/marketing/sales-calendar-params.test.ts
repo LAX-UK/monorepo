@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCalendarActiveFilterChips,
-  calendarClearFiltersHref,
   calendarDeliveryLabel,
+} from "./sales-calendar-active-chips";
+import {
+  calendarClearFiltersHref,
   calendarLocationLabel,
   calendarMonthLabel,
   calendarPriceRangeLabel,
@@ -58,6 +60,9 @@ describe("calendar facet labels", () => {
     expect(calendarDeliveryLabel("online")).toBe("Online");
     expect(calendarDeliveryLabel("onsite")).toBe("In the room");
     expect(calendarDeliveryLabel("all")).toBeNull();
+    // The active chip is the option's label.
+    const chips = buildCalendarActiveFilterChips({ ...baseState, deliveryMode: "online" }, []);
+    expect(chips.map((c) => c.label)).toContain("Online");
     expect(calendarLocationLabel("online")).toBe(calendarDeliveryLabel("online"));
     expect(calendarLocationLabel("london")).toBe("London");
     expect(calendarLocationLabel("all")).toBeNull();

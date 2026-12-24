@@ -1,9 +1,9 @@
 "use client";
 
 import { CatalogActiveFilterChips } from "@/components/marketing/catalog-active-filter-chips";
+import { buildCalendarActiveFilterChips } from "@/lib/marketing/sales-calendar-active-chips";
 import {
   type CalendarSalesUrlState,
-  buildCalendarActiveFilterChips,
   calendarClearFiltersHref,
 } from "@/lib/marketing/sales-calendar-params";
 

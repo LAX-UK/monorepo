@@ -8,6 +8,7 @@ import {
 } from "@/lib/catalog/atg-public-copy";
 import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { type LotBadgeCopy, atgSalePhaseOf } from "@auction/domain";
+import { publicDeliveryMode } from "@auction/domain/sale-format-rules";
 import type { Lot, Sale } from "@auction/types";
 import { isAtgOwnedCatalogSale } from "@auction/validators";
 
@@ -27,9 +28,8 @@ type AtgPhaseFields = AtgSaleFields & Pick<Sale, "startTime" | "endTime" | "atgB
 export function atgPublicSale<T extends Pick<Sale, "sellingPlatform" | "deliveryMode">>(
   sale: T,
 ): T {
-  return sale.sellingPlatform === "atg" && sale.deliveryMode !== "online"
-    ? { ...sale, deliveryMode: "online" }
-    : sale;
+  const deliveryMode = publicDeliveryMode(sale);
+  return deliveryMode === sale.deliveryMode ? sale : { ...sale, deliveryMode };
 }
 
 /** Live/ended state of an ATG-owned sale, or null for LAX and free sales. */

@@ -1,8 +1,9 @@
 import type { SaleListRow } from "@/lib/data/http/sales.server";
-import type { SaleDeliveryMode } from "@auction/types";
+import { saleOffersHowToBid } from "@auction/domain/sale-format-rules";
+import type { HowToBid } from "@auction/domain/sale-words";
 
 export type CalendarRowFilters = {
-  deliveryMode?: SaleDeliveryMode | "all";
+  deliveryMode?: HowToBid | "all";
   location?: "all" | "online" | string;
   month?: number;
   year?: number;
@@ -31,7 +32,7 @@ function lotPriceInRange(
 export function applyCalendarRowFilters(rows: SaleListRow[], f: CalendarRowFilters): SaleListRow[] {
   return rows.filter((row) => {
     const { sale } = row;
-    if (f.deliveryMode && f.deliveryMode !== "all" && sale.deliveryMode !== f.deliveryMode) {
+    if (f.deliveryMode && f.deliveryMode !== "all" && !saleOffersHowToBid(sale, f.deliveryMode)) {
       return false;
     }
     if (f.location && f.location !== "all") {
