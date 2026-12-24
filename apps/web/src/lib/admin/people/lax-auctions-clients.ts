@@ -1,6 +1,11 @@
 import type { AdminUserLaxAuctionsFilter } from "@/lib/data/http/admin-users.types";
-import { LONDON_TIME_ZONE, dayKey, startOfMonth, startOfWeek } from "@auction/datetime";
-import { DEFAULT_DATE_PRESETS, type DateRangePreset, formatStaffDate } from "@auction/staff-ui";
+import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
+import {
+  DEFAULT_DATE_PRESETS,
+  type DateRangePreset,
+  formatStaffDate,
+  shiftDay,
+} from "@auction/staff-ui";
 
 /**
  * What the Clients list shows about LAX Auctions (the auction site at auctions.lax.bid): the
@@ -74,7 +79,16 @@ export function laxFirstRangeLabel(
   return "";
 }
 
-const wallNoon = (today: string) => new Date(`${today}T12:00:00Z`);
+/**
+ * The Monday of the London calendar week that holds `day` (`YYYY-MM-DD`). `day` is already a London
+ * date, so the weekday is that date's own and no clock or zone comes into it. The week and month
+ * edges the API's summary counts with (`startOfWeek`, `startOfMonth` in `@auction/datetime`) read
+ * the same dates.
+ */
+function weekStartOf(day: string): string {
+  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay(); // 0 = Sunday
+  return shiftDay(day, -((weekday + 6) % 7));
+}
 
 /**
  * The kit's date presets plus "This week" (from Monday) and "This month" (from the 1st), on the
@@ -85,18 +99,12 @@ export const LAX_AUCTIONS_RANGE_PRESETS: readonly DateRangePreset[] = [
   {
     id: "this-week",
     label: "This week",
-    range: (today) => ({
-      from: dayKey(startOfWeek(wallNoon(today), LONDON_TIME_ZONE), LONDON_TIME_ZONE),
-      to: today,
-    }),
+    range: (today) => ({ from: weekStartOf(today), to: today }),
   },
   {
     id: "this-month",
     label: "This month",
-    range: (today) => ({
-      from: dayKey(startOfMonth(wallNoon(today), LONDON_TIME_ZONE), LONDON_TIME_ZONE),
-      to: today,
-    }),
+    range: (today) => ({ from: `${today.slice(0, 8)}01`, to: today }),
   },
 ];
 
