@@ -72,13 +72,12 @@ export type AdminUserDetailPayload = AdminUserRow & {
   laxAuctionsFirstSignedInAt: string | null;
   /** The latest such sign-in; null when not recorded. */
   laxAuctionsLastSignedInAt: string | null;
+  /**
+   * ISO instant LAX Auctions recording started; null when it has not started, and for a viewer
+   * who cannot open Clients.
+   */
+  laxAuctionsRecordedFrom: string | null;
 };
-
-/** What the clients summary read says about LAX Auctions recording. */
-export type AdminLaxAuctionsRecording =
-  | { started: false }
-  /** `recordedFrom` is an ISO instant: the day recording started. */
-  | { started: true; recordedFrom: string };
 
 export type AdminKycSessionRow = {
   id: string;

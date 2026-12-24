@@ -40,6 +40,7 @@ const user: AdminUserDetailPayload = {
   laxAuctionsJoinedAt: null,
   laxAuctionsFirstSignedInAt: null,
   laxAuctionsLastSignedInAt: null,
+  laxAuctionsRecordedFrom: null,
 };
 
 const renderPanel = (value: AdminUserDetailPayload) =>

@@ -1,6 +1,5 @@
 import type {
   AdminKycSessionRow,
-  AdminLaxAuctionsRecording,
   AdminUserActivityEntry,
   AdminUserBidRow,
   AdminUserDetailPayload,
@@ -69,19 +68,14 @@ export const adminUserDetailRowSchema = z
         row.laxAuctionsFirstSignedInAt == null ? null : String(row.laxAuctionsFirstSignedInAt),
       laxAuctionsLastSignedInAt:
         row.laxAuctionsLastSignedInAt == null ? null : String(row.laxAuctionsLastSignedInAt),
+      // An unusable date reads as "not started": the section stays hidden rather than guess.
+      laxAuctionsRecordedFrom:
+        typeof row.laxAuctionsRecordedFrom === "string" &&
+        !Number.isNaN(new Date(row.laxAuctionsRecordedFrom).getTime())
+          ? row.laxAuctionsRecordedFrom
+          : null,
     };
   }) as z.ZodType<AdminUserDetailPayload>;
-
-/** The recording state out of `GET /admin/clients/lax-auctions-summary`. */
-export const adminLaxAuctionsRecordingSchema = z
-  .preprocess(toObjectRecord, z.record(z.unknown()))
-  .transform((row): AdminLaxAuctionsRecording => {
-    if (row.recordingStarted !== true) return { started: false };
-    const recordedFrom = typeof row.recordedFrom === "string" ? row.recordedFrom : "";
-    return Number.isNaN(new Date(recordedFrom).getTime())
-      ? { started: false }
-      : { started: true, recordedFrom };
-  });
 
 export const adminKycSessionRowSchema = z
   .preprocess(toObjectRecord, z.record(z.unknown()))

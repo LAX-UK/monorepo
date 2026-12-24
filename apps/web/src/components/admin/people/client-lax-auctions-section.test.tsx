@@ -57,6 +57,9 @@ describe("ClientLaxAuctionsSection", () => {
       screen.getByText("They haven't finished signing in to LAX Auctions."),
     ).toBeInTheDocument();
     expect(screen.queryByText("Last signed in")).toBeNull();
+    // The note is part of the "Not yet" row's value, not a paragraph under the list.
+    const note = screen.getByText("They haven't finished signing in to LAX Auctions.");
+    expect(note.parentElement).toBe(screen.getByText("Not yet"));
   });
 
   it("no record: the empty state, with a level 3 heading", () => {

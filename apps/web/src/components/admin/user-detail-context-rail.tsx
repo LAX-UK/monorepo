@@ -2,7 +2,10 @@
 
 import { ClientLaxAuctionsSection } from "@/components/admin/people/client-lax-auctions-section";
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
-import type { ClientLaxAuctionsView } from "@/lib/admin/people/client-lax-auctions.vm";
+import {
+  type ClientLaxAuctionsView,
+  HIDDEN_CLIENT_LAX_AUCTIONS,
+} from "@/lib/admin/people/client-lax-auctions.vm";
 import { startAdminImpersonationAfterLookup } from "@/lib/legal-entity/acting-context.actions";
 import { organisationRoleLabel } from "@/lib/presenters/organisation-role/organisation-role-presentation";
 import { EmptyState, Section, StaffButton, TextLink } from "@auction/staff-ui";
@@ -36,7 +39,7 @@ const IMPERSONATION_FAILURES: Record<string, string> = {
 export function UserDetailContextRail({
   legalEntities = [],
   organisationsDenied = false,
-  laxAuctions = { visible: false },
+  laxAuctions = HIDDEN_CLIENT_LAX_AUCTIONS,
 }: Props) {
   const router = useRouter();
   const confirm = useStaffConfirm();

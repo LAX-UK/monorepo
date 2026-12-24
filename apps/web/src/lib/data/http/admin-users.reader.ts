@@ -6,7 +6,6 @@ import {
 } from "@/lib/data/http/admin-legal-entities.reader";
 import {
   adminKycSessionRowsSchema,
-  adminLaxAuctionsRecordingSchema,
   adminUserActivityEntriesSchema,
   adminUserBidsResultSchema,
   adminUserDetailRowSchema,
@@ -19,7 +18,6 @@ import {
 } from "@/lib/data/http/admin-users.shared";
 import type {
   AdminKycSessionRow,
-  AdminLaxAuctionsRecording,
   AdminUserActivityEntry,
   AdminUserBidRow,
   AdminUserDetailPayload,
@@ -101,20 +99,6 @@ export async function getAdminUserById(id: string): Promise<AdminUserDetailPaylo
   if (!res.ok) throw new Error(`Failed to load user: ${res.status}`);
   const body = await readJsonBody(res);
   return readDataEnvelope(body, adminUserDetailRowSchema, `GET /admin/users/${id}`);
-}
-
-/** Whether LAX Auctions recording has started, and from when. Read by anyone who can open Clients. */
-export async function getAdminLaxAuctionsRecording(): Promise<AdminLaxAuctionsRecording> {
-  const res = await authedServerFetch("/admin/clients/lax-auctions-summary", {
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error(`Failed to load the LAX Auctions summary: ${res.status}`);
-  const body = await readJsonBody(res);
-  return readDataEnvelope(
-    body,
-    adminLaxAuctionsRecordingSchema,
-    "GET /admin/clients/lax-auctions-summary",
-  );
 }
 
 export async function getAdminUsersByIds(ids: string[]): Promise<AdminUserLookupRow[]> {

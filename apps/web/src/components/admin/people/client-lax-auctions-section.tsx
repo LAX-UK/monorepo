@@ -30,12 +30,21 @@ export function ClientLaxAuctionsSection({ view }: { view: ClientLaxAuctionsView
           description="No sign-in since recording started."
         />
       ) : view.state === "joined_not_finished" ? (
-        <>
-          <KeyValueList items={[{ label: "First signed in", value: "Not yet" }]} />
-          <p className="mt-2 text-staff-xs text-staff-muted">
-            They haven't finished signing in to LAX Auctions.
-          </p>
-        </>
+        <KeyValueList
+          items={[
+            {
+              label: "First signed in",
+              value: (
+                <>
+                  Not yet
+                  <span className="block text-staff-xs text-staff-muted">
+                    They haven't finished signing in to LAX Auctions.
+                  </span>
+                </>
+              ),
+            },
+          ]}
+        />
       ) : (
         <KeyValueList
           items={[

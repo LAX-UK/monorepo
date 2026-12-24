@@ -20,6 +20,14 @@ function service(now: string, recordingFrom: Date | null = RECORDING_FROM) {
 }
 
 describe("LaxAuctionsSummaryQueryService", () => {
+  it("gives the start date only once recording has started, without a query", () => {
+    const { count, service: unset } = service("2027-02-24T12:00:00Z", null);
+    expect(unset.recordedFrom()).toBeNull();
+    expect(service("2027-01-11T08:59:00Z").service.recordedFrom()).toBeNull();
+    expect(service("2027-01-11T09:00:00Z").service.recordedFrom()).toBe("2027-01-11T09:00:00.000Z");
+    expect(count).not.toHaveBeenCalled();
+  });
+
   it("answers 'not started' and asks for nothing until recording is set", async () => {
     const { count, service: unset } = service("2027-02-24T12:00:00Z", null);
     expect(await unset.getSummary()).toEqual({ recordingStarted: false });

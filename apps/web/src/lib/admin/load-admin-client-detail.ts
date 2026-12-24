@@ -20,7 +20,6 @@ import {
   type AdminPaymentRow,
   type AdminUserBidRow,
   getAdminArtistsByOwnerUserId,
-  getAdminLaxAuctionsRecording,
   getAdminLotsWonByUser,
   getAdminOrganisationsForUser,
   getAdminPaymentsForUser,
@@ -138,7 +137,6 @@ export const loadAdminClientDetail = cache(
       amlScreenings,
       bidsResult,
       sofCases,
-      laxAuctionsRecording,
     ] = await Promise.all([
       getAdminArtistsByOwnerUserId(user.id).catch(() => []),
       canViewFinance ? getAdminPaymentsForUser(user.id).catch(() => []) : Promise.resolve([]),
@@ -155,8 +153,6 @@ export const loadAdminClientDetail = cache(
           }))
         : Promise.resolve({ rows: [], total: 0 }),
       canViewSof ? getAdminUserSourceOfFunds(user.id).catch(() => []) : Promise.resolve([]),
-      // Unreadable is not "not started": the section stays hidden rather than claim either.
-      canViewLaxAuctions ? getAdminLaxAuctionsRecording().catch(() => null) : Promise.resolve(null),
     ]);
 
     const legalEntities = organisations.map((organisation) => organisation.entity);
@@ -215,8 +211,9 @@ export const loadAdminClientDetail = cache(
       canViewOrganisations,
       laxAuctions: buildClientLaxAuctionsView({
         canView: canViewLaxAuctions,
-        isStaff: false,
-        recording: laxAuctionsRecording,
+        // No isStaff: staff accounts are redirected to the staff page above, so none gets here.
+        // The API sends the start date only to viewers who can open Clients; no extra read.
+        recordedFrom: user.laxAuctionsRecordedFrom,
         joinedAt: user.laxAuctionsJoinedAt,
         firstSignedInAt: user.laxAuctionsFirstSignedInAt,
         lastSignedInAt: user.laxAuctionsLastSignedInAt,

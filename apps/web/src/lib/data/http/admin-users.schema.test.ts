@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminLaxAuctionsRecordingSchema, adminUserDetailRowSchema } from "./admin-users.schema";
+import { adminUserDetailRowSchema } from "./admin-users.schema";
 
 describe("adminUserDetailRowSchema", () => {
   it.each([true, false])("preserves detail securityStatusAvailable=%s", (available) => {
@@ -61,27 +61,21 @@ describe("adminUserDetailRowSchema LAX Auctions facts", () => {
     expect(detail.laxAuctionsJoinedAt).toBeNull();
     expect(detail.laxAuctionsFirstSignedInAt).toBeNull();
     expect(detail.laxAuctionsLastSignedInAt).toBeNull();
-  });
-});
-
-describe("adminLaxAuctionsRecordingSchema", () => {
-  it("reads the start date once recording has started", () => {
-    expect(
-      adminLaxAuctionsRecordingSchema.parse({
-        recordingStarted: true,
-        recordedFrom: "2026-01-11T00:00:00.000Z",
-        weekStart: "2026-02-22",
-      }),
-    ).toEqual({ started: true, recordedFrom: "2026-01-11T00:00:00.000Z" });
+    expect(detail.laxAuctionsRecordedFrom).toBeNull();
   });
 
-  it("reads not started, a missing flag and an unusable date as not started", () => {
-    expect(adminLaxAuctionsRecordingSchema.parse({ recordingStarted: false })).toEqual({
-      started: false,
+  it("keeps the recording start once it has one", () => {
+    const detail = adminUserDetailRowSchema.parse({
+      ...base,
+      laxAuctionsRecordedFrom: "2026-01-11T00:00:00.000Z",
     });
-    expect(adminLaxAuctionsRecordingSchema.parse({})).toEqual({ started: false });
+    expect(detail.laxAuctionsRecordedFrom).toBe("2026-01-11T00:00:00.000Z");
+  });
+
+  it("reads an unusable recording start as not started", () => {
     expect(
-      adminLaxAuctionsRecordingSchema.parse({ recordingStarted: true, recordedFrom: "soon" }),
-    ).toEqual({ started: false });
+      adminUserDetailRowSchema.parse({ ...base, laxAuctionsRecordedFrom: "soon" })
+        .laxAuctionsRecordedFrom,
+    ).toBeNull();
   });
 });

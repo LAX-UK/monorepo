@@ -94,6 +94,7 @@ function client(overrides: Partial<AdminUserDetailPayload> = {}): AdminUserDetai
     laxAuctionsJoinedAt: null,
     laxAuctionsFirstSignedInAt: null,
     laxAuctionsLastSignedInAt: null,
+    laxAuctionsRecordedFrom: null,
     ...overrides,
   };
 }
@@ -300,6 +301,7 @@ describe("PeopleDetailShell LAX Auctions", () => {
       }),
     );
     expect(screen.queryByRole("heading", { name: "LAX Auctions" })).toBeNull();
+    expect(screen.queryByText(/via LAX Auctions/)).toBeNull();
   });
 });
 

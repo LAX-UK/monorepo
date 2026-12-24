@@ -41,6 +41,12 @@ export class LaxAuctionsSummaryQueryService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
+  /** The ISO instant recording started, or null while it has not started. No query is made. */
+  recordedFrom(): string | null {
+    if (!this.recordingFrom || this.now() < this.recordingFrom) return null;
+    return this.recordingFrom.toISOString();
+  }
+
   async getSummary(): Promise<LaxAuctionsSummary> {
     const now = this.now();
     if (!this.recordingFrom || now < this.recordingFrom) return { recordingStarted: false };

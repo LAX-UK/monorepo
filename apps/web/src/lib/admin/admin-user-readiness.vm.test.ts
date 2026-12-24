@@ -40,6 +40,7 @@ const baseUser: AdminUserDetailPayload = {
   laxAuctionsJoinedAt: null,
   laxAuctionsFirstSignedInAt: null,
   laxAuctionsLastSignedInAt: null,
+  laxAuctionsRecordedFrom: null,
 };
 
 const baseInput = {

@@ -1,12 +1,10 @@
-import type { AdminLaxAuctionsRecording } from "@/lib/data/http/admin-users.types";
-
 type Input = {
   /** The viewer can open Clients (`client.read` or `platform.admin.full`). */
   canView: boolean;
   /** Staff accounts are refused at LAX Auctions, so their page never shows the facts. */
-  isStaff: boolean;
-  /** Null when the recording state could not be read: nothing is claimed either way. */
-  recording: AdminLaxAuctionsRecording | null;
+  isStaff?: boolean;
+  /** ISO instant recording started; null when it has not started or could not be read. */
+  recordedFrom: string | null;
   joinedAt: string | null;
   firstSignedInAt: string | null;
   lastSignedInAt: string | null;
@@ -42,7 +40,7 @@ export const HIDDEN_CLIENT_LAX_AUCTIONS: ClientLaxAuctionsView = { visible: fals
  */
 export function buildClientLaxAuctionsView(input: Input): ClientLaxAuctionsView {
   if (!input.canView || input.isStaff) return HIDDEN_CLIENT_LAX_AUCTIONS;
-  if (!input.recording?.started) return HIDDEN_CLIENT_LAX_AUCTIONS;
+  if (!input.recordedFrom) return HIDDEN_CLIENT_LAX_AUCTIONS;
 
   const joinedVia = input.joinedAt != null;
   const first = input.firstSignedInAt;
@@ -52,7 +50,7 @@ export function buildClientLaxAuctionsView(input: Input): ClientLaxAuctionsView 
 
   return {
     visible: true,
-    recordedFrom: input.recording.recordedFrom,
+    recordedFrom: input.recordedFrom,
     joinedVia,
     state,
     firstSignedInAt: first,

@@ -282,6 +282,59 @@ describe("admin users routes — LAX Auctions", () => {
     },
   );
 
+  describe("user detail carries the recording start", () => {
+    const row = { id: "u1", email: "client@example.com", name: "Client" };
+
+    it.each(["administrator", "client_services"])(
+      "adds laxAuctionsRecordedFrom for %s",
+      async (role) => {
+        const getById = vi.fn().mockResolvedValue(row);
+        const recordedFrom = vi.fn().mockReturnValue("2027-01-11T09:00:00.000Z");
+        const getSummary = vi.fn();
+        const res = await appFor([role], {
+          users: { getById },
+          laxAuctionsSummary: { getSummary, recordedFrom },
+        }).request("http://test/admin/users/u1");
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({
+          data: { ...row, laxAuctionsRecordedFrom: "2027-01-11T09:00:00.000Z" },
+        });
+        expect(getSummary).not.toHaveBeenCalled();
+      },
+    );
+
+    it("sends null before recording has started", async () => {
+      const res = await appFor(["client_services"], {
+        users: { getById: vi.fn().mockResolvedValue(row) },
+        laxAuctionsSummary: { getSummary: vi.fn(), recordedFrom: vi.fn().mockReturnValue(null) },
+      }).request("http://test/admin/users/u1");
+
+      expect(await res.json()).toEqual({ data: { ...row, laxAuctionsRecordedFrom: null } });
+    });
+
+    it.each([
+      "fulfilment",
+      "sales_manager",
+      "saleroom_clerk",
+      "cataloguer",
+      "finance",
+      "read_only",
+    ])("refuses %s, who cannot open Clients, and reads nothing", async (role) => {
+      const getById = vi.fn().mockResolvedValue(row);
+      const recordedFrom = vi.fn().mockReturnValue("2027-01-11T09:00:00.000Z");
+      const res = await appFor([role], {
+        users: { getById },
+        laxAuctionsSummary: { getSummary: vi.fn(), recordedFrom },
+      }).request("http://test/admin/users/u1");
+
+      expect(res.status).toBeGreaterThanOrEqual(401);
+      expect(res.status).toBeLessThan(500);
+      expect(getById).not.toHaveBeenCalled();
+      expect(recordedFrom).not.toHaveBeenCalled();
+    });
+  });
+
   it("answers that recording has not started", async () => {
     const getSummary = vi.fn().mockResolvedValue({ recordingStarted: false });
     const res = await appFor(["client_services"], {

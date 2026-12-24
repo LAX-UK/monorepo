@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildClientLaxAuctionsView } from "./client-lax-auctions.vm";
 
-const STARTED = { started: true, recordedFrom: "2026-01-11T00:00:00.000Z" } as const;
+const RECORDED_FROM = "2026-01-11T00:00:00.000Z";
 const JOINED = "2026-01-14T04:49:00.000Z";
 const FIRST = "2026-01-14T04:53:00.000Z";
 const LAST = "2026-02-24T19:12:00.000Z";
@@ -9,7 +9,7 @@ const LAST = "2026-02-24T19:12:00.000Z";
 const base = {
   canView: true,
   isStaff: false,
-  recording: STARTED,
+  recordedFrom: RECORDED_FROM,
   joinedAt: null,
   firstSignedInAt: null,
   lastSignedInAt: null,
@@ -26,7 +26,7 @@ describe("buildClientLaxAuctionsView", () => {
       }),
     ).toEqual({
       visible: true,
-      recordedFrom: STARTED.recordedFrom,
+      recordedFrom: RECORDED_FROM,
       joinedVia: true,
       state: "signed_in",
       firstSignedInAt: FIRST,
@@ -79,14 +79,8 @@ describe("buildClientLaxAuctionsView", () => {
   describe("hidden", () => {
     const recorded = { joinedAt: JOINED, firstSignedInAt: FIRST, lastSignedInAt: LAST };
 
-    it("before the start date is set, even when a record exists", () => {
-      expect(
-        buildClientLaxAuctionsView({ ...base, ...recorded, recording: { started: false } }),
-      ).toEqual({ visible: false });
-    });
-
-    it("when the start date could not be read", () => {
-      expect(buildClientLaxAuctionsView({ ...base, ...recorded, recording: null })).toEqual({
+    it("before the start date is set or when it is unreadable, even when a record exists", () => {
+      expect(buildClientLaxAuctionsView({ ...base, ...recorded, recordedFrom: null })).toEqual({
         visible: false,
       });
     });
