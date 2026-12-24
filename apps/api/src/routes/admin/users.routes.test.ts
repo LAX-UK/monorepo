@@ -289,11 +289,13 @@ describe("admin users routes — LAX Auctions", () => {
       "adds laxAuctionsRecordedFrom for %s",
       async (role) => {
         const getById = vi.fn().mockResolvedValue(row);
-        const recordedFrom = vi.fn().mockReturnValue("2027-01-11T09:00:00.000Z");
+        const getRecording = vi
+          .fn()
+          .mockReturnValue({ recordingStarted: true, recordedFrom: "2027-01-11T09:00:00.000Z" });
         const getSummary = vi.fn();
         const res = await appFor([role], {
           users: { getById },
-          laxAuctionsSummary: { getSummary, recordedFrom },
+          laxAuctionsSummary: { getSummary, getRecording },
         }).request("http://test/admin/users/u1");
 
         expect(res.status).toBe(200);
@@ -307,7 +309,10 @@ describe("admin users routes — LAX Auctions", () => {
     it("sends null before recording has started", async () => {
       const res = await appFor(["client_services"], {
         users: { getById: vi.fn().mockResolvedValue(row) },
-        laxAuctionsSummary: { getSummary: vi.fn(), recordedFrom: vi.fn().mockReturnValue(null) },
+        laxAuctionsSummary: {
+          getSummary: vi.fn(),
+          getRecording: vi.fn().mockReturnValue({ recordingStarted: false }),
+        },
       }).request("http://test/admin/users/u1");
 
       expect(await res.json()).toEqual({ data: { ...row, laxAuctionsRecordedFrom: null } });
@@ -322,16 +327,18 @@ describe("admin users routes — LAX Auctions", () => {
       "read_only",
     ])("refuses %s, who cannot open Clients, and reads nothing", async (role) => {
       const getById = vi.fn().mockResolvedValue(row);
-      const recordedFrom = vi.fn().mockReturnValue("2027-01-11T09:00:00.000Z");
+      const getRecording = vi
+        .fn()
+        .mockReturnValue({ recordingStarted: true, recordedFrom: "2027-01-11T09:00:00.000Z" });
       const res = await appFor([role], {
         users: { getById },
-        laxAuctionsSummary: { getSummary: vi.fn(), recordedFrom },
+        laxAuctionsSummary: { getSummary: vi.fn(), getRecording },
       }).request("http://test/admin/users/u1");
 
       expect(res.status).toBeGreaterThanOrEqual(401);
       expect(res.status).toBeLessThan(500);
       expect(getById).not.toHaveBeenCalled();
-      expect(recordedFrom).not.toHaveBeenCalled();
+      expect(getRecording).not.toHaveBeenCalled();
     });
   });
 
@@ -342,6 +349,49 @@ describe("admin users routes — LAX Auctions", () => {
     }).request("http://test/admin/clients/lax-auctions-summary");
 
     expect(await res.json()).toEqual({ data: { recordingStarted: false } });
+  });
+
+  describe("recording read", () => {
+    const url = "http://test/admin/clients/lax-auctions-recording";
+    const started = { recordingStarted: true, recordedFrom: "2027-01-11T09:00:00.000Z" };
+
+    it.each(["administrator", "client_services"])("gives the start date to %s", async (role) => {
+      const getRecording = vi.fn().mockReturnValue(started);
+      const getSummary = vi.fn();
+      const res = await appFor([role], {
+        laxAuctionsSummary: { getRecording, getSummary },
+      }).request(url);
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
+      expect(await res.json()).toEqual({ data: started });
+      expect(getSummary).not.toHaveBeenCalled();
+    });
+
+    it("answers that recording has not started", async () => {
+      const getRecording = vi.fn().mockReturnValue({ recordingStarted: false });
+      const res = await appFor(["client_services"], {
+        laxAuctionsSummary: { getRecording },
+      }).request(url);
+
+      expect(await res.json()).toEqual({ data: { recordingStarted: false } });
+    });
+
+    it.each([
+      "fulfilment",
+      "sales_manager",
+      "saleroom_clerk",
+      "cataloguer",
+      "finance",
+      "read_only",
+    ])("refuses %s, who cannot open Clients", async (role) => {
+      const getRecording = vi.fn().mockReturnValue(started);
+      const res = await appFor([role], { laxAuctionsSummary: { getRecording } }).request(url);
+
+      expect(res.status).toBeGreaterThanOrEqual(401);
+      expect(res.status).toBeLessThan(500);
+      expect(getRecording).not.toHaveBeenCalled();
+    });
   });
 
   it("passes the list's LAX Auctions filters, range and sort to the page read", async () => {

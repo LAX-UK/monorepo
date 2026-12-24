@@ -72,6 +72,13 @@ export function attachAdminUsersDirectoryRoutes(
     return c.json({ data });
   });
 
+  // The light read for screens that only need the start date: no counts are run.
+  platform.get("/clients/lax-auctions-recording", requireUsersDirectory, (c) => {
+    const data = container.admin.laxAuctionsSummary.getRecording();
+    c.header("Cache-Control", "private, no-store");
+    return c.json({ data });
+  });
+
   platform.get(
     "/users/lookup",
     requireUsersDirectory,
@@ -114,10 +121,11 @@ export function attachAdminUsersDirectoryRoutes(
       if (!row) return c.json({ error: "Not found" }, 404);
       // Same gate as the route (client.read or platform.admin.full): the client page's LAX
       // Auctions section needs the start date without reading the directory-wide summary.
+      const recording = container.admin.laxAuctionsSummary.getRecording();
       return c.json({
         data: {
           ...row,
-          laxAuctionsRecordedFrom: container.admin.laxAuctionsSummary.recordedFrom(),
+          laxAuctionsRecordedFrom: recording.recordingStarted ? recording.recordedFrom : null,
         },
       });
     },

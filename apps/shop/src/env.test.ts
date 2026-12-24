@@ -39,4 +39,8 @@ describe("loadShopEnv", () => {
       loadShopEnv({ SHOP_STRIPE_PUBLISHABLE_KEY: " pk_test_abc123 " }).SHOP_STRIPE_PUBLISHABLE_KEY,
     ).toBe("pk_test_abc123");
   });
+
+  it("does not throw on a revalidate secret of the wrong length, so no page breaks", () => {
+    expect(loadShopEnv({ SHOP_REVALIDATE_SECRET: "short" }).SHOP_REVALIDATE_SECRET).toBe("short");
+  });
 });
