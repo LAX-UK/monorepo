@@ -510,6 +510,10 @@
       "types": "./dist/motion/theme-view-transition.d.ts",
       "default": "./dist/motion/theme-view-transition.js"
     },
+    "./motion/view-transition-runtime": {
+      "types": "./dist/motion/view-transition-runtime.d.ts",
+      "default": "./dist/motion/view-transition-runtime.js"
+    },
     "./product-copy/product-copy": {
       "types": "./dist/product-copy/product-copy.d.ts",
       "default": "./dist/product-copy/product-copy.js"

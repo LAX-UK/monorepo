@@ -1,9 +1,33 @@
+/** @vitest-environment jsdom */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { installFakeViewTransitions, stubReducedMotionQuery } from "@/test/fake-view-transitions";
 import postcss from "postcss";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { withViewTransition } from "./view-transition-runtime";
+
+/** `document.startViewTransition` with the browser's ordering: the update runs in a later task. */
+function installFakeViewTransitions() {
+  const start = vi.fn((update: () => void) => {
+    setTimeout(update, 0);
+    return { finished: Promise.resolve() };
+  });
+  (document as { startViewTransition?: unknown }).startViewTransition = start;
+  return {
+    start,
+    flush: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+    uninstall: () => {
+      (document as { startViewTransition?: unknown }).startViewTransition = undefined;
+    },
+  };
+}
+
+/** Stubs `matchMedia` so only the reduced-motion query matches, when `reduced` is true. */
+function stubReducedMotionQuery(reduced: boolean) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({ matches: query.includes("reduced-motion") ? reduced : false })),
+  );
+}
 
 describe("withViewTransition", () => {
   const root = document.documentElement;
@@ -62,10 +86,7 @@ describe("withViewTransition", () => {
 });
 
 describe("view transition CSS", () => {
-  const css = readFileSync(
-    path.resolve(__dirname, "../../../../packages/marketing-ui/src/marketing-header.css"),
-    "utf8",
-  );
+  const css = readFileSync(path.resolve(__dirname, "../marketing-header.css"), "utf8");
   const rules: postcss.Rule[] = [];
   postcss.parse(css).walkRules((rule) => {
     rules.push(rule);
@@ -108,6 +129,24 @@ describe("view transition CSS", () => {
     );
     expect(css).toContain("var(--lax-motion-page-out)");
     expect(css).toContain("var(--lax-motion-page-in)");
+  });
+
+  it("times the viewer opening on the morph token, naming the stage picture only while marked", () => {
+    const viewer = rules.filter((r) =>
+      selectors(r).every((s) => s.startsWith(':root[data-view-transition="viewer"]')),
+    );
+    const timing = viewer.filter((r) => decl(r, "animation-duration"));
+    expect(timing.length).toBeGreaterThan(0);
+    for (const rule of timing) {
+      expect(decl(rule, "animation-duration")).toBe("var(--lax-motion-morph)");
+      expect(decl(rule, "animation-timing-function")).toBe("var(--lax-ease-emphasize)");
+    }
+    const named = viewer.find((r) => decl(r, "view-transition-name") === "lax-viewer-picture");
+    expect(named && selectors(named)).toEqual([
+      ':root[data-view-transition="viewer"] [data-viewer-stage-image]',
+    ]);
+    // Closing has no marker and no morph back: no rule here styles a close.
+    expect(css).not.toMatch(/data-view-transition="viewer-close"/);
   });
 
   it("keeps the transition layer from taking clicks", () => {

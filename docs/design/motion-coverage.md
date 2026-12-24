@@ -342,7 +342,7 @@ Every move:
 Options:
 
 - **A (recommended).** After a separate, approved Next 16.5 upgrade:
-  - replace Bid's hand-rolled `startViewTransition` router (`apps/web/src/lib/view-transition-runtime.ts`, `view-transition-link.tsx`) with React `<ViewTransition>`;
+  - replace Bid's hand-rolled `startViewTransition` router (`packages/marketing-ui/src/motion/view-transition-runtime.ts`, `view-transition-link.tsx`) with React `<ViewTransition>`;
   - use `default="none"` everywhere, with one content cross-fade on `--lax-motion-page-out` / `--lax-motion-page-in` (140 out / 200 in);
   - keep the header and tab bar anchored, keep the lot image morph, and set `pointer-events: none` on the overlay;
   - nothing under reduced motion;
