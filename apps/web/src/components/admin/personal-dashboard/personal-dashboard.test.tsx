@@ -5,7 +5,7 @@ import {
 import { DEFAULT_DASHBOARD_WIDGETS } from "@/lib/admin/dashboard-widgets.vm";
 import type { AdminWorkItem } from "@/lib/data/http/admin-work-items.schema";
 import { StaffTooltipProvider } from "@auction/staff-ui";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -137,6 +137,115 @@ describe("PersonalDashboard", () => {
   it("leaves out the numbers when the role has none", () => {
     renderDashboard({ metrics: [] });
     expect(screen.queryByRole("region", { name: "Your numbers" })).toBeNull();
+  });
+
+  describe("the LAX Auctions strip", () => {
+    const ready = {
+      status: "ready" as const,
+      data: {
+        recordingStarted: true as const,
+        recordedFrom: "2026-11-02T00:00:00.000Z",
+        weekStart: "2026-12-07",
+        monthStart: "2026-12-01",
+        joined: { week: 4, month: 23 },
+        existing: { week: 7, month: 31 },
+      },
+    };
+    const strip = () => screen.getByRole("region", { name: "LAX Auctions" });
+
+    it("sits straight after Your numbers and before the saleroom blocks", () => {
+      renderDashboard({ laxAuctions: ready });
+      const numbers = screen.getByRole("region", { name: "Your numbers" });
+      const lax = strip();
+      const activity = screen.getByRole("region", { name: "Recent activity" });
+      expect(numbers.compareDocumentPosition(lax) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(lax.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("shows the caption, both counts with their month hints, and the same display figures", () => {
+      renderDashboard({ laxAuctions: ready });
+      const lax = strip();
+      expect(
+        within(lax).getByText("LAX Auctions this week, from Mon 7 Dec. Recorded from Mon 2 Nov."),
+      ).toBeTruthy();
+      expect(within(lax).getByText("23 this month")).toBeTruthy();
+      expect(within(lax).getByText("31 this month")).toBeTruthy();
+      expect(lax.innerHTML).toContain("@min-[12rem]:text-lax-24");
+    });
+
+    it("links each count to Clients with the summary's dates, and the action to the team view", () => {
+      renderDashboard({ laxAuctions: ready });
+      const lax = strip();
+      expect(
+        within(lax)
+          .getAllByRole("link")
+          .map((a) => a.getAttribute("href")),
+      ).toEqual([
+        "/admin/clients?laxAuctions=joined",
+        "/admin/clients?laxAuctions=joined&createdFrom=2026-12-07",
+        "/admin/clients?laxAuctions=existing&laxFirstFrom=2026-12-07",
+      ]);
+      expect(within(lax).getByRole("link", { name: "Open in Clients" })).toBeTruthy();
+    });
+
+    it("shows zero without a link", () => {
+      renderDashboard({
+        laxAuctions: {
+          ...ready,
+          data: { ...ready.data, joined: { week: 0, month: 0 }, existing: { week: 0, month: 2 } },
+        },
+      });
+      const lax = strip();
+      expect(within(lax).getAllByRole("link")).toHaveLength(1);
+      expect(within(lax).getAllByText("0")).toHaveLength(2);
+    });
+
+    it("shows a dash and 'Couldn't load' when the summary failed, and the rest of the page stays", () => {
+      renderDashboard({
+        laxAuctions: { status: "unavailable", message: "x", retryable: true },
+      });
+      const lax = strip();
+      expect(within(lax).getAllByText("Couldn't load")).toHaveLength(2);
+      expect(within(lax).getAllByText("No data")).toHaveLength(2);
+      expect(screen.getByRole("region", { name: "Your numbers" })).toBeTruthy();
+    });
+
+    it("is not drawn until recording has started", () => {
+      renderDashboard({ laxAuctions: { status: "off" } });
+      expect(screen.queryByRole("region", { name: "LAX Auctions" })).toBeNull();
+      cleanup();
+      renderDashboard();
+      expect(screen.queryByRole("region", { name: "LAX Auctions" })).toBeNull();
+    });
+
+    it("is not drawn when hidden from Customise", () => {
+      renderDashboard({
+        laxAuctions: ready,
+        widgets: DEFAULT_DASHBOARD_WIDGETS.map((w) =>
+          w.id === "lax-auctions" ? { ...w, hidden: true } : w,
+        ),
+      });
+      expect(screen.queryByRole("region", { name: "LAX Auctions" })).toBeNull();
+    });
+
+    it("is not drawn for a viewer whose widgets do not include it, even with numbers passed", () => {
+      renderDashboard({
+        laxAuctions: ready,
+        widgets: DEFAULT_DASHBOARD_WIDGETS.filter((w) => w.id !== "lax-auctions"),
+      });
+      expect(screen.queryByRole("region", { name: "LAX Auctions" })).toBeNull();
+    });
+
+    it("shows on the Overview even when Your numbers is hidden", () => {
+      renderDashboard({
+        laxAuctions: ready,
+        widgets: DEFAULT_DASHBOARD_WIDGETS.map((w) =>
+          w.id === "kpi-band" ? { ...w, hidden: true } : w,
+        ),
+      });
+      expect(screen.queryByRole("region", { name: "Your numbers" })).toBeNull();
+      expect(strip()).toBeTruthy();
+    });
   });
 
   describe("the Sales on ATG card", () => {

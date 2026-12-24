@@ -72,6 +72,13 @@ export function attachAdminUsersDirectoryRoutes(
     return c.json({ data });
   });
 
+  // The light read for screens that only need the start date: no counts are run.
+  platform.get("/clients/lax-auctions-recording", requireUsersDirectory, (c) => {
+    const data = container.admin.laxAuctionsSummary.getRecording();
+    c.header("Cache-Control", "private, no-store");
+    return c.json({ data });
+  });
+
   platform.get(
     "/users/lookup",
     requireUsersDirectory,

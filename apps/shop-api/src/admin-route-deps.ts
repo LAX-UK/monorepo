@@ -52,6 +52,7 @@ import type {
   SaleAuthorityWriter,
 } from "./application/ports/sale-authority.writer.js";
 import type { ApproveSaleFeeCommand, SaleFeeWriter } from "./application/ports/sale-fee.writer.js";
+import type { ShopCacheInvalidator } from "./application/ports/shop-cache-invalidator.js";
 import type { ShopFeatureFlagsReader } from "./application/ports/shop-feature-flags.js";
 import type { ShopStaffMemberReader } from "./application/ports/staff-member.reader.js";
 import type {
@@ -206,6 +207,8 @@ export type AdminRoutesDeps = {
   artistCatalogue: ArtistCatalogueWriter;
   /** Refreshes lax art after catalogue writes that change what it serves. */
   artCache: ArtCacheInvalidator;
+  /** Refreshes lax shop's header menus after catalogue writes; absent means nothing is sent. */
+  shopCache?: ShopCacheInvalidator;
   /** Featured on home: the prints, artists and categories the home pages feature. */
   homeFeatures: HomeFeaturesService;
   /** The picture that leads the Shop home's first screen. */

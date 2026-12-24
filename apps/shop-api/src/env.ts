@@ -338,6 +338,16 @@ export const shopApiEnvSchema = z.object({
     (val) => (val === "" ? undefined : val),
     z.string().min(32).optional(),
   ),
+  /** lax.shop endpoint that drops cached catalogue reads, e.g. https://shop.lax.example/api/revalidate. */
+  SHOP_REVALIDATE_URL: z.preprocess(
+    (val) => (val === "" ? undefined : val),
+    z.string().url().optional(),
+  ),
+  /** Shared with lax.shop, which authenticates `SHOP_REVALIDATE_URL` calls by this value. */
+  SHOP_REVALIDATE_SECRET: z.preprocess(
+    (val) => (val === "" ? undefined : val),
+    z.string().min(32).optional(),
+  ),
   /** HMAC secret for draft preview tokens (defaults to SHOP_API_BFF_TOKEN in non-production). */
   SHOP_EDITORIAL_PREVIEW_SECRET: z.preprocess(
     (val) => (val === "" ? undefined : val),
@@ -455,6 +465,9 @@ export function loadShopApiEnv(source: NodeJS.ProcessEnv = process.env): ShopApi
   }
   if (Boolean(parsed.data.ART_REVALIDATE_URL) !== Boolean(parsed.data.ART_REVALIDATE_SECRET)) {
     throw new Error("ART_REVALIDATE_URL and ART_REVALIDATE_SECRET must be set together");
+  }
+  if (Boolean(parsed.data.SHOP_REVALIDATE_URL) !== Boolean(parsed.data.SHOP_REVALIDATE_SECRET)) {
+    throw new Error("SHOP_REVALIDATE_URL and SHOP_REVALIDATE_SECRET must be set together");
   }
   assertStripeIsSandboxOutsideProduction(parsed.data, explicitAppEnv(normalized));
   if (parsed.data.NODE_ENV === "production") {

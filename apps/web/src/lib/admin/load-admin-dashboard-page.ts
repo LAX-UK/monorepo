@@ -17,8 +17,10 @@ import type { DashboardDataSources } from "@/lib/admin/dashboard/dashboard-data-
 import { dashboardHttpDataSources } from "@/lib/admin/dashboard/dashboard-http-data-sources";
 import { createDashboardLoadContext } from "@/lib/admin/dashboard/dashboard-load-context";
 import { recordDashboardSliceFailure } from "@/lib/admin/dashboard/dashboard-telemetry";
+import type { LaxAuctionsSlice } from "@/lib/admin/dashboard/lax-auctions.slice";
 import type { buildLiveOperationsSlice } from "@/lib/admin/dashboard/live-operations.slice";
 import { loadDashboardMetricsSlice } from "@/lib/admin/dashboard/load-dashboard-metrics.slice";
+import { loadLaxAuctionsSlice } from "@/lib/admin/dashboard/load-lax-auctions.slice";
 import { loadLiveOperationsSlice } from "@/lib/admin/dashboard/load-live-operations.slice";
 import { loadRecentActivitySlice } from "@/lib/admin/dashboard/load-recent-activity.slice";
 import { loadRoleKpisSlice } from "@/lib/admin/dashboard/load-role-kpis.slice";
@@ -71,6 +73,8 @@ export type AdminDashboardPageModel = {
   failedJobsQueues: AttentionItem[];
   /** Sales that run on ATG and wait on staff, for people who manage ATG. */
   atgQueues: AttentionItem[];
+  /** The LAX Auctions strip's numbers; "off" where nothing is shown. */
+  laxAuctions: LaxAuctionsSlice;
   saleReadiness: ReturnType<typeof buildSaleReadinessSlice>;
   liveOperations: ReturnType<typeof buildLiveOperationsSlice>;
   roleKpis: ReturnType<typeof buildRoleKpisSlice>;
@@ -102,9 +106,10 @@ export async function loadAdminDashboardPage(
     extraItems: assignment === "mine" ? [] : atgAttentionWorkItems(atgAttention, new Date()),
   });
 
-  const [live, recent, inboxSummary, dataRequestSummary] = await Promise.all([
+  const [live, recent, laxAuctions, inboxSummary, dataRequestSummary] = await Promise.all([
     loadLiveOperationsSlice(ctx),
     loadRecentActivitySlice(ctx),
+    loadLaxAuctionsSlice(ctx),
     ctx.can(CONSIGNMENT_INBOX_READ_ACCESS) && sources.getConsignmentInboxSummary
       ? sources.getConsignmentInboxSummary().catch(() => null)
       : Promise.resolve(null),
@@ -180,6 +185,7 @@ export async function loadAdminDashboardPage(
     dataRequestQueues,
     failedJobsQueues,
     atgQueues: atgAttentionDashboardQueues(atgAttention),
+    laxAuctions,
     saleReadiness: saleReadiness.slice,
     liveOperations: live.slice,
     roleKpis: roleKpis.slice,

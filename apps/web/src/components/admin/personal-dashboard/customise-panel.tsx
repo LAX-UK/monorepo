@@ -26,6 +26,11 @@ export const DASHBOARD_WIDGET_COPY: Record<
     label: "Numbers",
     description: "Up to four numbers for your role, with their trends.",
   },
+  "lax-auctions": {
+    label: "LAX Auctions",
+    description:
+      "Accounts that joined via LAX Auctions, and existing accounts signing in there, this week.",
+  },
   "saleroom-live": {
     label: "Saleroom pulse",
     description: "Bids per minute and live saleroom sessions.",

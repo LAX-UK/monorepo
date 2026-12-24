@@ -5,25 +5,28 @@ import {
   greetingActionsFor,
   hubQuickLinksFor,
   isWidgetAllowed,
+  withoutLaxAuctionsUntilStarted,
 } from "./dashboard-access";
 
 describe("dashboard-access", () => {
   const allWidgets: DashboardWidgetState[] = [
     { id: "greeting", order: 0, hidden: false },
     { id: "kpi-band", order: 1, hidden: false },
-    { id: "my-queue", order: 2, hidden: false },
-    { id: "saleroom-live", order: 3, hidden: false },
-    { id: "onsite-radar", order: 4, hidden: false },
-    { id: "activity", order: 5, hidden: false },
+    { id: "lax-auctions", order: 2, hidden: false },
+    { id: "my-queue", order: 3, hidden: false },
+    { id: "saleroom-live", order: 4, hidden: false },
+    { id: "onsite-radar", order: 5, hidden: false },
+    { id: "activity", order: 6, hidden: false },
   ];
 
   describe("allowedDashboardWidgets", () => {
     it("administrator can access all widgets", () => {
       const result = allowedDashboardWidgets("staff", ["administrator"], allWidgets);
-      expect(result).toHaveLength(6);
+      expect(result).toHaveLength(7);
       expect(result.map((w) => w.id)).toEqual([
         "greeting",
         "kpi-band",
+        "lax-auctions",
         "my-queue",
         "saleroom-live",
         "onsite-radar",
@@ -33,7 +36,38 @@ describe("dashboard-access", () => {
 
     it("client_services cannot access saleroom-live, onsite-radar, or activity", () => {
       const result = allowedDashboardWidgets("staff", ["client_services"], allWidgets);
-      expect(result.map((w) => w.id)).toEqual(["greeting", "kpi-band", "my-queue"]);
+      expect(result.map((w) => w.id)).toEqual(["greeting", "kpi-band", "lax-auctions", "my-queue"]);
+    });
+
+    // The counts are about clients: the widget follows who may open Clients (Administrator and
+    // Client services), not the role's dashboard profile.
+    it.each([
+      ["administrator", true],
+      ["client_services", true],
+      ["sales_manager", false],
+      ["saleroom_clerk", false],
+      ["cataloguer", false],
+      ["specialist", false],
+      ["finance", false],
+      ["fulfilment", false],
+      ["compliance", false],
+      ["read_only", false],
+    ] as const)("%s: LAX Auctions widget allowed is %s", (staffRole, allowed) => {
+      expect(isWidgetAllowed("staff", [staffRole], "lax-auctions")).toBe(allowed);
+      expect(
+        allowedDashboardWidgets("staff", [staffRole], allWidgets).some(
+          (w) => w.id === "lax-auctions",
+        ),
+      ).toBe(allowed);
+    });
+
+    it("leaves LAX Auctions out of the layout until recording starts", () => {
+      const allowed = allowedDashboardWidgets("staff", ["administrator"], allWidgets);
+      expect(withoutLaxAuctionsUntilStarted(allowed, false).map((w) => w.id)).not.toContain(
+        "lax-auctions",
+      );
+      expect(withoutLaxAuctionsUntilStarted(allowed, false)).toHaveLength(allowed.length - 1);
+      expect(withoutLaxAuctionsUntilStarted(allowed, true)).toEqual(allowed);
     });
 
     it("specialist cannot access saleroom-live or onsite-radar but can access activity", () => {

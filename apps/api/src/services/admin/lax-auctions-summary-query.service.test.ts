@@ -26,6 +26,21 @@ describe("LaxAuctionsSummaryQueryService", () => {
     expect(count).not.toHaveBeenCalled();
   });
 
+  it("the light read answers from config without counting", () => {
+    const { count, service: unset } = service("2027-02-24T12:00:00Z", null);
+    expect(unset.getRecording()).toEqual({ recordingStarted: false });
+    expect(service("2027-01-11T08:59:00Z").service.getRecording()).toEqual({
+      recordingStarted: false,
+    });
+    const started = service("2027-02-24T12:00:00Z");
+    expect(started.service.getRecording()).toEqual({
+      recordingStarted: true,
+      recordedFrom: "2027-01-11T09:00:00.000Z",
+    });
+    expect(count).not.toHaveBeenCalled();
+    expect(started.count).not.toHaveBeenCalled();
+  });
+
   it("answers 'not started' before the start date arrives", async () => {
     const { count, service: early } = service("2027-01-11T08:59:00Z");
     expect(await early.getSummary()).toEqual({ recordingStarted: false });
