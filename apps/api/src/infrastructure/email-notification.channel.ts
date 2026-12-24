@@ -147,6 +147,7 @@ export class EmailNotificationChannel implements INotificationChannel {
   ) {
     if (!this.closingSoon || !payload.lotId) return;
     const plan = await this.closingSoon.plan({
+      emailChannel: this,
       userId,
       legalEntityId: payload.legalEntityId,
       notificationType: payload.type,
@@ -179,8 +180,16 @@ export class EmailNotificationChannel implements INotificationChannel {
         },
       });
     } catch (err) {
-      // Nothing was queued: give the run back so a later row of it can send the email.
-      await this.closingSoon.releaseClaim(plan.claimKey);
+      // Nothing was queued: give the run back so a later row of it can send the email. A failed
+      // release must not hide the error that matters, so it is logged and the enqueue error is rethrown.
+      try {
+        await this.closingSoon.releaseClaim(plan.claimKey);
+      } catch (releaseErr) {
+        console.error("[closing-soon-email] could not release the run claim", {
+          lotId: payload.lotId,
+          error: releaseErr,
+        });
+      }
       throw err;
     }
     await this.closingSoon.markSent(userId, plan.coveredLotIds, plan.idempotencyKey);

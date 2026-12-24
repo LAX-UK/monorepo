@@ -21,11 +21,12 @@ const journal = JSON.parse(read("meta/_journal.json")) as {
 };
 
 describe("migration 0450 closing soon email lot", () => {
-  it("follows the last entry with the next idx and a later timestamp", () => {
+  it("follows 0449 with the next idx and a later timestamp", () => {
     const index = journal.entries.findIndex((entry) => entry.tag === TAG);
-    expect(index).toBe(journal.entries.length - 1);
+    expect(index).toBeGreaterThan(0);
     const entry = journal.entries[index];
     const previous = journal.entries[index - 1];
+    expect(previous?.tag).toBe("0449_bid_limits_persistence");
     expect(entry?.when).toBe(WHEN);
     expect(entry?.idx).toBe((previous?.idx ?? 0) + 1);
     expect(entry?.when).toBeGreaterThan(previous?.when ?? Number.POSITIVE_INFINITY);

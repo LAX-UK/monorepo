@@ -1,6 +1,7 @@
 import { RecipientClock } from "@auction/email";
 import type { Bid, Lot, Sale } from "@auction/types";
 import { describe, expect, it } from "vitest";
+import { NotificationDeliveryPolicy } from "../notification-delivery.policy.js";
 import {
   ClosingSoonEmailPlanner,
   type ClosingSoonPlanInput,
@@ -39,12 +40,19 @@ type World = {
   reminders?: { lotId: string; kind: string }[];
   /** The person's email switch for the reminder (Watching email); on unless set to false. */
   reminderEmail?: boolean;
+  /** The email channel does not support the reminder type. */
+  channelIgnoresReminder?: boolean;
+  /** Counts reads of the reminder's email switch. */
+  switchReads?: { count: number };
   sent?: Set<string>;
+  /** The owner already holding a run's claim, as left by an earlier attempt. */
+  claimOwners?: Map<string, string>;
 };
 
 function setup(world: World) {
   const sent = world.sent ?? new Set<string>();
   const claims = new Set<string>();
+  const owners = world.claimOwners ?? new Map<string, string>();
   const queried: string[][] = [];
   const sale = {
     id: "sale-1",
@@ -84,18 +92,29 @@ function setup(world: World) {
       },
     },
     mutes: { listMutedAccountIds: async () => world.muted ?? [] },
-    preferences: {
-      isChannelEnabled: async (_user, type, channel) =>
-        type === "watchlist_reminder" && channel === "email" ? world.reminderEmail !== false : true,
-    },
+    // The dispatcher's own delivery rule, with fake readers underneath.
+    delivery: new NotificationDeliveryPolicy(
+      {
+        isChannelEnabled: async (_user, type, channel) => {
+          if (world.switchReads) world.switchReads.count += 1;
+          return type === "watchlist_reminder" && channel === "email"
+            ? world.reminderEmail !== false
+            : true;
+        },
+      },
+      { listMutedAccountIds: async () => world.muted ?? [] },
+    ),
     claims: {
-      tryClaim: async (key) => {
+      tryClaim: async (key, _ttl, owner) => {
         if (claims.has(key)) return false;
         claims.add(key);
+        if (owner) owners.set(key, owner);
         return true;
       },
+      get: async (key) => owners.get(key) ?? (claims.has(key) ? "__pending__" : null),
       delete: async (key) => {
         claims.delete(key);
+        owners.delete(key);
       },
     },
   });
@@ -110,6 +129,10 @@ function setup(world: World) {
       legalEntityId: null,
       notificationType: "lot_ending_soon",
       lotId,
+      emailChannel: {
+        channelKind: "email",
+        supports: (type) => !(world.channelIgnoresReminder && type === "watchlist_reminder"),
+      },
       runLotIds,
       clock: new RecipientClock(savedZone, NOW, "https://account.test/zone"),
       lotUrl: (l) => `https://test.lax.bid/lot/${l.id}`,
@@ -179,7 +202,7 @@ describe("ClosingSoonEmailPlanner", () => {
       expect((await plan("a")).kind).toBe("send");
     });
 
-    it("D2: a reminder on a muted account does not suppress it; the account's mute decides", async () => {
+    it("D2: a reminder is never muted (the job sends it about no account), so a muted closing-soon account does not stop it suppressing the email", async () => {
       const { plan } = setup({
         lots: [lot("a")],
         reminders: [{ lotId: "a", kind: "hour_before_close" }],
@@ -190,7 +213,29 @@ describe("ClosingSoonEmailPlanner", () => {
           legalEntityId: "org-muted",
           accountByLot: { a: "org-muted" },
         }),
-      ).toEqual({ kind: "skip", reason: "muted" });
+      ).toEqual({ kind: "skip", reason: "own_reminder" });
+    });
+
+    it("D2: a reminder the email channel would not carry does not suppress it", async () => {
+      const { plan } = setup({
+        lots: [lot("a")],
+        reminders: [{ lotId: "a", kind: "hour_before_close" }],
+        channelIgnoresReminder: true,
+      });
+      expect((await plan("a")).kind).toBe("send");
+    });
+
+    it("reads the reminder's email switch once for the person, not once per lot", async () => {
+      const switchReads = { count: 0 };
+      const lots = [lot("a"), lot("b"), lot("c")];
+      const { plan } = setup({
+        lots,
+        reminders: lots.map((l) => ({ lotId: l.id, kind: "hour_before_close" })),
+        reminderEmail: false,
+        switchReads,
+      });
+      await plan("a", ["a", "b", "c"]);
+      expect(switchReads.count).toBe(1);
     });
 
     it("D2: no reminder sends", async () => {
@@ -352,6 +397,18 @@ describe("ClosingSoonEmailPlanner", () => {
       expect(next.kind === "send" && next.vars.lots).toHaveLength(2);
     });
 
+    it("lets the holder's own retry send after it crashed before queuing, and still keeps other rows out", async () => {
+      const { plan } = setup({
+        lots: [lot("a", { endTime: inMinutes(60) }), lot("b", { endTime: inMinutes(59) })],
+      });
+      const holder = await plan("a", ["b", "a"]);
+      expect(holder.kind).toBe("send");
+      // The holder crashed before queuing, so nothing was recorded and the claim was not released.
+      expect(await plan("b", ["b", "a"])).toEqual({ kind: "skip", reason: "grouped" });
+      const retry = await plan("a", ["b", "a"]);
+      expect(retry.kind === "send" && retry.vars.lots).toHaveLength(2);
+    });
+
     it("gives the run back itself when building the email fails", async () => {
       const { plan, claims } = setup({ lots: [lot("a")], failLeader: true });
       await expect(plan("a")).rejects.toThrow("db down");
@@ -423,6 +480,20 @@ describe("ClosingSoonEmailPlanner", () => {
       const result = await plan("l0", ids);
       expect(result.kind === "send" && result.vars.lots).toHaveLength(5);
       expect(result.kind === "send" && result.vars.moreCount).toBe(2);
+    });
+
+    it("records the lots counted in 'and N more' as covered, so they are never listed again", async () => {
+      const lots = Array.from({ length: 7 }, (_, i) =>
+        lot(`l${i}`, { endTime: inMinutes(59 + i / 10) }),
+      );
+      const { plan } = setup({ lots });
+      const result = await plan(
+        "l0",
+        lots.map((l) => l.id),
+      );
+      expect(result.kind === "send" && [...result.coveredLotIds].sort()).toEqual(
+        lots.map((l) => l.id).sort(),
+      );
     });
 
     it("a single lot in the run gets its own email", async () => {

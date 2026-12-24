@@ -32,6 +32,7 @@ import { ClosingSoonEmailPlanner } from "../services/closing-soon/closing-soon-e
 import type { IPushSender } from "../services/interfaces/push.js";
 import type { InvoiceAddressingService } from "../services/invoice-addressing.js";
 import { MediaUrlResolver } from "../services/media-url-resolver.js";
+import { NotificationDeliveryPolicy } from "../services/notification-delivery.policy.js";
 import { NotificationOutboxProcessor } from "../services/notification-outbox.processor.js";
 import { NotificationOutboxService } from "../services/notification-outbox.service.js";
 import { NotificationDispatcher } from "../services/notification.dispatcher.js";
@@ -95,6 +96,10 @@ export function createPlatformNotificationServices(
     infra.cache,
   );
   const pushChannel = new PushNotificationChannel(pushSender, pushSubscriptionRepository);
+  const deliveryPolicy = new NotificationDeliveryPolicy(
+    notificationPreferenceRepository,
+    notificationAccountMuteRepository,
+  );
   const emailChannel = new EmailNotificationChannel(
     emailService,
     userRepo,
@@ -137,8 +142,8 @@ export function createPlatformNotificationServices(
       sent: new DrizzleClosingSoonEmailLotRepository(input.db),
       // The dispatcher's own mute reader: one rule for who is silenced.
       mutes: notificationAccountMuteRepository,
-      // The dispatcher's own preference reader, so a reminder's email switch is read the same way.
-      preferences: notificationPreferenceRepository,
+      // The dispatcher's own delivery rule, so a reminder's email is judged the way it is delivered.
+      delivery: deliveryPolicy,
       claims: new RedisIdempotencyStore(redis),
     }),
   );
@@ -150,6 +155,7 @@ export function createPlatformNotificationServices(
     notificationPreferenceRepository,
     quietHoursChecker,
     notificationAccountMuteRepository,
+    deliveryPolicy,
   );
   const notificationOutboxService = new NotificationOutboxService(notificationOutboxRepository);
   const notificationOutboxProcessor = new NotificationOutboxProcessor(

@@ -1,17 +1,12 @@
-import {
-  notificationIgnoresQuietHours,
-  notificationIsMutable,
-  notificationSilencedByMute,
-} from "@auction/domain";
 import type {
   INotificationAccountMuteReader,
   INotificationPreferenceReader,
 } from "@auction/persistence/interfaces";
 import type {
   INotificationChannel,
-  NotificationChannelKind,
   NotificationPayload,
 } from "./interfaces/notification-channel.js";
+import { NotificationDeliveryPolicy } from "./notification-delivery.policy.js";
 import type { IQuietHoursChecker } from "./quiet-hours.checker.js";
 
 export class NotificationDispatchError extends Error {
@@ -26,13 +21,19 @@ export class NotificationDispatchError extends Error {
 
 /** Orchestrates notification delivery with mute, preference and quiet-hours gates. */
 export class NotificationDispatcher {
+  private readonly policy: NotificationDeliveryPolicy;
+
   constructor(
     private readonly channels: INotificationChannel[],
     private readonly preferences: INotificationPreferenceReader,
     private readonly quietHours: IQuietHoursChecker,
     /** Organisations the recipient muted get no delivery on any channel. */
-    private readonly mutes: INotificationAccountMuteReader | null = null,
-  ) {}
+    mutes: INotificationAccountMuteReader | null = null,
+    /** The delivery rule; pass the one the closing-soon planner shares. */
+    policy?: NotificationDeliveryPolicy,
+  ) {
+    this.policy = policy ?? new NotificationDeliveryPolicy(preferences, mutes);
+  }
 
   /** Best-effort delivery: channel failures are logged and skipped. */
   async dispatch(userId: string, payload: NotificationPayload): Promise<void> {
@@ -49,7 +50,7 @@ export class NotificationDispatcher {
     payload: NotificationPayload,
     mode: "best_effort" | "strict",
   ): Promise<void> {
-    if (await this.isSilencedByMute(userId, payload)) return;
+    if (await this.policy.isSilencedByMute(userId, payload)) return;
     const prefs = await this.preferences.getForUser(userId);
     const quiet = prefs
       ? this.quietHours.isQuietTime({
@@ -62,7 +63,7 @@ export class NotificationDispatcher {
     const failedChannels: string[] = [];
 
     for (const ch of this.channels) {
-      if (!(await this.shouldDeliver(userId, payload.type, ch, quiet))) continue;
+      if (!(await this.policy.channelWouldDeliver(userId, payload.type, ch, quiet))) continue;
       try {
         await ch.send(userId, payload);
       } catch (err) {
@@ -76,30 +77,5 @@ export class NotificationDispatcher {
     if (mode === "strict" && failedChannels.length > 0) {
       throw new NotificationDispatchError(failedChannels);
     }
-  }
-
-  /** Informational notices about a muted account are silenced; required notices never are. */
-  private async isSilencedByMute(userId: string, payload: NotificationPayload) {
-    if (!this.mutes || payload.legalEntityId == null || !notificationIsMutable(payload.type)) {
-      return false;
-    }
-    return notificationSilencedByMute(payload, await this.mutes.listMutedAccountIds(userId));
-  }
-
-  private async shouldDeliver(
-    userId: string,
-    type: string,
-    channel: INotificationChannel,
-    quiet: boolean,
-  ): Promise<boolean> {
-    if (!channel.supports(type)) return false;
-    const kind = channel.channelKind;
-    if (kind === "in_app") {
-      return this.preferences.isChannelEnabled(userId, type, "in_app");
-    }
-    // Quiet hours never hold back email. They skip push and WhatsApp alerts, except the ones that
-    // protect a bid or a payment or cannot wait.
-    if (quiet && kind !== "email" && !notificationIgnoresQuietHours(type)) return false;
-    return this.preferences.isChannelEnabled(userId, type, kind as NotificationChannelKind);
   }
 }

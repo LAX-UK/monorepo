@@ -40,14 +40,14 @@ will really reach them. The closing-soon email is the default for everyone else.
 
 | Rule | Reason |
 | --- | --- |
-| **Recommended: skip the closing-soon email for a person whose lot has an "hour before close" reminder, sent or still pending, but only when that reminder's email will be sent.** That means the person's email setting for the reminder (the Watching email switch) is on and the account is not muted. | Both land about an hour before close with near-identical words. The reminder is the one they asked for, but if its email is off or silenced they would otherwise get nothing. |
-| If the reminder's email will not be sent (the switch is off, or the account is muted), the closing-soon email goes out as normal, and for a muted account it follows that account's mute like any other alert. | A reminder that sends nothing must not also take away the default. |
+| **Recommended: skip the closing-soon email for a person whose lot has an "hour before close" reminder, sent or still pending, but only when the reminder's email would actually be delivered.** That is decided by the same delivery rule the dispatcher uses (the channel supports the reminder and the person's Watching email switch is on), asked about the reminder exactly as the reminder job sends it. | Both land about an hour before close with near-identical words. The reminder is the one they asked for, but if its email is off or silenced they would otherwise get nothing. |
+| If the reminder's email would not be delivered (for example the switch is off), the closing-soon email goes out as normal, and it follows the mute of its own account like any other alert. A reminder is about no account, so a mute never silences it. | A reminder that sends nothing must not also take away the default. |
 | A "day before close" reminder does not suppress it. | Different moment (about 23 hours apart), and the closing-soon email shows where they stand now. |
 | The in-app alert is unchanged. | In the app the two already show as separate, different notices. |
 | Rename the closing subject of the reminder if needed so the two are never the same line. | The reminder keeps "{lot} closes soon"; the new email uses D5's subject. |
 
 The check reads the reminder row, the person's email setting for the reminder, and their mutes at
-send time, with the same readers the dispatcher uses for the reminder, so a change made after the
+send time, through the one delivery rule the dispatcher uses, so a change made after the
 alert still counts correctly.
 
 ### D3. Trigger and lead time

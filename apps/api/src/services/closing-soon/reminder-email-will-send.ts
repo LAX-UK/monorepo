@@ -1,34 +1,22 @@
-import { WATCHED_LOT_REMINDER_NOTIFICATION, notificationSilencedByMute } from "@auction/domain";
-import type { INotificationPreferenceReader } from "@auction/persistence/interfaces";
+import { WATCHED_LOT_REMINDER_NOTIFICATION } from "@auction/domain";
+import type { INotificationChannel } from "../interfaces/notification-channel.js";
+import type { NotificationDeliveryPolicy } from "../notification-delivery.policy.js";
 
 /**
- * Whether the email of a watched-lot reminder will actually be sent to this person: their email
- * preference for the reminder type is on, and a mute on the account does not silence it. It asks
- * the same preference reader and the same mute rule the dispatcher uses for that notification
- * type, so the two never disagree about who is emailed.
+ * Whether the email of a watched-lot reminder would actually be delivered to this person. It asks
+ * the dispatcher's own delivery rule (mute, channel support, the person's email switch) about the
+ * reminder exactly as the reminder job sends it: type watchlist_reminder, about no account.
  */
-export async function reminderEmailWillSend(
-  deps: {
-    preferences: Pick<INotificationPreferenceReader, "isChannelEnabled">;
-  },
+export function reminderEmailWillSend(
+  delivery: Pick<NotificationDeliveryPolicy, "wouldDeliver">,
   input: {
     userId: string;
-    /** The account the alert is about (null for a watcher). */
-    legalEntityId: string | null;
-    mutedAccountIds: readonly string[];
+    channel: Pick<INotificationChannel, "channelKind" | "supports">;
   },
 ): Promise<boolean> {
-  const silenced = notificationSilencedByMute(
-    {
-      type: WATCHED_LOT_REMINDER_NOTIFICATION,
-      legalEntityId: input.legalEntityId,
-    },
-    input.mutedAccountIds,
-  );
-  if (silenced) return false;
-  return deps.preferences.isChannelEnabled(
+  return delivery.wouldDeliver(
     input.userId,
-    WATCHED_LOT_REMINDER_NOTIFICATION,
-    "email",
+    { type: WATCHED_LOT_REMINDER_NOTIFICATION, legalEntityId: null },
+    input.channel,
   );
 }

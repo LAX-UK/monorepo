@@ -13,8 +13,14 @@ export class RedisIdempotencyStore implements IIdempotencyStore {
     await this.redis.set(key, value, "EX", ttlSeconds);
   }
 
-  async tryClaim(key: string, ttlSeconds: number): Promise<boolean> {
-    const result = await this.redis.set(key, IDEMPOTENCY_PENDING_VALUE, "EX", ttlSeconds, "NX");
+  async tryClaim(key: string, ttlSeconds: number, owner?: string): Promise<boolean> {
+    const result = await this.redis.set(
+      key,
+      owner ?? IDEMPOTENCY_PENDING_VALUE,
+      "EX",
+      ttlSeconds,
+      "NX",
+    );
     return result === "OK";
   }
 

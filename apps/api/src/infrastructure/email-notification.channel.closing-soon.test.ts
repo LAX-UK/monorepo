@@ -135,6 +135,25 @@ describe("EmailNotificationChannel closing soon", () => {
     expect(releaseClaim).toHaveBeenCalledWith(sendPlan.claimKey);
   });
 
+  it("keeps the original queuing error when giving the run back also fails", async () => {
+    gate.open = true;
+    const { channel, markSent, releaseClaim } = setup(async () => sendPlan as never);
+    releaseClaim.mockRejectedValueOnce(new Error("redis down"));
+    (channel as unknown as { email: IEmailService }).email = {
+      enqueue: async () => {
+        throw new Error("outbox down");
+      },
+    };
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(channel.send(USER_ID, payload("lot_ending_soon"))).rejects.toThrow("outbox down");
+    expect(error).toHaveBeenCalledWith(
+      "[closing-soon-email] could not release the run claim",
+      expect.objectContaining({ error: expect.objectContaining({ message: "redis down" }) }),
+    );
+    expect(markSent).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it("passes the alert's type and each lot's account to the planner so mutes can apply", async () => {
     gate.open = true;
     const { channel, planner } = setup(async () => sendPlan as never);

@@ -93,9 +93,10 @@ describe("groupClosingSoonLots", () => {
 
   it("lists up to five and counts the rest", () => {
     const lots = Array.from({ length: 8 }, (_, i) => at(`l${i}`, 60 + i));
-    const { listed, moreCount } = groupClosingSoonLots(lots);
+    const { listed, moreCount, more } = groupClosingSoonLots(lots);
     expect(listed).toHaveLength(CLOSING_SOON_LIST_MAX);
     expect(moreCount).toBe(3);
+    expect(more.map((l) => l.id)).toEqual(["l5", "l6", "l7"]);
   });
 });
 
@@ -140,5 +141,13 @@ describe("groupClosingSoonRuns", () => {
     expect(closingSoonRunClaimKey("u1", ["b", "a"])).toBe(closingSoonRunClaimKey("u1", ["a", "b"]));
     expect(closingSoonRunClaimKey("u1", ["a"])).not.toBe(closingSoonRunClaimKey("u2", ["a"]));
     expect(closingSoonRunClaimKey("u1", ["a"])).not.toBe(closingSoonRunClaimKey("u1", ["a", "b"]));
+  });
+
+  it("keeps the claim key short however many lots the run has, and never joins ids that could run together", () => {
+    const many = Array.from({ length: 500 }, (_, i) => `lot-${i}`);
+    expect(closingSoonRunClaimKey("u1", many).length).toBeLessThan(60);
+    expect(closingSoonRunClaimKey("u1", ["a,b"])).not.toBe(
+      closingSoonRunClaimKey("u1", ["a", "b"]),
+    );
   });
 });

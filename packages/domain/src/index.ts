@@ -1205,6 +1205,7 @@ export {
   closingSoonCloseAt,
   closingSoonEmailKey,
   closingSoonRunClaimKey,
+  stageClosingSoonRows,
   closingSoonRunLotIds,
   groupClosingSoonRuns,
   closingSoonSkipReason,
