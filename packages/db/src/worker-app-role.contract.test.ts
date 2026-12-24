@@ -294,6 +294,16 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
     });
   });
 
+  it("reads the bidding settings, and reads and purges used confirmation tokens without adding or changing any", async () => {
+    await withWorkerClient(async (client) => {
+      const privileges = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"];
+      const settings = await readTablePrivileges(client, ["bid_bidding_setting"], privileges);
+      expectTablePrivileges(settings, (row) => row.privilege === "SELECT");
+      const uses = await readTablePrivileges(client, ["bid_large_confirmation_use"], privileges);
+      expectTablePrivileges(uses, (row) => ["SELECT", "DELETE"].includes(row.privilege));
+    });
+  });
+
   it("reads and deletes held inbound enquiry mail for the purge, and never adds or changes any", async () => {
     await withWorkerClient(async (client) => {
       const rows = await readTablePrivileges(
