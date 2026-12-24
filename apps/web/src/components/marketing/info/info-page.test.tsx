@@ -28,6 +28,50 @@ describe("InfoPage", () => {
   });
 });
 
+describe("InfoPage cover spacing", () => {
+  const BAND =
+    "[header:is([data-variant=photo],[data-variant=object]):not(:has([data-title-picture-failed]))~&]";
+
+  it("adds top spacing to the content, keyed to a photo or object band before it", () => {
+    const { container } = render(
+      <InfoPage title={<header data-variant="object">Cover</header>}>x</InfoPage>,
+    );
+    const content = container.firstElementChild?.lastElementChild as HTMLElement;
+    expect(content.className).toContain(`${BAND}:pt-10`);
+    expect(content.className).toContain(`md:${BAND}:pt-14`);
+    // The rule matches this DOM: the content follows an object band with a live picture.
+    expect(
+      content.matches(
+        "header:is([data-variant=photo],[data-variant=object]):not(:has([data-title-picture-failed]))~*",
+      ),
+    ).toBe(true);
+  });
+
+  it("adds none after a plain title or a band whose picture failed", () => {
+    const plain = render(<InfoPage title={<header data-variant="plain">T</header>}>x</InfoPage>);
+    const sel =
+      "header:is([data-variant=photo],[data-variant=object]):not(:has([data-title-picture-failed]))~*";
+    expect((plain.container.firstElementChild?.lastElementChild as HTMLElement).matches(sel)).toBe(
+      false,
+    );
+    plain.unmount();
+    const failed = render(
+      <InfoPage
+        title={
+          <header data-variant="photo">
+            <span data-title-picture-failed />
+          </header>
+        }
+      >
+        x
+      </InfoPage>,
+    );
+    expect((failed.container.firstElementChild?.lastElementChild as HTMLElement).matches(sel)).toBe(
+      false,
+    );
+  });
+});
+
 describe("InfoSection", () => {
   it("names its region by its heading and is a link target", () => {
     render(
