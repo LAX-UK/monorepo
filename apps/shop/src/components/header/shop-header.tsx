@@ -1,5 +1,5 @@
-import { buildShopMegaMenuSections } from "@/components/header/header-nav.config";
 import { withShopMenuAsides } from "@/components/header/merge-shop-menu-asides";
+import { buildShopDesktopMenuSections } from "@/components/header/shop-desktop-sections";
 import { ShopHeaderClient } from "@/components/header/shop-header.client";
 import { buildShopMenuAsides } from "@/components/header/shop-menu-asides";
 import { shopFinishPaying } from "@/lib/account/shop-orders.vm";
@@ -38,7 +38,7 @@ export async function ShopHeader() {
   const merchandiseEnabled = isShopMerchandiseEnabled();
   // The tiles and the sections they sit in are put together here, on the server.
   const desktopSections = withShopMenuAsides(
-    buildShopMegaMenuSections(merchandiseEnabled, navData),
+    buildShopDesktopMenuSections(merchandiseEnabled, navData),
     buildShopMenuAsides(menuTiles, resolveImage),
   );
 

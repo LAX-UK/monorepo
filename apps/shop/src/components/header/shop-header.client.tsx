@@ -3,7 +3,7 @@
 import {
   type ShopHeaderNavData,
   type ShopMegaMenuSection,
-  buildShopMegaMenuSections,
+  buildShopPhoneMenuSections,
 } from "@/components/header/header-nav.config";
 import { ShopBottomBar } from "@/components/header/shop-bottom-bar.client";
 import { ShopHeaderAccountUtility } from "@/components/header/shop-header-account-utility";
@@ -144,7 +144,7 @@ export function ShopHeaderClient({
           resetKey={pathname}
           lockup={homeLockup(() => setMenuOpen(false))}
           familyLinks={familyLinks}
-          sections={buildShopMegaMenuSections(merchandiseEnabled, navData)}
+          sections={buildShopPhoneMenuSections(merchandiseEnabled, navData)}
           isSectionActive={(section) => shopMegaMenuSectionActive(pathname, section)}
           isLinkCurrent={(href) => pathname === href || pathname.startsWith(`${href}/`)}
           helpLinks={SHOP_HELP_LINKS}

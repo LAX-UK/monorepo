@@ -5,7 +5,8 @@ export type ShopMegaMenuItem = MarketingMegaNavItem;
 
 /**
  * A primary nav entry. `items` is the flat list the phone menu shows; on desktop `columns`, when
- * present, replace it, and `linkHref` makes the entry a plain link with no panel.
+ * present, replace it, and `linkHref` makes the entry a plain link with no panel. Only the
+ * desktop sections, composed on the server, carry `columns`, item pictures and an `aside`.
  */
 export type ShopMegaMenuSection = {
   id: string;
@@ -33,64 +34,15 @@ export type ShopHeaderNavData = {
 };
 
 /** A menu panel needs at least this many real destinations; below it the entry is a plain link. */
-const MIN_PANEL_LINKS = 3;
+export const MIN_PANEL_LINKS = 3;
 export const SHOP_HEADER_NAV_ARTIST_LIMIT = 6;
 export const SHOP_HEADER_NAV_CATEGORY_LIMIT = 6;
 
-const EDITION_LINKS: readonly ShopMegaMenuItem[] = [
+export const EDITION_LINKS: readonly ShopMegaMenuItem[] = [
   { href: "/artworks", label: "All editions" },
   { href: "/artworks?availability=available", label: "Available now" },
   { href: "/categories", label: "All categories" },
 ];
-
-function editionsSection(data: ShopHeaderNavData | null): ShopMegaMenuSection {
-  const categories = (data?.categories ?? []).slice(0, SHOP_HEADER_NAV_CATEGORY_LIMIT);
-  const columns: MarketingMegaNavColumn[] = [
-    { id: "browse", title: "Browse", items: EDITION_LINKS },
-    ...(categories.length > 0
-      ? [{ id: "categories", title: "Categories", items: categories }]
-      : []),
-  ];
-  return {
-    id: "editions",
-    href: "/artworks",
-    label: "Editions",
-    items: [...EDITION_LINKS, ...categories],
-    columns,
-    viewAllHref: "/artworks",
-    viewAllLabel: "View all editions",
-  };
-}
-
-function artistsSection(data: ShopHeaderNavData | null): ShopMegaMenuSection {
-  const artists = (data?.artists ?? []).slice(0, SHOP_HEADER_NAV_ARTIST_LIMIT);
-  const base = {
-    id: "artists",
-    href: "/artists",
-    label: "Artists",
-    viewAllHref: "/artists",
-    viewAllLabel: "View all artists",
-  };
-  if (artists.length < MIN_PANEL_LINKS) {
-    return { ...base, items: [{ href: "/artists", label: "All artists" }], linkHref: "/artists" };
-  }
-  return {
-    ...base,
-    items: artists.map((artist) => ({
-      href: artist.href,
-      label: artist.name,
-      ...(artist.imageUrl
-        ? {
-            media: {
-              src: artist.imageUrl,
-              alt: `Portrait of ${artist.name}`,
-              caption: artist.name,
-            },
-          }
-        : {}),
-    })),
-  };
-}
 
 export const shopMerchandiseNavSection: ShopMegaMenuSection = {
   id: "merchandise",
@@ -103,13 +55,36 @@ export const shopMerchandiseNavSection: ShopMegaMenuSection = {
 };
 
 /**
- * Shop's primary nav: Editions (browse links and the categories that hold editions) and Artists
- * (artists with editions), then Merchandise when it is on. Only real catalogue destinations.
+ * The phone menu's sections: names only (HM14), the browse links and categories for Editions and
+ * the artists' names for Artists, then Merchandise when it is on. This is all the browser needs;
+ * the desktop panels, with their columns and pictures, are composed on the server
+ * (`buildShopDesktopMenuSections`).
  */
-export function buildShopMegaMenuSections(
+export function buildShopPhoneMenuSections(
   merchandiseEnabled: boolean,
   data: ShopHeaderNavData | null = null,
 ): ShopMegaMenuSection[] {
-  const sections = [editionsSection(data), artistsSection(data)];
+  const categories = (data?.categories ?? []).slice(0, SHOP_HEADER_NAV_CATEGORY_LIMIT);
+  const artists = (data?.artists ?? []).slice(0, SHOP_HEADER_NAV_ARTIST_LIMIT);
+  const sections: ShopMegaMenuSection[] = [
+    {
+      id: "editions",
+      href: "/artworks",
+      label: "Editions",
+      items: [...EDITION_LINKS, ...categories],
+      viewAllHref: "/artworks",
+      viewAllLabel: "View all editions",
+    },
+    {
+      id: "artists",
+      href: "/artists",
+      label: "Artists",
+      viewAllHref: "/artists",
+      viewAllLabel: "View all artists",
+      ...(artists.length < MIN_PANEL_LINKS
+        ? { items: [{ href: "/artists", label: "All artists" }], linkHref: "/artists" }
+        : { items: artists.map((artist) => ({ href: artist.href, label: artist.name })) }),
+    },
+  ];
   return merchandiseEnabled ? [...sections, shopMerchandiseNavSection] : sections;
 }

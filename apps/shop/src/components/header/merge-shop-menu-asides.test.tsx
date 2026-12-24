@@ -1,4 +1,5 @@
-import { buildShopMegaMenuSections } from "@/components/header/header-nav.config";
+import { buildShopPhoneMenuSections } from "@/components/header/header-nav.config";
+import { buildShopDesktopMenuSections } from "@/components/header/shop-desktop-sections";
 import { describe, expect, it } from "vitest";
 import { withShopMenuAsides } from "./merge-shop-menu-asides";
 
@@ -10,12 +11,12 @@ const aside = <div>tiles</div>;
 
 describe("withShopMenuAsides", () => {
   it("returns the sections untouched when no panel has tiles", () => {
-    const sections = buildShopMegaMenuSections(false, data);
+    const sections = buildShopDesktopMenuSections(false, data);
     expect(withShopMenuAsides(sections, {})).toEqual(sections);
   });
 
   it("puts the categories tiles beside Editions' browse links only", () => {
-    const [editions] = withShopMenuAsides(buildShopMegaMenuSections(false, data), {
+    const [editions] = withShopMenuAsides(buildShopDesktopMenuSections(false, data), {
       editions: aside,
     });
     expect(editions?.aside).toBe(aside);
@@ -29,7 +30,7 @@ describe("withShopMenuAsides", () => {
   });
 
   it("opens the Artists panel on its tiles, with one link to the full list", () => {
-    const sections = withShopMenuAsides(buildShopMegaMenuSections(false, null), {
+    const sections = withShopMenuAsides(buildShopDesktopMenuSections(false, null), {
       artists: aside,
     });
     const artists = sections[1];
@@ -39,7 +40,7 @@ describe("withShopMenuAsides", () => {
   });
 
   it("does not change the sections the phone menu is built from", () => {
-    const phone = buildShopMegaMenuSections(false, data);
+    const phone = buildShopPhoneMenuSections(false, data);
     const before = structuredClone(phone);
     withShopMenuAsides(phone, { editions: aside, artists: aside });
     expect(phone).toEqual(before);
@@ -48,7 +49,7 @@ describe("withShopMenuAsides", () => {
   });
 
   it("leaves Merchandise alone", () => {
-    const sections = withShopMenuAsides(buildShopMegaMenuSections(true, data), {
+    const sections = withShopMenuAsides(buildShopDesktopMenuSections(true, data), {
       merchandise: aside,
     });
     expect(sections[2]?.aside).toBeUndefined();
