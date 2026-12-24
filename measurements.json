@@ -1,0 +1,133 @@
+{
+  "lotPage-1440-light": {
+    "animationsAtBid": 1,
+    "rest": {
+      "x": 24,
+      "y": 48,
+      "width": 372,
+      "height": 341
+    },
+    "during": {
+      "x": 24,
+      "y": 48,
+      "width": 372,
+      "height": 341
+    },
+    "after": {
+      "x": 24,
+      "y": 48,
+      "width": 372,
+      "height": 341
+    },
+    "sameHeight": true
+  },
+  "lotPage-375-dark": {
+    "animationsAtBid": 1,
+    "rest": {
+      "x": 24,
+      "y": 48,
+      "width": 327,
+      "height": 361
+    },
+    "during": {
+      "x": 24,
+      "y": 48,
+      "width": 327,
+      "height": 361
+    },
+    "after": {
+      "x": 24,
+      "y": 48,
+      "width": 327,
+      "height": 361
+    },
+    "sameHeight": true
+  },
+  "dialogPlaced": {
+    "animationName": "lax-fade-in",
+    "animationDuration": "0.2s",
+    "label": "Bid placed"
+  },
+  "reduced-os": {
+    "attr": "1",
+    "animationName": "none",
+    "opacity": "0",
+    "text": "£7,250",
+    "running": 0
+  },
+  "reduced-switch": {
+    "attr": "1",
+    "animationName": "none",
+    "opacity": "0",
+    "text": "£7,250",
+    "running": 0
+  },
+  "ownBid": {
+    "tinted": false,
+    "text": "£7,250"
+  },
+  "clsLotPage4x": 0,
+  "slot": {
+    "closedWidth": 53.140625,
+    "openWidth": 133.71875,
+    "distinctWidthsSeenEveryFrame": [
+      53.1,
+      133.7
+    ],
+    "cls": 0,
+    "transitionProperty": "opacity",
+    "transitionDuration": "0.2s"
+  },
+  "inpBase": {
+    "runs": [
+      56,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      80,
+      80,
+      80,
+      80,
+      80,
+      88,
+      88,
+      88,
+      96,
+      96,
+      104,
+      104,
+      112,
+      112
+    ],
+    "median": 80
+  },
+  "inpHead": {
+    "runs": [
+      64,
+      64,
+      72,
+      72,
+      72,
+      72,
+      80,
+      80,
+      80,
+      80,
+      80,
+      88,
+      104,
+      104,
+      104,
+      112,
+      112,
+      112,
+      120,
+      120,
+      120
+    ],
+    "median": 80
+  }
+}
