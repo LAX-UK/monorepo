@@ -11,7 +11,7 @@ import {
 } from "@/lib/editorial/editorial-pages.composer";
 import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
-import { MarketingReveal, MarketingSubNav } from "@auction/marketing-ui";
+import { AFTER_PICTURE_TITLE, MarketingReveal, MarketingSubNav } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import type { Metadata } from "next";
 
@@ -37,7 +37,7 @@ export default async function ExhibitionsPage({ searchParams }: ExhibitionsPageP
   const hasHero = result.status === "ok" && result.data.featured.length > 0;
 
   return (
-    <div className="flex flex-col gap-8 pb-10">
+    <div className="flex flex-col pb-10">
       {/* Figma has no page title here: the hero carries the visual title, so the h1 is for
           assistive tech. Without a hero the page shows its title, as the artworks index does. */}
       {hasHero ? (
@@ -46,7 +46,13 @@ export default async function ExhibitionsPage({ searchParams }: ExhibitionsPageP
           <ArtExhibitionReveal items={result.data.featured} />
         </>
       ) : null}
-      <div className={cn(MARKETING_PAGE_SHELL, "flex flex-col gap-8", !hasHero && "pt-6 lg:pt-10")}>
+      <div
+        className={cn(
+          MARKETING_PAGE_SHELL,
+          "flex flex-col gap-8",
+          hasHero ? AFTER_PICTURE_TITLE : "pt-6 lg:pt-10",
+        )}
+      >
         {hasHero ? null : <ArtPageHeader title="Exhibitions" />}
         {result.status === "disabled" ? null : (
           <MarketingSubNav

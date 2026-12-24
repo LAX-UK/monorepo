@@ -438,6 +438,10 @@
       "types": "./dist/page-title/plain-title.d.ts",
       "default": "./dist/page-title/plain-title.js"
     },
+    "./page-title/title-look": {
+      "types": "./dist/page-title/title-look.d.ts",
+      "default": "./dist/page-title/title-look.js"
+    },
     "./page-title/title-action-class": {
       "types": "./dist/page-title/title-action-class.d.ts",
       "default": "./dist/page-title/title-action-class.js"
