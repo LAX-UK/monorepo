@@ -2,6 +2,7 @@ import {
   adminDealConvertSchema,
   adminEnquiryListQuerySchema,
   adminEnquiryPatchSchema,
+  adminEnquiryReplyDraftSchema,
   adminEnquiryReplyRetryParamSchema,
   adminEnquiryReplySchema,
   adminEnquiryRoutingSchema,
@@ -18,7 +19,11 @@ import {
   requirePrivateSaleDealsManage,
 } from "../../middleware/require-capability.js";
 import type { AdminEnquiryRoutesContainer } from "../../services/interfaces/admin-routes/index.js";
-import type { EnquiryReplyError } from "../../services/interfaces/marketing-enquiry-service.js";
+import type {
+  EnquiryReplyDraftError,
+  EnquiryReplyError,
+  IEnquiryReplyDrafts,
+} from "../../services/interfaces/marketing-enquiry-service.js";
 import type { ConvertEnquiryError } from "../../services/interfaces/private-sale-deal-desk.js";
 import type { AdminHono } from "./_shared.js";
 
@@ -71,6 +76,14 @@ const REPLY_ERROR_STATUS = {
   reply_not_retryable: 409,
 } as const satisfies Record<EnquiryReplyError, 403 | 404 | 409 | 429 | 503>;
 
+const REPLY_DRAFT_ERROR_STATUS = {
+  enquiry_not_found: 404,
+  reply_forbidden: 403,
+  enquiry_closed: 409,
+  enquiry_erased: 409,
+  rate_limited: 429,
+} as const satisfies Record<EnquiryReplyDraftError, 403 | 404 | 409 | 429>;
+
 /**
  * Enquiries for client services, specialists and administrators. Who sees which enquiry is
  * decided by the desk service; these routes carry the viewer's capabilities to it.
@@ -79,6 +92,9 @@ export function attachAdminMarketingEnquiryRoutes(
   platform: AdminHono,
   container: AdminEnquiryRoutesContainer,
 ): void {
+  // The reply-draft routes' middleware answers 404 when staff replies are off, so past it they exist.
+  const draftsOf = () => container.admin.enquiryReplyDrafts as IEnquiryReplyDrafts;
+
   platform.use("/enquiries", requireEnquiries);
   platform.use("/enquiries/*", requireEnquiries);
   platform.use("/enquiry-routing", requireEnquiries);
@@ -282,6 +298,52 @@ export function attachAdminMarketingEnquiryRoutes(
       }
       if (result.retryAfterSec !== undefined) c.header("Retry-After", String(result.retryAfterSec));
       return c.json({ error: result.error }, REPLY_ERROR_STATUS[result.error]);
+    },
+  );
+
+  /**
+   * GET /admin/enquiries/:id/reply-draft — the person's own saved draft and who else has a reply
+   * started. Off (404) with the staff replies. Never returns anyone else's text.
+   */
+  platform.get(
+    "/enquiries/:id/reply-draft",
+    async (c, next) => {
+      if (!container.admin.enquiryReplyDrafts) return c.json({ error: "Not found" }, 404);
+      await next();
+    },
+    requireEnquiryReply,
+    zValidator("param", marketingEnquiryIdParamSchema),
+    async (c) => {
+      const result = await draftsOf().read(viewerOf(c), c.req.valid("param").id);
+      c.header("Cache-Control", "no-store");
+      if (result.ok) return c.json({ data: result.view });
+      return c.json({ error: result.error }, REPLY_DRAFT_ERROR_STATUS[result.error]);
+    },
+  );
+
+  /**
+   * PUT /admin/enquiries/:id/reply-draft — saves the person's draft as they type; an empty text
+   * deletes it. The answer is the same view as the read, so a save also says who else is writing.
+   */
+  platform.put(
+    "/enquiries/:id/reply-draft",
+    async (c, next) => {
+      if (!container.admin.enquiryReplyDrafts) return c.json({ error: "Not found" }, 404);
+      await next();
+    },
+    requireEnquiryReply,
+    zValidator("param", marketingEnquiryIdParamSchema),
+    zValidator("json", adminEnquiryReplyDraftSchema),
+    async (c) => {
+      const result = await draftsOf().save(
+        viewerOf(c),
+        c.req.valid("param").id,
+        c.req.valid("json").body,
+      );
+      c.header("Cache-Control", "no-store");
+      if (result.ok) return c.json({ data: result.view });
+      if (result.retryAfterSec !== undefined) c.header("Retry-After", String(result.retryAfterSec));
+      return c.json({ error: result.error }, REPLY_DRAFT_ERROR_STATUS[result.error]);
     },
   );
 

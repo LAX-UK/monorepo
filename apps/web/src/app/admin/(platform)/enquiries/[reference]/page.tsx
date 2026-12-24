@@ -39,6 +39,7 @@ export default async function AdminEnquiryPage({ params }: Props) {
       enquiry={page.enquiry}
       assignees={page.assignees}
       history={page.history}
+      replyDraft={page.replyDraft}
       viewerId={user.id}
       departmentName={
         page.enquiry.departmentSlug ? departmentLabel(page.enquiry.departmentSlug) : null

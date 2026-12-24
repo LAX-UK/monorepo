@@ -13,6 +13,7 @@ import {
   isRewrittenMediaSrc,
   mediaSrcResolverFrom,
 } from "./default-media-src-resolver.js";
+import { previewLayerStyle } from "./media-preview-layer.js";
 
 /**
  * The host's stored-URL rules, for the page title's picture. It is read through this module on
@@ -46,7 +47,10 @@ export type MediaImageProps = {
   imgRef?: Ref<HTMLImageElement>;
   onImageLoad?: (() => void) | undefined;
   crossOrigin?: "anonymous";
+  /** The stored preview, drawn as a plain background under the picture while it loads. */
   blurDataURL?: string | undefined;
+  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. */
+  plate?: string | undefined;
   width?: number | undefined;
   height?: number | undefined;
   resolveSrc?: MediaSrcResolver | undefined;
@@ -72,6 +76,7 @@ export function MediaImage({
   onImageLoad,
   crossOrigin,
   blurDataURL,
+  plate,
   width,
   height,
   resolveSrc,
@@ -82,42 +87,43 @@ export function MediaImage({
   const [status, setStatus] = useState<"loading" | "loaded" | "error">(
     normalizedSrc ? "loading" : "error",
   );
-  const useBlurPlaceholder = Boolean(blurDataURL) && !priority;
   const intrinsicAspect =
-    aspect ??
-    (width != null && height != null && width > 0 && height > 0
-      ? ([width, height] as const)
-      : undefined);
-  const hasAspect = intrinsicAspect != null;
+    aspect ?? (width && height && width > 0 && height > 0 ? ([width, height] as const) : undefined);
 
   useEffect(() => {
     setStatus(normalizedSrc ? "loading" : "error");
   }, [normalizedSrc]);
 
-  const showPlaceholder = !normalizedSrc || (status !== "loaded" && !useBlurPlaceholder);
-  const isCircle = shape === "circle";
+  const failed = !normalizedSrc || status === "error";
+  // A missing or failed picture always shows the hatch, never the preview or the plate; the
+  // priority picture has neither. Once the picture is loaded (after its fade, if it has one)
+  // image-fade.css takes the layer off the frame (`lax-frame`), so it cannot show through a
+  // transparent PNG/WebP or an object-contain letterbox.
+  const layer = failed || priority ? undefined : previewLayerStyle(blurDataURL, plate);
+  const showPlaceholder = failed || (status !== "loaded" && !layer);
 
   return (
     <div
       className={cn(
-        "relative overflow-hidden",
-        hasAspect ? "w-full" : "h-full w-full",
-        isCircle && "rounded-full",
+        "lax-frame",
+        !intrinsicAspect && "h-full",
+        shape === "circle" && "rounded-full",
         className,
       )}
-      style={
-        hasAspect ? { aspectRatio: `${intrinsicAspect[0]} / ${intrinsicAspect[1]}` } : undefined
-      }
+      style={{
+        aspectRatio: intrinsicAspect && `${intrinsicAspect[0]} / ${intrinsicAspect[1]}`,
+        ...layer,
+      }}
     >
       {showPlaceholder ? (
         <MediaPlaceholder
           tone={tone}
           shape={shape}
-          loading={Boolean(normalizedSrc && status === "loading")}
-          {...(label !== undefined ? { label } : {})}
-          {...(monogram !== undefined ? { monogram } : {})}
-          {...((placeholderTitle ?? alt) ? { title: placeholderTitle ?? alt } : {})}
-          {...(placeholderClassName !== undefined ? { className: placeholderClassName } : {})}
+          loading={!failed && status === "loading"}
+          label={label}
+          monogram={monogram}
+          title={placeholderTitle ?? alt}
+          className={placeholderClassName}
         />
       ) : null}
       {normalizedSrc && status !== "error" ? (
@@ -129,14 +135,10 @@ export function MediaImage({
           unoptimized={isRewrittenMediaSrc(src, normalizedSrc)}
           sizes={sizes}
           priority={priority}
-          {...(loading && !priority ? { loading } : {})}
           // Next preloads a priority image but leaves the request's own priority at auto; the
           // hint is what moves the largest image ahead of scripts and below-the-fold pictures.
-          {...(priority ? { fetchPriority: "high" as const } : {})}
-          {...(useBlurPlaceholder && blurDataURL
-            ? { placeholder: "blur" as const, blurDataURL }
-            : {})}
-          {...(crossOrigin ? { crossOrigin } : {})}
+          {...(priority ? { fetchPriority: "high" as const } : loading ? { loading } : {})}
+          crossOrigin={crossOrigin}
           onLoad={() => {
             setStatus("loaded");
             onImageLoad?.();
@@ -144,9 +146,8 @@ export function MediaImage({
           onError={() => setStatus("error")}
           onClick={onClick}
           className={cn(
-            "object-cover",
-            !useBlurPlaceholder && "lax-image-fade",
-            !useBlurPlaceholder && status === "loaded" && "opacity-100",
+            "lax-image-fade",
+            status === "loaded" && "opacity-100",
             onClick && "cursor-pointer",
             imgClassName,
           )}
