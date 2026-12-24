@@ -62,6 +62,8 @@ export type ReplySendDeps = {
   newMessageId: () => string;
   /** The newest message the person can see on the thread now. */
   lastSeenMessageId: () => string | null;
+  /** Runs before each send goes out and is waited for (the draft is settled, so it cannot come back). */
+  beforeSend?: () => Promise<void>;
 };
 
 /** What the API's answer to a failed send means for the screen. Shared with "Try again". */
@@ -122,6 +124,7 @@ export function createReplySendMachine(deps: ReplySendDeps, initialText = "") {
     set({ phase: "sending", sendingFrom: source, messageId, failure: null, conflict: null });
     let outcome: ReplySendOutcome;
     try {
+      await deps.beforeSend?.().catch(() => undefined);
       outcome = await deps.send({ messageId, lastSeenMessageId, body: state.text });
     } catch {
       outcome = { ok: false, error: "The call failed" };
@@ -204,6 +207,15 @@ export function createReplySendMachine(deps: ReplySendDeps, initialText = "") {
     async tryAgain() {
       if (state.phase !== "editing" || state.failure?.kind !== "network") return;
       await attempt(deps.lastSeenMessageId(), "retry");
+    },
+
+    /**
+     * Something other than a send learned the person may not write any more (the draft was
+     * refused): the composer answers as it does to a refused send, and any dialog closes.
+     */
+    refuse(failure: Extract<ReplySendFailure, { kind: "forbidden" | "closed" | "erased" }>) {
+      if (state.phase === "sending" || state.failure?.kind === failure.kind) return;
+      set({ phase: "editing", sendingFrom: null, conflict: null, failure });
     },
 
     dismissFailure() {

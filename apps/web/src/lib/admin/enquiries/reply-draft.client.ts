@@ -24,12 +24,7 @@ function isView(value: unknown): value is ReplyDraftView {
   return (
     draftOk &&
     Array.isArray(others) &&
-    others.every(
-      (o) =>
-        typeof o?.userId === "string" &&
-        typeof o?.name === "string" &&
-        typeof o?.savedAt === "string",
-    )
+    others.every((o) => typeof o?.name === "string" && typeof o?.savedAt === "string")
   );
 }
 
@@ -51,12 +46,15 @@ async function viewOf(res: Response): Promise<ActionResult<ReplyDraftView>> {
 export async function saveReplyDraft(
   enquiryId: string,
   body: string,
+  options: { keepalive?: boolean } = {},
 ): Promise<ActionResult<ReplyDraftView>> {
   const res = await fetch(draftUrl(enquiryId), {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ body }),
     cache: "no-store",
+    // Leaving the page: the browser finishes the call after the page is gone.
+    ...(options.keepalive ? { keepalive: true } : {}),
   });
   return viewOf(res);
 }

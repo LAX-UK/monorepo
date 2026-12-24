@@ -22,6 +22,7 @@ import type { AdminEnquiryRoutesContainer } from "../../services/interfaces/admi
 import type {
   EnquiryReplyDraftError,
   EnquiryReplyError,
+  IEnquiryReplyDrafts,
 } from "../../services/interfaces/marketing-enquiry-service.js";
 import type { ConvertEnquiryError } from "../../services/interfaces/private-sale-deal-desk.js";
 import type { AdminHono } from "./_shared.js";
@@ -80,7 +81,8 @@ const REPLY_DRAFT_ERROR_STATUS = {
   reply_forbidden: 403,
   enquiry_closed: 409,
   enquiry_erased: 409,
-} as const satisfies Record<EnquiryReplyDraftError, 403 | 404 | 409>;
+  rate_limited: 429,
+} as const satisfies Record<EnquiryReplyDraftError, 403 | 404 | 409 | 429>;
 
 /**
  * Enquiries for client services, specialists and administrators. Who sees which enquiry is
@@ -90,6 +92,9 @@ export function attachAdminMarketingEnquiryRoutes(
   platform: AdminHono,
   container: AdminEnquiryRoutesContainer,
 ): void {
+  // The reply-draft routes' middleware answers 404 when staff replies are off, so past it they exist.
+  const draftsOf = () => container.admin.enquiryReplyDrafts as IEnquiryReplyDrafts;
+
   platform.use("/enquiries", requireEnquiries);
   platform.use("/enquiries/*", requireEnquiries);
   platform.use("/enquiry-routing", requireEnquiries);
@@ -309,9 +314,7 @@ export function attachAdminMarketingEnquiryRoutes(
     requireEnquiryReply,
     zValidator("param", marketingEnquiryIdParamSchema),
     async (c) => {
-      const drafts = container.admin.enquiryReplyDrafts;
-      if (!drafts) return c.json({ error: "Not found" }, 404);
-      const result = await drafts.read(viewerOf(c), c.req.valid("param").id);
+      const result = await draftsOf().read(viewerOf(c), c.req.valid("param").id);
       c.header("Cache-Control", "no-store");
       if (result.ok) return c.json({ data: result.view });
       return c.json({ error: result.error }, REPLY_DRAFT_ERROR_STATUS[result.error]);
@@ -332,15 +335,14 @@ export function attachAdminMarketingEnquiryRoutes(
     zValidator("param", marketingEnquiryIdParamSchema),
     zValidator("json", adminEnquiryReplyDraftSchema),
     async (c) => {
-      const drafts = container.admin.enquiryReplyDrafts;
-      if (!drafts) return c.json({ error: "Not found" }, 404);
-      const result = await drafts.save(
+      const result = await draftsOf().save(
         viewerOf(c),
         c.req.valid("param").id,
         c.req.valid("json").body,
       );
       c.header("Cache-Control", "no-store");
       if (result.ok) return c.json({ data: result.view });
+      if (result.retryAfterSec !== undefined) c.header("Retry-After", String(result.retryAfterSec));
       return c.json({ error: result.error }, REPLY_DRAFT_ERROR_STATUS[result.error]);
     },
   );

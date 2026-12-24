@@ -1,11 +1,14 @@
 import type { ReplyDraftPresence, ReplyDraftView } from "@/lib/data/http/admin-enquiries.schema";
 import type { ActionResult } from "@/lib/forms/form-result";
+import { type ReplySendFailure, classifyReplyFailure } from "./reply-send-machine";
 
 /**
  * The life of one person's saved draft, with no screen in it. The text is saved a second after
  * typing stops. A save that fails never stops the typing: the draft is marked not saved and tried
  * again, slower each time, and any new text tries at once. Only one save is on its way at a time,
- * and the last text typed is always the one that ends up kept.
+ * and the last text typed is always the one that ends up kept. A refusal that will not change
+ * (access lost, the enquiry closed or erased) is kept in the state with the send machine's own
+ * words for it, and nothing is tried again.
  */
 
 /** Idle until there is something to say; the rest are the words the composer shows. */
@@ -17,6 +20,11 @@ export type ReplyDraftState = {
   savedAt: string | null;
   /** Colleagues who have a reply started, as the last answer said. */
   others: ReplyDraftPresence[];
+  /**
+   * Why the last save was refused for good (400, 403, 404, 409), in the send machine's terms; null
+   * while saves are only failing to arrive, which are tried again.
+   */
+  refusal: ReplySendFailure | null;
 };
 
 export type ReplyDraftDeps = {
@@ -46,6 +54,7 @@ export function createReplyDraftMachine(
     status: initial.body.trim() ? "saved" : "idle",
     savedAt: initial.body.trim() ? initial.savedAt : null,
     others: initial.others,
+    refusal: null,
   };
   // What the server holds for this person, and what they have typed since.
   let stored = initial.body;
@@ -53,7 +62,10 @@ export function createReplyDraftMachine(
   let timer: ReturnType<typeof setTimeout> | null = null;
   let running: Promise<void> | null = null;
   let failures = 0;
-  let stopped = false;
+  // True while a send is on its way: nothing is saved then, as the send deletes the draft.
+  let held = false;
+  // A refusal that retrying cannot change: no more saves until the reply is sent or the page left.
+  let halted = false;
   // Bumped by `reset`, so a save that was on its way when the reply was sent is ignored.
   let generation = 0;
   const listeners = new Set<() => void>();
@@ -68,6 +80,7 @@ export function createReplyDraftMachine(
   };
   const schedule = (delayMs: number) => {
     cancelTimer();
+    if (held || halted) return;
     timer = setTimeout(() => {
       timer = null;
       void flush();
@@ -77,13 +90,15 @@ export function createReplyDraftMachine(
   async function saveOnce(): Promise<void> {
     const body = latest;
     const mine = generation;
+    // The last "Draft saved" stays up while a save is on its way; a warning stays until it is fixed.
+    if (state.status !== "not_saved") set({ status: "saving" });
     let outcome: Awaited<ReturnType<ReplyDraftDeps["save"]>>;
     try {
       outcome = await deps.save(body);
     } catch {
       outcome = { ok: false, error: "The call failed" };
     }
-    if (stopped || mine !== generation) return;
+    if (mine !== generation) return;
     if (outcome.ok) {
       failures = 0;
       stored = body;
@@ -92,15 +107,22 @@ export function createReplyDraftMachine(
       set({
         others: view?.others ?? state.others,
         savedAt: kept?.savedAt ?? null,
-        // Typed again while this save was on its way: the next one is already due.
-        status: latest !== stored ? "saving" : kept ? "saved" : "idle",
+        status: kept ? "saved" : "idle",
+        refusal: null,
       });
+      // Typed again while this save was on its way: the next one is due.
       if (latest !== stored) schedule(debounceMs);
       return;
     }
-    set({ status: "not_saved" });
     // Without a retry the text is still safe on the page; a refusal that will not change says so.
-    if (isFinal(outcome)) return;
+    if (isFinal(outcome)) {
+      const refusal = classifyReplyFailure(outcome);
+      // Too long (400) is the person's to fix: the next typing saves again. The rest is not.
+      halted = refusal.kind !== "validation";
+      set({ status: "not_saved", refusal });
+      return;
+    }
+    set({ status: "not_saved", refusal: null });
     schedule(retryDelays[Math.min(failures, retryDelays.length - 1)] ?? 30_000);
     failures += 1;
   }
@@ -112,7 +134,7 @@ export function createReplyDraftMachine(
       await running;
       // Typed while that save was on its way: the loop below takes it on.
     }
-    if (stopped || latest === stored) return;
+    if (held || halted || latest === stored) return;
     running = saveOnce().finally(() => {
       running = null;
     });
@@ -128,7 +150,7 @@ export function createReplyDraftMachine(
 
     /** The text in the box changed (or was set): save it after a quiet second. */
     edit(text: string) {
-      if (stopped) return;
+      held = false;
       latest = text;
       if (text === stored) {
         // Back to what the server holds: nothing to save, and nothing unsaved to warn about.
@@ -141,13 +163,23 @@ export function createReplyDraftMachine(
         return;
       }
       failures = 0;
-      // A draft that is not saving stays marked so while typing goes on; the next try may fix it.
-      if (!running && state.status !== "not_saved") set({ status: "saving" });
+      if (state.refusal?.kind === "validation") set({ refusal: null });
       schedule(debounceMs);
     },
 
     /** Save now (the confirmation is open): resolves once the server holds what is on the page. */
     flush,
+
+    /**
+     * A send is about to go out: stop the timer, let a save already on its way finish, and save
+     * nothing more until the person types again or the reply is queued. Resolves when that is so,
+     * so a late save cannot put the draft back after the send deleted it.
+     */
+    async settle(): Promise<void> {
+      held = true;
+      cancelTimer();
+      if (running) await running;
+    },
 
     /** The reply was sent and the server deleted the draft: start again from nothing. */
     reset() {
@@ -156,7 +188,14 @@ export function createReplyDraftMachine(
       failures = 0;
       stored = "";
       latest = "";
-      set({ status: "idle", savedAt: null });
+      held = false;
+      halted = false;
+      set({ status: "idle", savedAt: null, refusal: null });
+    },
+
+    /** What the server does not hold yet, or null: nothing typed, a send on its way, or a refusal. */
+    unsaved(): string | null {
+      return held || halted || latest === stored ? null : latest;
     },
 
     /** A colleague check-in: who else is writing now. */
@@ -164,10 +203,7 @@ export function createReplyDraftMachine(
       set({ others });
     },
 
-    dispose() {
-      stopped = true;
-      cancelTimer();
-      listeners.clear();
-    },
+    /** The composer went away (or React is trying it out again): only the timer stops. */
+    cancelTimers: cancelTimer,
   };
 }

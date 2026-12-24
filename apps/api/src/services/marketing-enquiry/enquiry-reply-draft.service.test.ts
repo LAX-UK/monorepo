@@ -7,9 +7,11 @@ import type {
 import { describe, expect, it } from "vitest";
 import { InMemoryMarketingEnquiries } from "../../testing/in-memory-marketing-enquiries.js";
 import type { EnquiryStaffViewer } from "../interfaces/marketing-enquiry-service.js";
+import type { IRateLimitStore } from "../interfaces/rate-limit-store.js";
 import {
   EnquiryReplyDraftService,
   REPLY_DRAFT_PRESENCE_MINUTES,
+  REPLY_DRAFT_SAVES_PER_MINUTE,
 } from "./enquiry-reply-draft.service.js";
 
 const NOW = new Date("2026-12-12T11:00:00.000Z");
@@ -52,7 +54,7 @@ class InMemoryDrafts implements IEnquiryReplyDraftRepository {
   }
 }
 
-async function setup() {
+async function setup(rateLimits?: IRateLimitStore) {
   const enquiries = new InMemoryMarketingEnquiries(() => NOW);
   const enquiry = await enquiries.createInTransaction(
     {},
@@ -68,7 +70,13 @@ async function setup() {
   const drafts = new InMemoryDrafts();
   const names = new Map<string, string | null>();
   const users = { findById: async (id: string) => ({ name: names.get(id) ?? null }) as never };
-  const service = new EnquiryReplyDraftService({ enquiries, drafts, users, now: () => NOW });
+  const service = new EnquiryReplyDraftService({
+    enquiries,
+    drafts,
+    users,
+    now: () => NOW,
+    ...(rateLimits ? { rateLimits } : {}),
+  });
   return { service, drafts, enquiries, enquiry, names };
 }
 
@@ -109,7 +117,7 @@ describe("EnquiryReplyDraftService", () => {
       ok: true,
       view: {
         draft: null,
-        others: [{ userId: "sam-2", name: "Sam", savedAt: minutesAgo(2).toISOString() }],
+        others: [{ name: "Sam", savedAt: minutesAgo(2).toISOString() }],
       },
     });
     expect(JSON.stringify(read)).not.toContain("Private words");
@@ -128,7 +136,7 @@ describe("EnquiryReplyDraftService", () => {
     await drafts.save(enquiry.id, "ali-3", "x", minutesAgo(REPLY_DRAFT_PRESENCE_MINUTES - 1));
     await service.save(staff, enquiry.id, "mine");
     const read = await service.read(staff, enquiry.id);
-    expect(read.ok && read.view.others.map((o) => o.userId)).toEqual(["ali-3"]);
+    expect(read.ok && read.view.others.length).toBe(1);
   });
 
   it("refuses someone who may read the enquiry but not answer it, and saves nothing", async () => {
@@ -182,5 +190,38 @@ describe("EnquiryReplyDraftService", () => {
       ok: false,
       error: "enquiry_erased",
     });
+  });
+
+  it("counts saves per person and refuses past the limit, saving nothing more", async () => {
+    const seen: Array<[string, number, number]> = [];
+    let allowed = true;
+    const rateLimits: IRateLimitStore = {
+      increment: async (key, limit, windowSec) => {
+        seen.push([key, limit, windowSec]);
+        return allowed ? { allowed, remaining: 1 } : { allowed, remaining: 0, retryAfterSec: 20 };
+      },
+    };
+    const { service, drafts, enquiry } = await setup(rateLimits);
+    expect((await service.save(staff, enquiry.id, "One")).ok).toBe(true);
+    expect(seen).toEqual([
+      ["rl:enquiry-reply-draft:person:jo-1", REPLY_DRAFT_SAVES_PER_MINUTE, 60],
+    ]);
+    allowed = false;
+    expect(await service.save(staff, enquiry.id, "Two")).toEqual({
+      ok: false,
+      error: "rate_limited",
+      retryAfterSec: 20,
+    });
+    expect([...drafts.rows.values()].map((r) => r.body)).toEqual(["One"]);
+  });
+
+  it("keeps saving when the counter cannot count", async () => {
+    const rateLimits: IRateLimitStore = {
+      increment: async () => {
+        throw new Error("down");
+      },
+    };
+    const { service, enquiry } = await setup(rateLimits);
+    expect((await service.save(staff, enquiry.id, "Still saved")).ok).toBe(true);
   });
 });

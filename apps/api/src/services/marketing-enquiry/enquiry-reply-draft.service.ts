@@ -11,10 +11,14 @@ import type {
   EnquiryStaffViewer,
   IEnquiryReplyDrafts,
 } from "../interfaces/marketing-enquiry-service.js";
+import type { IRateLimitStore } from "../interfaces/rate-limit-store.js";
 import { enquiryStateRefusal } from "./enquiry-reply.service.js";
 
 /** A colleague counts as writing for this long after their last save. */
 export const REPLY_DRAFT_PRESENCE_MINUTES = 15;
+
+/** Saves per person a minute: a person types about one a second at most, so this is never felt. */
+export const REPLY_DRAFT_SAVES_PER_MINUTE = 120;
 
 const COLLEAGUE = "A colleague";
 
@@ -24,6 +28,8 @@ export type EnquiryReplyDraftServiceDeps = {
   /** Staff accounts, for the first name shown to colleagues. */
   users: Pick<IUserRepository, "findById">;
   now: () => Date;
+  /** Counts saves per person. Without it, or if it cannot count, saving goes on: typing must not stop. */
+  rateLimits?: IRateLimitStore;
 };
 
 /**
@@ -53,6 +59,8 @@ export class EnquiryReplyDraftService implements IEnquiryReplyDrafts {
     if (refused || !enquiry) return refused ?? { ok: false, error: "enquiry_not_found" };
     const stateRefusal = enquiryStateRefusal(enquiry);
     if (stateRefusal) return { ok: false, error: stateRefusal.error as EnquiryReplyDraftError };
+    const limited = await this.takeSave(viewer.userId);
+    if (limited) return limited;
 
     // Nothing but white space is no draft: it is removed, so "Sam is writing" ends when they clear it.
     if (body.trim() === "") {
@@ -61,6 +69,26 @@ export class EnquiryReplyDraftService implements IEnquiryReplyDrafts {
       await this.deps.drafts.save(enquiry.id, viewer.userId, body, this.deps.now());
     }
     return this.view(viewer, enquiry.id);
+  }
+
+  private async takeSave(userId: string): Promise<EnquiryReplyDraftResult | null> {
+    const { rateLimits } = this.deps;
+    if (!rateLimits) return null;
+    try {
+      const result = await rateLimits.increment(
+        `rl:enquiry-reply-draft:person:${userId}`,
+        REPLY_DRAFT_SAVES_PER_MINUTE,
+        60,
+      );
+      if (result.allowed) return null;
+      return {
+        ok: false,
+        error: "rate_limited",
+        ...(result.retryAfterSec !== undefined ? { retryAfterSec: result.retryAfterSec } : {}),
+      };
+    } catch {
+      return null;
+    }
   }
 
   private refusal(
@@ -90,7 +118,6 @@ export class EnquiryReplyDraftService implements IEnquiryReplyDrafts {
         draft: own ? { body: own.body, savedAt: own.updatedAt.toISOString() } : null,
         others: await Promise.all(
           others.map(async (other) => ({
-            userId: other.userId,
             name: firstNameOf((await users.findById(other.userId))?.name) ?? COLLEAGUE,
             savedAt: other.updatedAt.toISOString(),
           })),

@@ -300,7 +300,6 @@ export type QuarantineAttached = z.infer<typeof quarantineAttachedSchema>;
 
 /** A colleague who has a reply started on the enquiry. Their text is never sent to the page. */
 export const replyDraftPresenceSchema = z.object({
-  userId: z.string(),
   /** First name, or "A colleague". */
   name: z.string(),
   /** When they last saved (ISO time). */

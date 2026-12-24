@@ -41,6 +41,8 @@ export type ReplyComposerProps = {
   preview: ReplyPreview;
   /** Whether the reply is kept as it is typed. */
   draftStatus: ReplyDraftStatus;
+  /** The draft was refused for good, so there is no "we will try again" to promise. */
+  draftRefused: boolean;
   /** "Sam is writing a reply · saved 2 minutes ago", or null when nobody else is. */
   presence: string | null;
   /** Why Send is off (the address is blocked), or null. */
@@ -63,6 +65,7 @@ export function ReplyComposer({
   state,
   preview,
   draftStatus,
+  draftRefused,
   presence,
   blockedReason,
   onTextChange,
@@ -89,8 +92,10 @@ export function ReplyComposer({
   return (
     <div className="flex flex-col gap-4">
       {blockedReason ? <Notice tone="danger" title={blockedReason} data-reply-blocked /> : null}
-      <ReplyPresenceLine text={presence} />
-      <Field label={REPLY_COPY.fieldLabel(firstName)}>
+      <Field
+        label={REPLY_COPY.fieldLabel(firstName)}
+        labelAside={presence ? <ReplyPresenceLine text={presence} /> : undefined}
+      >
         <TextArea
           ref={textareaRef}
           value={state.text}
@@ -113,18 +118,18 @@ export function ReplyComposer({
         <p id={hintId} className="text-staff-sm text-staff-muted">
           {REPLY_COPY.hint}
         </p>
-        {showCounter ? (
-          <p
-            id={counterId}
-            data-reply-counter
-            className={`text-staff-sm tabular-nums ${over ? "font-medium text-staff-danger" : "text-staff-muted"}`}
-          >
-            {REPLY_COPY.counter(count)}
-          </p>
-        ) : null}
-      </div>
-      <div className="-mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <ReplyDraftSaveStatus status={draftStatus} />
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 max-sm:basis-full">
+          <ReplyDraftSaveStatus status={draftStatus} refused={draftRefused} />
+          {showCounter ? (
+            <p
+              id={counterId}
+              data-reply-counter
+              className={`text-staff-sm tabular-nums ${over ? "font-medium text-staff-danger" : "text-staff-muted"}`}
+            >
+              {REPLY_COPY.counter(count)}
+            </p>
+          ) : null}
+        </div>
       </div>
       {validation ? (
         <div id={errorId} className="-mt-2">

@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "no-store" };
 const idSchema = z.string().uuid();
 
+// The folder is named [reference] like its siblings, but this route takes the enquiry's UUID.
 type Params = { params: Promise<{ reference: string }> };
 
 /** The API's answer, passed on as it is: its status, its code or its data. Never the text back. */

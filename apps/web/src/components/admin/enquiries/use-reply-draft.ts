@@ -8,7 +8,7 @@ import {
 import { readReplyDraft, saveReplyDraft } from "@/lib/admin/enquiries/reply-draft.client";
 import type { ReplySendPhase } from "@/lib/admin/enquiries/reply-send-machine";
 import type { ReplyDraftView } from "@/lib/data/http/admin-enquiries.schema";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /** The calls the draft makes; injectable so the composer can be tested on its own. */
 export type ReplyDraftActions = {
@@ -64,9 +64,11 @@ export function useReplyDraft({
   initial,
   api = REPLY_DRAFT_ACTIONS,
 }: UseReplyDraftInput): { state: ReplyDraftState; machine: ReplyDraftMachine } {
+  const apiRef = useRef(api);
+  apiRef.current = api;
   const [machine] = useState(() =>
     createReplyDraftMachine(
-      { save: (body) => api.save(enquiryId, body) },
+      { save: (body) => apiRef.current.save(enquiryId, body) },
       {
         body: initial?.draft?.body ?? "",
         savedAt: initial?.draft?.savedAt ?? null,
@@ -76,7 +78,23 @@ export function useReplyDraft({
   );
   const state = useSyncExternalStore(machine.subscribe, machine.getState, machine.getState);
 
-  useEffect(() => () => machine.dispose(), [machine]);
+  // Leaving the page, or the composer going away: what is still unsaved is sent on the way out.
+  // The machine itself is not ended here: React runs this cleanup and the effect again in
+  // development (StrictMode), and the machine has to go on saving afterwards.
+  useEffect(() => {
+    if (!active) return;
+    const saveOnTheWayOut = () => {
+      const body = machine.unsaved();
+      if (body !== null)
+        void apiRef.current.save(enquiryId, body, { keepalive: true }).catch(() => undefined);
+    };
+    window.addEventListener("pagehide", saveOnTheWayOut);
+    return () => {
+      window.removeEventListener("pagehide", saveOnTheWayOut);
+      machine.cancelTimers();
+      saveOnTheWayOut();
+    };
+  }, [machine, active, enquiryId]);
 
   useEffect(() => {
     if (!active) return;

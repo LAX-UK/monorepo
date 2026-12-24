@@ -41,10 +41,11 @@ export function useReplySend(
   enquiry: ThreadFacts,
   api: EnquiryReplyActions = SERVER_ACTIONS,
   initialText = "",
+  beforeSend?: () => Promise<void>,
 ) {
   const router = useRouter();
-  const latest = useRef({ enquiry, api });
-  latest.current = { enquiry, api };
+  const latest = useRef({ enquiry, api, beforeSend });
+  latest.current = { enquiry, api, beforeSend };
 
   const [machine] = useState(() =>
     createReplySendMachine(
@@ -52,6 +53,9 @@ export function useReplySend(
         send: (input) => latest.current.api.send(latest.current.enquiry.id, input),
         newMessageId: () => crypto.randomUUID(),
         lastSeenMessageId: () => newestMessageId(latest.current.enquiry),
+        beforeSend: async () => {
+          await latest.current.beforeSend?.();
+        },
       },
       initialText,
     ),

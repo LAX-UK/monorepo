@@ -103,7 +103,6 @@ export const REPLY_COPY = {
     writingTwo: (first: string, second: string) => `${first} and ${second} are writing a reply`,
     writingMany: (first: string, second: string, more: number) =>
       `${first}, ${second} and ${more} ${more === 1 ? "other is" : "others are"} writing a reply`,
-    writingNote: "You can still write; whoever sends first, the other sees the thread has changed.",
   },
 
   /** Above the thread, for the latest reply that did not arrive. The message itself carries Try again. */

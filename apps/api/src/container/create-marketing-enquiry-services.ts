@@ -279,6 +279,7 @@ export function createMarketingEnquiryServices(
           drafts: new DrizzleEnquiryReplyDraftRepository(input.db),
           users,
           now: () => new Date(),
+          rateLimits: input.rateLimitStore,
         })
       : null,
     quarantine: new EnquiryQuarantineService({

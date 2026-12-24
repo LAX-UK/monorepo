@@ -2,7 +2,7 @@ import type { ReplyDraftView } from "@/lib/data/http/admin-enquiries.schema";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createReplyDraftMachine } from "./reply-draft-machine";
 
-const SAM = { userId: "u-sam", name: "Sam", savedAt: "2026-12-12T10:58:00.000Z" };
+const SAM = { name: "Sam", savedAt: "2026-12-12T10:58:00.000Z" };
 const view = (body: string | null, others = [SAM]): ReplyDraftView => ({
   draft: body === null ? null : { body, savedAt: "2026-12-12T11:00:00.000Z" },
   others,
@@ -34,6 +34,7 @@ describe("reply draft machine", () => {
       status: "saved",
       savedAt: "2026-12-12T10:00:00.000Z",
       others: [SAM],
+      refusal: null,
     });
     expect(save).not.toHaveBeenCalled();
   });
@@ -43,7 +44,8 @@ describe("reply draft machine", () => {
     const machine = createReplyDraftMachine({ save }, NOTHING);
     machine.edit("H");
     machine.edit("Hello");
-    expect(machine.getState().status).toBe("saving");
+    // Typing alone says nothing new; "saving" is a save actually on its way.
+    expect(machine.getState().status).toBe("idle");
     await vi.advanceTimersByTimeAsync(900);
     machine.edit("Hello there");
     await vi.advanceTimersByTimeAsync(900);
@@ -55,7 +57,29 @@ describe("reply draft machine", () => {
       status: "saved",
       savedAt: "2026-12-12T11:00:00.000Z",
       others: [SAM],
+      refusal: null,
     });
+  });
+
+  it("is saving only while a save is on its way, and keeps 'saved' before that", async () => {
+    let release: (value: ReturnType<typeof accepted>) => void = () => {};
+    const save = vi.fn().mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
+    const machine = createReplyDraftMachine(
+      { save },
+      { body: "Kept", savedAt: "2026-12-12T10:00:00.000Z", others: [] },
+    );
+    machine.edit("Kept and more");
+    expect(machine.getState().status).toBe("saved");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(machine.getState().status).toBe("saving");
+    release(accepted("Kept and more"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(machine.getState().status).toBe("saved");
   });
 
   it("does not save text the server already holds", async () => {
@@ -135,13 +159,92 @@ describe("reply draft machine", () => {
     expect(machine.getState().status).toBe("saved");
   });
 
-  it.each([403, 404, 409])("does not retry a refusal that will not change (%i)", async (status) => {
-    const save = vi.fn().mockResolvedValue(refused(status));
+  it.each([
+    [403, undefined, { kind: "forbidden" }],
+    [404, undefined, { kind: "not_found" }],
+    [409, "enquiry_closed", { kind: "closed" }],
+    [409, "enquiry_erased", { kind: "erased" }],
+  ])(
+    "does not retry a refusal that will not change (%i %s), and keeps why",
+    async (status, errorCode, refusal) => {
+      const save = vi.fn().mockResolvedValue({ ...refused(status), errorCode });
+      const machine = createReplyDraftMachine({ save }, NOTHING);
+      machine.edit("Hello");
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(machine.getState()).toMatchObject({ status: "not_saved", refusal });
+      // More typing does not try again either: nothing would change.
+      machine.edit("Hello again");
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(machine.unsaved()).toBeNull();
+    },
+  );
+
+  it("takes a 400 as too long: not saved, no retry by itself, but the next typing tries again", async () => {
+    const save = vi
+      .fn()
+      .mockResolvedValueOnce({ ...refused(400), error: "Too long" })
+      .mockResolvedValueOnce(accepted("short"));
     const machine = createReplyDraftMachine({ save }, NOTHING);
-    machine.edit("Hello");
+    machine.edit("a very long text");
     await vi.advanceTimersByTimeAsync(120_000);
     expect(save).toHaveBeenCalledTimes(1);
-    expect(machine.getState().status).toBe("not_saved");
+    expect(machine.getState()).toMatchObject({
+      status: "not_saved",
+      refusal: { kind: "validation" },
+    });
+    machine.edit("short");
+    expect(machine.getState().refusal).toBeNull();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(machine.getState()).toMatchObject({ status: "saved", refusal: null });
+  });
+
+  it("keeps no refusal for a failure that is tried again (5xx, 429)", async () => {
+    const save = vi.fn().mockResolvedValue(refused(429));
+    const machine = createReplyDraftMachine({ save }, NOTHING);
+    machine.edit("Hello");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(machine.getState()).toMatchObject({ status: "not_saved", refusal: null });
+  });
+
+  it("settle stops the timer and waits for a save on its way; nothing is saved after it", async () => {
+    let release: (value: ReturnType<typeof accepted>) => void = () => {};
+    const save = vi.fn().mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
+    const machine = createReplyDraftMachine({ save }, NOTHING);
+    machine.edit("Hello");
+    await vi.advanceTimersByTimeAsync(1000);
+    machine.edit("Hello world");
+    const settled = vi.fn();
+    void machine.settle().then(settled);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(settled).not.toHaveBeenCalled();
+    release(accepted("Hello"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(machine.unsaved()).toBeNull();
+    // Typing again (the send failed) takes it up.
+    save.mockResolvedValue(accepted("Hello world"));
+    machine.edit("Hello world");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it("says what is unsaved, for saving on the way out", async () => {
+    const save = vi.fn().mockResolvedValue(accepted("Hello"));
+    const machine = createReplyDraftMachine({ save }, NOTHING);
+    expect(machine.unsaved()).toBeNull();
+    machine.edit("Hello");
+    expect(machine.unsaved()).toBe("Hello");
+    await machine.flush();
+    expect(machine.unsaved()).toBeNull();
   });
 
   it("saves only one at a time and ends with the last text typed", async () => {
@@ -211,12 +314,15 @@ describe("reply draft machine", () => {
     expect(listener).toHaveBeenCalled();
   });
 
-  it("stops everything when disposed", async () => {
+  it("cancelTimers only stops the timer: the machine saves again once typing resumes", async () => {
     const save = vi.fn().mockResolvedValue(accepted("a"));
     const machine = createReplyDraftMachine({ save }, NOTHING);
     machine.edit("a");
-    machine.dispose();
+    machine.cancelTimers();
     await vi.advanceTimersByTimeAsync(5000);
     expect(save).not.toHaveBeenCalled();
+    machine.edit("a");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(save).toHaveBeenCalledTimes(1);
   });
 });

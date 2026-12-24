@@ -344,11 +344,12 @@ export type EnquiryReplyDraftError =
   | "enquiry_not_found"
   | "reply_forbidden"
   | "enquiry_closed"
-  | "enquiry_erased";
+  | "enquiry_erased"
+  /** Saving faster than a person types; the page tries again. */
+  | "rate_limited";
 
 /** A colleague who has a reply started on the enquiry. Their text is never part of this. */
 export type EnquiryReplyDraftPresenceView = {
-  userId: string;
   /** First name; "A colleague" when the account has none. */
   name: string;
   /** When they last saved (ISO time). */
@@ -365,7 +366,7 @@ export type EnquiryReplyDraftView = {
 
 export type EnquiryReplyDraftResult =
   | { ok: true; view: EnquiryReplyDraftView }
-  | { ok: false; error: EnquiryReplyDraftError };
+  | { ok: false; error: EnquiryReplyDraftError; retryAfterSec?: number | undefined };
 
 /** Replies staff have started and not sent: one per person per enquiry, saved as they type. */
 export interface IEnquiryReplyDrafts {

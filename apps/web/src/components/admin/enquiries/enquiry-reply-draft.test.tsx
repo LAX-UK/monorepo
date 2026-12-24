@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
 
 const NOW = new Date("2026-11-03T12:00:00.000Z");
 const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
-const SAM = { userId: "u-sam", name: "Sam", savedAt: minutesAgo(2) };
+const SAM = { name: "Sam", savedAt: minutesAgo(2) };
 
 const send = vi.fn();
 const retry = vi.fn();
@@ -76,13 +76,49 @@ describe("the draft is kept as staff type", () => {
     save.mockResolvedValue(accepted("Hello Daniel"));
     renderComposer();
     typeReply("Hello Daniel");
-    expect(status()).toHaveTextContent("Saving draft…");
     await wait(999);
     expect(save).not.toHaveBeenCalled();
     await wait(1);
     expect(save).toHaveBeenCalledWith(answerableEnquiry.id, "Hello Daniel");
     expect(status()).toHaveAttribute("data-reply-draft-status", "saved");
     expect(status()).toHaveTextContent("Draft saved");
+  });
+
+  it("keeps showing Draft saved while a quick save is on its way, and says Saving draft… only after a second", async () => {
+    let release: (value: ReturnType<typeof accepted>) => void = () => {};
+    save.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
+    renderComposer({ replyDraft: view("Hello") });
+    typeReply("Hello again");
+    await wait(1000);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(status()).toHaveTextContent("Draft saved");
+    await wait(900);
+    expect(status()).toHaveTextContent("Draft saved");
+    await wait(100);
+    expect(status()).toHaveAttribute("data-reply-draft-status", "saving");
+    expect(status()).toHaveTextContent("Saving draft…");
+    release(accepted("Hello again"));
+    await wait(0);
+    expect(status()).toHaveTextContent("Draft saved");
+  });
+
+  it("never shows Saving draft… for a save that is quicker than a second", async () => {
+    save.mockImplementation(async () => accepted("Hello again"));
+    renderComposer({ replyDraft: view("Hello") });
+    const seen = new Set<string>();
+    const watch = new MutationObserver(() => seen.add(status()?.textContent ?? ""));
+    watch.observe(document.body, { subtree: true, childList: true, characterData: true });
+    typeReply("Hello again");
+    await wait(1500);
+    watch.disconnect();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(status()).toHaveTextContent("Draft saved");
+    expect([...seen].some((text) => text.includes("Saving"))).toBe(false);
   });
 
   it("opens with the draft that was kept, saved, in the box", () => {
@@ -185,6 +221,141 @@ describe("the draft is kept as staff type", () => {
   });
 });
 
+describe("a send does not bring the draft back", () => {
+  const queued = {
+    ok: true,
+    data: { messageId: "m-1", outboxId: "o-1", status: "waiting_on_client", replayed: false },
+  };
+
+  it("waits for a save still on its way before it sends, and nothing is saved after the send", async () => {
+    const order: string[] = [];
+    let release: (value: ReturnType<typeof accepted>) => void = () => {};
+    save.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          order.push("save started");
+          release = (value) => {
+            order.push("save landed");
+            resolve(value);
+          };
+        }),
+    );
+    send.mockImplementation(async () => {
+      order.push("send");
+      return queued;
+    });
+    renderComposer();
+    typeReply("Hello Daniel");
+    // The save goes out and is slow; the person opens the confirmation and sends meanwhile.
+    await wait(1000);
+    fireEvent.click(screen.getByRole("button", { name: "Send reply" }));
+    await wait(0);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Send reply" }));
+    await wait(50);
+    expect(send).not.toHaveBeenCalled();
+    release(accepted("Hello Daniel"));
+    await wait(0);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(["save started", "save landed", "send"]);
+    // Whatever happens later, no save lands after the send.
+    await wait(60_000);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(box()).toHaveValue("");
+  });
+
+  it("does not let text typed at the last moment save after the send began", async () => {
+    save.mockResolvedValue(accepted("Hello Daniel"));
+    send.mockResolvedValue(queued);
+    renderComposer();
+    typeReply("Hello Daniel");
+    fireEvent.click(screen.getByRole("button", { name: "Send reply" }));
+    await wait(0);
+    expect(save).toHaveBeenCalledTimes(1);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Send reply" }));
+    await wait(10_000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves again when the send fails and the person goes on typing", async () => {
+    save.mockResolvedValue(accepted("Hello Daniel"));
+    send.mockResolvedValue({ ok: false, error: "down", status: 503 });
+    renderComposer();
+    typeReply("Hello Daniel");
+    fireEvent.click(screen.getByRole("button", { name: "Send reply" }));
+    await wait(0);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Send reply" }));
+    await wait(0);
+    typeReply("Hello Daniel, more");
+    await wait(1000);
+    expect(save).toHaveBeenLastCalledWith(answerableEnquiry.id, "Hello Daniel, more");
+  });
+});
+
+describe("a draft the server refuses", () => {
+  const refusedWith = (status: number, errorCode?: string) => ({
+    ok: false as const,
+    error: "refused",
+    status,
+    ...(errorCode ? { errorCode } : {}),
+  });
+
+  it("after lost access says so, and the composer turns view only with the text kept", async () => {
+    save.mockResolvedValue(refusedWith(403));
+    renderComposer();
+    typeReply("Hello Daniel");
+    await wait(1000);
+    expect(screen.queryByRole("textbox", { name: "Reply to Daniel" })).toBeNull();
+    expect(screen.getByText("You can no longer reply to this enquiry.")).toBeInTheDocument();
+    expect(document.querySelector("[data-unsent-reply]")).toHaveValue("Hello Daniel");
+    expect(document.querySelector("[data-reply-draft-note]")).toBeNull();
+    await wait(120_000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("on a closed enquiry says it was closed, with no promise to try again", async () => {
+    save.mockResolvedValue(refusedWith(409, "enquiry_closed"));
+    renderComposer();
+    typeReply("Hello Daniel");
+    await wait(1000);
+    expect(screen.getByText("This enquiry was closed.")).toBeInTheDocument();
+    expect(status()).toHaveTextContent("Draft not saved");
+    expect(document.querySelector("[data-reply-draft-note]")).toBeNull();
+    expect(box()).toHaveValue("Hello Daniel");
+    await wait(120_000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("on an erased enquiry says it was erased, with no promise to try again", async () => {
+    save.mockResolvedValue(refusedWith(409, "enquiry_erased"));
+    renderComposer();
+    typeReply("Hello Daniel");
+    await wait(1000);
+    expect(screen.getByText("This enquiry was erased.")).toBeInTheDocument();
+    expect(document.querySelector("[data-reply-draft-note]")).toBeNull();
+  });
+
+  it("when the text is too long says nothing extra: the field's own error covers it", async () => {
+    save.mockResolvedValue(refusedWith(400));
+    renderComposer();
+    typeReply("Hello Daniel");
+    await wait(1000);
+    expect(status()).toHaveTextContent("Draft not saved");
+    expect(document.querySelector("[data-reply-draft-note]")).toBeNull();
+    expect(screen.queryByText(/no longer reply/)).toBeNull();
+    expect(screen.queryByText(/was closed/)).toBeNull();
+    await wait(120_000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("promises a retry only for failures that are retried", async () => {
+    save.mockResolvedValue(refusedWith(503));
+    renderComposer();
+    typeReply("Hello Daniel");
+    await wait(1000);
+    expect(document.querySelector("[data-reply-draft-note]")).toHaveTextContent(/try again/);
+  });
+});
+
 describe("another person is writing", () => {
   it("names them with when they last saved, and the box stays open for you", () => {
     renderComposer({ replyDraft: view(null, [SAM]) });
@@ -203,7 +374,7 @@ describe("another person is writing", () => {
 
   it("names two colleagues", () => {
     renderComposer({
-      replyDraft: view(null, [SAM, { userId: "u-jo", name: "Jo", savedAt: minutesAgo(1) }]),
+      replyDraft: view(null, [SAM, { name: "Jo", savedAt: minutesAgo(1) }]),
     });
     expect(document.querySelector("[data-reply-presence]")).toHaveTextContent(
       "Sam and Jo are writing a reply",

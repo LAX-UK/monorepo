@@ -3,7 +3,7 @@ import { replyPresenceText } from "./reply-draft-presence";
 
 const NOW = new Date("2026-12-12T11:00:00.000Z");
 const at = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
-const person = (name: string, minutes = 1) => ({ userId: name, name, savedAt: at(minutes) });
+const person = (name: string, minutes = 1) => ({ name, savedAt: at(minutes) });
 
 describe("replyPresenceText", () => {
   it("says nothing when nobody else is writing", () => {

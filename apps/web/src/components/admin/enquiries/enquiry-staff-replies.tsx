@@ -7,6 +7,7 @@ import {
   composerView,
   latestClientMessage,
 } from "@/lib/admin/enquiries/enquiry-reply-thread";
+import type { ReplyDraftMachine } from "@/lib/admin/enquiries/reply-draft-machine";
 import { replyPresenceText } from "@/lib/admin/enquiries/reply-draft-presence";
 import type { EnquiryView, ReplyDraftView } from "@/lib/data/http/admin-enquiries.schema";
 import {
@@ -89,7 +90,11 @@ export function EnquiryStaffReplies({
   replyDraft = null,
   draftApi,
 }: EnquiryStaffRepliesProps) {
-  const send = useReplySend(enquiry, api, replyDraft?.draft?.body ?? "");
+  // The draft is made after the send (it needs the send's text), so the send reaches it by a ref.
+  const draftMachine = useRef<ReplyDraftMachine | null>(null);
+  const send = useReplySend(enquiry, api, replyDraft?.draft?.body ?? "", () =>
+    draftMachine.current ? draftMachine.current.settle() : Promise.resolve(),
+  );
   useRefreshWhileSending(enquiry.staffReplies);
   const { state, machine } = send;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -110,6 +115,15 @@ export function EnquiryStaffReplies({
     initial: replyDraft,
     api: draftApi,
   });
+  draftMachine.current = draft.machine;
+  // The draft was refused for good (access gone, enquiry closed or erased): the composer answers
+  // as it does to a refused send, with the same words and the same refresh of the page.
+  const { refusal } = draft.state;
+  useEffect(() => {
+    if (refusal?.kind === "forbidden" || refusal?.kind === "closed" || refusal?.kind === "erased") {
+      machine.refuse(refusal);
+    }
+  }, [refusal, machine]);
   const clock = useTickingNow(now);
   const presence = replyPresenceText(draft.state.others, clock);
 
@@ -158,6 +172,7 @@ export function EnquiryStaffReplies({
         state={state}
         preview={preview}
         draftStatus={draft.state.status}
+        draftRefused={draft.state.refusal !== null}
         presence={presence}
         blockedReason={view.kind === "blocked_address" ? REPLY_COPY.blockedAddress : null}
         onTextChange={machine.setText}
