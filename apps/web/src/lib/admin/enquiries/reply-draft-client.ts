@@ -1,4 +1,4 @@
-import { type ReplyDraftView, replyDraftViewSchema } from "@/lib/data/http/admin-enquiries.schema";
+import type { ReplyDraftView } from "@/lib/data/http/admin-enquiries.schema";
 import { type ActionResult, actionFailure, actionSuccess } from "@/lib/forms/form-result";
 
 /**
@@ -8,6 +8,30 @@ import { type ActionResult, actionFailure, actionSuccess } from "@/lib/forms/for
  */
 const draftUrl = (enquiryId: string) =>
   `/admin/enquiries/${encodeURIComponent(enquiryId)}/reply-draft`;
+
+/**
+ * The shape the route answers with. Checked by hand, not with the zod schema: a runtime import of
+ * the schema file would put it in scripts shared by every page.
+ */
+function isView(value: unknown): value is ReplyDraftView {
+  if (typeof value !== "object" || value === null) return false;
+  const { draft, others } = value as { draft?: unknown; others?: unknown };
+  const draftOk =
+    draft === null ||
+    (typeof draft === "object" &&
+      typeof (draft as { body?: unknown }).body === "string" &&
+      typeof (draft as { savedAt?: unknown }).savedAt === "string");
+  return (
+    draftOk &&
+    Array.isArray(others) &&
+    others.every(
+      (o) =>
+        typeof o?.userId === "string" &&
+        typeof o?.name === "string" &&
+        typeof o?.savedAt === "string",
+    )
+  );
+}
 
 async function viewOf(res: Response): Promise<ActionResult<ReplyDraftView>> {
   const body = (await res.json().catch(() => null)) as { data?: unknown; error?: unknown } | null;
@@ -19,9 +43,8 @@ async function viewOf(res: Response): Promise<ActionResult<ReplyDraftView>> {
       typeof body?.error === "string" ? body.error : undefined,
     );
   }
-  const view = replyDraftViewSchema.safeParse(body?.data);
-  return view.success
-    ? actionSuccess(view.data)
+  return isView(body?.data)
+    ? actionSuccess(body.data)
     : actionFailure("The draft was not saved.", undefined, 502);
 }
 
