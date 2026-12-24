@@ -17,7 +17,8 @@ import {
  * stylesheet's text, so a changed rule changes a result.
  *
  *  - First screen: a priority or eager image is visible before it loads and never fades.
- *  - Below the fold: a lazy image waits for its load, then fades in over 200ms, opacity only.
+ *  - Below the fold: a lazy image waits for its load, then fades in over 700ms (150ms on staff
+ *    surfaces), opacity only.
  *  - JavaScript off: nothing marks an image loaded, so a lazy image is shown as it arrives.
  *  - Reduced motion: public products keep a 120ms fade; staff tools and LAX Account show it at once.
  */
@@ -84,7 +85,7 @@ const finishAll = (page: Page) =>
 /** The fade a lazy image plays when it loads, for this audience and motion setting (ms). */
 function expectedFade(who: Who, mode: Mode): number {
   const reduced = mode === "os-reduce" || mode === "force-reduce";
-  if (!reduced) return who === "staff" ? 150 : 200;
+  if (!reduced) return who === "staff" ? 150 : 700;
   return who === "public" ? 120 : 0;
 }
 
@@ -153,7 +154,13 @@ describe("below-the-fold images fade in once loaded", () => {
             expect(now).toEqual({ opacity: "1", running: {} });
           } else {
             expect(now.running).toEqual({
-              opacity: { duration: fade, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+              opacity: {
+                duration: fade,
+                easing:
+                  who === "staff" && fade === 150
+                    ? "cubic-bezier(0.2, 0, 0, 1)"
+                    : "cubic-bezier(0, 0, 0, 1)",
+              },
             });
           }
           await finishAll(page);
@@ -164,6 +171,107 @@ describe("below-the-fold images fade in once loaded", () => {
       });
     }
   }
+});
+
+describe("the frame's preview goes once the picture is opaque", () => {
+  const FRAME = (who: Who) => {
+    const density =
+      who === "staff" ? 'data-staff-ui data-lax-density="staff"' : 'data-lax-density="client"';
+    return `<div ${density}><div id="frame" class="lax-frame" style="background-image:url(${PIXEL});background-color:#112233"><img id="lazy" class="lax-image-fade" loading="lazy" src="${PIXEL}" alt="" width="40" height="40"></div></div>`;
+  };
+  const frameBackground = (page: Page) =>
+    page.evaluate(() => {
+      const style = getComputedStyle(document.getElementById("frame") as HTMLElement);
+      return { image: style.backgroundImage, color: style.backgroundColor };
+    });
+
+  for (const who of WHO) {
+    for (const mode of MODES) {
+      it(`${who}, ${mode}: loaded -> frame has no background (after the fade)`, async () => {
+        const page = await pageWith(browser, {
+          css: CSS,
+          body: FRAME(who),
+          htmlAttributes: htmlAttributes(who, mode),
+          reducedMotion:
+            mode === "os-reduce" || mode === "force-allow-os-reduce" ? "reduce" : "no-preference",
+        });
+        try {
+          const before = await frameBackground(page);
+          expect(before.image).toContain("url(");
+          expect(before.color).toBe("rgb(17, 34, 51)");
+          await markLoaded(page);
+          const after = await frameBackground(page);
+          if (expectedFade(who, mode) === 0) {
+            expect(after).toEqual({ image: "none", color: "rgba(0, 0, 0, 0)" });
+          } else {
+            // The picture is still fading in, so what it fades over stays.
+            expect(after.image).toContain("url(");
+            await finishAll(page);
+            expect(await frameBackground(page)).toEqual({
+              image: "none",
+              color: "rgba(0, 0, 0, 0)",
+            });
+          }
+        } finally {
+          await page.close();
+        }
+      });
+    }
+  }
+});
+
+describe("the frame's preview is centred and covers, like the picture over it", () => {
+  it("background-position 50% 50%, no-repeat, cover", async () => {
+    const page = await pageWith(browser, {
+      css: CSS,
+      body: `<div id="frame" class="lax-frame" style="width:80px;height:100px;background-image:url(${PIXEL})"><img id="pic" class="lax-image-fade" src="${PIXEL}" alt=""></div>`,
+      htmlAttributes: "",
+      reducedMotion: "no-preference",
+    });
+    try {
+      const style = await page.evaluate(() => {
+        const s = getComputedStyle(document.getElementById("frame") as HTMLElement);
+        return {
+          position: s.backgroundPosition,
+          repeat: s.backgroundRepeat,
+          size: s.backgroundSize,
+          fit: getComputedStyle(document.getElementById("pic") as HTMLElement).objectFit,
+        };
+      });
+      expect(style).toEqual({
+        position: "50% 50%",
+        repeat: "no-repeat",
+        size: "cover",
+        fit: "cover",
+      });
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("an eager picture that has loaded -> frame has no background at once", async () => {
+    const page = await pageWith(browser, {
+      css: CSS,
+      body: `<div id="frame" class="lax-frame" style="background-image:url(${PIXEL});background-color:#112233"><img id="eager" class="lax-image-fade" loading="eager" src="${PIXEL}" alt="" width="40" height="40"></div>`,
+      htmlAttributes: "",
+      reducedMotion: "no-preference",
+    });
+    try {
+      await markLoaded(page);
+      const frame = await page.evaluate(() => {
+        const el = document.getElementById("frame") as HTMLElement;
+        const style = getComputedStyle(el);
+        return {
+          image: style.backgroundImage,
+          color: style.backgroundColor,
+          transitions: el.getAnimations().length,
+        };
+      });
+      expect(frame).toEqual({ image: "none", color: "rgba(0, 0, 0, 0)", transitions: 0 });
+    } finally {
+      await page.close();
+    }
+  });
 });
 
 describe("JavaScript off", () => {
@@ -180,5 +288,50 @@ describe("JavaScript off", () => {
     } finally {
       await context.close();
     }
+  });
+});
+
+describe("the frame without JavaScript", () => {
+  it("drops its preview and plate, so a contained or transparent picture does not sit on them", async () => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const page = await context.newPage();
+      await page.setContent(
+        `<!doctype html><html><head><style>${CSS}</style></head><body><div id="frame" class="lax-frame" style="background-image:url(${PIXEL});background-color:#112233"><img class="lax-image-fade" loading="lazy" src="${PIXEL}" alt="" width="40" height="40"></div></body></html>`,
+      );
+      const frame = await page.evaluate(() => {
+        const style = getComputedStyle(document.getElementById("frame") as HTMLElement);
+        return { image: style.backgroundImage, color: style.backgroundColor };
+      });
+      expect(frame).toEqual({ image: "none", color: "rgba(0, 0, 0, 0)" });
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe("older browsers without allow-discrete", () => {
+  // Chromium here knows `allow-discrete`, so an old engine cannot be run; read the rules instead.
+  const css = IMAGE_FADE_SOURCE.replace(/\/\*[\s\S]*?\*\//g, "");
+  const supportsStart = css.indexOf("@supports (transition-behavior: allow-discrete)");
+  const supportsBlock = css.slice(supportsStart, css.indexOf("@media (scripting: none)"));
+  const NOT_LAZY = '.lax-frame:has(> .lax-image-fade:not([loading="lazy"]).opacity-100)';
+  const LAZY = '.lax-frame:has(> .lax-image-fade[loading="lazy"].opacity-100)';
+
+  it("clears a non-lazy frame outside @supports, with no transition", () => {
+    const at = css.indexOf(NOT_LAZY);
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(supportsStart);
+    const rule = css.slice(at, css.indexOf("}", at));
+    expect(rule).toContain("background-image: none !important");
+    expect(rule).not.toContain("allow-discrete");
+    expect(rule).not.toContain("transition");
+  });
+
+  it("clears a lazy frame only inside @supports (transition-behavior: allow-discrete)", () => {
+    expect(supportsStart).toBeGreaterThan(-1);
+    expect(supportsBlock).toContain(LAZY);
+    expect(supportsBlock).toContain("transition-behavior: allow-discrete");
+    expect(css.replace(supportsBlock, "")).not.toContain(LAZY);
   });
 });
