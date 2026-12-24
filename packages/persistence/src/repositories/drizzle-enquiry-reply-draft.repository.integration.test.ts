@@ -23,8 +23,22 @@ describe.skipIf(!OWNER_URL || !API_URL)(
       const tag = randomUUID().slice(0, 8);
       const [sam, jo] = [`draft-it-sam-${tag}`, `draft-it-jo-${tag}`];
       await owner.insert(user).values([
-        { id: sam, name: "Sam Fixture", email: `${sam}@integration.test`, emailVerified: true },
-        { id: jo, name: "Jo Fixture", email: `${jo}@integration.test`, emailVerified: true },
+        {
+          id: sam,
+          name: "Sam Fixture",
+          email: `${sam}@integration.test`,
+          emailVerified: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          id: jo,
+          name: "Jo Fixture",
+          email: `${jo}@integration.test`,
+          emailVerified: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
       ] as never);
       const [enquiry] = await owner
         .insert(marketingEnquiry)
