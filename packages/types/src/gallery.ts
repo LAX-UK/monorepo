@@ -5,6 +5,8 @@ export type GalleryImage = {
   width?: number;
   height?: number;
   blurDataURL?: string;
+  /** The picture's main colour as `#rrggbb`, drawn under it while it loads when there is no preview. */
+  dominantHex?: string;
 };
 
 /** Shared contract for dot pile, counter, and future position indicators (LSP). */
@@ -37,6 +39,7 @@ export function toGalleryImages(
     if (asset?.width != null) image.width = asset.width;
     if (asset?.height != null) image.height = asset.height;
     if (asset?.blurDataURL) image.blurDataURL = asset.blurDataURL;
+    if (asset?.dominantHex) image.dominantHex = asset.dominantHex;
     return image;
   });
 }

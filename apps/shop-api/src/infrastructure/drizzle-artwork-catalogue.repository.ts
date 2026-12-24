@@ -114,13 +114,14 @@ async function loadArtworkImages(
       alt: shopArtworkImage.alt,
       caption: shopArtworkImage.caption,
       blurDataUrl: shopMediaAsset.blurDataUrl,
+      dominantHex: shopMediaAsset.dominantHex,
     })
     .from(shopArtworkImage)
     .leftJoin(shopMediaAsset, eq(shopArtworkImage.mediaKey, shopMediaAsset.key))
     .where(eq(shopArtworkImage.artworkId, artworkId))
     .orderBy(asc(shopArtworkImage.position));
   return rows
-    .map((row) => {
+    .map((row): ArtworkImageReadModel | null => {
       const url = resolveMediaUrl(row.mediaKey);
       if (!url) return null;
       return {
@@ -128,6 +129,7 @@ async function loadArtworkImages(
         alt: row.alt,
         caption: row.caption,
         blurDataUrl: row.blurDataUrl,
+        dominantHex: row.dominantHex,
       };
     })
     .filter((row): row is ArtworkImageReadModel => row !== null);

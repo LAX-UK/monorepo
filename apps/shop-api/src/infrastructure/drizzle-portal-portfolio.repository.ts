@@ -5,6 +5,7 @@ import {
   shopCertificate,
   shopEdition,
   shopFulfilment,
+  shopMediaAsset,
   shopOrder,
   shopOrderLine,
   shopOriginalSale,
@@ -48,12 +49,15 @@ async function loadWorks(
       slug: shopArtwork.slug,
       title: shopArtwork.title,
       imageKey: shopArtwork.primaryImageUrl,
+      imageBlurDataUrl: shopMediaAsset.blurDataUrl,
+      imageDominantHex: shopMediaAsset.dominantHex,
       channel: shopArtwork.salesChannel,
       artistName: shopParty.displayName,
     })
     .from(shopArtwork)
     .innerJoin(shopArtist, eq(shopArtwork.artistId, shopArtist.id))
     .innerJoin(shopParty, eq(shopArtist.partyId, shopParty.id))
+    .leftJoin(shopMediaAsset, eq(shopMediaAsset.key, shopArtwork.primaryImageUrl))
     .where(inArray(shopArtwork.id, unique));
   return new Map(rows.map((row) => [row.artworkId, row]));
 }

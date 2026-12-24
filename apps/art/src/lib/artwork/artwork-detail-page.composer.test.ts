@@ -48,6 +48,37 @@ describe("composeArtworkDetailPage", () => {
     ]);
   });
 
+  it("keeps each picture's stored preview and colour for the stage to draw while it loads", async () => {
+    const services = fakeArtServices();
+    services.catalogue.getArtwork.mockResolvedValue(
+      artworkDetail({
+        images: [
+          {
+            url: "https://cdn.test/a.webp",
+            alt: null,
+            caption: null,
+            blurDataUrl: "data:image/jpeg;base64,AA",
+            dominantHex: "#112233",
+          },
+          { url: "https://cdn.test/b.webp", alt: null, caption: null, blurDataUrl: null },
+        ],
+      }),
+    );
+    services.catalogue.listArtworks.mockResolvedValue({ items: [] });
+
+    const result = await composeArtworkDetailPage(services, {
+      slug: "warm-basket",
+      enquireRequested: false,
+      siteUrl: SITE_URL,
+    });
+
+    const images = result.kind === "ok" ? result.vm.galleryImages : [];
+    expect(images.map(({ blurDataUrl, plate }) => ({ blurDataUrl, plate }))).toEqual([
+      { blurDataUrl: "data:image/jpeg;base64,AA", plate: "#112233" },
+      { blurDataUrl: undefined, plate: undefined },
+    ]);
+  });
+
   it("titles the related rail after where its works came from", async () => {
     const services = fakeArtServices();
     services.catalogue.getArtwork.mockResolvedValue(

@@ -16,6 +16,10 @@ type Props = {
   className?: string;
   imgClassName?: string;
   priority?: boolean;
+  /** The stored preview, drawn under the picture while it loads. */
+  blurDataURL?: string | undefined;
+  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. */
+  plate?: string | undefined;
 };
 
 /** MediaImage wired to the nearest AdaptiveMediaFrame sampling refs. */
@@ -29,6 +33,8 @@ export function AdaptiveFrameImage({
   className,
   imgClassName,
   priority = false,
+  blurDataURL,
+  plate,
 }: Props) {
   const { imgRef, onImageLoad } = useAdaptiveMediaImageProps();
 
@@ -43,6 +49,8 @@ export function AdaptiveFrameImage({
       imgRef={imgRef}
       onImageLoad={onImageLoad}
       priority={priority}
+      blurDataURL={blurDataURL}
+      plate={plate}
       crossOrigin="anonymous"
       imgClassName={cn(objectFit === "contain" ? "object-contain" : "object-cover", imgClassName)}
     />

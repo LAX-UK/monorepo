@@ -51,6 +51,11 @@ export const PublicArtworkImageSchema = Type.Object({
   alt: Type.Union([Type.String({ maxLength: 500 }), Type.Null()]),
   caption: Type.Union([Type.String({ maxLength: 1000 }), Type.Null()]),
   blurDataUrl: Type.Union([Type.String(), Type.Null()]),
+  /**
+   * The picture's main colour as `#rrggbb`, drawn under it while it loads when there is no
+   * preview. Optional so storefronts parse a response from an older shop-api.
+   */
+  dominantHex: Type.Optional(Type.Union([Type.String({ pattern: "^#[0-9a-f]{6}$" }), Type.Null()])),
 });
 
 export const PublicArtworkSummarySchema = Type.Object(
@@ -60,6 +65,15 @@ export const PublicArtworkSummarySchema = Type.Object(
     artistName: Type.String({ minLength: 1 }),
     artistSlug: Type.String({ minLength: 1 }),
     imageUrl: Type.Union([Type.String({ minLength: 1, maxLength: 2048 }), Type.Null()]),
+    /**
+     * The picture's stored preview, an inline image under 1 KB, drawn under the picture while it
+     * loads. Null when it is larger or not stored. Optional so storefronts parse an older shop-api.
+     */
+    imageBlurDataUrl: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+    /** The picture's main colour as `#rrggbb`; drawn when there is no preview. Optional like the preview. */
+    imagePlate: Type.Optional(
+      Type.Union([Type.String({ pattern: "^#[0-9a-f]{6}$" }), Type.Null()]),
+    ),
     saleState: PublicArtworkSaleStateSchema,
     dimensions: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     // 0215 fields stay optional so storefronts parse responses from an older shop-api.

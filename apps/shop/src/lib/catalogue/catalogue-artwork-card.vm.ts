@@ -1,6 +1,6 @@
 import type { ShopStatusPresentation } from "@/lib/presenters/shop-status-presentation";
 import { formatEditionAvailabilitySummary } from "@/lib/public-artwork-presenters";
-import type { PublicArtworkSummary } from "@auction/shop-contracts";
+import { type PublicArtworkSummary, artworkCardPreview } from "@auction/shop-contracts";
 import { formatGbpPence } from "@auction/shop-portal/vm";
 
 export type CatalogueArtworkCardVm = {
@@ -9,6 +9,10 @@ export type CatalogueArtworkCardVm = {
   artistName: string;
   artistSlug: string;
   imageUrl: string | null;
+  /** The picture's stored preview, drawn under it while it loads; absent when none is stored. */
+  imageBlurDataUrl?: string;
+  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. */
+  imagePlate?: string;
   dimensions: string | null;
   status: ShopStatusPresentation | null;
   /** "Limited edition of 24", or null when the size is not catalogued. */
@@ -59,6 +63,7 @@ export function toCatalogueArtworkCardVm(item: PublicArtworkSummary): CatalogueA
     artistName: item.artistName,
     artistSlug: item.artistSlug,
     imageUrl: item.imageUrl,
+    ...artworkCardPreview(item),
     dimensions: item.dimensions,
     status: resolveCatalogueArtworkCardBadge(item),
     editionLine: totalEditions > 0 ? `Limited edition of ${totalEditions}` : null,

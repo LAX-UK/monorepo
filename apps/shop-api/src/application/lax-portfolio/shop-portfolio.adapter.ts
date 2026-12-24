@@ -7,6 +7,7 @@ import type {
   LaxPortfolioItemV1,
 } from "@auction/lax-ecosystem";
 import { describeCertificateStatus, describeSnapshotPrint, printLabel } from "@auction/shop-domain";
+import { portfolioImagePreview } from "@auction/types";
 import type {
   PortalPortfolioFacts,
   PortfolioChannel,
@@ -42,6 +43,14 @@ export type ShopPortfolioContext = {
 };
 
 const CURRENCY = "GBP";
+
+/** The contract's `imageBlur` and `imagePlate` for a work, when its primary picture has them stored. */
+function workImagePreview(work: PortfolioWork) {
+  return portfolioImagePreview({
+    blurDataURL: work.imageBlurDataUrl,
+    dominantHex: work.imageDominantHex,
+  });
+}
 
 /** Order states in which the buyer has paid, fully or in part. */
 const PAID_ORDER_STATUSES: ReadonlySet<string> = new Set([
@@ -201,6 +210,7 @@ function editionItem(
     title: work.title,
     artist: work.artistName,
     image: ctx.imageUrl(work.imageKey),
+    ...workImagePreview(work),
     acquiredAt: (purchase?.paidAt ?? fact.createdAt).toISOString(),
     status,
     paid,
@@ -231,6 +241,7 @@ function originalItem(fact: PortfolioOriginalFact, ctx: ShopPortfolioContext): L
     title: fact.work.title,
     artist: fact.work.artistName,
     image: ctx.imageUrl(fact.work.imageKey),
+    ...workImagePreview(fact.work),
     acquiredAt: fact.updatedAt.toISOString(),
     status,
     paid: { lines: [{ kind: "price", amount: fact.salePricePence, currency: CURRENCY }] },
@@ -255,6 +266,7 @@ function pendingLineItem(
     title: fact.work.title,
     artist: fact.work.artistName,
     image: ctx.imageUrl(fact.work.imageKey),
+    ...workImagePreview(fact.work),
     acquiredAt: fact.createdAt.toISOString(),
     status: "awaiting_payment",
     paid,
@@ -293,6 +305,7 @@ function settledLineItem(
     title: fact.work.title,
     artist: fact.work.artistName,
     image: ctx.imageUrl(fact.work.imageKey),
+    ...workImagePreview(fact.work),
     acquiredAt: fact.createdAt.toISOString(),
     status: "sold",
     paid,
@@ -311,6 +324,7 @@ function saleItem(fact: PortfolioSaleFact, ctx: ShopPortfolioContext): LaxPortfo
     title: fact.work.title,
     artist: fact.work.artistName,
     image: ctx.imageUrl(fact.work.imageKey),
+    ...workImagePreview(fact.work),
     acquiredAt: fact.createdAt.toISOString(),
     status: fact.status === "paid" ? "payout_paid" : "payout_pending",
     paid: { lines: [] },

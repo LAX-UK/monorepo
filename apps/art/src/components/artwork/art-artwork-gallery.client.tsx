@@ -10,6 +10,10 @@ import { useRef, useState } from "react";
 export type ArtworkGalleryImage = {
   url: string;
   alt: string;
+  /** The picture's stored preview, drawn under it while it loads. */
+  blurDataUrl?: string;
+  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. */
+  plate?: string;
 };
 
 type Props = {
@@ -47,6 +51,8 @@ export function ArtArtworkGallery({ images, stageRatio = null, priority = false 
           sizes="(min-width: 64rem) 55vw, 100vw"
           label={ART_MEDIA_LABELS.artwork}
           priority={priority}
+          blurDataURL={active.blurDataUrl}
+          plate={active.plate}
           className="absolute inset-0 size-full"
           imgClassName="object-contain"
           imgRef={imgRef}
@@ -80,6 +86,8 @@ export function ArtArtworkGallery({ images, stageRatio = null, priority = false 
                   alt=""
                   aspect={[5, 6]}
                   sizes="5rem"
+                  blurDataURL={image.blurDataUrl}
+                  plate={image.plate}
                   label={ART_MEDIA_LABELS.artwork}
                   className="absolute inset-0 size-full"
                   imgClassName="object-cover"

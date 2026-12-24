@@ -83,6 +83,10 @@ export type SaleLotCardVM = {
   lotLabel: string | null;
   title: string;
   imageUrl: string | null;
+  /** The picture's stored preview, drawn under it while it loads; absent when the list had none. */
+  imageBlurDataURL?: string;
+  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. */
+  imagePlate?: string;
   imageAlt: string;
   /** How the lot's department shows its picture on a card. */
   displayStyle: DepartmentDisplayStyle;

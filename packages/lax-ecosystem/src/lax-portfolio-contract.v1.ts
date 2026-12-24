@@ -150,6 +150,15 @@ export const LaxPortfolioItemV1 = Type.Object({
   title: Type.String(),
   artist: Type.String(),
   image: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+  /**
+   * The picture's stored preview (an inline image under 1 KB), drawn under it while it loads.
+   * Optional so payloads from before the field stay valid. Deliberately not constrained further
+   * here: a malformed value must never make the whole response invalid, so the account draws it
+   * only if it passes the kit's own check (`previewLayerStyle`) and shows the hatch otherwise.
+   */
+  imageBlur: Type.Optional(Type.String()),
+  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. Optional like `imageBlur`. */
+  imagePlate: Type.Optional(Type.String()),
   acquiredAt: isoDateTimeSchema,
   status: stringEnum(LAX_PORTFOLIO_ITEM_STATUSES),
   /**

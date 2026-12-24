@@ -30,6 +30,8 @@ export type BidPortfolioContext = {
   legalName: string;
   /** Public URL for a stored media key, or null when the work has no usable image. */
   imageUrl(key: string | null): string | null;
+  /** The stored preview and main colour of the work's picture; empty when none is stored. */
+  imagePreview(key: string | null): { imageBlur?: string; imagePlate?: string };
 };
 
 const PAYMENT_CURRENCY = "GBP";
@@ -188,6 +190,7 @@ function wonLotItem(
     title: lot.title,
     artist: lot.artistName ?? "",
     image: ctx.imageUrl(lot.firstImageKey),
+    ...ctx.imagePreview(lot.firstImageKey),
     acquiredAt: lot.endedAt.toISOString(),
     status,
     paid: { lines: costLines(lot.hammerPrice, total ?? undefined) },
@@ -217,6 +220,7 @@ function sellerLotItem(lot: BidSellerLotFact, ctx: BidPortfolioContext): LaxPort
     title: lot.title,
     artist: lot.artistName ?? "",
     image: ctx.imageUrl(lot.firstImageKey),
+    ...ctx.imagePreview(lot.firstImageKey),
     acquiredAt: lot.occurredAt.toISOString(),
     status: sellerLotStatus(lot),
     paid: { lines: [] },
@@ -253,6 +257,7 @@ export function buildBidPortfolioItems(
       title: submission.title,
       artist: "",
       image: ctx.imageUrl(submission.firstImageKey),
+      ...ctx.imagePreview(submission.firstImageKey),
       acquiredAt: submission.createdAt.toISOString(),
       status: "consigned",
       paid: { lines: [] },

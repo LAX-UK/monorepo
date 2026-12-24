@@ -26,6 +26,7 @@ import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { lotCatalogHref } from "@/lib/marketing/catalog-links";
 import { MARKETING_CATALOG_LIST_SHELL } from "@/lib/marketing/chrome";
+import { lotImagePreview } from "@/lib/media/lot-image-preview";
 import { LOT_CARD_GRID_SLOTS } from "@/lib/media/overlay-slot-presets";
 import { lotStatusBadgeProps } from "@/lib/presenters/lot-status-badge-props";
 import { lotPath } from "@/lib/seo/url";
@@ -139,6 +140,7 @@ function CatalogLotCard({
   });
   const status = <LotStatusOverlay lot={lot} />;
   const saleTitle = lot.saleId ? saleTitles?.[lot.saleId] : undefined;
+  const preview = lotImagePreview(lot);
   return (
     <AdaptiveMediaFrame
       src={lot.images[0]}
@@ -165,6 +167,8 @@ function CatalogLotCard({
             objectFit={fit}
             sizes={sizes}
             label="Lot artwork"
+            blurDataURL={preview.imageBlurDataURL}
+            plate={preview.imagePlate}
           />
         }
         badge={owned ? <OwnerBadge owned /> : null}

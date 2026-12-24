@@ -126,6 +126,30 @@ describe("product page view model", () => {
     expect(buildGalleryImages(detail({ imageUrl: null }))).toEqual([]);
   });
 
+  it("keeps each picture's stored preview and colour for the stage to draw while it loads", () => {
+    expect(
+      buildGalleryImages(
+        detail({
+          images: [
+            {
+              url: "/a.webp",
+              alt: "Front",
+              caption: null,
+              blurDataUrl: "data:image/jpeg;base64,AA",
+              dominantHex: "#112233",
+            },
+            { url: "/b.webp", alt: null, caption: null, blurDataUrl: null, dominantHex: "#445566" },
+            { url: "/c.webp", alt: null, caption: null, blurDataUrl: null },
+          ],
+        }),
+      ).map(({ url, blurDataUrl, plate }) => ({ url, blurDataUrl, plate })),
+    ).toEqual([
+      { url: "/a.webp", blurDataUrl: "data:image/jpeg;base64,AA", plate: "#112233" },
+      { url: "/b.webp", blurDataUrl: undefined, plate: "#445566" },
+      { url: "/c.webp", blurDataUrl: undefined, plate: undefined },
+    ]);
+  });
+
   it("heads the buy column: the eyebrow from the facts, the title with its year, the artist", () => {
     const vm = page(
       detail({

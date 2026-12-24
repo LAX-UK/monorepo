@@ -134,6 +134,8 @@ export function ArtworkGallery({ title, gallery }: { title: string; gallery: Art
               label={SHOP_MEDIA_LABELS.artwork}
               sizes="(min-width: 64rem) 58vw, 100vw"
               priority={active === 0}
+              blurDataURL={activeImage.blurDataUrl}
+              plate={activeImage.plate}
               className="absolute inset-0 size-full"
               imgClassName="object-contain"
             />
@@ -217,6 +219,8 @@ export function ArtworkGallery({ title, gallery }: { title: string; gallery: Art
                       alt=""
                       label={SHOP_MEDIA_LABELS.artwork}
                       sizes="4.5rem"
+                      blurDataURL={image.blurDataUrl}
+                      plate={image.plate}
                       className="absolute inset-0 size-full"
                       imgClassName="object-contain"
                     />

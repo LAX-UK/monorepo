@@ -53,6 +53,8 @@ export function HomeLot({
           alt=""
           label="Lot artwork"
           sizes={sizes}
+          blurDataURL={lot.imageBlurDataURL}
+          plate={lot.imagePlate}
         />
       }
       save={

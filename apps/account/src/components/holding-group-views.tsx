@@ -103,7 +103,12 @@ function groupParts({ group, imageOrigins }: GroupViewProps, size: string) {
     title: item.title,
     copyCount: group.rows.length,
     thumbnail: (
-      <WorkThumbnail src={safeImageUrl(item.image, imageOrigins)} className={`${size} shrink-0`} />
+      <WorkThumbnail
+        src={safeImageUrl(item.image, imageOrigins)}
+        blurDataURL={item.imageBlur}
+        plate={item.imagePlate}
+        className={`${size} shrink-0`}
+      />
     ),
     details: item.artist ? (
       <span className="block text-xs text-on-surface-variant">{item.artist}</span>

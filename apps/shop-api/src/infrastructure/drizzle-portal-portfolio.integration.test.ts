@@ -7,6 +7,7 @@ import {
   shopDocument,
   shopEdition,
   shopFulfilment,
+  shopMediaAsset,
   shopOrder,
   shopOrderLine,
   shopOriginalSale,
@@ -78,6 +79,16 @@ describe.skipIf(!ownerUrl)("portal portfolio reader (integration)", () => {
           importKey: `portfolio:${artworkId}`,
           salesChannel,
           hasCertificate,
+        });
+        // The bought work's picture has a stored preview and colour; the others have no asset row.
+        await tx.insert(shopMediaAsset).values({
+          key: "artworks/bought.jpg",
+          kind: "artwork_image",
+          status: "active",
+          contentType: "image/jpeg",
+          byteSize: 1,
+          blurDataUrl: "data:image/jpeg;base64,AAAA",
+          dominantHex: "#102030",
         });
         await tx
           .insert(shopArtwork)
@@ -260,6 +271,8 @@ describe.skipIf(!ownerUrl)("portal portfolio reader (integration)", () => {
             title: "bought",
             artistName: "Ines Okafor",
             imageKey: "artworks/bought.jpg",
+            imageBlurDataUrl: "data:image/jpeg;base64,AAAA",
+            imageDominantHex: "#102030",
             channel: "shop",
           },
           purchase: {
@@ -270,6 +283,10 @@ describe.skipIf(!ownerUrl)("portal portfolio reader (integration)", () => {
             unitPricePence: 45_000,
             fulfilmentStatus: "in_transit",
           },
+        });
+        expect(byId.get(offeredEdition)?.work).toMatchObject({
+          imageBlurDataUrl: null,
+          imageDominantHex: null,
         });
         expect(byId.get(offeredEdition)).toMatchObject({
           listingStatus: "authorised",

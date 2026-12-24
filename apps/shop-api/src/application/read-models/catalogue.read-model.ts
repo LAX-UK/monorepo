@@ -17,6 +17,8 @@ export type ArtworkImageReadModel = {
   alt: string | null;
   caption: string | null;
   blurDataUrl: string | null;
+  /** The picture's main colour as `#rrggbb`; null until it has been read. */
+  dominantHex?: string | null;
 };
 
 export type ArtworkObjectType =
@@ -65,6 +67,10 @@ export type ArtworkSummaryReadModel = {
   artistName: string;
   artistSlug: string;
   imageUrl: string | null;
+  /** The picture's preview when it is small enough for a list (see `listPreview`); else null. */
+  imageBlurDataUrl?: string | null;
+  /** The picture's main colour as `#rrggbb`. */
+  imagePlate?: string | null;
   saleState: ArtworkSaleState;
   dimensions: string | null;
   dimensionsCmDisplay: string | null;

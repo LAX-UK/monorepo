@@ -13,6 +13,10 @@ export type HomeLotCard = {
   title: string;
   artistName: string | null;
   imageUrl: string | null;
+  /** The picture's stored preview, drawn under it while it loads; absent when the list had none. */
+  imageBlurDataURL?: string;
+  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. */
+  imagePlate?: string;
   /** What the picture shows, for the quick look that enlarges it; the card itself is named by its title. */
   imageAlt: string;
   /** How the lot's department shows its picture on a card. */

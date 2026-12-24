@@ -3,7 +3,11 @@ import {
   isArtworkEnquiryAvailable,
   resolveArtworkPriceLabel,
 } from "@/lib/presenters/artwork-commerce.presenter";
-import type { PortalSavedArtwork, PublicArtworkSummary } from "@auction/shop-contracts";
+import {
+  type PortalSavedArtwork,
+  type PublicArtworkSummary,
+  artworkCardPreview,
+} from "@auction/shop-contracts";
 
 export type CatalogueArtworkCardVm = {
   slug: string;
@@ -11,6 +15,10 @@ export type CatalogueArtworkCardVm = {
   artistName: string;
   artistHref: string;
   imageUrl: string | null;
+  /** The picture's stored preview, drawn under it while it loads; absent when none is stored. */
+  imageBlurDataUrl?: string;
+  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. */
+  imagePlate?: string;
   /** “year · medium · dimensions”; null hides the line. */
   metaLine: string | null;
   /** “£850.00”, “Price on request”, “Sold”; null when unknown (saved items). */
@@ -43,6 +51,7 @@ export function toCatalogueArtworkCardVm(
     artistName: item.artistName,
     artistHref: artistHref(item.artistSlug),
     imageUrl: item.imageUrl,
+    ...artworkCardPreview(item),
     metaLine: formatArtworkMetaLine(item),
     priceLabel: resolveArtworkPriceLabel(item),
     href: artworkHref(item.slug),

@@ -454,6 +454,10 @@
       "types": "./dist/media/media-image.d.ts",
       "default": "./dist/media/media-image.js"
     },
+    "./media/media-preview-layer": {
+      "types": "./dist/media/media-preview-layer.d.ts",
+      "default": "./dist/media/media-preview-layer.js"
+    },
     "./media/media-image.server": {
       "types": "./dist/media/media-image.server.d.ts",
       "default": "./dist/media/media-image.server.js"

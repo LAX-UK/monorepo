@@ -1,5 +1,5 @@
 import { isIndexableObject } from "@/lib/data/http/object-guards";
-import type { GalleryImage } from "@auction/types";
+import { type GalleryImage, listPlate } from "@auction/types";
 
 /** Reads the enriched image list an API payload carries beside a list of image URLs. */
 export function parseGalleryImages(raw: unknown): GalleryImage[] | undefined {
@@ -16,6 +16,8 @@ export function parseGalleryImages(raw: unknown): GalleryImage[] | undefined {
     if (typeof entry.height === "number") image.height = entry.height;
     if (typeof entry.blurDataURL === "string" && entry.blurDataURL)
       image.blurDataURL = entry.blurDataURL;
+    const plate = listPlate(typeof entry.dominantHex === "string" ? entry.dominantHex : null);
+    if (plate) image.dominantHex = plate;
     out.push(image);
   }
   return out.length > 0 ? out : undefined;

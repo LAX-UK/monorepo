@@ -34,7 +34,14 @@ import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
  * rendering.
  */
 
-export type ArtworkGalleryImageVm = { url: string; alt: string };
+export type ArtworkGalleryImageVm = {
+  url: string;
+  alt: string;
+  /** The picture's stored preview, drawn under it while it loads; absent when none is stored. */
+  blurDataUrl?: string;
+  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. */
+  plate?: string;
+};
 
 export type ArtworkGalleryVm = {
   /** What the work looks like, for the stage when it has no picture yet. */
@@ -132,20 +139,38 @@ export function artworkImageAlt(artwork: AltSubject): string {
   return artworkAlt(altSubject(artwork));
 }
 
+type PicturePreview = { blurDataUrl?: string; plate?: string };
+
+/** What a picture's stage draws under it while it loads; absent values stay absent. */
+function picturePreview(image: {
+  blurDataUrl?: string | null | undefined;
+  dominantHex?: string | null | undefined;
+}): PicturePreview {
+  return {
+    ...(image.blurDataUrl ? { blurDataUrl: image.blurDataUrl } : {}),
+    ...(image.dominantHex ? { plate: image.dominantHex } : {}),
+  };
+}
+
 /** Every image the API returns, in order; the primary image alone for older records. */
 export function buildGalleryImages(artwork: PublicArtworkDetail): ArtworkGalleryImageVm[] {
   const seen = new Set<string>();
-  const pictures: Array<{ url: string; staffAlt: string | null | undefined }> = [];
+  const pictures: Array<{
+    url: string;
+    staffAlt: string | null | undefined;
+    preview: PicturePreview;
+  }> = [];
   for (const image of artwork.images ?? []) {
     if (!image.url || seen.has(image.url)) continue;
     seen.add(image.url);
-    pictures.push({ url: image.url, staffAlt: image.alt });
+    pictures.push({ url: image.url, staffAlt: image.alt, preview: picturePreview(image) });
   }
   if (pictures.length === 0 && artwork.imageUrl) {
-    pictures.push({ url: artwork.imageUrl, staffAlt: null });
+    pictures.push({ url: artwork.imageUrl, staffAlt: null, preview: {} });
   }
-  return pictures.map(({ url, staffAlt }, i) => ({
+  return pictures.map(({ url, staffAlt, preview }, i) => ({
     url,
+    ...preview,
     alt: artworkAlt({
       ...altSubject(artwork),
       staffAlt,

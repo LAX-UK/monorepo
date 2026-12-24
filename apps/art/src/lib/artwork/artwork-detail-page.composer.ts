@@ -72,7 +72,14 @@ export type ArtworkSpecialistContactVm =
   | { kind: "ready"; viewer: ArtViewerState }
   | { kind: "unavailable" };
 
-export type ArtworkGalleryImageVm = { url: string; alt: string };
+export type ArtworkGalleryImageVm = {
+  url: string;
+  alt: string;
+  /** The picture's stored preview, drawn under it while it loads; absent when none is stored. */
+  blurDataUrl?: string;
+  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. */
+  plate?: string;
+};
 
 export type ArtworkArtistVm = {
   slug: string;
@@ -319,12 +326,18 @@ function buildGalleryImages(artwork: PublicArtworkDetail): ArtworkGalleryImageVm
   const listed = (artwork.images ?? []).filter((image) => image.url);
   const pictures =
     listed.length > 0
-      ? listed.map((image) => ({ url: image.url, staffAlt: image.alt }))
+      ? listed.map((image) => ({
+          url: image.url,
+          staffAlt: image.alt,
+          ...(image.blurDataUrl ? { blurDataUrl: image.blurDataUrl } : {}),
+          ...(image.dominantHex ? { plate: image.dominantHex } : {}),
+        }))
       : artwork.imageUrl
         ? [{ url: artwork.imageUrl, staffAlt: null }]
         : [];
-  return pictures.map(({ url, staffAlt }, i) => ({
+  return pictures.map(({ url, staffAlt, ...preview }, i) => ({
     url,
+    ...preview,
     alt: artworkAlt({
       title: artwork.title,
       artist: artwork.artistName,
