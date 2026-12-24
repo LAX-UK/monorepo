@@ -14,6 +14,8 @@ import type { MenuAuctions } from "@/lib/marketing/menu-auctions";
 import { loadCachedMenuAuctions } from "@/lib/marketing/menu-auctions.server";
 import type { MenuResults } from "@/lib/marketing/menu-results";
 import { loadCachedMenuResults } from "@/lib/marketing/menu-results.server";
+import type { MenuSellPromo } from "@/lib/marketing/menu-sell-promo";
+import { loadCachedMenuSellPromo } from "@/lib/marketing/menu-sell-promo.server";
 import { applyNavActivity } from "@/lib/marketing/nav-activity";
 import { loadNavActivity } from "@/lib/marketing/nav-activity.server";
 import { cache } from "react";
@@ -63,6 +65,8 @@ export type CachedMegaMenu = {
   auctions: MenuAuctions | null;
   /** Null when there is nothing to show; Results is then the plain link. */
   results: MenuResults | null;
+  /** Null when staff set no Sell cover; the Sell panel is then the plain list. */
+  sellPromo: MenuSellPromo | null;
 };
 
 /**
@@ -70,11 +74,12 @@ export type CachedMegaMenu = {
  * point at an empty live list are left out, using what the catalogue holds this minute.
  */
 export const loadCachedMegaMenu = cache(async (): Promise<CachedMegaMenu> => {
-  const [activity, artists, auctions, results] = await Promise.all([
+  const [activity, artists, auctions, results, sellPromo] = await Promise.all([
     loadNavActivity(),
     loadMenuArtistsOrNone(),
     loadCachedMenuAuctions(),
     loadCachedMenuResults(),
+    loadCachedMenuSellPromo(),
   ]);
   const base = applyNavActivity(getMarketingMegaMenuSections(), activity);
   return {
@@ -82,5 +87,6 @@ export const loadCachedMegaMenu = cache(async (): Promise<CachedMegaMenu> => {
     artists,
     auctions,
     results,
+    sellPromo,
   };
 });

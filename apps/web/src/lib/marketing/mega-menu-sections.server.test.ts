@@ -22,6 +22,11 @@ vi.mock("@/lib/marketing/menu-results.server", () => ({
   loadCachedMenuResults: () => loadCachedMenuResults(),
 }));
 
+const loadCachedMenuSellPromo = vi.fn();
+vi.mock("@/lib/marketing/menu-sell-promo.server", () => ({
+  loadCachedMenuSellPromo: () => loadCachedMenuSellPromo(),
+}));
+
 const fetchPublicArtistBrowse = vi.fn();
 vi.mock("@/lib/data/http/artist.reader", () => ({
   fetchPublicArtistBrowse: (...args: unknown[]) => fetchPublicArtistBrowse(...args),
@@ -36,6 +41,8 @@ describe("loadCachedMegaMenu", () => {
     loadCachedMenuAuctions.mockResolvedValue(null);
     loadCachedMenuResults.mockReset();
     loadCachedMenuResults.mockResolvedValue(null);
+    loadCachedMenuSellPromo.mockReset();
+    loadCachedMenuSellPromo.mockResolvedValue(null);
     vi.stubEnv("NEXT_PUBLIC_ENABLE_ARTISTS", "true");
   });
 
@@ -112,5 +119,13 @@ describe("loadCachedMegaMenu", () => {
     loadCachedMenuResults.mockResolvedValueOnce(menu);
     expect((await loadCachedMegaMenu()).results).toBe(menu);
     expect((await loadCachedMegaMenu()).results).toBeNull();
+  });
+
+  it("hands the Sell promo to the header, or none while staff set no Sell cover", async () => {
+    fetchPublicArtistBrowse.mockResolvedValue({ rows: [] });
+    const promo = { title: "Start a submission" };
+    loadCachedMenuSellPromo.mockResolvedValueOnce(promo);
+    expect((await loadCachedMegaMenu()).sellPromo).toBe(promo);
+    expect((await loadCachedMegaMenu()).sellPromo).toBeNull();
   });
 });

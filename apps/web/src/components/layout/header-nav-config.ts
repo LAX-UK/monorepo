@@ -30,7 +30,8 @@ export type MegaMenuSection = {
   viewAllLabel?: string;
   /**
    * Names the phone menu lists ahead of `items`, for a section whose desktop panel shows them as
-   * pictures in `aside`. The desktop bar ignores them.
+   * pictures in `aside`, or draws its links in `aside` itself and so leaves `items` empty. The
+   * desktop bar ignores them.
    */
   featuredLinks?: MegaMenuLink[];
   /**

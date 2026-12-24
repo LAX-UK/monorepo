@@ -157,6 +157,12 @@
   width: 12.5rem;
 }
 
+/* A section whose aside draws all its own links leaves no links in the Browse block: the block,
+   heading included, takes no room. */
+.header-megamenu__browse:not(:has(a)) {
+  display: none;
+}
+
 @media (min-width: 80rem) {
   .header-megamenu__with-aside {
     gap: 4rem;
