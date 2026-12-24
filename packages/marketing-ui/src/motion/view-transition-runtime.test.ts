@@ -3,31 +3,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import postcss from "postcss";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installFakeViewTransitions, stubReducedMotionQuery } from "../testing/view-transitions";
 import { withViewTransition } from "./view-transition-runtime";
-
-/** `document.startViewTransition` with the browser's ordering: the update runs in a later task. */
-function installFakeViewTransitions() {
-  const start = vi.fn((update: () => void) => {
-    setTimeout(update, 0);
-    return { finished: Promise.resolve() };
-  });
-  (document as { startViewTransition?: unknown }).startViewTransition = start;
-  return {
-    start,
-    flush: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
-    uninstall: () => {
-      (document as { startViewTransition?: unknown }).startViewTransition = undefined;
-    },
-  };
-}
-
-/** Stubs `matchMedia` so only the reduced-motion query matches, when `reduced` is true. */
-function stubReducedMotionQuery(reduced: boolean) {
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((query: string) => ({ matches: query.includes("reduced-motion") ? reduced : false })),
-  );
-}
 
 describe("withViewTransition", () => {
   const root = document.documentElement;
@@ -141,12 +118,30 @@ describe("view transition CSS", () => {
       expect(decl(rule, "animation-duration")).toBe("var(--lax-motion-morph)");
       expect(decl(rule, "animation-timing-function")).toBe("var(--lax-ease-emphasize)");
     }
-    const named = viewer.find((r) => decl(r, "view-transition-name") === "lax-viewer-picture");
-    expect(named && selectors(named)).toEqual([
+    // Across every rule, not just the viewer's: exactly one selector names the picture, and it is
+    // the viewer-marked one, so the name never leaks into the theme, admin or unmarked changes.
+    const naming = rules.filter((r) => decl(r, "view-transition-name") === "lax-viewer-picture");
+    expect(naming.flatMap(selectors)).toEqual([
       ':root[data-view-transition="viewer"] [data-viewer-stage-image]',
     ]);
     // Closing has no marker and no morph back: no rule here styles a close.
     expect(css).not.toMatch(/data-view-transition="viewer-close"/);
+  });
+
+  it("marks only the theme, viewer and admin kinds", () => {
+    const kinds = new Set<string>();
+    for (const rule of rules) {
+      for (const selector of selectors(rule)) {
+        for (const match of selector.matchAll(
+          /\[data-view-transition\s*[~|^$*]?=\s*("[^"]*"|'[^']*'|[^\]\s]+)/g,
+        )) {
+          kinds.add((match[1] ?? "").replace(/^["']|["']$/g, ""));
+        }
+      }
+    }
+    const allowed = new Set(["theme", "viewer", "admin"]);
+    expect(kinds.size).toBeGreaterThan(0);
+    expect([...kinds].filter((kind) => !allowed.has(kind))).toEqual([]);
   });
 
   it("keeps the transition layer from taking clicks", () => {

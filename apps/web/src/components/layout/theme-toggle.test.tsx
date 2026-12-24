@@ -1,7 +1,10 @@
 /** @vitest-environment jsdom */
 import { useViewTransitionRouter } from "@/lib/hooks/use-view-transition-router";
-import { installFakeViewTransitions, stubReducedMotionQuery } from "@/test/fake-view-transitions";
 import { withViewTransition } from "@auction/marketing-ui/motion/view-transition-runtime";
+import {
+  installFakeViewTransitions,
+  stubReducedMotionQuery,
+} from "@auction/marketing-ui/testing/view-transitions";
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeToggle } from "./theme-toggle";

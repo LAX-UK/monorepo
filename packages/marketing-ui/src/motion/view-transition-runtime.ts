@@ -6,7 +6,8 @@
  * `<html data-view-transition="...">` while it runs. A transition started here is unmarked, which
  * the stylesheet times as the public page change (the lot image morph). A caller that needs other
  * timing marks its own kind from the transition it gets back (the admin router marks `"admin"`);
- * the artwork viewer marks `"viewer"` through its own `openWithMorph`, and the theme toggle marks `"theme"` through the shared `revealThemeFromToggle`
+ * the artwork viewer marks `"viewer"` through its own `openWithMorph`, and the theme toggle marks
+ * `"theme"` through the shared `revealThemeFromToggle`
  * (`@auction/marketing-ui/motion/theme-view-transition`) and does not import this module, so the
  * shared layout carries none of it.
  *

@@ -518,6 +518,10 @@
       "types": "./dist/product-copy/product-copy.d.ts",
       "default": "./dist/product-copy/product-copy.js"
     },
+    "./testing/view-transitions": {
+      "types": "./dist/testing/view-transitions.d.ts",
+      "default": "./dist/testing/view-transitions.js"
+    },
     "./split-filter-sheet": {
       "types": "./dist/split-filter-sheet.d.ts",
       "default": "./dist/split-filter-sheet.js"
@@ -559,11 +563,11 @@
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
     "@types/react": "^19.1.13",
-    "postcss": "^8.5.9",
     "@types/react-dom": "^19.1.9",
     "@vitejs/plugin-react": "^4.7.0",
     "axe-core": "4.11.4",
     "jsdom": "^25.0.1",
+    "postcss": "^8.5.9",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "typescript": "^5.7.3",
