@@ -1,17 +1,30 @@
 import { describe, expect, it, vi } from "vitest";
 import { loadAdminClientsListPage } from "./load-clients-list-page";
 
-const { getList, getRecordedFrom } = vi.hoisted(() => ({
+const { getList, getRecording, getSummary } = vi.hoisted(() => ({
   getList: vi.fn(),
-  getRecordedFrom: vi.fn(),
+  getRecording: vi.fn(),
+  getSummary: vi.fn(),
 }));
 
 vi.mock("@/lib/data/http/admin-users.reader", () => ({
   getAdminUserList: getList,
-  getLaxAuctionsRecordedFrom: getRecordedFrom,
+}));
+vi.mock("@/lib/data/http/admin-lax-auctions-summary.server", () => ({
+  getAdminLaxAuctionsRecording: getRecording,
+  getAdminLaxAuctionsSummary: getSummary,
 }));
 
-const clientsAccess = { canOpenClients: true };
+const EMPTY_PAGE = {
+  rows: [],
+  total: 0,
+  offset: 0,
+  limit: 50,
+  summary: { total: 0, active: 0, suspended: 0, emailVerified: 0, kycVerified: 0 },
+  hasNextPage: false,
+};
+const NOT_STARTED = { recordingStarted: false };
+const STARTED = { recordingStarted: true, recordedFrom: "2027-01-11T00:00:00.000Z" };
 
 describe("loadAdminClientsListPage", () => {
   it("returns authoritative summary from API meta", async () => {
@@ -30,10 +43,10 @@ describe("loadAdminClientsListPage", () => {
       hasNextPage: false,
     });
 
-    const result = await loadAdminClientsListPage(
-      { offset: "25", emailVerified: "1" },
-      clientsAccess,
-    );
+    const result = await loadAdminClientsListPage({
+      offset: "25",
+      emailVerified: "1",
+    });
 
     expect(result.loadError).toBeNull();
     expect(result.summary.active).toBe(35);
@@ -50,12 +63,13 @@ describe("loadAdminClientsListPage", () => {
       summary: { total: 0, active: 0, suspended: 0, emailVerified: 0, kycVerified: 0 },
       hasNextPage: false,
     });
-    getRecordedFrom.mockResolvedValue("2027-01-11T00:00:00.000Z");
+    getRecording.mockResolvedValue(STARTED);
 
-    const result = await loadAdminClientsListPage(
-      { laxAuctions: "existing", laxFirstFrom: "2027-02-22", laxFirstTo: "2027-02-28" },
-      clientsAccess,
-    );
+    const result = await loadAdminClientsListPage({
+      laxAuctions: "existing",
+      laxFirstFrom: "2027-02-22",
+      laxFirstTo: "2027-02-28",
+    });
 
     expect(result.model.listQueryParams).toMatchObject({
       laxAuctions: "existing",
@@ -66,36 +80,25 @@ describe("loadAdminClientsListPage", () => {
     expect(result.laxAuctions).toEqual({ recordedFrom: "2027-01-11T00:00:00.000Z" });
   });
 
-  it("shows nothing LAX Auctions before recording starts, or to a role that cannot open Clients", async () => {
-    getList.mockResolvedValue({
-      rows: [],
-      total: 0,
-      offset: 0,
-      limit: 50,
-      summary: { total: 0, active: 0, suspended: 0, emailVerified: 0, kycVerified: 0 },
-      hasNextPage: false,
-    });
-    getRecordedFrom.mockResolvedValue(null);
-    expect((await loadAdminClientsListPage({}, clientsAccess)).laxAuctions).toBeNull();
+  it("shows nothing LAX Auctions before recording starts", async () => {
+    getList.mockResolvedValue(EMPTY_PAGE);
+    getRecording.mockResolvedValue(NOT_STARTED);
+    expect((await loadAdminClientsListPage({})).laxAuctions).toBeNull();
+  });
 
-    getRecordedFrom.mockClear();
-    getRecordedFrom.mockResolvedValue("2027-01-11T00:00:00.000Z");
-    const denied = await loadAdminClientsListPage({}, { canOpenClients: false });
-    expect(denied.laxAuctions).toBeNull();
-    expect(getRecordedFrom).not.toHaveBeenCalled();
+  it("reads the light recording endpoint and never the summary", async () => {
+    getList.mockResolvedValue(EMPTY_PAGE);
+    getRecording.mockResolvedValue(STARTED);
+    getSummary.mockClear();
+    await loadAdminClientsListPage({});
+    expect(getRecording).toHaveBeenCalled();
+    expect(getSummary).not.toHaveBeenCalled();
   });
 
   it("keeps the list when the recording date cannot be read", async () => {
-    getList.mockResolvedValue({
-      rows: [],
-      total: 0,
-      offset: 0,
-      limit: 50,
-      summary: { total: 0, active: 0, suspended: 0, emailVerified: 0, kycVerified: 0 },
-      hasNextPage: false,
-    });
-    getRecordedFrom.mockResolvedValue(null);
-    const result = await loadAdminClientsListPage({}, clientsAccess);
+    getList.mockResolvedValue(EMPTY_PAGE);
+    getRecording.mockRejectedValue(new Error("Recording unavailable: 500"));
+    const result = await loadAdminClientsListPage({});
     expect(result.loadError).toBeNull();
     expect(result.laxAuctions).toBeNull();
   });
@@ -103,7 +106,7 @@ describe("loadAdminClientsListPage", () => {
   it("contains list failures and preserves the page model", async () => {
     getList.mockRejectedValue(new Error("Clients unavailable"));
 
-    const result = await loadAdminClientsListPage({ q: "alice" }, clientsAccess);
+    const result = await loadAdminClientsListPage({ q: "alice" });
 
     expect(result.loadError).toBe("Clients unavailable");
     expect(result.rows).toEqual([]);

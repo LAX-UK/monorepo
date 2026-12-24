@@ -3,7 +3,7 @@ import type {
   AdminUserLaxAuctionsFilter,
   GetAdminUserListParams,
 } from "@/lib/data/http/admin-users.types";
-import { adminUserListSortEnum } from "@auction/validators";
+import { adminUserListLaxAuctionsFilterEnum, adminUserListSortEnum } from "@auction/validators";
 import type { z } from "zod";
 
 type AdminUserListSort = z.infer<typeof adminUserListSortEnum>;
@@ -32,12 +32,7 @@ export type UsersListFilters = {
   sort?: AdminUserListSort | undefined;
 };
 
-const LAX_AUCTIONS_FILTERS: readonly AdminUserLaxAuctionsFilter[] = [
-  "joined",
-  "existing",
-  "signed_in",
-  "none",
-];
+const LAX_AUCTIONS_FILTERS = adminUserListLaxAuctionsFilterEnum.options;
 
 const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
 

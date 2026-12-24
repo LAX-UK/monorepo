@@ -9,6 +9,7 @@ import {
   viewQuery,
 } from "@auction/staff-ui";
 import { type UserRole, type UserStaffRole, normalizeStaffRoles } from "@auction/types";
+import { adminUserListSortEnum } from "@auction/validators";
 import { CLIENTS_LIST_PATH } from "./build-clients-list-page-model";
 import { LAX_AUCTIONS_JOINED_TEAM_VIEW } from "./lax-auctions-clients";
 import { peopleRecordHref } from "./people-record-href";
@@ -145,6 +146,17 @@ export const clientsSort = defineListSort(
   },
   "created_desc",
 );
+
+/**
+ * The sort the header shows for the `sort` in the URL. Only keys the API accepts count (an edited
+ * link falls back to the default), and the first LAX Auctions sign-in sorts only while that column
+ * exists, which is once recording has started.
+ */
+export function clientsSortState(key: string | undefined, options: { laxAuctions: boolean }) {
+  const accepted = key && (adminUserListSortEnum.options as readonly string[]).includes(key);
+  const state = clientsSort.state(accepted ? key : null);
+  return state.columnId === "laxFirst" && !options.laxAuctions ? clientsSort.defaultSort : state;
+}
 
 export function clientsSortHref(
   current: ClientsListSearch,

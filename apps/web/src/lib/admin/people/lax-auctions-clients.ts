@@ -1,5 +1,4 @@
 import type { AdminUserLaxAuctionsFilter } from "@/lib/data/http/admin-users.types";
-import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
 import {
   DEFAULT_DATE_PRESETS,
   type DateRangePreset,
@@ -39,45 +38,6 @@ export const LAX_AUCTIONS_JOINED_TEAM_VIEW = {
   id: "lax-auctions-joined",
   label: LAX_AUCTIONS_JOINED_VIA_LABEL,
 };
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-type Day = { year: number; month: number; day: number };
-
-function readDay(iso: string): Day | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!match) return null;
-  return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
-}
-
-function dayText(d: Day, withYear: boolean): string {
-  return `${d.day} ${MONTHS[d.month - 1] ?? ""}${withYear ? ` ${d.year}` : ""}`;
-}
-
-/**
- * A range of London calendar days as a chip reads it: "22–28 Feb", "28 Feb–3 Mar", "from 22 Feb",
- * "until 28 Feb". The year shows only when it is not the current one.
- */
-export function laxFirstRangeLabel(
-  from: string | undefined,
-  to: string | undefined,
-  now: Date = new Date(),
-): string {
-  const a = from ? readDay(from) : null;
-  const b = to ? readDay(to) : null;
-  const thisYear = Number(dayKey(now, LONDON_TIME_ZONE).slice(0, 4));
-  if (a && b) {
-    const withYear = a.year !== thisYear || b.year !== thisYear;
-    if (a.year === b.year && a.month === b.month && a.day === b.day) return dayText(a, withYear);
-    if (a.year === b.year && a.month === b.month) {
-      return `${a.day}–${dayText(b, withYear)}`;
-    }
-    return `${dayText(a, withYear)}–${dayText(b, withYear)}`;
-  }
-  if (a) return `from ${dayText(a, a.year !== thisYear)}`;
-  if (b) return `until ${dayText(b, b.year !== thisYear)}`;
-  return "";
-}
 
 /**
  * The Monday of the London calendar week that holds `day` (`YYYY-MM-DD`). `day` is already a London
@@ -150,15 +110,5 @@ export function laxPhoneLines(facts: LaxAuctionsFacts): LaxPhoneLines {
   return { first: { kind: "date", at: cell.at }, joinedVia: cell.joinedVia };
 }
 
-/**
- * Who sees the filter section, the column, the team view and the range: everyone who can open
- * Clients, and only once recording has started. The overview and the API follow the same rule.
- */
+/** Once recording has started, the day it began; the filter section, column and view show then. */
 export type LaxAuctionsRecording = { recordedFrom: string };
-
-export function laxAuctionsForViewer(input: {
-  canOpenClients: boolean;
-  recording: LaxAuctionsRecording | null;
-}): LaxAuctionsRecording | null {
-  return input.canOpenClients ? input.recording : null;
-}

@@ -4,29 +4,28 @@ import {
   type ClientsListSearchParams,
   buildClientsListPageModel,
 } from "@/lib/admin/people/build-clients-list-page-model";
-import {
-  type LaxAuctionsRecording,
-  laxAuctionsForViewer,
-} from "@/lib/admin/people/lax-auctions-clients";
-import { getAdminUserList, getLaxAuctionsRecordedFrom } from "@/lib/data/http/admin-users.reader";
+import type { LaxAuctionsRecording } from "@/lib/admin/people/lax-auctions-clients";
+import { getAdminLaxAuctionsRecording } from "@/lib/data/http/admin-lax-auctions-summary.server";
+import { getAdminUserList } from "@/lib/data/http/admin-users.reader";
 import { EMPTY_ADMIN_USER_LIST_SUMMARY } from "@/lib/data/http/admin-users.shared";
 
-/** Whoever opens the list sees LAX Auctions once recording has started (see the design). */
-async function readLaxAuctions(canOpenClients: boolean): Promise<LaxAuctionsRecording | null> {
-  if (!canOpenClients) return null;
-  const recordedFrom = await getLaxAuctionsRecordedFrom();
-  return laxAuctionsForViewer({
-    canOpenClients,
-    recording: recordedFrom ? { recordedFrom } : null,
-  });
+/**
+ * The page already requires `USERS_DIRECTORY_ACCESS`, so whoever gets here may see LAX Auctions
+ * once recording has started. Reads the light recording endpoint (never the summary, whose four
+ * counts the list has no use for); a failed read hides the LAX Auctions parts and keeps the list.
+ */
+async function readLaxAuctions(): Promise<LaxAuctionsRecording | null> {
+  try {
+    const recording = await getAdminLaxAuctionsRecording();
+    return recording.recordingStarted ? { recordedFrom: recording.recordedFrom } : null;
+  } catch {
+    return null;
+  }
 }
 
-export async function loadAdminClientsListPage(
-  sp: ClientsListSearchParams,
-  access: { canOpenClients: boolean },
-) {
+export async function loadAdminClientsListPage(sp: ClientsListSearchParams) {
   const model = buildClientsListPageModel(sp);
-  const laxAuctionsRead = readLaxAuctions(access.canOpenClients);
+  const laxAuctionsRead = readLaxAuctions();
 
   try {
     const [page, laxAuctions] = await Promise.all([

@@ -1,32 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   LAX_AUCTIONS_RANGE_PRESETS,
-  laxAuctionsForViewer,
   laxFirstCell,
-  laxFirstRangeLabel,
   laxPhoneLines,
   recordedFromLabel,
 } from "./lax-auctions-clients";
 
 const NOW = new Date("2027-02-26T12:00:00Z");
-
-describe("laxFirstRangeLabel", () => {
-  it("reads a range in one month as '22–28 Feb'", () => {
-    expect(laxFirstRangeLabel("2027-02-22", "2027-02-28", NOW)).toBe("22–28 Feb");
-  });
-  it("names both months when the range crosses one", () => {
-    expect(laxFirstRangeLabel("2027-02-28", "2027-03-03", NOW)).toBe("28 Feb–3 Mar");
-  });
-  it("reads one day, and open ends", () => {
-    expect(laxFirstRangeLabel("2027-02-24", "2027-02-24", NOW)).toBe("24 Feb");
-    expect(laxFirstRangeLabel("2027-02-22", undefined, NOW)).toBe("from 22 Feb");
-    expect(laxFirstRangeLabel(undefined, "2027-02-28", NOW)).toBe("until 28 Feb");
-  });
-  it("adds the year only when it is not this one", () => {
-    expect(laxFirstRangeLabel("2026-12-28", "2027-01-03", NOW)).toBe("28 Dec 2026–3 Jan 2027");
-    expect(laxFirstRangeLabel("2026-02-22", "2026-02-28", NOW)).toBe("22–28 Feb 2026");
-  });
-});
 
 describe("range presets", () => {
   const preset = (id: string) => LAX_AUCTIONS_RANGE_PRESETS.find((p) => p.id === id);
@@ -104,19 +84,6 @@ describe("the first sign-in cell and phone lines", () => {
   });
   it("leaves the line out with no record", () => {
     expect(laxPhoneLines({ joinedAt: null, firstSignedInAt: null })).toBeNull();
-  });
-});
-
-describe("who sees LAX Auctions on Clients", () => {
-  const recording = { recordedFrom: "2027-01-11T00:00:00.000Z" };
-  it("shows it to someone who can open Clients, once recording has started", () => {
-    expect(laxAuctionsForViewer({ canOpenClients: true, recording })).toEqual(recording);
-  });
-  it("hides it before recording starts", () => {
-    expect(laxAuctionsForViewer({ canOpenClients: true, recording: null })).toBeNull();
-  });
-  it("hides it from a role that cannot open Clients", () => {
-    expect(laxAuctionsForViewer({ canOpenClients: false, recording })).toBeNull();
   });
 });
 

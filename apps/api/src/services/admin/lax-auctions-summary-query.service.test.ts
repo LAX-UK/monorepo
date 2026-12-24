@@ -66,10 +66,26 @@ describe("LaxAuctionsSummaryQueryService", () => {
     const weekStart = new Date("2027-02-22T00:00:00.000Z");
     const monthStart = new Date("2027-02-01T00:00:00.000Z");
     expect(count).toHaveBeenCalledTimes(4);
-    expect(count).toHaveBeenCalledWith({ laxAuctions: "joined", createdFrom: weekStart });
-    expect(count).toHaveBeenCalledWith({ laxAuctions: "joined", createdFrom: monthStart });
-    expect(count).toHaveBeenCalledWith({ laxAuctions: "existing", laxFirstFrom: weekStart });
-    expect(count).toHaveBeenCalledWith({ laxAuctions: "existing", laxFirstFrom: monthStart });
+    expect(count).toHaveBeenCalledWith({
+      role: "client",
+      laxAuctions: "joined",
+      createdFrom: weekStart,
+    });
+    expect(count).toHaveBeenCalledWith({
+      role: "client",
+      laxAuctions: "joined",
+      createdFrom: monthStart,
+    });
+    expect(count).toHaveBeenCalledWith({
+      role: "client",
+      laxAuctions: "existing",
+      laxFirstFrom: weekStart,
+    });
+    expect(count).toHaveBeenCalledWith({
+      role: "client",
+      laxAuctions: "existing",
+      laxFirstFrom: monthStart,
+    });
   });
 
   it("starts the week and month on the London calendar date during BST", async () => {
@@ -112,7 +128,7 @@ describe("LaxAuctionsSummaryQueryService", () => {
 
       // The link's query, built from the returned date only.
       const listFilter = mapAdminUserListQuery(
-        adminUserListQuerySchema.parse({ laxAuctions, [field]: date }),
+        adminUserListQuerySchema.parse({ role: "client", laxAuctions, [field]: date }),
       );
       const counted = count.mock.calls
         .map(([f]) => f)
@@ -120,7 +136,7 @@ describe("LaxAuctionsSummaryQueryService", () => {
           (f) =>
             f.laxAuctions === laxAuctions && f[field]?.getTime() === listFilter[field]?.getTime(),
         );
-      expect(counted).toEqual({ laxAuctions, [field]: listFilter[field] });
+      expect(counted).toEqual({ role: "client", laxAuctions, [field]: listFilter[field] });
     });
   });
 });

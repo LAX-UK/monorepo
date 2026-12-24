@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   clientsSort,
   clientsSortHref,
+  clientsSortState,
   clientsTeamViews,
   peopleRangeSummary,
   toClientsStaffRows,
@@ -155,6 +156,21 @@ describe("people list rows", () => {
     expect(
       clientsSortHref({ sort: "lax_first_desc" }, { columnId: "laxFirst", direction: "asc" }),
     ).toBe("/admin/clients?offset=0");
+  });
+
+  it("shows only sorts the API accepts, and the LAX Auctions sort only while recording is on", () => {
+    const on = { laxAuctions: true };
+    const joinedDesc = { columnId: "joined", direction: "desc" };
+    expect(clientsSortState("lax_first_desc", on)).toEqual({
+      columnId: "laxFirst",
+      direction: "desc",
+    });
+    expect(clientsSortState("lax_first_desc", { laxAuctions: false })).toEqual(joinedDesc);
+    // An edited link: lax_first_asc and unknown keys are not API sorts.
+    expect(clientsSortState("lax_first_asc", on)).toEqual(joinedDesc);
+    expect(clientsSortState("bogus", on)).toEqual(joinedDesc);
+    expect(clientsSortState(undefined, on)).toEqual(joinedDesc);
+    expect(clientsSortState("name_asc", on)).toEqual({ columnId: "name", direction: "asc" });
   });
 
   it("summarises the page range", () => {

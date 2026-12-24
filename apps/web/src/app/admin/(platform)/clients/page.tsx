@@ -32,9 +32,7 @@ export default async function AdminClientsPage({
   const panelRedirect = peoplePanelRedirect("/admin/clients", sp);
   if (panelRedirect) redirect(panelRedirect);
   const { model, rows, summary, total, loadError, pagination, laxAuctions } =
-    await loadAdminClientsListPage(sp, {
-      canOpenClients: userHasAccessTo(role, staffRoles, USERS_DIRECTORY_ACCESS),
-    });
+    await loadAdminClientsListPage(sp);
 
   return (
     <ClientsStaffList

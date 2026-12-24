@@ -18,6 +18,7 @@ import {
   clientsListHref,
   clientsSort,
   clientsSortHref,
+  clientsSortState,
   clientsTeamViews,
 } from "@/lib/admin/people/clients-staff-list.vm";
 import {
@@ -121,16 +122,21 @@ function LaxFirstSignInPhoneLine({ row }: { row: ClientsStaffRow }) {
   );
 }
 
-/** The phone row's Joined line: as before, with "via LAX Auctions" when the account joined there. */
-function JoinedPhoneLine({ row, withLax }: { row: ClientsStaffRow; withLax: boolean }) {
-  const lines = withLax
-    ? laxPhoneLines({ joinedAt: row.laxJoinedAt, firstSignedInAt: row.laxFirstSignedInAt })
-    : null;
-  if (!lines) return <StaffDate value={row.joinedAt} />;
+/**
+ * The phone row's Joined line once recording has started: "Joined Thu 25 Feb", with "via LAX
+ * Auctions" after it when the account joined there, after a "·" that sets it off from the identity
+ * status before it. Every row reads the same way and stays on one line.
+ */
+function JoinedPhoneLine({ row }: { row: ClientsStaffRow }) {
+  const lines = laxPhoneLines({
+    joinedAt: row.laxJoinedAt,
+    firstSignedInAt: row.laxFirstSignedInAt,
+  });
   return (
-    <span>
+    <span className="whitespace-nowrap">
+      <span aria-hidden>{"· "}</span>
       Joined <StaffDate value={row.joinedAt} />
-      {lines.joinedVia ? " via LAX Auctions" : null}
+      {lines?.joinedVia ? " via LAX Auctions" : null}
     </span>
   );
 }
@@ -213,7 +219,7 @@ export function ClientsStaffList(props: ClientsStaffListProps) {
             header: "Joined",
             phoneOnly: true,
             mobile: "meta",
-            cell: (row) => <JoinedPhoneLine row={row} withLax />,
+            cell: (row) => <JoinedPhoneLine row={row} />,
           },
         ]
       : [];
@@ -459,7 +465,7 @@ export function ClientsStaffList(props: ClientsStaffListProps) {
           defaultDensity: "comfortable",
           defaultHiddenColumns: ["twoFactor"],
           defaultSort: clientsSort.defaultSort,
-          sort: clientsSort.state(str(search.sort)),
+          sort: clientsSortState(str(search.sort), { laxAuctions: showLax }),
           onSortChange: (sort) => navigate(clientsSortHref(search, sort)),
           rowHref: (row) => row.href,
           // The API refuses a whole batch that includes staff, so leave them out of the selection.

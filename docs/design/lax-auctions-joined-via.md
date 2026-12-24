@@ -263,8 +263,9 @@ authorise(...)                                   apps/auth
 - **Date range.** "First LAX Auctions sign-in" (`laxFirstFrom`, `laxFirstTo`), after "Joined",
   with the kit date-range presets plus "This week" and "This month" (London calendar).
 - **Chips.** "LAX Auctions: joined via", "LAX Auctions: existing accounts", "LAX Auctions: any
-  sign-in", "LAX Auctions: no sign-in yet", "First LAX Auctions sign-in: 22–28 Feb". These are the
-  kit's neutral filter chips, like the others on this list.
+  sign-in", "LAX Auctions: no sign-in yet", and the range, worded like the Joined chip ("First LAX
+  Auctions sign-in Mon 22 Feb to Sun 28 Feb", "… from Mon 22 Feb", "… until Sun 28 Feb"). These
+  are the kit's neutral filter chips, like the others on this list.
 - **Column** "First LAX Auctions sign-in", 168 px, `hideBelow: "lg"`, sortable (newest first,
   empty last). It goes after "Two-step" and before "Joined".
   - The cell shows the date it sorts by, in the list date style ("Wed 24 Feb"). The full London

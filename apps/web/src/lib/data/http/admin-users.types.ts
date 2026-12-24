@@ -1,6 +1,8 @@
 import type { AdminAmlScreeningRow } from "@/lib/data/http/compliance.server";
 import type { SignInMethodKinds } from "@auction/identity-contracts";
 import type { LegalEntity } from "@auction/types";
+import type { adminUserListLaxAuctionsFilterEnum } from "@auction/validators";
+import type { z } from "zod";
 
 export type AdminUserRow = {
   id: string;
@@ -37,7 +39,7 @@ export type AdminUserRow = {
   laxAuctionsLastSignedInAt?: string | null;
 };
 
-export type AdminUserLaxAuctionsFilter = "joined" | "existing" | "signed_in" | "none";
+export type AdminUserLaxAuctionsFilter = z.infer<typeof adminUserListLaxAuctionsFilterEnum>;
 
 export type GetAdminUserListParams = {
   q?: string;

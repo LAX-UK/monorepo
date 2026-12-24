@@ -181,6 +181,16 @@ describe("Clients list with LAX Auctions recorded", () => {
       .join("|");
     expect(metaText).toContain("via LAX Auctions");
   });
+
+  it("reads 'Joined <date>' on every phone row, 'via LAX Auctions' only where it joined there", () => {
+    renderList({ laxAuctions: RECORDING });
+    const lines = Array.from(document.querySelectorAll('[data-mobile-slot="meta"]')).map(
+      (n) => n.textContent ?? "",
+    );
+    expect(lines).toHaveLength(4);
+    for (const line of lines) expect(line).toMatch(/Verified\s*· Joined \w{3} \d{1,2} \w{3}/);
+    expect(lines.filter((line) => line.includes("via LAX Auctions"))).toHaveLength(2);
+  });
 });
 
 describe("Clients list without LAX Auctions", () => {
