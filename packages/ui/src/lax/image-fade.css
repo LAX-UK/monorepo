@@ -28,7 +28,9 @@
  * an eager picture, and for a lazy one when its fade ends (a discrete transition that waits as
  * long as the fade does; `--lax-image-frame-delay` follows the same public, staff and
  * reduced-motion values as the fade). It is CSS alone, so the server picture island carries no
- * script for it. A browser without `allow-discrete` switches it off as the fade starts.
+ * script for it. The lazy rule is inside `@supports (transition-behavior: allow-discrete)`: a
+ * browser without it keeps the preview behind a lazy picture rather than clearing it as the fade
+ * starts. With JavaScript off the frame's preview is dropped, as the picture is shown at once.
  *
  * In the components layer, so the `opacity-100` utility the component adds on load wins.
  */
@@ -66,21 +68,41 @@
     --lax-image-frame-delay: var(--lax-motion-enter);
   }
 
-  /* Overrides the frame's inline preview or plate, so it needs !important. An eager picture has
-     no fade, so its frame is cleared at once; a lazy one waits for its fade. */
-  .lax-frame:has(> .lax-image-fade.opacity-100) {
+  /* Overrides the frame's inline preview or plate, so it needs !important. A picture that is not
+     lazy has no fade, so its frame is cleared at once. This rule does not depend on
+     `allow-discrete`, so every browser clears it. */
+  .lax-frame:has(> .lax-image-fade:not([loading="lazy"]).opacity-100) {
     background-image: none !important;
     background-color: transparent !important;
   }
 
-  .lax-frame:has(> .lax-image-fade[loading="lazy"].opacity-100) {
-    transition: background-image 0s var(--lax-image-frame-delay) allow-discrete, background-color 0s
-      var(--lax-image-frame-delay) allow-discrete;
+  /* A lazy picture's frame is cleared when its fade ends, by a discrete transition that waits as
+     long as the fade. A browser without `allow-discrete` (Safari before 17.4, Firefox before 129,
+     Chrome before 117) would drop the transition and clear the preview as the fade starts, an
+     empty frame and then a fade-in. So the whole rule is behind `@supports`: such a browser keeps
+     the preview behind the picture. */
+  @supports (transition-behavior: allow-discrete) {
+    .lax-frame:has(> .lax-image-fade[loading="lazy"].opacity-100) {
+      background-image: none !important;
+      background-color: transparent !important;
+      transition-property: background-image, background-color;
+      transition-duration: 0s;
+      transition-delay: var(--lax-image-frame-delay);
+      transition-behavior: allow-discrete;
+    }
   }
 
   @media (scripting: none) {
     .lax-image-fade[loading="lazy"] {
       opacity: 1;
+    }
+
+    /* Nothing marks the picture loaded, so no rule above clears the frame. The picture is shown as
+       it arrives, so drop the preview, which an `object-contain` or transparent picture would
+       otherwise sit on. */
+    .lax-frame {
+      background-image: none !important;
+      background-color: transparent !important;
     }
   }
 

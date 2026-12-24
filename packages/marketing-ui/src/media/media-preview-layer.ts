@@ -9,13 +9,13 @@ const INLINE_IMAGE = /^data:image\//;
  * The background drawn under a picture while it loads: the stored preview first, then a plate in
  * the picture's main colour. `undefined` means neither applies and the hatched placeholder shows.
  * Plain CSS on the frame, so it costs no script and is in the server HTML. The frame carries
- * `bg-cover`, which sizes the preview.
+ * `lax-frame`, which centres and sizes the preview.
  *
  * The preview is drawn only when it starts with `data:image/`; anything else is ignored and the
  * plate (or the hatch) applies. The plate must be exactly `#rrggbb`. The preview is the stored
  * inline image, written as an escaped CSS string, so no stored value can end the string or add a
- * declaration. Never ask for a layer for the page's priority picture: that paints as soon as it decodes, with no preview and no
- * plate.
+ * declaration. Never ask for a layer for the page's priority picture: that paints as soon as it
+ * decodes, with no preview and no plate.
  */
 export function previewLayerStyle(
   blurDataURL: string | null | undefined,

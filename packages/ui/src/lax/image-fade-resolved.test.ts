@@ -258,10 +258,16 @@ describe("the frame's preview is centred and covers, like the picture over it", 
     });
     try {
       await markLoaded(page);
-      const image = await page.evaluate(
-        () => getComputedStyle(document.getElementById("frame") as HTMLElement).backgroundImage,
-      );
-      expect(image).toBe("none");
+      const frame = await page.evaluate(() => {
+        const el = document.getElementById("frame") as HTMLElement;
+        const style = getComputedStyle(el);
+        return {
+          image: style.backgroundImage,
+          color: style.backgroundColor,
+          transitions: el.getAnimations().length,
+        };
+      });
+      expect(frame).toEqual({ image: "none", color: "rgba(0, 0, 0, 0)", transitions: 0 });
     } finally {
       await page.close();
     }
@@ -282,5 +288,50 @@ describe("JavaScript off", () => {
     } finally {
       await context.close();
     }
+  });
+});
+
+describe("the frame without JavaScript", () => {
+  it("drops its preview and plate, so a contained or transparent picture does not sit on them", async () => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const page = await context.newPage();
+      await page.setContent(
+        `<!doctype html><html><head><style>${CSS}</style></head><body><div id="frame" class="lax-frame" style="background-image:url(${PIXEL});background-color:#112233"><img class="lax-image-fade" loading="lazy" src="${PIXEL}" alt="" width="40" height="40"></div></body></html>`,
+      );
+      const frame = await page.evaluate(() => {
+        const style = getComputedStyle(document.getElementById("frame") as HTMLElement);
+        return { image: style.backgroundImage, color: style.backgroundColor };
+      });
+      expect(frame).toEqual({ image: "none", color: "rgba(0, 0, 0, 0)" });
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe("older browsers without allow-discrete", () => {
+  // Chromium here knows `allow-discrete`, so an old engine cannot be run; read the rules instead.
+  const css = IMAGE_FADE_SOURCE.replace(/\/\*[\s\S]*?\*\//g, "");
+  const supportsStart = css.indexOf("@supports (transition-behavior: allow-discrete)");
+  const supportsBlock = css.slice(supportsStart, css.indexOf("@media (scripting: none)"));
+  const NOT_LAZY = '.lax-frame:has(> .lax-image-fade:not([loading="lazy"]).opacity-100)';
+  const LAZY = '.lax-frame:has(> .lax-image-fade[loading="lazy"].opacity-100)';
+
+  it("clears a non-lazy frame outside @supports, with no transition", () => {
+    const at = css.indexOf(NOT_LAZY);
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(supportsStart);
+    const rule = css.slice(at, css.indexOf("}", at));
+    expect(rule).toContain("background-image: none !important");
+    expect(rule).not.toContain("allow-discrete");
+    expect(rule).not.toContain("transition");
+  });
+
+  it("clears a lazy frame only inside @supports (transition-behavior: allow-discrete)", () => {
+    expect(supportsStart).toBeGreaterThan(-1);
+    expect(supportsBlock).toContain(LAZY);
+    expect(supportsBlock).toContain("transition-behavior: allow-discrete");
+    expect(css.replace(supportsBlock, "")).not.toContain(LAZY);
   });
 });

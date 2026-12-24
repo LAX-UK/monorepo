@@ -6,8 +6,10 @@ export const defaultMediaSrcResolver: MediaSrcResolver = (value) => {
   if (!src) return null;
   if (/^(?:\/|data:|blob:)/.test(src)) return src;
   try {
-    // `new URL` is here only for its throw on a malformed address; its value is not used.
-    return /^https?:\/\//.test(src) && new URL(src) ? src : null;
+    if (!/^https?:\/\//.test(src)) return null;
+    // Called only for its throw on a malformed address (`URL.canParse` is missing in Safari 16.4).
+    new URL(src);
+    return src;
   } catch {
     return null;
   }
