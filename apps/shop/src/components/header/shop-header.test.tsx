@@ -1,4 +1,6 @@
 /** @vitest-environment jsdom */
+import { buildShopMegaMenuSections } from "@/components/header/header-nav.config";
+import { withShopMenuAsides } from "@/components/header/merge-shop-menu-asides";
 import { ShopHeaderClient } from "@/components/header/shop-header.client";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +20,7 @@ describe("ShopHeaderClient phone menu", () => {
         account={{ kind: "guest", loginHref: "/login", registerHref: "/register" }}
         basketCount={3}
         merchandiseEnabled={false}
+        desktopSections={buildShopMegaMenuSections(false)}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
@@ -42,12 +45,17 @@ describe("ShopHeaderClient phone menu", () => {
         basketCount={0}
         merchandiseEnabled={false}
         navData={navData}
-        asides={{
+        desktopSections={withShopMenuAsides(buildShopMegaMenuSections(false, navData), {
           editions: <div data-testid="editions-tiles">tiles</div>,
           artists: <div data-testid="artists-tiles">tiles</div>,
-        }}
+        })}
       />,
     );
+    // On desktop, opening Editions shows its tiles beside the browse links.
+    fireEvent.click(screen.getByRole("button", { name: "Editions" }));
+    expect(screen.getByTestId("editions-tiles")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Available now" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Prints" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
     const drawer = within(screen.getByRole("dialog"));
     expect(drawer.queryByTestId("editions-tiles")).toBeNull();

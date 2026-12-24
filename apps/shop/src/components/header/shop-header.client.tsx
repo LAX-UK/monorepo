@@ -1,7 +1,10 @@
 "use client";
 
-import type { ShopHeaderNavData } from "@/components/header/header-nav.config";
-import { buildShopMegaMenuSections } from "@/components/header/header-nav.config";
+import {
+  type ShopHeaderNavData,
+  type ShopMegaMenuSection,
+  buildShopMegaMenuSections,
+} from "@/components/header/header-nav.config";
 import { ShopBottomBar } from "@/components/header/shop-bottom-bar.client";
 import { ShopHeaderAccountUtility } from "@/components/header/shop-header-account-utility";
 import { ShopHeaderBasketLink } from "@/components/header/shop-header-basket-link";
@@ -29,7 +32,7 @@ import { MarketingThemeToggle } from "@auction/marketing-ui/theme/marketing-them
 import { cn } from "@auction/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** The Shop's own shortcuts in the phone menu: the basket with its count, then orders. */
 export function buildShopPhoneShortcuts(basketCount: number) {
@@ -61,8 +64,12 @@ type ShopHeaderClientProps = {
   accountNeedsAction?: boolean;
   merchandiseEnabled: boolean;
   navData?: ShopHeaderNavData | null;
-  /** Picture tiles for the Editions and Artists panels, drawn on the server by section id. */
-  asides?: Readonly<Record<string, ReactNode>>;
+  /**
+   * The desktop menu's sections, composed on the server with the Editions and Artists picture
+   * tiles in place, so no tile or merge code is sent to the browser. The phone menu keeps
+   * building its own names-only list from `navData`.
+   */
+  desktopSections: readonly ShopMegaMenuSection[];
 };
 
 export function ShopHeaderClient({
@@ -72,7 +79,7 @@ export function ShopHeaderClient({
   accountNeedsAction = false,
   merchandiseEnabled,
   navData = null,
-  asides = {},
+  desktopSections,
 }: ShopHeaderClientProps) {
   const pathname = usePathname();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -173,9 +180,7 @@ export function ShopHeaderClient({
         return (
           <ShopMegaMenu
             pathname={pathname}
-            merchandiseEnabled={merchandiseEnabled}
-            navData={navData}
-            asides={asides}
+            sections={desktopSections}
             headerTone={headerTone}
             megaMenuResetKey={`${pathname}:${megaMenuResetNonce}`}
             onOpenChange={(open) => {
