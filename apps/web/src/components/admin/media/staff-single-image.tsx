@@ -12,8 +12,6 @@ type Props = {
   noun: string;
   disabled?: boolean;
   previewUrlByKey?: Record<string, string>;
-  /** Called when a file is chosen, before it uploads. */
-  onUploadStart?: () => void;
 };
 
 /** One uploaded image on the kit: drop or browse to add it; remove it to upload another. */
@@ -24,7 +22,6 @@ export function StaffSingleImage({
   noun,
   disabled = false,
   previewUrlByKey = {},
-  onUploadStart,
 }: Props) {
   return (
     <StaffImageCollection
@@ -36,7 +33,6 @@ export function StaffSingleImage({
       maxFiles={1}
       disabled={disabled}
       previewUrlByKey={previewUrlByKey}
-      {...(onUploadStart ? { onUploadStart } : {})}
     />
   );
 }

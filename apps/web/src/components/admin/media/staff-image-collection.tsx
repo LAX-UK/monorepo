@@ -35,8 +35,6 @@ type Props = {
   withAlt?: boolean;
   /** Signed preview URLs for keys that cannot be shown directly. */
   previewUrlByKey?: Record<string, string>;
-  /** Called when files are chosen, before they upload. */
-  onUploadStart?: () => void;
 };
 
 function toQueueItem(item: UploadGalleryItem): UploadQueueItem | null {
@@ -72,7 +70,6 @@ export function StaffImageCollection({
   disabled = false,
   withAlt = false,
   previewUrlByKey = {},
-  onUploadStart,
 }: Props) {
   const keys = useMemo(() => value.map((entry) => entry.key), [value]);
   const { items, uploadFiles, retry, dismiss } = useUploadGallery({
@@ -97,6 +94,12 @@ export function StaffImageCollection({
 
   const queue = items.map(toQueueItem).filter((item): item is UploadQueueItem => item !== null);
   const remaining = Math.max(0, maxFiles - value.length);
+  // Files still uploading will take places too, so they count against the limit: a one-image
+  // field cannot start a second file while the first is on its way.
+  const inFlight = items.filter(
+    (item) => item.status === "uploading" || item.status === "validating",
+  ).length;
+  const free = Math.max(0, remaining - inFlight);
   const formats = getCatalogImagePolicy(kind).accept.includes("video")
     ? "Images or video"
     : "JPEG, PNG or WebP";
@@ -172,11 +175,10 @@ export function StaffImageCollection({
         label={uploadLabel}
         accept={catalogImageAccept(kind)}
         multiple={maxFiles > 1}
-        disabled={disabled || remaining === 0}
+        disabled={disabled || free === 0}
         compact={tiles.length > 0}
         hint={hint}
         onFiles={(files) => {
-          onUploadStart?.();
           void uploadFiles(files);
         }}
       />
