@@ -111,4 +111,31 @@ describe("MediaImageServer blur-up", () => {
     expect(frameOf("A").style.aspectRatio).toBe("4 / 5");
     expect(frameOf("A").style.backgroundImage).toBe(`url("${PREVIEW}")`);
   });
+
+  it("the preview is centred, like the object-cover picture over it", () => {
+    render(<MediaImageServer src="/a.jpg" alt="A" aspect={[4, 5]} blurDataURL={PREVIEW} />);
+
+    expect(frameOf("A")).toHaveClass("bg-cover", "bg-center", "bg-no-repeat");
+  });
+
+  it("loaded -> frame has no background", () => {
+    render(<MediaImageServer src="/a.jpg" alt="A" blurDataURL={PREVIEW} plate="#112233" />);
+
+    fireEvent.load(screen.getByAltText("A"));
+    expect(frameOf("A").style.backgroundImage).toBe("");
+    expect(frameOf("A").style.backgroundColor).toBe("");
+  });
+
+  it("a fading picture keeps the preview until the fade ends", () => {
+    render(<MediaImageServer src="/a.jpg" alt="A" blurDataURL={PREVIEW} />);
+    const image = screen.getByAltText("A");
+    Object.defineProperty(image, "getAnimations", {
+      value: () => [{ transitionProperty: "opacity" }],
+    });
+
+    fireEvent.load(image);
+    expect(frameOf("A").style.backgroundImage).toBe(`url("${PREVIEW}")`);
+    fireEvent.transitionEnd(image);
+    expect(frameOf("A").style.backgroundImage).toBe("");
+  });
 });

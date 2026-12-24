@@ -5,8 +5,10 @@ export const defaultMediaSrcResolver: MediaSrcResolver = (value) => {
   const src = value?.trim();
   if (!src) return null;
   if (/^(?:\/|data:|blob:)/.test(src)) return src;
+  if (!/^https?:\/\//.test(src)) return null;
   try {
-    return /^https?:\/\//.test(src) && new URL(src) ? src : null;
+    new URL(src); // throws on a malformed address
+    return src;
   } catch {
     return null;
   }

@@ -13,6 +13,9 @@
  * Without JavaScript nothing marks an image loaded, so under `scripting: none` it is shown as it
  * arrives: the page at rest looks the same with JavaScript off as on.
  *
+ * Staff surfaces (a page the staff shell is on: Bid admin, LAX Admin, staff-ui density) keep the
+ * enter token (150ms on `--lax-ease-out`) as before the preview; only public products take 700ms.
+ *
  * Reduced motion (the OS setting, unless Bid's `force-allow` is on, and Bid's `force-reduce`):
  * public products keep a `--lax-motion-fade` fade (within the 150ms ceiling); the staff tools and
  * LAX Account swap at once. The preview is simply replaced, never animated. Opacity only, so the
@@ -24,6 +27,13 @@
   .lax-image-fade[loading="lazy"] {
     opacity: 0;
     transition: opacity var(--lax-motion-media) var(--lax-ease-decelerate);
+  }
+
+  /* Staff tools: the enter token, not the slow public fade. Before the reduced-motion rules, which
+     match this specificity or beat it and so still win. */
+  :root:has([data-lax-density="staff"]) .lax-image-fade[loading="lazy"] {
+    transition-duration: var(--lax-motion-enter);
+    transition-timing-function: var(--lax-ease-out);
   }
 
   @media (scripting: none) {

@@ -17,7 +17,8 @@ import {
  * stylesheet's text, so a changed rule changes a result.
  *
  *  - First screen: a priority or eager image is visible before it loads and never fades.
- *  - Below the fold: a lazy image waits for its load, then fades in over 700ms, opacity only.
+ *  - Below the fold: a lazy image waits for its load, then fades in over 700ms (150ms on staff
+ *    surfaces), opacity only.
  *  - JavaScript off: nothing marks an image loaded, so a lazy image is shown as it arrives.
  *  - Reduced motion: public products keep a 120ms fade; staff tools and LAX Account show it at once.
  */
@@ -84,7 +85,7 @@ const finishAll = (page: Page) =>
 /** The fade a lazy image plays when it loads, for this audience and motion setting (ms). */
 function expectedFade(who: Who, mode: Mode): number {
   const reduced = mode === "os-reduce" || mode === "force-reduce";
-  if (!reduced) return 700;
+  if (!reduced) return who === "staff" ? 150 : 700;
   return who === "public" ? 120 : 0;
 }
 
@@ -153,7 +154,13 @@ describe("below-the-fold images fade in once loaded", () => {
             expect(now).toEqual({ opacity: "1", running: {} });
           } else {
             expect(now.running).toEqual({
-              opacity: { duration: fade, easing: "cubic-bezier(0, 0, 0, 1)" },
+              opacity: {
+                duration: fade,
+                easing:
+                  who === "staff" && fade === 150
+                    ? "cubic-bezier(0.2, 0, 0, 1)"
+                    : "cubic-bezier(0, 0, 0, 1)",
+              },
             });
           }
           await finishAll(page);

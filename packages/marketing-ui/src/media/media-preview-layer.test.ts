@@ -36,6 +36,14 @@ describe("preview address", () => {
     expect(preview(PREVIEW)?.backgroundImage).toBe(`url("${PREVIEW}")`);
   });
 
+  it.each(["https://x.test/a.jpg", "/a.jpg", "javascript:alert(1)", "data:text/html,<b>"])(
+    "draws only an inline image: %j is not drawn",
+    (value) => {
+      expect(preview(value)).toBeUndefined();
+      expect(previewLayerStyle(value, "#112233")).toEqual({ backgroundColor: "#112233" });
+    },
+  );
+
   it("has no preview for an empty value", () => {
     expect(preview("")).toBeUndefined();
     expect(preview(null)).toBeUndefined();

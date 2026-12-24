@@ -83,7 +83,7 @@ export function MediaImageServer({
   return (
     <div
       className={cn(
-        "relative overflow-hidden bg-cover",
+        "relative overflow-hidden bg-cover bg-center bg-no-repeat",
         hasAspect ? "w-full" : "h-full w-full",
         isCircle && "rounded-full",
         className,

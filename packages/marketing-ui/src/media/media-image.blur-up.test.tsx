@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { MediaImage } from "./media-image.js";
@@ -135,5 +135,39 @@ describe("MediaImage blur-up", () => {
 
     expect(frameOf("A").style.aspectRatio).toBe("4 / 5");
     expect(frameOf("A").style.backgroundImage).toBe(`url("${PREVIEW}")`);
+  });
+
+  it("the preview is centred, like the object-cover picture over it", () => {
+    render(
+      <MediaImage src="/a.jpg" alt="A" loading="lazy" aspect={[4, 5]} blurDataURL={PREVIEW} />,
+    );
+
+    expect(frameOf("A")).toHaveClass("bg-cover", "bg-center", "bg-no-repeat");
+    expect(screen.getByAltText("A")).toHaveClass("object-cover");
+  });
+
+  it("loaded -> frame has no background", () => {
+    render(
+      <MediaImage src="/a.jpg" alt="A" loading="lazy" blurDataURL={PREVIEW} plate="#112233" />,
+    );
+
+    fireEvent.load(screen.getByAltText("A"));
+    expect(frameOf("A").style.backgroundImage).toBe("");
+    expect(frameOf("A").style.backgroundColor).toBe("");
+  });
+
+  it("a fading picture keeps the preview until the fade ends, then the frame has no background", () => {
+    render(<MediaImage src="/a.jpg" alt="A" loading="lazy" blurDataURL={PREVIEW} />);
+    const image = screen.getByAltText("A");
+    Object.defineProperty(image, "getAnimations", {
+      value: () => [{ transitionProperty: "opacity" }],
+    });
+
+    fireEvent.load(image);
+    expect(frameOf("A").style.backgroundImage).toBe(`url("${PREVIEW}")`);
+    const end = createEvent.transitionEnd(image);
+    Object.defineProperty(end, "propertyName", { value: "opacity" });
+    fireEvent(image, end);
+    expect(frameOf("A").style.backgroundImage).toBe("");
   });
 });

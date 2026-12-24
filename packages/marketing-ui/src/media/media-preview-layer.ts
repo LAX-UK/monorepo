@@ -9,15 +9,17 @@ const PLATE_HEX = /^#[\da-f]{6}$/i;
  * Plain CSS on the frame, so it costs no script and is in the server HTML. The frame carries
  * `bg-cover`, which sizes the preview.
  *
- * The plate must be exactly `#rrggbb`. The preview is the stored inline image, written as an
- * escaped CSS string, so no stored value can end the string or add a declaration. Never ask for a
- * layer for the page's priority picture: that paints as soon as it decodes, with no preview and no
+ * The preview is drawn only when it starts with `data:image/`; anything else is ignored and the
+ * plate (or the hatch) applies. The plate must be exactly `#rrggbb`. The preview is the stored
+ * inline image, written as an escaped CSS string, so no stored value can end the string or add a
+ * declaration. Never ask for a layer for the page's priority picture: that paints as soon as it decodes, with no preview and no
  * plate.
  */
 export function previewLayerStyle(
   blurDataURL: string | null | undefined,
   plate: string | null | undefined,
 ): CSSProperties | undefined {
-  if (blurDataURL) return { backgroundImage: `url(${JSON.stringify(blurDataURL)})` };
+  if (blurDataURL?.startsWith("data:image/"))
+    return { backgroundImage: `url(${JSON.stringify(blurDataURL)})` };
   return plate && PLATE_HEX.test(plate) ? { backgroundColor: plate } : undefined;
 }
