@@ -24,27 +24,44 @@ const AMOUNT_BODIES = [
   {
     name: "placeBidSchema maxAutoBidAmount",
     parse: (amount: unknown) =>
-      placeBidSchema.safeParse({ lotId: id, amount: 10, maxAutoBidAmount: amount }),
+      placeBidSchema.safeParse({
+        lotId: id,
+        amount: 10,
+        maxAutoBidAmount: amount,
+      }),
   },
   {
     name: "placeBidSchema autoBidStepAmount",
     parse: (amount: unknown) =>
-      placeBidSchema.safeParse({ lotId: id, amount: 10, autoBidStepAmount: amount }),
+      placeBidSchema.safeParse({
+        lotId: id,
+        amount: 10,
+        autoBidStepAmount: amount,
+      }),
   },
   {
     name: "setAutoBidBodySchema maximum",
     parse: (amount: unknown) =>
-      setAutoBidBodySchema.safeParse({ maxAutoBidAmount: amount, autoBidStepAmount: 10 }),
+      setAutoBidBodySchema.safeParse({
+        maxAutoBidAmount: amount,
+        autoBidStepAmount: 10,
+      }),
   },
   {
     name: "setAutoBidBodySchema step",
     parse: (amount: unknown) =>
-      setAutoBidBodySchema.safeParse({ maxAutoBidAmount: 10, autoBidStepAmount: amount }),
+      setAutoBidBodySchema.safeParse({
+        maxAutoBidAmount: 10,
+        autoBidStepAmount: amount,
+      }),
   },
   {
     name: "scheduleAbsenteeBidBodySchema",
     parse: (amount: unknown) =>
-      scheduleAbsenteeBidBodySchema.safeParse({ buyerLegalEntityId: id, maxAmount: amount }),
+      scheduleAbsenteeBidBodySchema.safeParse({
+        buyerLegalEntityId: id,
+        maxAmount: amount,
+      }),
   },
   {
     name: "adminTelephonePlaceBidBodySchema amount",
@@ -134,14 +151,39 @@ describe("coercedBidMoneyAmount (staff bodies)", () => {
     expect(coercedBidMoneyAmount.safeParse("Infinity").success).toBe(false);
   });
 
-  // Intentional, pinned: z.coerce uses Number(), so these staff-body inputs coerce to a valid amount.
-  // Staff tools send machine-built strings; the amount that lands is the one shown back to them.
-  it("accepts exponent notation, read as the number it means", () => {
-    expect(coercedBidMoneyAmount.parse("1e3")).toBe(1000);
+  it("reads a number or a plain decimal string", () => {
+    expect(coercedBidMoneyAmount.parse("1000")).toBe(1000);
+    expect(coercedBidMoneyAmount.parse("12.5")).toBe(12.5);
+    expect(coercedBidMoneyAmount.parse("0.05")).toBe(0.05);
+    expect(coercedBidMoneyAmount.parse(250.75)).toBe(250.75);
   });
 
-  it("accepts true, which coerces to 1 (pinned, not a feature)", () => {
-    expect(coercedBidMoneyAmount.parse(true)).toBe(1);
+  it.each([
+    true,
+    false,
+    "0x10",
+    "1e3",
+    "1E3",
+    ["5"],
+    [5],
+    {},
+    { valueOf: () => 5 },
+    "",
+    "   ",
+    " 5",
+    "5 ",
+    "+5",
+    "-5",
+    ".5",
+    "5.",
+    "1,000",
+    "1_000",
+    "5.123",
+    "1..2",
+    null,
+    undefined,
+  ])("refuses %j", (input) => {
+    expect(coercedBidMoneyAmount.safeParse(input).success).toBe(false);
   });
 
   it("still holds the technical maximum on a string", () => {
@@ -176,7 +218,10 @@ describe("the large bid confirmation field", () => {
   it("is optional on every bid request that takes it", () => {
     expect(placeBidSchema.safeParse({ lotId: id, amount: 10 }).success).toBe(true);
     expect(
-      setAutoBidBodySchema.safeParse({ maxAutoBidAmount: 10, autoBidStepAmount: 1 }).success,
+      setAutoBidBodySchema.safeParse({
+        maxAutoBidAmount: 10,
+        autoBidStepAmount: 1,
+      }).success,
     ).toBe(true);
   });
 
