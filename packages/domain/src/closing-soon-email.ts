@@ -24,7 +24,7 @@ export type ClosingSoonSkipReason =
   | "already_ended"
   /** The sale is cancelled, ended or otherwise not running. */
   | "sale_not_running"
-  /** The person set their own "hour before close" reminder on the lot. */
+  /** The person's own "hour before close" reminder on the lot will send its email. */
   | "own_reminder"
   /** A late bid moved the close more than an hour away. */
   | "extended_out_of_window"
@@ -45,7 +45,10 @@ export type ClosingSoonLotFacts = {
   inRoom: boolean;
   /** The lot's sale is running (not cancelled or ended); true for a lot with no sale. */
   saleRunning: boolean;
-  /** The person has an "hour before close" reminder on the lot, sent or still pending. */
+  /**
+   * The person has an "hour before close" reminder on the lot, sent or still pending, and that
+   * reminder's email will actually be sent (its email switch is on and no mute silences it).
+   */
   hasHourReminder: boolean;
   /** An email for this lot and person has already gone. */
   alreadySent: boolean;

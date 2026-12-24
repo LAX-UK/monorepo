@@ -16,6 +16,7 @@ import type {
   IClosingSoonEmailLotRepository,
   ILotRepository,
   INotificationAccountMuteReader,
+  INotificationPreferenceReader,
   ISaleRepository,
   IWatchlistReminderRepository,
 } from "@auction/persistence/interfaces";
@@ -24,6 +25,7 @@ import { isSaleroomDeliveryMode } from "@auction/validators";
 import type { IIdempotencyStore } from "../interfaces/idempotency-store.js";
 import type { IMediaUrlResolver } from "../interfaces/media-url-resolver.js";
 import { buildClosingSoonLot } from "./closing-soon-lot.builder.js";
+import { reminderEmailWillSend } from "./reminder-email-will-send.js";
 
 /**
  * How long a run's claim lasts. The claim only has to cover the time between the first row's
@@ -79,6 +81,8 @@ export class ClosingSoonEmailPlanner {
       sent: IClosingSoonEmailLotRepository;
       /** The same mute reader the dispatcher uses, so a muted lot is never led or listed. */
       mutes: INotificationAccountMuteReader;
+      /** The dispatcher's preference reader, to know whether a reminder's email will be sent. */
+      preferences: Pick<INotificationPreferenceReader, "isChannelEnabled">;
       /** Atomic claim on a person's run (SET NX), so one row of the run sends the email. */
       claims: Pick<IIdempotencyStore, "tryClaim" | "delete">;
     },
@@ -105,7 +109,7 @@ export class ClosingSoonEmailPlanner {
     const sales = new Map(
       (saleIds.length ? await this.deps.sales.findByIds(saleIds) : []).map((s) => [s.id, s]),
     );
-    const hourReminders = new Set(
+    const hourReminderLots = new Set(
       (await this.deps.reminders.listForUser(input.userId))
         .filter((r) => r.kind === "hour_before_close")
         .map((r) => r.lotId),
@@ -124,6 +128,15 @@ export class ClosingSoonEmailPlanner {
         mutedAccounts,
       );
 
+    // A reminder suppresses the email only when its own email will be sent (D2).
+    const reminderEmailSends = async (lotId: string) =>
+      hourReminderLots.has(lotId) &&
+      (await reminderEmailWillSend(this.deps, {
+        userId: input.userId,
+        legalEntityId: accountOf(lotId),
+        mutedAccountIds: mutedAccounts,
+      }));
+
     const reasons = new Map<string, ClosingSoonSkipReason | null>();
     for (const lot of lots) {
       const sale = lot.saleId ? (sales.get(lot.saleId) ?? null) : null;
@@ -134,7 +147,7 @@ export class ClosingSoonEmailPlanner {
           extendedUntil: lot.extendedUntil,
           inRoom: isInRoom(lot, sale),
           saleRunning: sale ? sale.status === "active" || sale.status === "scheduled" : true,
-          hasHourReminder: hourReminders.has(lot.id),
+          hasHourReminder: await reminderEmailSends(lot.id),
           alreadySent: covered.has(lot.id),
         },
         input.now,
@@ -151,7 +164,10 @@ export class ClosingSoonEmailPlanner {
       .map(([id]) => byId.get(id) as Lot);
     if (!eligible.some((l) => l.id === input.lotId)) eligible.push(own);
     const ranked = groupClosingSoonLots(
-      eligible.map((lot) => ({ lot, closeAt: closingSoonCloseAt(lot) as Date })),
+      eligible.map((lot) => ({
+        lot,
+        closeAt: closingSoonCloseAt(lot) as Date,
+      })),
     );
 
     // One row of the run speaks for the whole list: the first row that gets here claims it, so a

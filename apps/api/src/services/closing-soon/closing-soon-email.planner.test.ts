@@ -37,6 +37,8 @@ type World = {
   /** Reading the current leader fails. */
   failLeader?: boolean;
   reminders?: { lotId: string; kind: string }[];
+  /** The person's email switch for the reminder (Watching email); on unless set to false. */
+  reminderEmail?: boolean;
   sent?: Set<string>;
 };
 
@@ -82,6 +84,10 @@ function setup(world: World) {
       },
     },
     mutes: { listMutedAccountIds: async () => world.muted ?? [] },
+    preferences: {
+      isChannelEnabled: async (_user, type, channel) =>
+        type === "watchlist_reminder" && channel === "email" ? world.reminderEmail !== false : true,
+    },
     claims: {
       tryClaim: async (key) => {
         if (claims.has(key)) return false;
@@ -162,6 +168,34 @@ describe("ClosingSoonEmailPlanner", () => {
         reminders: [{ lotId: "a", kind: "hour_before_close" }],
       });
       expect(await plan("a")).toEqual({ kind: "skip", reason: "own_reminder" });
+    });
+
+    it("D2: a reminder whose email is off does not suppress it", async () => {
+      const { plan } = setup({
+        lots: [lot("a")],
+        reminders: [{ lotId: "a", kind: "hour_before_close" }],
+        reminderEmail: false,
+      });
+      expect((await plan("a")).kind).toBe("send");
+    });
+
+    it("D2: a reminder on a muted account does not suppress it; the account's mute decides", async () => {
+      const { plan } = setup({
+        lots: [lot("a")],
+        reminders: [{ lotId: "a", kind: "hour_before_close" }],
+        muted: ["org-muted"],
+      });
+      expect(
+        await plan("a", ["a"], null, {
+          legalEntityId: "org-muted",
+          accountByLot: { a: "org-muted" },
+        }),
+      ).toEqual({ kind: "skip", reason: "muted" });
+    });
+
+    it("D2: no reminder sends", async () => {
+      const { plan } = setup({ lots: [lot("a")] });
+      expect((await plan("a")).kind).toBe("send");
     });
 
     it("D2: a day-before or sale-start reminder does not suppress it", async () => {

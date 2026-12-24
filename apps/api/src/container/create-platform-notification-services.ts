@@ -137,6 +137,8 @@ export function createPlatformNotificationServices(
       sent: new DrizzleClosingSoonEmailLotRepository(input.db),
       // The dispatcher's own mute reader: one rule for who is silenced.
       mutes: notificationAccountMuteRepository,
+      // The dispatcher's own preference reader, so a reminder's email switch is read the same way.
+      preferences: notificationPreferenceRepository,
       claims: new RedisIdempotencyStore(redis),
     }),
   );
