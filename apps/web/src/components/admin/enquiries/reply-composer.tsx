@@ -13,7 +13,7 @@ import { normaliseEnquiryReplyBody } from "@auction/domain";
 import { Field, FieldError, Notice, ShortcutKeys, StaffButton, TextArea } from "@auction/staff-ui";
 import { Eye, EyeOff, RotateCcw, Send } from "@auction/staff-ui/icons";
 import { type RefObject, useEffect, useId, useState } from "react";
-import { ReplyDraftSaveStatus, ReplyPresenceLine } from "./reply-draft-status";
+import { ReplyDraftSaveStatus, ReplyLabelRow } from "./reply-draft-status";
 import { ReplyPreviewPanel } from "./reply-preview";
 import { TOUCH_TARGET } from "./reply-status";
 
@@ -72,6 +72,7 @@ export function ReplyComposer({
   onRequestSend,
   onTryAgain,
 }: ReplyComposerProps) {
+  const fieldId = useId();
   const hintId = useId();
   const counterId = useId();
   const errorId = useId();
@@ -92,28 +93,32 @@ export function ReplyComposer({
   return (
     <div className="flex flex-col gap-4">
       {blockedReason ? <Notice tone="danger" title={blockedReason} data-reply-blocked /> : null}
-      <Field
-        label={REPLY_COPY.fieldLabel(firstName)}
-        labelAside={presence ? <ReplyPresenceLine text={presence} /> : undefined}
-      >
-        <TextArea
-          ref={textareaRef}
-          value={state.text}
-          rows={4}
-          readOnly={sending}
-          invalid={Boolean(validation) || over}
-          aria-describedby={describedBy}
-          aria-keyshortcuts="Control+Enter Meta+Enter"
-          className="max-h-[calc(12*22px+1rem)] resize-none overflow-y-auto"
-          onChange={(event) => onTextChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault();
-              if (!blockedReason && !sending) onRequestSend();
-            }
-          }}
+      <div className="flex flex-col gap-1.5">
+        <ReplyLabelRow
+          label={REPLY_COPY.fieldLabel(firstName)}
+          presence={presence}
+          controlId={fieldId}
         />
-      </Field>
+        <Field label={REPLY_COPY.fieldLabel(firstName)} labelHidden id={fieldId}>
+          <TextArea
+            ref={textareaRef}
+            value={state.text}
+            rows={4}
+            readOnly={sending}
+            invalid={Boolean(validation) || over}
+            aria-describedby={describedBy}
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+            className="max-h-[calc(12*22px+1rem)] resize-none overflow-y-auto"
+            onChange={(event) => onTextChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                event.preventDefault();
+                if (!blockedReason && !sending) onRequestSend();
+              }
+            }}
+          />
+        </Field>
+      </div>
       <div className="-mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p id={hintId} className="text-staff-sm text-staff-muted">
           {REPLY_COPY.hint}

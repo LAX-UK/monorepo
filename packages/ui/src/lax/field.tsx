@@ -67,11 +67,6 @@ export type FieldProps = {
   quiet?: boolean;
   /** Keeps the label for assistive technology only, for a lone control whose purpose is plain (a search or sign-up box). */
   labelHidden?: boolean;
-  /**
-   * Beside the label, right-aligned on the label's row (under it when the row is narrow). Not part
-   * of the label: it is not read as the control's name. Ignored inside a `FieldRow`.
-   */
-  labelAside?: React.ReactNode;
   disabled?: boolean;
   /** Use when the control renders its own id (e.g. a picker trigger). */
   id?: string;
@@ -92,7 +87,6 @@ export function Field({
   optional = false,
   quiet = false,
   labelHidden = false,
-  labelAside,
   disabled = false,
   id,
   className,
@@ -127,23 +121,6 @@ export function Field({
     </FieldRowContext.Provider>
   );
 
-  const labelElement = (
-    <label
-      id={labelId}
-      htmlFor={controlId}
-      {...slot("label")}
-      className={cn(
-        "flex items-baseline gap-2 text-lax-ui font-medium text-lax-fg",
-        disabled && "text-lax-disabled-fg",
-      )}
-    >
-      {label}
-      {optional && !quiet ? (
-        <span className="text-lax-12 font-normal text-lax-subtle">Optional</span>
-      ) : null}
-    </label>
-  );
-
   return (
     <div
       {...(inRow ? { "data-lax-row-field": "" } : {})}
@@ -155,14 +132,20 @@ export function Field({
         {...(inRow && labelHidden ? { "data-label-hidden": "" } : {})}
         className={cn(!inRow && "flex flex-col gap-0.5", labelHidden && "sr-only")}
       >
-        {labelAside && !inRow ? (
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-            {labelElement}
-            <div className="ml-auto min-w-0">{labelAside}</div>
-          </div>
-        ) : (
-          labelElement
-        )}
+        <label
+          id={labelId}
+          htmlFor={controlId}
+          {...slot("label")}
+          className={cn(
+            "flex items-baseline gap-2 text-lax-ui font-medium text-lax-fg",
+            disabled && "text-lax-disabled-fg",
+          )}
+        >
+          {label}
+          {optional && !quiet ? (
+            <span className="text-lax-12 font-normal text-lax-subtle">Optional</span>
+          ) : null}
+        </label>
         {description ? (
           <p id={descriptionId} {...slot("description")} className="text-lax-12 text-lax-muted">
             {description}

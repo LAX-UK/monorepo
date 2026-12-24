@@ -367,6 +367,22 @@ describe("another person is writing", () => {
     expect(screen.getByRole("button", { name: "Send reply" })).toBeEnabled();
   });
 
+  it("keeps the box named by its label alone, with the presence line as a polite status", () => {
+    renderComposer({ replyDraft: view(null, [SAM]) });
+    expect(screen.getAllByText("Reply to Daniel")).toHaveLength(2);
+    expect(box()).toHaveAccessibleName("Reply to Daniel");
+    const line = document.querySelector("[data-reply-presence]");
+    expect(line?.closest("output")).toHaveAttribute("aria-live", "polite");
+    expect(box()).not.toHaveAccessibleName(/writing/);
+    expect(box()).not.toHaveAccessibleDescription(/writing/);
+  });
+
+  it("keeps the status region in place when nobody else is writing", () => {
+    renderComposer();
+    expect(document.querySelector("output[aria-live=polite]")).toBeInTheDocument();
+    expect(box()).toHaveAccessibleName("Reply to Daniel");
+  });
+
   it("never shows a colleague's text", () => {
     renderComposer({ replyDraft: view(null, [SAM]) });
     expect(screen.queryByText(/Private words/)).toBeNull();

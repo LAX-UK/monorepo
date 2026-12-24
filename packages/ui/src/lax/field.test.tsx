@@ -5,17 +5,6 @@ import { describe, expect, it } from "vitest";
 import { Field, TextInput } from "./index.js";
 
 describe("Field", () => {
-  it("puts a labelAside beside the label without making it part of the control's name", () => {
-    render(
-      <Field label="Reply to Alex" labelAside={<span>Jo is writing a reply</span>}>
-        <TextInput />
-      </Field>,
-    );
-    expect(screen.getByLabelText("Reply to Alex")).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Jo is writing/)).toBeNull();
-    expect(screen.getByText("Jo is writing a reply")).toBeInTheDocument();
-  });
-
   it("announces the error with the control and sets it at 13/20 for client density", () => {
     render(
       <Field label="Email" error="Enter your email address">

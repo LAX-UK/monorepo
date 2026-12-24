@@ -86,12 +86,42 @@ export function ReplyDraftSaveStatus({
 export function ReplyPresenceLine({ text }: { text: string | null }) {
   if (!text) return null;
   return (
-    <p
+    <span
       data-reply-presence
       className="inline-flex items-center gap-1.5 text-staff-sm text-staff-muted"
     >
       <PenLine aria-hidden className="size-4 shrink-0" />
       <span>{text}</span>
-    </p>
+    </span>
+  );
+}
+
+/**
+ * The composer's label row: the label on the left, the presence line right-aligned on the same
+ * row (under the label when the row is narrow). The text box is named by the `Field` it sits in,
+ * whose own label is for assistive technology only; the words here are for the eye, hidden from
+ * assistive technology so the box is named once, and a click on them still focuses the box. The
+ * presence line is a polite status outside the box's name. The status region is always on the
+ * page, so a colleague arriving is announced, and the row keeps its height when nobody is.
+ */
+export function ReplyLabelRow({
+  label,
+  presence,
+  controlId,
+}: {
+  label: string;
+  presence: string | null;
+  /** The id of the text box, so a click on the words focuses it. */
+  controlId: string;
+}) {
+  return (
+    <div className="flex min-h-5 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+      <label aria-hidden htmlFor={controlId} className="text-lax-ui font-medium text-lax-fg">
+        {label}
+      </label>
+      <output aria-live="polite" className="ml-auto min-w-0">
+        <ReplyPresenceLine text={presence} />
+      </output>
+    </div>
   );
 }
