@@ -50,12 +50,12 @@ function unavailable(label: string, id: string): MetricCellItem {
 }
 
 /**
- * The Overview's LAX Auctions strip, or null where nothing is shown: recording has not started,
- * or the person has no access (the loader leaves those as "not-started"). Every link carries the
+ * The Overview's LAX Auctions strip, or null where nothing is shown: the slice is "off" (no access,
+ * hidden, or recording has not started). Every link carries the
  * summary's own `YYYY-MM-DD` week start, so a count equals the rows its link opens.
  */
 export function laxAuctionsStrip(slice: LaxAuctionsSlice, now: Date): LaxAuctionsStrip | null {
-  if (slice.status === "not-started") return null;
+  if (slice.status === "off") return null;
   if (slice.status === "unavailable") {
     return {
       label: "LAX Auctions",

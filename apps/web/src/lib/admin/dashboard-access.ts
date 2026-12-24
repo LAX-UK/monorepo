@@ -51,6 +51,17 @@ export function allowedDashboardWidgets(
 }
 
 /**
+ * Nothing LAX Auctions shows before recording starts: the block is left out of the layout, so it
+ * is neither drawn nor listed in Customise.
+ */
+export function withoutLaxAuctionsUntilStarted(
+  widgets: readonly DashboardWidgetState[],
+  recordingStarted: boolean,
+): DashboardWidgetState[] {
+  return recordingStarted ? [...widgets] : widgets.filter((w) => w.id !== "lax-auctions");
+}
+
+/**
  * Check if a specific widget is allowed for the given role.
  */
 export function isWidgetAllowed(

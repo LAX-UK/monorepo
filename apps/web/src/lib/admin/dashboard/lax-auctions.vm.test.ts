@@ -25,7 +25,7 @@ function ready(
 
 describe("laxAuctionsStrip", () => {
   it("shows nothing until recording has started", () => {
-    expect(laxAuctionsStrip({ status: "not-started" }, NOW)).toBeNull();
+    expect(laxAuctionsStrip({ status: "off" }, NOW)).toBeNull();
   });
 
   it("names the week and the start date once, in the one date style", () => {

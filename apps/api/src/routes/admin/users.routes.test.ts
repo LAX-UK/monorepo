@@ -291,6 +291,49 @@ describe("admin users routes — LAX Auctions", () => {
     expect(await res.json()).toEqual({ data: { recordingStarted: false } });
   });
 
+  describe("recording read", () => {
+    const url = "http://test/admin/clients/lax-auctions-recording";
+    const started = { recordingStarted: true, recordedFrom: "2027-01-11T09:00:00.000Z" };
+
+    it.each(["administrator", "client_services"])("gives the start date to %s", async (role) => {
+      const getRecording = vi.fn().mockReturnValue(started);
+      const getSummary = vi.fn();
+      const res = await appFor([role], {
+        laxAuctionsSummary: { getRecording, getSummary },
+      }).request(url);
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
+      expect(await res.json()).toEqual({ data: started });
+      expect(getSummary).not.toHaveBeenCalled();
+    });
+
+    it("answers that recording has not started", async () => {
+      const getRecording = vi.fn().mockReturnValue({ recordingStarted: false });
+      const res = await appFor(["client_services"], {
+        laxAuctionsSummary: { getRecording },
+      }).request(url);
+
+      expect(await res.json()).toEqual({ data: { recordingStarted: false } });
+    });
+
+    it.each([
+      "fulfilment",
+      "sales_manager",
+      "saleroom_clerk",
+      "cataloguer",
+      "finance",
+      "read_only",
+    ])("refuses %s, who cannot open Clients", async (role) => {
+      const getRecording = vi.fn().mockReturnValue(started);
+      const res = await appFor([role], { laxAuctionsSummary: { getRecording } }).request(url);
+
+      expect(res.status).toBeGreaterThanOrEqual(401);
+      expect(res.status).toBeLessThan(500);
+      expect(getRecording).not.toHaveBeenCalled();
+    });
+  });
+
   it("passes the list's LAX Auctions filters, range and sort to the page read", async () => {
     const getPage = vi.fn().mockResolvedValue({
       rows: [],

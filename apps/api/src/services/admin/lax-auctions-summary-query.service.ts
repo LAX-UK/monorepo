@@ -29,6 +29,11 @@ export type LaxAuctionsSummary =
       existing: PeriodCounts;
     };
 
+/** The light read: whether recording has started and from when, with no counts. */
+export type LaxAuctionsRecording =
+  | { recordingStarted: false }
+  | { recordingStarted: true; recordedFrom: string };
+
 /**
  * The numbers behind the overview's LAX Auctions strip. Each count is the clients list's own
  * count for the filter its link opens, so a count always equals the rows behind it: merged,
@@ -40,6 +45,12 @@ export class LaxAuctionsSummaryQueryService {
     private readonly clients: Pick<IAdminUserBrowseReader, "count">,
     private readonly now: () => Date = () => new Date(),
   ) {}
+
+  /** Whether recording has started, from config alone: no count is run. */
+  getRecording(): LaxAuctionsRecording {
+    if (!this.recordingFrom || this.now() < this.recordingFrom) return { recordingStarted: false };
+    return { recordingStarted: true, recordedFrom: this.recordingFrom.toISOString() };
+  }
 
   async getSummary(): Promise<LaxAuctionsSummary> {
     const now = this.now();

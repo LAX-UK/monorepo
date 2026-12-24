@@ -1,7 +1,11 @@
 import { PersonalDashboard } from "@/components/admin/personal-dashboard/personal-dashboard";
 import { parseAdminKpiPeriod } from "@/lib/admin/admin-kpi-period";
 import { anomalyToneByKpiId } from "@/lib/admin/apply-anomaly-kpi-tones";
-import { allowedDashboardWidgets, greetingActionsFor } from "@/lib/admin/dashboard-access";
+import {
+  allowedDashboardWidgets,
+  greetingActionsFor,
+  withoutLaxAuctionsUntilStarted,
+} from "@/lib/admin/dashboard-access";
 import { getDashboardProfile } from "@/lib/admin/dashboard-profile-registry";
 import {
   ADMIN_DASHBOARD_WIDGETS_COOKIE,
@@ -19,6 +23,7 @@ import {
 } from "@/lib/admin/dashboard/work-inbox.vm";
 import { loadAdminDashboardPage } from "@/lib/admin/load-admin-dashboard-page";
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
+import { getAdminLaxAuctionsRecording } from "@/lib/data/http/admin-lax-auctions-summary.server";
 import { ADMIN_HOME_ACCESS } from "@/lib/navigation/staff-nav-access";
 import type { UserRole } from "@auction/types";
 import { cookies } from "next/headers";
@@ -60,11 +65,19 @@ export async function PersonalDashboardScreen({
 
   const role = (user.role ?? "staff") as UserRole;
   const staffRoles = user.staffRoles;
-  const widgets = allowedDashboardWidgets(
+  const allowedWidgets = allowedDashboardWidgets(
     role,
     staffRoles,
     parseDashboardWidgetsCookie(jar.get(ADMIN_DASHBOARD_WIDGETS_COOKIE)?.value, staffRoles),
   );
+  // Nothing LAX Auctions shows before recording starts, Customise included. The light read runs
+  // only for people who have the block; if it fails the entry stays and the strip says so.
+  const laxAuctionsStarted = allowedWidgets.some((widget) => widget.id === "lax-auctions")
+    ? await getAdminLaxAuctionsRecording()
+        .then((recording) => recording.recordingStarted)
+        .catch(() => true)
+    : true;
+  const widgets = withoutLaxAuctionsUntilStarted(allowedWidgets, laxAuctionsStarted);
   const greetingVisible = isDashboardWidgetVisible(widgets, "greeting");
 
   const dashboard = await loadAdminDashboardPage({

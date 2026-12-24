@@ -92,12 +92,12 @@ export function PersonalDashboard(props: PersonalDashboardProps) {
   const showSales = show("onsite-radar");
   // The work inbox lists the ATG items as rows; the card says them only where the inbox is not
   // shown (hidden from Customise, or it could not load), so no screen says them twice.
+  const inboxHoldsAtgItems = show("my-queue") && inbox.status !== "unavailable";
   // A block the viewer may not have is absent from `widgets`, which `show` would read as "on".
   const laxAuctions =
     props.widgets.some((widget) => widget.id === "lax-auctions") && show("lax-auctions")
-      ? laxAuctionsStrip(props.laxAuctions ?? { status: "not-started" }, props.now)
+      ? laxAuctionsStrip(props.laxAuctions ?? { status: "off" }, props.now)
       : null;
-  const inboxHoldsAtgItems = show("my-queue") && inbox.status !== "unavailable";
 
   return (
     <div className="flex flex-col gap-6">

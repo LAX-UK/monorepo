@@ -5,6 +5,7 @@ import {
   greetingActionsFor,
   hubQuickLinksFor,
   isWidgetAllowed,
+  withoutLaxAuctionsUntilStarted,
 } from "./dashboard-access";
 
 describe("dashboard-access", () => {
@@ -58,6 +59,15 @@ describe("dashboard-access", () => {
           (w) => w.id === "lax-auctions",
         ),
       ).toBe(allowed);
+    });
+
+    it("leaves LAX Auctions out of the layout until recording starts", () => {
+      const allowed = allowedDashboardWidgets("staff", ["administrator"], allWidgets);
+      expect(withoutLaxAuctionsUntilStarted(allowed, false).map((w) => w.id)).not.toContain(
+        "lax-auctions",
+      );
+      expect(withoutLaxAuctionsUntilStarted(allowed, false)).toHaveLength(allowed.length - 1);
+      expect(withoutLaxAuctionsUntilStarted(allowed, true)).toEqual(allowed);
     });
 
     it("specialist cannot access saleroom-live or onsite-radar but can access activity", () => {

@@ -2,7 +2,7 @@ import { DEFAULT_DASHBOARD_WIDGETS } from "@/lib/admin/dashboard-widgets.vm";
 import type { DashboardDataSources } from "@/lib/admin/dashboard/dashboard-data-sources";
 import { createDashboardLoadContext } from "@/lib/admin/dashboard/dashboard-load-context";
 import { loadLaxAuctionsSlice } from "@/lib/admin/dashboard/load-lax-auctions.slice";
-import type { LaxAuctionsSummary } from "@/lib/data/http/admin-lax-auctions-summary.server";
+import type { LaxAuctionsSummary } from "@/lib/data/http/admin-lax-auctions-summary.schema";
 import type { StaffRoles } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 
@@ -40,15 +40,21 @@ describe("loadLaxAuctionsSlice", () => {
     },
   );
 
-  it.each(["fulfilment", "sales_manager", "finance", "read_only", "compliance"] as const)(
-    "never asks for %s, who cannot open Clients",
-    async (role) => {
-      const read = vi.fn().mockResolvedValue(started);
-      const slice = await loadLaxAuctionsSlice(context([role], read));
-      expect(read).not.toHaveBeenCalled();
-      expect(slice).toEqual({ status: "not-started" });
-    },
-  );
+  it.each([
+    "sales_manager",
+    "saleroom_clerk",
+    "cataloguer",
+    "specialist",
+    "finance",
+    "fulfilment",
+    "compliance",
+    "read_only",
+  ] as const)("never asks for %s, who cannot open Clients", async (role) => {
+    const read = vi.fn().mockResolvedValue(started);
+    const slice = await loadLaxAuctionsSlice(context([role], read));
+    expect(read).not.toHaveBeenCalled();
+    expect(slice).toEqual({ status: "off" });
+  });
 
   it("does not ask when the block is hidden in Customise", async () => {
     const read = vi.fn().mockResolvedValue(started);
@@ -57,13 +63,21 @@ describe("loadLaxAuctionsSlice", () => {
     );
     const slice = await loadLaxAuctionsSlice(context(["administrator"], read, widgets));
     expect(read).not.toHaveBeenCalled();
-    expect(slice).toEqual({ status: "not-started" });
+    expect(slice).toEqual({ status: "off" });
   });
 
-  it("passes 'recording not started' through as not started", async () => {
+  it("does not ask when the block is absent from the layout (recording not started)", async () => {
+    const read = vi.fn().mockResolvedValue(started);
+    const widgets = DEFAULT_DASHBOARD_WIDGETS.filter((w) => w.id !== "lax-auctions");
+    const slice = await loadLaxAuctionsSlice(context(["administrator"], read, widgets));
+    expect(read).not.toHaveBeenCalled();
+    expect(slice).toEqual({ status: "off" });
+  });
+
+  it("passes 'recording not started' through as off", async () => {
     const read = vi.fn().mockResolvedValue({ recordingStarted: false });
     expect(await loadLaxAuctionsSlice(context(["administrator"], read))).toEqual({
-      status: "not-started",
+      status: "off",
     });
   });
 

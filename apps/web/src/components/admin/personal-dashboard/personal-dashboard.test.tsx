@@ -211,7 +211,7 @@ describe("PersonalDashboard", () => {
     });
 
     it("is not drawn until recording has started", () => {
-      renderDashboard({ laxAuctions: { status: "not-started" } });
+      renderDashboard({ laxAuctions: { status: "off" } });
       expect(screen.queryByRole("region", { name: "LAX Auctions" })).toBeNull();
       cleanup();
       renderDashboard();

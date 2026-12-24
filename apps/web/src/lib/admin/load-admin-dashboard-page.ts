@@ -73,7 +73,7 @@ export type AdminDashboardPageModel = {
   failedJobsQueues: AttentionItem[];
   /** Sales that run on ATG and wait on staff, for people who manage ATG. */
   atgQueues: AttentionItem[];
-  /** The LAX Auctions strip's numbers; "not-started" where nothing is shown. */
+  /** The LAX Auctions strip's numbers; "off" where nothing is shown. */
   laxAuctions: LaxAuctionsSlice;
   saleReadiness: ReturnType<typeof buildSaleReadinessSlice>;
   liveOperations: ReturnType<typeof buildLiveOperationsSlice>;

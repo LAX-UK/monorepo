@@ -2,7 +2,10 @@ import {
   CustomisePanel,
   DASHBOARD_WIDGET_COPY,
 } from "@/components/admin/personal-dashboard/customise-panel";
-import { allowedDashboardWidgets } from "@/lib/admin/dashboard-access";
+import {
+  allowedDashboardWidgets,
+  withoutLaxAuctionsUntilStarted,
+} from "@/lib/admin/dashboard-access";
 import { DEFAULT_DASHBOARD_WIDGETS } from "@/lib/admin/dashboard-widgets.vm";
 import { StaffTooltipProvider } from "@auction/staff-ui";
 import type { StaffRoles } from "@auction/types";
@@ -16,8 +19,11 @@ vi.mock("@/lib/actions/admin-dashboard-widgets", () => ({
   persistAdminDashboardWidgetsAction: vi.fn(),
 }));
 
-function openCustomise(staffRoles: StaffRoles) {
-  const widgets = allowedDashboardWidgets("staff", staffRoles, DEFAULT_DASHBOARD_WIDGETS);
+function openCustomise(staffRoles: StaffRoles, recordingStarted = true) {
+  const widgets = withoutLaxAuctionsUntilStarted(
+    allowedDashboardWidgets("staff", staffRoles, DEFAULT_DASHBOARD_WIDGETS),
+    recordingStarted,
+  );
   render(
     <StaffTooltipProvider>
       <CustomisePanel widgets={widgets} staffRoles={staffRoles} />
@@ -55,11 +61,26 @@ describe("Customise: LAX Auctions entry", () => {
     );
   });
 
-  it.each(["fulfilment", "sales_manager", "finance", "read_only"] as const)(
-    "is not listed for %s",
+  it.each(["administrator", "client_services"] as const)(
+    "is not listed for %s before recording starts",
     (role) => {
-      const blocks = openCustomise([role]);
+      const blocks = openCustomise([role], false);
       expect(within(blocks).queryByRole("checkbox", { name: /LAX Auctions/ })).toBeNull();
+      expect(within(blocks).getByRole("checkbox", { name: /Numbers/ })).toBeTruthy();
     },
   );
+
+  it.each([
+    "sales_manager",
+    "saleroom_clerk",
+    "cataloguer",
+    "specialist",
+    "finance",
+    "fulfilment",
+    "compliance",
+    "read_only",
+  ] as const)("is not listed for %s", (role) => {
+    const blocks = openCustomise([role]);
+    expect(within(blocks).queryByRole("checkbox", { name: /LAX Auctions/ })).toBeNull();
+  });
 });

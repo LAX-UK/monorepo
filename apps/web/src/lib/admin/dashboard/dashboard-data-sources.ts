@@ -4,7 +4,7 @@ import type { AdminAnomaly } from "@/lib/admin/anomaly-detection";
 import type { AtgAttentionRead } from "@/lib/admin/sales/atg-attention";
 import type { AdminHomeKpiTrendsOptions } from "@/lib/data/http/admin-kpi-trends.server";
 import type { AdminHomeKpiTrends } from "@/lib/data/http/admin-kpi-trends.server";
-import type { LaxAuctionsSummary } from "@/lib/data/http/admin-lax-auctions-summary.server";
+import type { LaxAuctionsSummary } from "@/lib/data/http/admin-lax-auctions-summary.schema";
 import type { AdminNavCounts } from "@/lib/data/http/admin-nav-counts.types";
 import type { AdminSaleOperationsSnapshot } from "@/lib/data/http/admin-operations-snapshot.types";
 import type { AdminSaleReadinessRow } from "@/lib/data/http/admin-sale-readiness.schema";
