@@ -1,6 +1,6 @@
 "use client";
 
-import { withViewTransition } from "@/lib/view-transition-runtime";
+import { withViewTransition } from "@auction/marketing-ui/motion/view-transition-runtime";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo } from "react";
 
@@ -9,7 +9,8 @@ type NavigateOptions = Parameters<ReturnType<typeof useRouter>["push"]>[1];
 /**
  * Starts an admin navigation marked `<html data-view-transition="admin">`, so the page cross-fade
  * runs at the staff timing. The marker is set inside the update and cleared when the transition
- * settles (see `view-transition-runtime.ts` for why that order needs no guard).
+ * settles (see `@auction/marketing-ui/motion/view-transition-runtime` for why that order needs no
+ * guard).
  */
 function adminViewTransition(navigate: () => void): void {
   const root = document.documentElement;

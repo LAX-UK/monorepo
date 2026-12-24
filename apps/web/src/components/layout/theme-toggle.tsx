@@ -25,8 +25,9 @@ type ThemeToggleProps = {
  * marks `<html data-view-transition="theme">` while it runs and switches instantly without support
  * or under reduced motion (the in-app switch wins over the OS preference).
  *
- * It does not import the page-change helper (`view-transition-runtime.ts`): the toggle ships in
- * every layout, and that helper also lives in the page chunks that navigate.
+ * It does not import the page-change helper
+ * (`@auction/marketing-ui/motion/view-transition-runtime`): the toggle ships in every layout, and
+ * that helper also lives in the page chunks that navigate.
  */
 export function ThemeToggle({ headerTone = "on-light", surface = "marketing" }: ThemeToggleProps) {
   const [isDark, setIsDark] = useState(false);

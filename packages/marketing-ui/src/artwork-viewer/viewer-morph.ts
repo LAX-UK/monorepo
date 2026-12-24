@@ -1,4 +1,5 @@
 import { flushSync } from "react-dom";
+import { motionIsReduced } from "../motion/motion-is-reduced.js";
 
 /**
  * Opening the viewer from a page picture: a view transition that grows the picture into the
@@ -19,17 +20,6 @@ const TRANSITION_NAME = "lax-viewer-picture";
 type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void) => { finished: Promise<void> };
 };
-
-/**
- * Whether motion is reduced, resolved as the theme switch does: the in-app setting
- * (`data-reduce-motion`) wins over the operating system's.
- */
-export function motionIsReduced(root: HTMLElement = document.documentElement): boolean {
-  const override = root.dataset.reduceMotion;
-  if (override === "force-reduce") return true;
-  if (override === "force-allow") return false;
-  return matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 function isInView(element: HTMLElement): boolean {
   const rect = element.getBoundingClientRect();

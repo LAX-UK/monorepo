@@ -395,7 +395,8 @@
    outside the shell. The staff shell's `data-lax-density="staff"` on the page is the scope that
    gives them the staff values, so no layer needs to carry the density itself. A page view
    transition (admin navigation) is drawn on the root, outside the shell, so it opts into the same
-   values through `data-view-transition="admin"` (see apps/web view-transition-runtime). */
+   values through `data-view-transition="admin"` (set by apps/web `use-view-transition-router.ts`).
+   */
 [data-staff-ui],
 [data-lax-density="staff"],
 :root:has([data-lax-density="staff"])
