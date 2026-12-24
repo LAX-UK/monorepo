@@ -49,6 +49,8 @@ export type BidAmountFacts = {
   ceiling: string;
   /** The lot's flat increment, used to find the highest step under the ceiling. */
   increment?: string | undefined;
+  /** The increment at a price, for a tiered ladder. Used instead of `increment` when given. */
+  incrementAt?: IncrementAt | undefined;
 };
 
 /** Whether a money string holds a positive amount. */
@@ -115,20 +117,42 @@ export function isLargeBidAmount(committed: string, reference: string): boolean 
 }
 
 /**
- * The highest amount a bidder can commit to under the ceiling: the next bid plus a whole number of
- * increments. `null` when the next bid itself is above the ceiling.
+ * The increment, in pence, that applies at a price: the gap from that price to the next valid step.
+ * A flat increment is a function that always returns the same figure. For a tiered table it must
+ * never fall as the price rises (a bigger price never has a smaller increment).
+ */
+export type IncrementAt = (priceMinor: bigint) => bigint;
+
+/**
+ * The highest amount a bidder can commit to under the ceiling: the largest step on the ladder at or
+ * below it. The ladder starts at the next bid, and each step adds the increment that applies at the
+ * step before it. `null` when the next bid itself is above the ceiling. Pure, in whole pence; runs
+ * once per tier, not once per step.
  */
 export function maxAllowedBidAmount(input: {
   nextBid: string;
-  increment: string;
+  incrementAt: IncrementAt;
   ceiling: string;
 }): string | null {
-  const next = parseMoneyToMinorUnits(input.nextBid);
   const ceiling = parseMoneyToMinorUnits(input.ceiling);
-  if (next > ceiling) return null;
-  const step = parseMoneyToMinorUnits(input.increment);
-  if (step <= 0n) return minorUnitsToMoneyString(next);
-  return minorUnitsToMoneyString(next + ((ceiling - next) / step) * step);
+  let price = parseMoneyToMinorUnits(input.nextBid);
+  if (price > ceiling) return null;
+  for (;;) {
+    const step = input.incrementAt(price);
+    if (step <= 0n) return minorUnitsToMoneyString(price);
+    // Largest m with price + m*step at or below the ceiling and still inside this tier.
+    let low = 0n;
+    let high = (ceiling - price) / step;
+    while (low < high) {
+      const mid = (low + high + 1n) / 2n;
+      if (input.incrementAt(price + mid * step) === step) low = mid;
+      else high = mid - 1n;
+    }
+    const last = price + low * step;
+    const after = last + step;
+    if (after > ceiling) return minorUnitsToMoneyString(last);
+    price = after;
+  }
 }
 
 /**
@@ -144,13 +168,15 @@ export function decideBidAmount(facts: BidAmountFacts): BidAmountDecision {
   );
   if (nextBid > ceiling) return { kind: "lot_at_ceiling", ceiling: facts.ceiling };
   if (committed > ceiling) {
+    const flat = facts.increment ? parseMoneyToMinorUnits(facts.increment) : null;
+    const ladder: IncrementAt | null = facts.incrementAt ?? (flat === null ? null : () => flat);
     return {
       kind: "above_ceiling",
       ceiling: facts.ceiling,
-      maxAllowed: facts.increment
+      maxAllowed: ladder
         ? maxAllowedBidAmount({
             nextBid: minorUnitsToMoneyString(nextBid),
-            increment: facts.increment,
+            incrementAt: ladder,
             ceiling: facts.ceiling,
           })
         : null,

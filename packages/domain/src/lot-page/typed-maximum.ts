@@ -1,8 +1,6 @@
+import { bidReference, isLargeBidAmount } from "../bid-amount-rules.js";
 import { minorUnitsToMoneyString, parseMoneyToMinorUnits } from "../money-compare.js";
 import { type NextBidLot, lotIncrement, nextBidAmount } from "./next-bid.js";
-
-/** A maximum above this many times the high estimate (or the next bid) asks "Are you sure?". */
-export const LARGE_MAXIMUM_FACTOR = 10n;
 
 /**
  * Reads an amount a person typed: pounds with optional thousands commas, a leading "£" and up to
@@ -49,17 +47,15 @@ export function snapTypedMaximum(lot: NextBidLot, text: string): TypedMaximum {
 }
 
 /**
- * Whether a maximum is large enough to ask again: over ten times the high estimate, or over ten
- * times the next bid when there is no estimate. A slip of a zero costs real money.
+ * Whether a maximum is large enough to ask again. The same rule the server applies: strictly over
+ * ten times the reference (the larger of the high estimate and the next bid, never below the
+ * starting price) and over £1,000.
  */
 export function isLargeMaximum(input: {
   amount: string;
   estimateHigh: string | null;
   nextBid: string;
+  startingPrice: string;
 }): boolean {
-  const reference = input.estimateHigh ?? input.nextBid;
-  const referenceMinor = parseMoneyToMinorUnits(reference);
-  const floor = parseMoneyToMinorUnits(input.nextBid);
-  const base = referenceMinor > floor ? referenceMinor : floor;
-  return parseMoneyToMinorUnits(input.amount) > base * LARGE_MAXIMUM_FACTOR;
+  return isLargeBidAmount(input.amount, bidReference(input).amount);
 }

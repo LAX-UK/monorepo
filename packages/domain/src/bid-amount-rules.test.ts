@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  type IncrementAt,
   LARGE_BID_FACTOR,
   LARGE_BID_FLOOR_MINOR,
   PLATFORM_DEFAULT_BID_CEILING,
@@ -105,21 +106,55 @@ describe("isLargeBidAmount", () => {
 });
 
 describe("maxAllowedBidAmount", () => {
-  it("is the highest step on the ladder at or below the ceiling", () => {
-    expect(maxAllowedBidAmount({ nextBid: "1000", increment: "250", ceiling: "2100" })).toBe(
+  const flat250: IncrementAt = () => 25_000n;
+  // £100 steps below £1,000, £250 steps from £1,000 up to £5,000, £500 steps from £5,000.
+  const tiered: IncrementAt = (p) => (p < 100_000n ? 10_000n : p < 500_000n ? 25_000n : 50_000n);
+
+  it("flat table: the highest step at or below the ceiling", () => {
+    expect(maxAllowedBidAmount({ nextBid: "1000", incrementAt: flat250, ceiling: "2100" })).toBe(
       "2000.00",
     );
-    expect(maxAllowedBidAmount({ nextBid: "1000", increment: "250", ceiling: "2250" })).toBe(
+  });
+
+  it("flat table: a penny ladder under a huge ceiling is found without stepping", () => {
+    expect(
+      maxAllowedBidAmount({ nextBid: "10", incrementAt: () => 1n, ceiling: "100000000" }),
+    ).toBe("100000000.00");
+  });
+
+  it("tiered table: a ceiling mid-tier lands on a step of that tier", () => {
+    // 800, 900, 1000, 1250, ... 4750, 5000, 5500 ...; ceiling 3100 sits between 3000 and 3250.
+    expect(maxAllowedBidAmount({ nextBid: "800", incrementAt: tiered, ceiling: "3100" })).toBe(
+      "3000.00",
+    );
+    // Ceiling 5700 sits between 5500 and 6000.
+    expect(maxAllowedBidAmount({ nextBid: "800", incrementAt: tiered, ceiling: "5700" })).toBe(
+      "5500.00",
+    );
+  });
+
+  it("tiered table: a single flat guess would give a figure that is not a step", () => {
+    // 800 + k*100 would say 5700; the real ladder has no 5700.
+    expect(maxAllowedBidAmount({ nextBid: "800", incrementAt: tiered, ceiling: "5700" })).not.toBe(
+      "5700.00",
+    );
+  });
+
+  it("a ceiling exactly on a step is that step", () => {
+    expect(maxAllowedBidAmount({ nextBid: "800", incrementAt: tiered, ceiling: "1250" })).toBe(
+      "1250.00",
+    );
+    expect(maxAllowedBidAmount({ nextBid: "1000", incrementAt: flat250, ceiling: "2250" })).toBe(
       "2250.00",
     );
   });
 
-  it("is the next bid when only it fits, and null when it does not", () => {
-    expect(maxAllowedBidAmount({ nextBid: "1000", increment: "250", ceiling: "1100" })).toBe(
+  it("is the next bid when only it fits, and null when the lot is at its ceiling", () => {
+    expect(maxAllowedBidAmount({ nextBid: "1000", incrementAt: flat250, ceiling: "1100" })).toBe(
       "1000.00",
     );
     expect(
-      maxAllowedBidAmount({ nextBid: "1000", increment: "250", ceiling: "999.99" }),
+      maxAllowedBidAmount({ nextBid: "1000", incrementAt: flat250, ceiling: "999.99" }),
     ).toBeNull();
   });
 });
@@ -194,6 +229,21 @@ describe("decideBidAmount", () => {
     expect(decideBidAmount({ ...lot, committed: "5600000000.00" })).toMatchObject({
       kind: "above_ceiling",
     });
+  });
+
+  it("uses a tiered ladder for maxAllowed when one is given", () => {
+    const incrementAt: IncrementAt = (p) => (p < 10_000_000n ? 10_000n : 50_000n);
+    const { increment: _increment, ...noFlat } = lot;
+    expect(
+      decideBidAmount({
+        ...noFlat,
+        incrementAt,
+        nextBid: "800.00",
+        startingPrice: "800.00",
+        ceiling: "100700.00",
+        committed: "200000.00",
+      }),
+    ).toMatchObject({ kind: "above_ceiling", maxAllowed: "100500.00" });
   });
 
   it("leaves maxAllowed empty when the lot's increment is unknown", () => {

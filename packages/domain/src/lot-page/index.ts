@@ -160,7 +160,6 @@ export {
   type BidMode,
 } from "./bid-entry.js";
 export {
-  LARGE_MAXIMUM_FACTOR,
   isLargeMaximum,
   parseTypedAmount,
   snapTypedMaximum,

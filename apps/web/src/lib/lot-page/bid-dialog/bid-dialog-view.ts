@@ -277,6 +277,7 @@ function typedField(input: BidDialogViewInput, typed: NonNullable<ReturnType<typ
           amount: typed.snapped,
           estimateHigh: input.pricing.estimateHigh,
           nextBid: nextBidOfLot(input),
+          startingPrice: input.pricing.lot.startingPrice,
         }) && !state.largeConfirmed
           ? { amount: typed.snapped, ...largeReference(input) }
           : null;

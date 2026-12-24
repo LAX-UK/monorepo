@@ -1313,6 +1313,7 @@ export {
   effectiveCeiling,
   isLargeBidAmount,
   maxAllowedBidAmount,
+  type IncrementAt,
   type BidAmountDecision,
   type BidAmountFacts,
   type BidReferenceKind,

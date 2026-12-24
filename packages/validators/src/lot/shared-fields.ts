@@ -1,5 +1,6 @@
 import { lotAuctionTypes } from "@auction/types";
 import { z } from "zod";
+import { bidMoneyAmount } from "../bid-amount.js";
 import { mediaReferenceSchema } from "../media.js";
 import { moneyGte, moneyLt } from "../money-compare.js";
 
@@ -56,7 +57,7 @@ export const createLotBodySchema = z.object({
   autoBidEnabled: z.boolean().optional(),
   autoBidStepMin: decimalString.optional(),
   autoBidStepMax: decimalString.optional(),
-  autoBidStepPresets: z.array(z.number().positive().finite()).max(20).nullable().optional(),
+  autoBidStepPresets: z.array(bidMoneyAmount).max(20).nullable().optional(),
   dutchDecrementAmount: decimalString.optional(),
   dutchDecrementIntervalMs: z.coerce.number().int().min(1000).max(86_400_000).optional(),
   startTime: z.coerce.date(),

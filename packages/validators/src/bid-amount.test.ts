@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { setAutoBidBodySchema } from "./auto-bid.js";
-import { MAX_BID_AMOUNT } from "./bid-amount.js";
+import { MAX_BID_AMOUNT, bidMoneyAmount, coercedBidMoneyAmount } from "./bid-amount.js";
 import { placeBidSchema } from "./bid.js";
 import {
   adminTelephonePlaceBidBodySchema,
   scheduleAbsenteeBidBodySchema,
 } from "./lot/lifecycle.js";
+import { createLotBodySchema } from "./lot/shared-fields.js";
 import { adminPaddlePlaceBidBodySchema } from "./paddle.js";
 import {
   createTelephoneBookingBodySchema,
@@ -123,6 +124,49 @@ describe("bid amount bounds", () => {
       expect(parse(0).success).toBe(false);
       expect(parse(-5).success).toBe(false);
     });
+  });
+});
+
+describe("coercedBidMoneyAmount (staff bodies)", () => {
+  it("refuses a third decimal, NaN and Infinity", () => {
+    expect(coercedBidMoneyAmount.safeParse("1000.005").success).toBe(false);
+    expect(coercedBidMoneyAmount.safeParse("NaN").success).toBe(false);
+    expect(coercedBidMoneyAmount.safeParse("Infinity").success).toBe(false);
+  });
+
+  // Intentional, pinned: z.coerce uses Number(), so these staff-body inputs coerce to a valid amount.
+  // Staff tools send machine-built strings; the amount that lands is the one shown back to them.
+  it("accepts exponent notation, read as the number it means", () => {
+    expect(coercedBidMoneyAmount.parse("1e3")).toBe(1000);
+  });
+
+  it("accepts true, which coerces to 1 (pinned, not a feature)", () => {
+    expect(coercedBidMoneyAmount.parse(true)).toBe(1);
+  });
+
+  it("still holds the technical maximum on a string", () => {
+    expect(coercedBidMoneyAmount.safeParse(String(MAX_BID_AMOUNT)).success).toBe(true);
+    expect(coercedBidMoneyAmount.safeParse(String(over)).success).toBe(false);
+  });
+});
+
+describe("autoBidStepPresets", () => {
+  const preset = (autoBidStepPresets: unknown) =>
+    createLotBodySchema.shape.autoBidStepPresets.safeParse(autoBidStepPresets).success;
+
+  it("takes only amounts that could be bid", () => {
+    expect(preset([5, 10.5, 250])).toBe(true);
+    expect(preset(null)).toBe(true);
+    expect(preset([10.001])).toBe(false);
+    expect(preset([MAX_BID_AMOUNT + 1])).toBe(false);
+    expect(preset([0])).toBe(false);
+    expect(preset([-5])).toBe(false);
+  });
+
+  it("matches the bid amount rule exactly", () => {
+    for (const n of [1, 0.01, 99.99, 10.001, MAX_BID_AMOUNT, over]) {
+      expect(preset([n])).toBe(bidMoneyAmount.safeParse(n).success);
+    }
   });
 });
 
