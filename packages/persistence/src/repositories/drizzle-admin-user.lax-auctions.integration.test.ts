@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
-import { bidIdentityDirectory, laxAuctionsUse } from "@auction/db/schema";
-import { inArray } from "drizzle-orm";
+import { bidIdentityDirectory, bidUserProfile, laxAuctionsUse, user } from "@auction/db/schema";
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AdminUserListFilter } from "../interfaces/admin-user.repository.js";
 import { DrizzleAdminUserReader } from "./drizzle-admin-user.reader.js";
@@ -173,5 +173,52 @@ describe.skipIf(!HAS_DB)("clients list: LAX Auctions (integration)", () => {
     const before = await reader.count({ q: run, laxAuctions: "signed_in" });
     await db.delete(laxAuctionsUse).where(inArray(laxAuctionsUse.subjectId, [id("existingEarly")]));
     expect(await reader.count({ q: run, laxAuctions: "signed_in" })).toBe(before - 1);
+  });
+
+  it("leaves a joined-via account later given a staff role out of both count and list", async () => {
+    // The Clients list always sends role "client"; the overview counts with it too.
+    const staffId = id("joinedThenStaff");
+    const now = new Date();
+    await db.insert(user).values({
+      id: staffId,
+      name: staffId,
+      email: `${staffId}@example.test`,
+      emailVerified: true,
+      createdAt: day(14),
+      updatedAt: now,
+    });
+    await db.insert(bidIdentityDirectory).values({
+      subjectId: staffId,
+      email: `${staffId}@example.test`,
+      name: `${run} staff`,
+      identityCreatedAt: day(14),
+    });
+    await db.insert(bidUserProfile).values({
+      userId: staffId,
+      role: "staff",
+      staffRole: "specialist",
+      createdAt: day(14),
+      updatedAt: now,
+    });
+    await db.insert(laxAuctionsUse).values({ subjectId: staffId, joinedAt: day(14) });
+    try {
+      const scope: Partial<AdminUserListFilter> = {
+        role: "client",
+        laxAuctions: "joined",
+        createdFrom: day(1, 0),
+      };
+      const { rows } = await reader.list(filter(scope));
+      expect(rows.map((row) => row.id)).not.toContain(staffId);
+      const count = await reader.count({ q: run, ...scope });
+      expect(count).toBe(rows.length);
+      // Without the role filter the staff account would be counted.
+      expect(await reader.count({ q: run, laxAuctions: "joined", createdFrom: day(1, 0) })).toBe(
+        count + 1,
+      );
+    } finally {
+      await db.delete(laxAuctionsUse).where(eq(laxAuctionsUse.subjectId, staffId));
+      await db.delete(bidIdentityDirectory).where(eq(bidIdentityDirectory.subjectId, staffId));
+      await db.delete(user).where(eq(user.id, staffId));
+    }
   });
 });

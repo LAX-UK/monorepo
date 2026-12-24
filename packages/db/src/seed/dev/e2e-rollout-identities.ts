@@ -4,6 +4,7 @@ import pg from "pg";
 import * as schema from "../../schema/index.js";
 import { buildPgPoolConfig } from "../../ssl.js";
 import { DEMO_SEED_NOW } from "./demo-seed-clock.js";
+import { seedLaxAuctionsFixture } from "./lax-auctions-fixture.js";
 
 const { Pool } = pg;
 
@@ -97,6 +98,8 @@ export async function seedE2eRolloutIdentities(): Promise<void> {
   console.log(`    ${E2E_ROLLOUT_EMAILS.incomplete}         interests incomplete`);
   console.log(`    ${E2E_ROLLOUT_EMAILS.zeroLot}      interests done, empty selection`);
   console.log(`    ${E2E_ROLLOUT_EMAILS.onboardingIncomplete} account onboarding incomplete`);
+
+  await seedLaxAuctionsFixture(db);
 
   await pool.end();
 }

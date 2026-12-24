@@ -1,6 +1,8 @@
 import type { AdminAmlScreeningRow } from "@/lib/data/http/compliance.server";
 import type { SignInMethodKinds } from "@auction/identity-contracts";
 import type { LegalEntity } from "@auction/types";
+import type { adminUserListLaxAuctionsFilterEnum } from "@auction/validators";
+import type { z } from "zod";
 
 export type AdminUserRow = {
   id: string;
@@ -29,7 +31,15 @@ export type AdminUserRow = {
   kycVerifiedAt: string | null;
   kycRetryCount: number;
   deletionRequestedAt: string | null;
+  /** When the account was created during a LAX Auctions sign-in; null when not recorded. */
+  laxAuctionsJoinedAt?: string | null;
+  /** The first time LAX Account signed this person in to LAX Auctions; null when not recorded. */
+  laxAuctionsFirstSignedInAt?: string | null;
+  /** The latest such sign-in; null when not recorded. */
+  laxAuctionsLastSignedInAt?: string | null;
 };
+
+export type AdminUserLaxAuctionsFilter = z.infer<typeof adminUserListLaxAuctionsFilterEnum>;
 
 export type GetAdminUserListParams = {
   q?: string;
@@ -50,6 +60,9 @@ export type GetAdminUserListParams = {
   createdTo?: string;
   kycVerifiedFrom?: string;
   kycVerifiedTo?: string;
+  laxAuctions?: AdminUserLaxAuctionsFilter;
+  laxFirstFrom?: string;
+  laxFirstTo?: string;
   sort?: string;
 };
 

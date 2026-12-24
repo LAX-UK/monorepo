@@ -1,6 +1,9 @@
 import { firstString } from "@/lib/admin/admin-list-params";
-import type { GetAdminUserListParams } from "@/lib/data/http/admin-users.types";
-import { adminUserListSortEnum } from "@auction/validators";
+import type {
+  AdminUserLaxAuctionsFilter,
+  GetAdminUserListParams,
+} from "@/lib/data/http/admin-users.types";
+import { adminUserListLaxAuctionsFilterEnum, adminUserListSortEnum } from "@auction/validators";
 import type { z } from "zod";
 
 type AdminUserListSort = z.infer<typeof adminUserListSortEnum>;
@@ -23,8 +26,20 @@ export type UsersListFilters = {
   createdTo?: string | undefined;
   kycVerifiedFrom?: string | undefined;
   kycVerifiedTo?: string | undefined;
+  laxAuctions?: AdminUserLaxAuctionsFilter | undefined;
+  laxFirstFrom?: string | undefined;
+  laxFirstTo?: string | undefined;
   sort?: AdminUserListSort | undefined;
 };
+
+const LAX_AUCTIONS_FILTERS = adminUserListLaxAuctionsFilterEnum.options;
+
+const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A `YYYY-MM-DD` day, or undefined for anything else (an edited link never reaches the API). */
+function calendarDay(value: string | undefined): string | undefined {
+  return value && CALENDAR_DAY.test(value) ? value : undefined;
+}
 
 function triState(
   sp: Record<string, string | string[] | undefined>,
@@ -88,6 +103,14 @@ export function parseUsersListFilters(
   if (kycVerifiedFrom) out.kycVerifiedFrom = kycVerifiedFrom;
   const kycVerifiedTo = firstString(sp.kycVerifiedTo);
   if (kycVerifiedTo) out.kycVerifiedTo = kycVerifiedTo;
+  const laxAuctions = firstString(sp.laxAuctions);
+  if (laxAuctions && (LAX_AUCTIONS_FILTERS as readonly string[]).includes(laxAuctions)) {
+    out.laxAuctions = laxAuctions as AdminUserLaxAuctionsFilter;
+  }
+  const laxFirstFrom = calendarDay(firstString(sp.laxFirstFrom));
+  if (laxFirstFrom) out.laxFirstFrom = laxFirstFrom;
+  const laxFirstTo = calendarDay(firstString(sp.laxFirstTo));
+  if (laxFirstTo) out.laxFirstTo = laxFirstTo;
   if (sort) out.sort = sort;
   return out;
 }
@@ -114,6 +137,9 @@ export function usersListFiltersToGetAdminUserListParams(
     ...(filters.createdTo ? { createdTo: filters.createdTo } : {}),
     ...(filters.kycVerifiedFrom ? { kycVerifiedFrom: filters.kycVerifiedFrom } : {}),
     ...(filters.kycVerifiedTo ? { kycVerifiedTo: filters.kycVerifiedTo } : {}),
+    ...(filters.laxAuctions ? { laxAuctions: filters.laxAuctions } : {}),
+    ...(filters.laxFirstFrom ? { laxFirstFrom: filters.laxFirstFrom } : {}),
+    ...(filters.laxFirstTo ? { laxFirstTo: filters.laxFirstTo } : {}),
     ...(filters.sort ? { sort: filters.sort } : {}),
   };
 }
@@ -148,6 +174,9 @@ export function usersListFiltersToApiParams(
   if (filters.createdTo) qs.createdTo = filters.createdTo;
   if (filters.kycVerifiedFrom) qs.kycVerifiedFrom = filters.kycVerifiedFrom;
   if (filters.kycVerifiedTo) qs.kycVerifiedTo = filters.kycVerifiedTo;
+  if (filters.laxAuctions) qs.laxAuctions = filters.laxAuctions;
+  if (filters.laxFirstFrom) qs.laxFirstFrom = filters.laxFirstFrom;
+  if (filters.laxFirstTo) qs.laxFirstTo = filters.laxFirstTo;
   if (filters.sort) qs.sort = filters.sort;
 
   return qs;
@@ -172,6 +201,9 @@ export function usersListFiltersToExportFilters(
   if (filters.createdTo) out.createdTo = filters.createdTo;
   if (filters.kycVerifiedFrom) out.kycVerifiedFrom = filters.kycVerifiedFrom;
   if (filters.kycVerifiedTo) out.kycVerifiedTo = filters.kycVerifiedTo;
+  if (filters.laxAuctions) out.laxAuctions = filters.laxAuctions;
+  if (filters.laxFirstFrom) out.laxFirstFrom = filters.laxFirstFrom;
+  if (filters.laxFirstTo) out.laxFirstTo = filters.laxFirstTo;
   if (filters.sort) out.sort = filters.sort;
   return out;
 }
@@ -187,6 +219,8 @@ export function countUsersListActiveFilters(filters: UsersListFilters): number {
   if (filters.hasMobile !== undefined) n += 1;
   if (filters.createdFrom || filters.createdTo) n += 1;
   if (filters.kycVerifiedFrom || filters.kycVerifiedTo) n += 1;
+  if (filters.laxAuctions) n += 1;
+  if (filters.laxFirstFrom || filters.laxFirstTo) n += 1;
   return n;
 }
 
