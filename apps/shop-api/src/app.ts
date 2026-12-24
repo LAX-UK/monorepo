@@ -7,6 +7,7 @@ import Fastify from "fastify";
 import { Counter, Histogram, Registry, collectDefaultMetrics } from "prom-client";
 import type { ShopApiAppDeps } from "./container.js";
 import { noopArtCacheInvalidator } from "./infrastructure/http-art-cache-invalidator.js";
+import { noopShopCacheInvalidator } from "./infrastructure/http-shop-cache-invalidator.js";
 import { constantTimeEqual } from "./lib/constant-time-equal.js";
 import { registerPublicCatalogueCaching } from "./plugins/cache-control.js";
 import { registerErrorHandler } from "./plugins/error-handler.js";
@@ -57,6 +58,7 @@ import { registerAdminOperationsRoutes } from "./routes/admin/v1/operations.rout
 import { registerAdminOriginalSaleRoutes } from "./routes/admin/v1/original-sales.routes.js";
 import { registerAdminPrintFulfilmentRoutes } from "./routes/admin/v1/print-fulfilment.routes.js";
 import { registerAdminSessionRoutes } from "./routes/admin/v1/session.routes.js";
+import { registerShopCacheInvalidation } from "./routes/admin/v1/shop-cache-invalidation.js";
 import { registerAdminThirdPartyRoutes } from "./routes/admin/v1/third-party.routes.js";
 import { registerHealthRoutes } from "./routes/health.routes.js";
 import { registerIdentityDeletionEligibilityRoutes } from "./routes/internal/identity-deletion-eligibility.routes.js";
@@ -218,6 +220,10 @@ export function createShopApiApp(options: CreateShopApiAppOptions) {
         staffReader: options.deps.staffReader,
       },
       async (adminScope) => {
+        registerShopCacheInvalidation(
+          adminScope,
+          options.deps.admin.shopCache ?? noopShopCacheInvalidator,
+        );
         await registerAdminHealthRoutes(adminScope, options.deps.admin.health);
         void registerAdminSessionRoutes(adminScope, {
           featureFlags: options.deps.admin.featureFlags,

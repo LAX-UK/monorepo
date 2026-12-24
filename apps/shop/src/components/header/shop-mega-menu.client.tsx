@@ -5,6 +5,7 @@ import {
   type ShopMegaMenuSection,
   buildShopMegaMenuSections,
 } from "@/components/header/header-nav.config";
+import { withShopMenuAsides } from "@/components/header/merge-shop-menu-asides";
 import { shopMegaMenuSectionActive } from "@/components/header/shop-mega-menu-active";
 import { MarketingHeaderMegaNav, type MarketingHeaderTone } from "@auction/marketing-ui";
 import type { ReactNode } from "react";
@@ -15,6 +16,8 @@ type ShopMegaMenuProps = {
   pathname: string;
   merchandiseEnabled?: boolean;
   navData?: ShopHeaderNavData | null;
+  /** Server-drawn picture tiles by section id; a section without one stays a plain list. */
+  asides?: Readonly<Record<string, ReactNode>>;
   headerTone?: MarketingHeaderTone;
   megaMenuResetKey?: string;
   onOpenChange?: (open: boolean) => void;
@@ -27,6 +30,7 @@ export function ShopMegaMenu({
   pathname,
   merchandiseEnabled = false,
   navData = null,
+  asides = {},
   headerTone = "on-light",
   megaMenuResetKey,
   onOpenChange,
@@ -34,7 +38,10 @@ export function ShopMegaMenu({
   leading,
   trailing,
 }: ShopMegaMenuProps) {
-  const sections: ShopMegaMenuSection[] = buildShopMegaMenuSections(merchandiseEnabled, navData);
+  const sections: ShopMegaMenuSection[] = withShopMenuAsides(
+    buildShopMegaMenuSections(merchandiseEnabled, navData),
+    asides,
+  );
   return (
     <MarketingHeaderMegaNav
       sections={sections}

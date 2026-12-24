@@ -30,4 +30,29 @@ describe("ShopHeaderClient phone menu", () => {
       "/account/orders",
     );
   });
+
+  it("keeps the phone menu names only while the desktop panels carry the tiles", () => {
+    const navData = {
+      artists: ["A", "B", "C"].map((name) => ({ name, href: `/artists/${name}`, imageUrl: null })),
+      categories: [{ label: "Prints", href: "/categories/prints" }],
+    };
+    render(
+      <ShopHeaderClient
+        account={{ kind: "guest", loginHref: "/login", registerHref: "/register" }}
+        basketCount={0}
+        merchandiseEnabled={false}
+        navData={navData}
+        asides={{
+          editions: <div data-testid="editions-tiles">tiles</div>,
+          artists: <div data-testid="artists-tiles">tiles</div>,
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const drawer = within(screen.getByRole("dialog"));
+    expect(drawer.queryByTestId("editions-tiles")).toBeNull();
+    expect(drawer.queryByTestId("artists-tiles")).toBeNull();
+    fireEvent.click(drawer.getByRole("button", { name: /Editions/ }));
+    expect(drawer.getByRole("link", { name: "Prints" })).toBeTruthy();
+  });
 });

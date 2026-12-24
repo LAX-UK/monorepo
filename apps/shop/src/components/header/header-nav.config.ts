@@ -1,4 +1,5 @@
 import type { MarketingMegaNavColumn, MarketingMegaNavItem } from "@auction/marketing-ui";
+import type { ReactNode } from "react";
 
 export type ShopMegaMenuItem = MarketingMegaNavItem;
 
@@ -13,8 +14,11 @@ export type ShopMegaMenuSection = {
   items: readonly ShopMegaMenuItem[];
   columns?: readonly MarketingMegaNavColumn[];
   linkHref?: string;
-  viewAllHref: string;
-  viewAllLabel: string;
+  /** Absent when the panel's tiles lead to the full list themselves. */
+  viewAllHref?: string;
+  viewAllLabel?: string;
+  /** Server-drawn picture tiles beside the browse links; set only on the desktop sections. */
+  aside?: ReactNode;
 };
 
 export type ShopHeaderNavArtist = { name: string; href: string; imageUrl: string | null };

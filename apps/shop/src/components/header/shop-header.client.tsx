@@ -29,7 +29,7 @@ import { MarketingThemeToggle } from "@auction/marketing-ui/theme/marketing-them
 import { cn } from "@auction/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 /** The Shop's own shortcuts in the phone menu: the basket with its count, then orders. */
 export function buildShopPhoneShortcuts(basketCount: number) {
@@ -61,6 +61,8 @@ type ShopHeaderClientProps = {
   accountNeedsAction?: boolean;
   merchandiseEnabled: boolean;
   navData?: ShopHeaderNavData | null;
+  /** Picture tiles for the Editions and Artists panels, drawn on the server by section id. */
+  asides?: Readonly<Record<string, ReactNode>>;
 };
 
 export function ShopHeaderClient({
@@ -70,6 +72,7 @@ export function ShopHeaderClient({
   accountNeedsAction = false,
   merchandiseEnabled,
   navData = null,
+  asides = {},
 }: ShopHeaderClientProps) {
   const pathname = usePathname();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -172,6 +175,7 @@ export function ShopHeaderClient({
             pathname={pathname}
             merchandiseEnabled={merchandiseEnabled}
             navData={navData}
+            asides={asides}
             headerTone={headerTone}
             megaMenuResetKey={`${pathname}:${megaMenuResetNonce}`}
             onOpenChange={(open) => {
