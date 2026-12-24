@@ -1296,6 +1296,11 @@ export type {
   OutboundReplyDelivery,
 } from "./enquiry-reply-delivery.reader.js";
 export type {
+  IEnquiryReplyDraftRepository,
+  ReplyDraftPresence,
+  ReplyDraftRecord,
+} from "./enquiry-reply-draft.repository.js";
+export type {
   IEnquiryReplyRepository,
   NewOutboundReply,
   ReplyThreadState,

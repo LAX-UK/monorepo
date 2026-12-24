@@ -250,6 +250,30 @@ export const adminEnquiryReplySchema = z
   .strict();
 export type AdminEnquiryReply = z.infer<typeof adminEnquiryReplySchema>;
 
+/**
+ * A reply being written, saved as the person types. Unlike a send it is not trimmed (a space typed
+ * at the end is the person's place in the sentence) and it may be empty: an empty draft is no
+ * draft, and saving one deletes it.
+ */
+export const adminEnquiryReplyDraftSchema = z
+  .object({
+    body: z
+      .string()
+      .transform((text) => text.replace(/\r\n?/g, "\n"))
+      .pipe(
+        z
+          .string()
+          .refine((text) => Array.from(text).length <= ENQUIRY_REPLY_MAX_CHARS, {
+            message: `A reply is at most ${ENQUIRY_REPLY_MAX_CHARS} characters`,
+          })
+          .refine((text) => !DISALLOWED_BODY_CHARS.test(text), {
+            message: "The reply holds characters that cannot be sent",
+          }),
+      ),
+  })
+  .strict();
+export type AdminEnquiryReplyDraft = z.infer<typeof adminEnquiryReplyDraftSchema>;
+
 /** The enquiry and the staff reply to send again: both come from the path, nothing from the body. */
 export const adminEnquiryReplyRetryParamSchema = z.object({
   id: z.string().uuid(),

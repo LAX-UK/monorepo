@@ -1013,6 +1013,11 @@ jobs:
       - name: Enquiry reply delivery reader as api_app
         run: pnpm --filter @auction/persistence exec vitest run --maxWorkers=2 src/repositories/drizzle-enquiry-reply-delivery.reader.integration.test.ts
 
+      # Staff reply drafts are written and read as api_app while people type; a lost grant fails
+      # here and not as a 500 on the composer.
+      - name: Enquiry reply drafts as api_app
+        run: pnpm --filter @auction/persistence exec vitest run --maxWorkers=2 src/repositories/drizzle-enquiry-reply-draft.repository.integration.test.ts
+
       # The invoice raise locks the lot (FOR UPDATE) before inserting; run it under both app roles
       # that raise invoices, so a lost grant fails here and not as `permission denied` at lot end.
       - name: Invoice raise lot lock as api_app

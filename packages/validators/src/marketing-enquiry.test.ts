@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   adminEnquiryListQuerySchema,
   adminEnquiryPatchSchema,
+  adminEnquiryReplyDraftSchema,
   adminEnquiryReplyRetryParamSchema,
   adminEnquiryReplySchema,
   adminEnquiryRoutingSchema,
@@ -352,5 +353,30 @@ describe("adminEnquiryReplyRetryParamSchema", () => {
     expect(adminEnquiryReplyRetryParamSchema.safeParse({ id: "x", messageId }).success).toBe(false);
     expect(adminEnquiryReplyRetryParamSchema.safeParse({ id, messageId: "x" }).success).toBe(false);
     expect(adminEnquiryReplyRetryParamSchema.safeParse({ id }).success).toBe(false);
+  });
+});
+
+describe("adminEnquiryReplyDraftSchema", () => {
+  it("keeps the text as typed, spaces at the end included, with line breaks as \\n", () => {
+    expect(adminEnquiryReplyDraftSchema.parse({ body: "Hello\r\nthere \r\n " }).body).toBe(
+      "Hello\nthere \n ",
+    );
+  });
+
+  it("takes an empty text: that is a draft cleared", () => {
+    expect(adminEnquiryReplyDraftSchema.parse({ body: "" }).body).toBe("");
+  });
+
+  it("refuses more than 5,000 characters, counted as people count them", () => {
+    expect(adminEnquiryReplyDraftSchema.safeParse({ body: "😀".repeat(5000) }).success).toBe(true);
+    expect(adminEnquiryReplyDraftSchema.safeParse({ body: "a".repeat(5001) }).success).toBe(false);
+  });
+
+  it("refuses control characters, a missing text and any other field", () => {
+    expect(adminEnquiryReplyDraftSchema.safeParse({ body: "a\u0000b" }).success).toBe(false);
+    expect(adminEnquiryReplyDraftSchema.safeParse({}).success).toBe(false);
+    expect(adminEnquiryReplyDraftSchema.safeParse({ body: "a", to: "x@example.com" }).success).toBe(
+      false,
+    );
   });
 });
