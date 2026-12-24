@@ -18,6 +18,7 @@ function setup(
   } = {},
 ) {
   const calls: string[] = [];
+  let inTransaction = false;
   const used = new Set<string>();
   const lotRow = {
     id: lotId,
@@ -30,7 +31,11 @@ function setup(
     marketingDetails: {},
   };
   const absenteeBidRepo = {
-    lockScheduledLot: vi.fn(async () => true),
+    // The lot comes back from the lock itself, read on the transaction connection.
+    lockScheduledLot: vi.fn(async (_lotId: string, conn: unknown) => {
+      calls.push(conn === tx ? "lot-lock:in-tx" : "lot-lock:outside-tx");
+      return lotRow;
+    }),
     insertScheduled: vi.fn(async () => {
       calls.push("insert");
       return { id: "ab-1" };
@@ -80,7 +85,13 @@ function setup(
   const svc = new AbsenteeBidService(
     absenteeBidRepo as never,
     { placeBid } as never,
-    { findById: vi.fn(async () => lotRow) } as never,
+    {
+      // A pool read while the transaction (and so the lot lock) is open is the bug this guards.
+      findById: vi.fn(async () => {
+        if (inTransaction) calls.push("lot-read:pool-during-lock");
+        return lotRow;
+      }),
+    } as never,
     { findById: vi.fn(async () => ({ status: "approved" })) } as never,
     null,
     { assertSelfServiceEligible: vi.fn(async () => ok(undefined)) } as never,
@@ -91,7 +102,14 @@ function setup(
     options.noRunner
       ? null
       : ({
-          runInTransaction: vi.fn(async (fn: (t: unknown) => Promise<unknown>) => fn(tx)),
+          runInTransaction: vi.fn(async (fn: (t: unknown) => Promise<unknown>) => {
+            inTransaction = true;
+            try {
+              return await fn(tx);
+            } finally {
+              inTransaction = false;
+            }
+          }),
         } as never),
     null,
     () => new Date("2026-12-21T12:00:00Z"),
@@ -136,7 +154,15 @@ describe("booking an absentee maximum under the amount guard", () => {
     });
     expect(result._unsafeUnwrap()).toEqual({ id: "ab-1" });
     // The token is used up in the booking's own transaction, and the row records the confirmation.
-    expect(calls).toEqual(["limits", "claim:in-tx", "insert", "observed:confirmed"]);
+    // The lot is read by the lock on the transaction connection, never again on the pool.
+    expect(calls).toEqual([
+      "lot-lock:in-tx",
+      "limits",
+      "claim:in-tx",
+      "insert",
+      "observed:confirmed",
+    ]);
+    expect(calls).not.toContain("lot-read:pool-during-lock");
     expect(absenteeBidRepo.insertScheduled).toHaveBeenCalledWith(
       expect.objectContaining({
         maxAmount: "56000.00",

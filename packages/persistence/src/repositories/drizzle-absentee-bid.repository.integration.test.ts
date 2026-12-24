@@ -207,6 +207,23 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
     expect(await confirmedOf(plain?.id)).toBeNull();
   });
 
+  it("locks a waiting lot on the given connection and returns the row it locked; null once opened", async () => {
+    const locked = await db.transaction(async (tx) => repo.lockScheduledLot(lots.inSale, tx));
+    expect(locked).toMatchObject({
+      id: lots.inSale,
+      auctionType: "english",
+      currentPrice: "100.00",
+      startingPrice: "100.00",
+      minBidIncrement: "10.00",
+    });
+    await db.update(lot).set({ status: "active" }).where(eq(lot.id, lots.inSale));
+    try {
+      expect(await db.transaction(async (tx) => repo.lockScheduledLot(lots.inSale, tx))).toBeNull();
+    } finally {
+      await db.update(lot).set({ status: "scheduled" }).where(eq(lot.id, lots.inSale));
+    }
+  });
+
   it("does not replace once the lot has opened", async () => {
     await db.update(lot).set({ status: "active" }).where(eq(lot.id, lots.loose));
     const before = await repo.listScheduledForLot(lots.loose);

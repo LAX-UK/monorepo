@@ -258,6 +258,8 @@ For the first week, `BID_LARGE_CONFIRM_MODE=shadow` makes the server compute R3 
 | Sale | `sales.bid_ceiling numeric(18,2) NULL` | `sales_manager`, `administrator` (`SALES_ACCESS`) | Sale detail › Overview, "Bidding" panel, with a "Change ceiling" sheet |
 | Lot | `lot.bid_ceiling numeric(18,2) NULL` | `sales_manager`, `administrator`. **Not** cataloguers: `LOTS_ACCESS` lets `catalogue.write` edit lots, so this field needs `SALES_ACCESS` on top. | Lot form › Catalogue › Bidding section |
 
+The platform default ceiling is cached for 30 seconds per process, so a change takes up to 30 seconds to apply.
+
 Every change to a ceiling:
 
 - **Step-up.** The change is listed as a step-up `amount_change` action in `dangerous-staff-actions.ts`.

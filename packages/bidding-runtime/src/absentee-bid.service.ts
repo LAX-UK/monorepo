@@ -19,6 +19,7 @@ import type { Bid, LegalEntityMemberRole, Lot } from "@auction/types";
 import { saleModeAllowsBidding } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import { BidError } from "./bid-error.js";
+import type { BidAmountLot } from "./bid/bid-amount-facts.js";
 import type {
   BidAmountAssessment,
   BidAmountGuardInput,
@@ -191,9 +192,10 @@ export class AbsenteeBidService implements IAbsenteeBidService {
   ): Promise<T | typeof LOT_OPENED> {
     return runner.runInTransaction(async (tx) => {
       const conn = tx as unknown as Database;
-      if (!(await this.absenteeBidRepo.lockScheduledLot(input.lotId, conn))) return LOT_OPENED;
+      const lockedLot = await this.absenteeBidRepo.lockScheduledLot(input.lotId, conn);
+      if (!lockedLot) return LOT_OPENED;
       // The same order as a bid: the ceiling, then the limits, then the large-bid confirmation.
-      const assessment = await this.assessAmount(conn, input);
+      const assessment = await this.assessAmount(conn, input, lockedLot);
       assessed.current = assessment;
       const limits = await this.biddingLimitGate.checkInTransaction(conn, {
         legalEntityId: input.buyerLegalEntityId,
@@ -213,10 +215,8 @@ export class AbsenteeBidService implements IAbsenteeBidService {
   }
 
   /** Stage one of the amount guard for a maximum being booked, with the lot locked. */
-  private async assessAmount(conn: Database, input: BookingInput) {
+  private async assessAmount(conn: Database, input: BookingInput, lot: BidAmountLot) {
     if (!this.amountGuard) return null;
-    const lot = await this.lotRepo.findById(input.lotId);
-    if (!lot) throw new BidError("Lot not found", 404);
     return this.amountGuard.assessInTransaction(conn, absenteeGuardInput(input), lot);
   }
 

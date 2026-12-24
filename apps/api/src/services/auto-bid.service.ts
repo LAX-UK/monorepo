@@ -1,4 +1,5 @@
 import type {
+  BidAmountAssessment,
   IBidAmountGuard,
   IBidPlacementLimitGuard,
   IBidPrePlacementCheck,
@@ -193,9 +194,7 @@ export class AutoBidService {
       }
       if (settingsOnly) {
         let updated: AutoBidSettings | null;
-        let assessed: Awaited<
-          ReturnType<NonNullable<typeof this.opts.amountGuard>["assessInTransaction"]>
-        > | null = null;
+        let assessed: BidAmountAssessment | null = null;
         try {
           updated = await this.opts.repos.runInTransaction(async ({ lot: lots, bid: bids }, tx) => {
             const lotRow = await lots.findByIdForUpdate(input.lotId);

@@ -1,8 +1,10 @@
 import type { Database } from "@auction/db";
 import { lotNotDeleted } from "@auction/db";
 import { absenteeBid, lot } from "@auction/db/schema";
+import type { Lot } from "@auction/types";
 import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { IAbsenteeBidRepository } from "../interfaces/absentee-bid.repository.js";
+import { mapLotRow } from "../lib/mappers/lot-row-mapper.js";
 import { isPgUniqueViolation } from "../lib/pg-unique-violation.js";
 
 /**
@@ -152,13 +154,14 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
     return row?.maximums ?? 0;
   }
 
-  async lockScheduledLot(lotId: string, conn: Database): Promise<boolean> {
+  async lockScheduledLot(lotId: string, conn: Database): Promise<Lot | null> {
     const [waiting] = await conn
-      .select({ id: lot.id })
+      .select()
       .from(lot)
       .where(and(eq(lot.id, lotId), eq(lot.status, "scheduled")))
       .for("update");
-    return waiting != null;
+    // The row read under the lock, on the same connection: callers need no second read.
+    return waiting ? mapLotRow(waiting) : null;
   }
 
   async replaceScheduledAmount(
