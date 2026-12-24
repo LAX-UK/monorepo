@@ -199,7 +199,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
       {
         id: "starts",
         header: "Starts",
-        width: "176px",
+        width: "208px",
         sortable: true,
         defaultSortDirection: "asc",
         mobile: "hidden",
@@ -209,7 +209,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
       {
         id: "ends",
         header: "Ends",
-        width: "176px",
+        width: "208px",
         sortable: true,
         defaultSortDirection: "asc",
         hideBelow: "md",
