@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCalendarActiveFilterChips,
-  calendarClearFiltersHref,
   calendarDeliveryLabel,
+} from "./sales-calendar-active-chips";
+import {
+  calendarClearFiltersHref,
   calendarLocationLabel,
   calendarMonthLabel,
   calendarPriceRangeLabel,
