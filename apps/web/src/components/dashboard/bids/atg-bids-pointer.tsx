@@ -18,7 +18,7 @@ export function AtgBidsPointer({ pointer }: { pointer: AtgBidsPointerVm }) {
           {pointer.lead}
           <InlineTextLink href={pointer.href}>
             {pointer.linkText}
-            <OutboundMark />
+            <OutboundMark className="ml-1 inline align-text-bottom" />
           </InlineTextLink>
         </>
       }
