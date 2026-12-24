@@ -1,5 +1,5 @@
 import type { Database } from "@auction/db";
-import { marketingEnquiryReplyDraft, user } from "@auction/db/schema";
+import { marketingEnquiryReplyDraft } from "@auction/db/schema";
 import { and, desc, eq, gte, ne } from "drizzle-orm";
 import type {
   IEnquiryReplyDraftRepository,
@@ -40,9 +40,8 @@ export class DrizzleEnquiryReplyDraftRepository implements IEnquiryReplyDraftRep
     since: Date,
   ): Promise<ReplyDraftPresence[]> {
     return this.db
-      .select({ userId: d.userId, name: user.name, updatedAt: d.updatedAt })
+      .select({ userId: d.userId, updatedAt: d.updatedAt })
       .from(d)
-      .innerJoin(user, eq(user.id, d.userId))
       .where(and(eq(d.enquiryId, enquiryId), ne(d.userId, exceptUserId), gte(d.updatedAt, since)))
       .orderBy(desc(d.updatedAt));
   }

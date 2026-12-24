@@ -10,7 +10,7 @@ const API_URL = process.env.DATABASE_URL_API;
 
 /**
  * The draft store runs in the Bid API as `api_app` (with `db:roles` applied): a lost grant on the
- * draft table or on the account names it joins fails here and not as a 500 while staff type.
+ * draft table or on the draft table fails here and not as a 500 while staff type.
  * Rows are seeded and removed as the owner.
  */
 describe.skipIf(!OWNER_URL || !API_URL)(
@@ -56,7 +56,7 @@ describe.skipIf(!OWNER_URL || !API_URL)(
         expect(rows).toHaveLength(2);
 
         const others = await drafts.listOthers(enquiryId, sam, new Date("2026-12-01T09:00:00Z"));
-        expect(others).toEqual([{ userId: jo, name: "Jo Fixture", updatedAt: t0 }]);
+        expect(others).toEqual([{ userId: jo, updatedAt: t0 }]);
         expect(JSON.stringify(others)).not.toContain("words");
         // Older than the window: not "writing" any more.
         expect(await drafts.listOthers(enquiryId, sam, new Date("2026-12-01T10:01:00Z"))).toEqual(

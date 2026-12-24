@@ -25,8 +25,7 @@ const staff: EnquiryStaffViewer = {
 
 /** Drafts kept in memory, as the table keeps them: one per person per enquiry. */
 class InMemoryDrafts implements IEnquiryReplyDraftRepository {
-  readonly rows = new Map<string, ReplyDraftRecord & { name: string | null }>();
-  readonly names = new Map<string, string | null>();
+  readonly rows = new Map<string, ReplyDraftRecord>();
   private key = (enquiryId: string, userId: string) => `${enquiryId}:${userId}`;
 
   async find(enquiryId: string, userId: string) {
@@ -34,7 +33,7 @@ class InMemoryDrafts implements IEnquiryReplyDraftRepository {
     return row ? { body: row.body, updatedAt: row.updatedAt } : null;
   }
   async save(enquiryId: string, userId: string, body: string, at: Date) {
-    const row = { body, updatedAt: at, name: this.names.get(userId) ?? null };
+    const row = { body, updatedAt: at };
     this.rows.set(this.key(enquiryId, userId), row);
     return { body, updatedAt: at };
   }
@@ -46,7 +45,7 @@ class InMemoryDrafts implements IEnquiryReplyDraftRepository {
     for (const [key, row] of this.rows) {
       const [id, userId] = key.split(":") as [string, string];
       if (id === enquiryId && userId !== exceptUserId && row.updatedAt >= since) {
-        found.push({ userId, name: row.name, updatedAt: row.updatedAt });
+        found.push({ userId, updatedAt: row.updatedAt });
       }
     }
     return found.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
@@ -67,8 +66,10 @@ async function setup() {
     },
   );
   const drafts = new InMemoryDrafts();
-  const service = new EnquiryReplyDraftService({ enquiries, drafts, now: () => NOW });
-  return { service, drafts, enquiries, enquiry };
+  const names = new Map<string, string | null>();
+  const users = { findById: async (id: string) => ({ name: names.get(id) ?? null }) as never };
+  const service = new EnquiryReplyDraftService({ enquiries, drafts, users, now: () => NOW });
+  return { service, drafts, enquiries, enquiry, names };
 }
 
 describe("EnquiryReplyDraftService", () => {
@@ -100,8 +101,8 @@ describe("EnquiryReplyDraftService", () => {
   });
 
   it("names a colleague by first name with when they last saved, and never shows their text", async () => {
-    const { service, drafts, enquiry } = await setup();
-    drafts.names.set("sam-2", "Sam Carter");
+    const { service, drafts, enquiry, names } = await setup();
+    names.set("sam-2", "Sam Carter");
     await drafts.save(enquiry.id, "sam-2", "Private words to the client", minutesAgo(2));
     const read = await service.read(staff, enquiry.id);
     expect(read).toEqual({

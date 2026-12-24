@@ -2,6 +2,7 @@ import { canReplyToEnquiry, canViewEnquiry, firstNameOf } from "@auction/domain"
 import type {
   IEnquiryReplyDraftRepository,
   IMarketingEnquiryRepository,
+  IUserRepository,
   MarketingEnquiryRecord,
 } from "@auction/persistence/interfaces";
 import type {
@@ -20,6 +21,8 @@ const COLLEAGUE = "A colleague";
 export type EnquiryReplyDraftServiceDeps = {
   enquiries: Pick<IMarketingEnquiryRepository, "findById">;
   drafts: IEnquiryReplyDraftRepository;
+  /** Staff accounts, for the first name shown to colleagues. */
+  users: Pick<IUserRepository, "findById">;
   now: () => Date;
 };
 
@@ -75,7 +78,7 @@ export class EnquiryReplyDraftService implements IEnquiryReplyDrafts {
     viewer: EnquiryStaffViewer,
     enquiryId: string,
   ): Promise<EnquiryReplyDraftResult> {
-    const { drafts, now } = this.deps;
+    const { drafts, now, users } = this.deps;
     const since = new Date(now().getTime() - REPLY_DRAFT_PRESENCE_MINUTES * 60_000);
     const [own, others] = await Promise.all([
       drafts.find(enquiryId, viewer.userId),
@@ -85,11 +88,13 @@ export class EnquiryReplyDraftService implements IEnquiryReplyDrafts {
       ok: true,
       view: {
         draft: own ? { body: own.body, savedAt: own.updatedAt.toISOString() } : null,
-        others: others.map((other) => ({
-          userId: other.userId,
-          name: firstNameOf(other.name) ?? COLLEAGUE,
-          savedAt: other.updatedAt.toISOString(),
-        })),
+        others: await Promise.all(
+          others.map(async (other) => ({
+            userId: other.userId,
+            name: firstNameOf((await users.findById(other.userId))?.name) ?? COLLEAGUE,
+            savedAt: other.updatedAt.toISOString(),
+          })),
+        ),
       },
     };
   }

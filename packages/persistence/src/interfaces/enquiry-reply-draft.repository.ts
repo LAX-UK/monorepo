@@ -5,13 +5,11 @@ export type ReplyDraftRecord = {
 };
 
 /**
- * Someone else who has a reply started on the enquiry. Never carries their text: a colleague's
+ * Someone else who has a reply started on the enquiry. Names come from the account directory, not from here. Never carries their text: a colleague's
  * draft is theirs until sent.
  */
 export type ReplyDraftPresence = {
   userId: string;
-  /** The person's account name; null when the account has none. */
-  name: string | null;
   updatedAt: Date;
 };
 
