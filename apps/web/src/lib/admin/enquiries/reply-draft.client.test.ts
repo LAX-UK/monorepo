@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readReplyDraft, saveReplyDraft } from "./reply-draft-client";
+import { readReplyDraft, saveReplyDraft } from "./reply-draft.client";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
