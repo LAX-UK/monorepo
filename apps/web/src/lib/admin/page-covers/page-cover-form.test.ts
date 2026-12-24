@@ -9,6 +9,7 @@ import {
   emptyDraft,
   isLotId,
   lotIdFromEntry,
+  pictureUploadStart,
   toRequestBody,
   validateDraft,
 } from "./page-cover-form";
@@ -49,20 +50,66 @@ describe("draftFromSaved", () => {
 });
 
 describe("draftWithPicture", () => {
-  it("resets the framing, credit lot and description, which belonged to the earlier picture, and keeps the look", () => {
-    const next = draftWithPicture({ ...draftFromSaved(saved), alt: "A bowl" }, "uploads/new.jpg", {
-      width: 1800,
-      height: 900,
-    });
+  const size = { width: 1800, height: 900 };
+  const replacing = { ...draftFromSaved(saved), alt: "A bowl" };
+
+  it("resets the framing, and the old picture's text left as it was, and keeps the look", () => {
+    const next = draftWithPicture(
+      replacing,
+      "uploads/new.jpg",
+      size,
+      pictureUploadStart(replacing),
+    );
     expect(next).toMatchObject({
       imageKey: "uploads/new.jpg",
-      size: { width: 1800, height: 900 },
+      size,
       focal: { x: 0.5, y: 0.5 },
       look: "photo",
       creditLotId: "",
       alt: "",
     });
     expect(next.phoneCrop).toBeUndefined();
+  });
+
+  it("keeps a description typed while the picture uploaded", () => {
+    const start = pictureUploadStart(replacing);
+    const typed = { ...replacing, alt: "A blue bowl" };
+    expect(draftWithPicture(typed, "uploads/new.jpg", size, start).alt).toBe("A blue bowl");
+  });
+
+  it("keeps a description typed into an empty field while the picture uploaded", () => {
+    const before = { ...draftFromSaved(saved), alt: "" };
+    const start = pictureUploadStart(before);
+    const typed = { ...before, alt: "A blue bowl" };
+    expect(draftWithPicture(typed, "uploads/new.jpg", size, start).alt).toBe("A blue bowl");
+  });
+
+  it("keeps text typed before the first picture was chosen", () => {
+    const first = { ...emptyDraft(), alt: "A blue bowl", creditLotId: LOT };
+    const next = draftWithPicture(first, "uploads/new.jpg", size, pictureUploadStart(first));
+    expect(next).toMatchObject({ alt: "A blue bowl", creditLotId: LOT });
+  });
+
+  it("treats the credit lot like the description", () => {
+    const other = "11111111-1111-4111-8111-111111111111";
+    const start = pictureUploadStart(replacing);
+    expect(draftWithPicture(replacing, "k", size, start).creditLotId).toBe("");
+    expect(
+      draftWithPicture({ ...replacing, creditLotId: other }, "k", size, start).creditLotId,
+    ).toBe(other);
+  });
+
+  it("keeps the look chosen while the picture uploaded", () => {
+    const start = pictureUploadStart(replacing);
+    const next = draftWithPicture({ ...replacing, look: "object" }, "k", size, start);
+    expect(next.look).toBe("object");
+  });
+
+  it("keeps text edited after a picture was removed and another is added", () => {
+    const removed = { ...replacing, imageKey: null, size: null };
+    const start = pictureUploadStart(removed);
+    expect(start.hadPicture).toBe(false);
+    expect(draftWithPicture(removed, "k", size, start).alt).toBe("A bowl");
   });
 });
 

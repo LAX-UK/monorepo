@@ -28,14 +28,30 @@ const upload = vi.hoisted(() => ({
   key: "pages/new.jpg",
   size: { width: 3000, height: 1500 } as { width: number; height: number } | null,
   measure: null as (() => Promise<{ width: number; height: number }>) | null,
+  /** When set, the file arrives only once this settles, as an upload in progress does. */
+  gate: null as Promise<void> | null,
 }));
 vi.mock("@/components/admin/media/staff-single-image", () => ({
   StaffSingleImage: ({
     onChange,
+    onUploadStart,
     noun,
     disabled,
-  }: { onChange: (key: string | null) => void; noun: string; disabled?: boolean }) => (
-    <button type="button" disabled={disabled} onClick={() => onChange(upload.key)}>
+  }: {
+    onChange: (key: string | null) => void;
+    onUploadStart?: () => void;
+    noun: string;
+    disabled?: boolean;
+  }) => (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={async () => {
+        onUploadStart?.();
+        if (upload.gate) await upload.gate;
+        onChange(upload.key);
+      }}
+    >
       {`Upload ${noun}`}
     </button>
   ),
@@ -333,6 +349,38 @@ describe("PageCoverForm", () => {
     finish({ width: 3000, height: 1500 });
     await screen.findByRole("group", { name: /cover picture/ });
     expect(screen.getByRole("radio", { name: /Object cover/ })).toBeChecked();
+    upload.measure = null;
+  });
+
+  it("keeps a description typed while the picture uploads and is measured", async () => {
+    let arrive: () => void = () => {};
+    upload.gate = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    let finish: (size: { width: number; height: number }) => void = () => {};
+    upload.measure = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    form({ saved });
+    fireEvent.click(screen.getByRole("button", { name: "Upload cover picture" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Object cover/ }));
+    const description = () => screen.getByRole("textbox", { name: /Picture description/ });
+    fireEvent.change(description(), { target: { value: "A blue bowl" } });
+    arrive();
+    await waitFor(() => expect(upload.measure).not.toBeNull());
+    await waitFor(() => expect(finish).not.toBe(undefined));
+    fireEvent.change(description(), { target: { value: "A blue bowl, side view" } });
+    finish({ width: 3000, height: 1500 });
+    await screen.findByRole("group", { name: /cover picture/ });
+    expect(description()).toHaveValue("A blue bowl, side view");
+    fireEvent.click(screen.getByRole("button", { name: "Save picture" }));
+    await waitFor(() => expect(actions.set).toHaveBeenCalledTimes(1));
+    expect(actions.set).toHaveBeenCalledWith(
+      "sell",
+      expect.objectContaining({ look: "object", alt: "A blue bowl, side view" }),
+    );
+    upload.gate = null;
     upload.measure = null;
   });
 

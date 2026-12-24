@@ -56,24 +56,40 @@ export function draftFromSaved(saved: AdminPageCover | null): PageCoverDraft {
   };
 }
 
+/** What the form held when a picture upload began, so a later change can be told from older text. */
+export type PictureUploadStart = {
+  alt: string;
+  creditLotId: string;
+  /** True when the form already had a picture, so its text may belong to that picture. */
+  hadPicture: boolean;
+};
+
+export function pictureUploadStart(draft: PageCoverDraft): PictureUploadStart {
+  return { alt: draft.alt, creditLotId: draft.creditLotId, hadPicture: draft.imageKey !== null };
+}
+
 /**
- * A newly chosen picture starts with the focal point in the middle and no phone crop. Its credit
- * lot and description belonged to the earlier picture, so they are cleared: crediting a lot the
- * picture does not show would be wrong.
+ * A newly chosen picture starts with the focal point in the middle and no phone crop. The credit
+ * lot and description that belonged to the earlier picture are cleared, since crediting a lot the
+ * picture does not show would be wrong. A field is cleared only when an earlier picture existed
+ * and it still holds what it held when the upload began; text typed or changed while the picture
+ * was uploading is for the new picture and is kept, as is the look.
  */
 export function draftWithPicture(
   draft: PageCoverDraft,
   imageKey: string,
   size: PageCoverDraft["size"],
+  start: PictureUploadStart,
 ): PageCoverDraft {
+  const stale = (now: string, atStart: string) => start.hadPicture && now === atStart;
   return {
     ...draft,
     imageKey,
     size,
     focal: CENTRE,
     phoneCrop: undefined,
-    creditLotId: "",
-    alt: "",
+    creditLotId: stale(draft.creditLotId, start.creditLotId) ? "" : draft.creditLotId,
+    alt: stale(draft.alt, start.alt) ? "" : draft.alt,
   };
 }
 

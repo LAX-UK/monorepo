@@ -35,6 +35,8 @@ type Props = {
   withAlt?: boolean;
   /** Signed preview URLs for keys that cannot be shown directly. */
   previewUrlByKey?: Record<string, string>;
+  /** Called when files are chosen, before they upload. */
+  onUploadStart?: () => void;
 };
 
 function toQueueItem(item: UploadGalleryItem): UploadQueueItem | null {
@@ -70,6 +72,7 @@ export function StaffImageCollection({
   disabled = false,
   withAlt = false,
   previewUrlByKey = {},
+  onUploadStart,
 }: Props) {
   const keys = useMemo(() => value.map((entry) => entry.key), [value]);
   const { items, uploadFiles, retry, dismiss } = useUploadGallery({
@@ -172,7 +175,10 @@ export function StaffImageCollection({
         disabled={disabled || remaining === 0}
         compact={tiles.length > 0}
         hint={hint}
-        onFiles={(files) => void uploadFiles(files)}
+        onFiles={(files) => {
+          onUploadStart?.();
+          void uploadFiles(files);
+        }}
       />
     </div>
   );

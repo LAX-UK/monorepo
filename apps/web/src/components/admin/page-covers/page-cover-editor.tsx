@@ -7,9 +7,11 @@ import {
   type PageCoverDraft,
   type PageCoverErrors,
   type PageCoverField,
+  type PictureUploadStart,
   descriptionRequired,
   draftWithPicture,
   lotIdFromEntry,
+  pictureUploadStart,
   validateDraft,
 } from "@/lib/admin/page-covers/page-cover-form";
 import { LOOK_NAME } from "@/lib/admin/page-covers/page-cover-pages";
@@ -31,7 +33,7 @@ import {
 import { PAGE_COVER_ALT_MAX_LENGTH, type PageCoverLook } from "@auction/types";
 import { useReadOnlyView } from "@auction/ui/lax/field";
 import { Check } from "lucide-react";
-import { type Dispatch, type ReactNode, type SetStateAction, useId, useState } from "react";
+import { type Dispatch, type ReactNode, type SetStateAction, useId, useRef, useState } from "react";
 
 type Props = {
   /** The page's name, for the picture's accessible name. */
@@ -102,6 +104,10 @@ export function PageCoverEditor({
     alt: `${ids}-alt`,
   };
   const [measuring, setMeasuring] = useState(false);
+  // The form as it was when the latest upload began, read when that picture arrives.
+  const draftNow = useRef(draft);
+  draftNow.current = draft;
+  const uploadStart = useRef<PictureUploadStart | null>(null);
 
   // A read-only view still names the lot the cover credits, so it never shows a bare ID.
   const readOnlyView = useReadOnlyView();
@@ -144,10 +150,12 @@ export function PageCoverEditor({
       }));
       return;
     }
+    const start = uploadStart.current ?? pictureUploadStart(draftNow.current);
+    uploadStart.current = null;
     setMeasuring(true);
     try {
       const size = await measurePicture(key);
-      onChange((current) => draftWithPicture(current, key, size));
+      onChange((current) => draftWithPicture(current, key, size, start));
     } finally {
       setMeasuring(false);
     }
@@ -184,6 +192,9 @@ export function PageCoverEditor({
               value={draft.imageKey}
               onChange={(key) => void choosePicture(key)}
               noun="cover picture"
+              onUploadStart={() => {
+                uploadStart.current = pictureUploadStart(draftNow.current);
+              }}
               disabled={disabled || measuring}
             />
           </div>
