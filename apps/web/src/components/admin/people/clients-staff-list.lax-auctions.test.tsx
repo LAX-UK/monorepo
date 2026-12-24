@@ -188,7 +188,9 @@ describe("Clients list with LAX Auctions recorded", () => {
       (n) => n.textContent ?? "",
     );
     expect(lines).toHaveLength(4);
-    for (const line of lines) expect(line).toMatch(/Verified\s*· Joined \w{3} \d{1,2} \w{3}/);
+    for (const line of lines) expect(line).toMatch(/Verified\s*Joined \w{3} \d{1,2} \w{3}/);
+    // The gap between meta items separates them; no "·" can start or end a wrapped line.
+    for (const line of lines) expect(line).not.toContain("·");
     expect(lines.filter((line) => line.includes("via LAX Auctions"))).toHaveLength(2);
   });
 });

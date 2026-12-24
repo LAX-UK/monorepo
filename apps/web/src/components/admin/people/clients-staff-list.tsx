@@ -124,8 +124,9 @@ function LaxFirstSignInPhoneLine({ row }: { row: ClientsStaffRow }) {
 
 /**
  * The phone row's Joined line once recording has started: "Joined Thu 25 Feb", with "via LAX
- * Auctions" after it when the account joined there, after a "·" that sets it off from the identity
- * status before it. Every row reads the same way and stays on one line.
+ * Auctions" after it when the account joined there. It is its own item in the kit's wrapping meta
+ * row, so the gap sets it off from the identity status and no separator can start or end a line.
+ * Every row reads the same way and the item itself stays on one line.
  */
 function JoinedPhoneLine({ row }: { row: ClientsStaffRow }) {
   const lines = laxPhoneLines({
@@ -134,7 +135,6 @@ function JoinedPhoneLine({ row }: { row: ClientsStaffRow }) {
   });
   return (
     <span className="whitespace-nowrap">
-      <span aria-hidden>{"· "}</span>
       Joined <StaffDate value={row.joinedAt} />
       {lines?.joinedVia ? " via LAX Auctions" : null}
     </span>
