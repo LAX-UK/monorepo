@@ -88,7 +88,7 @@ export function ReplyPresenceLine({ text }: { text: string | null }) {
   return (
     <span
       data-reply-presence
-      className="inline-flex items-center gap-1.5 text-staff-sm leading-5 text-staff-muted"
+      className="flex items-center gap-1.5 text-staff-sm leading-5 text-staff-muted"
     >
       <PenLine aria-hidden className="size-4 shrink-0" />
       <span>{text}</span>
@@ -117,7 +117,7 @@ export function ReplyLabelRow({
   controlId: string;
 }) {
   return (
-    <div className="flex min-h-5 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+    <div className="flex min-h-5 flex-wrap items-center justify-between gap-x-4 gap-y-0.5">
       <label
         aria-hidden
         htmlFor={controlId}

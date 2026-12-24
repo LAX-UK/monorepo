@@ -386,8 +386,8 @@ describe("another person is writing", () => {
   it("reserves a 20px row so the presence line does not move the label or the box", () => {
     const { unmount } = renderComposer({ replyDraft: view(null, [SAM]) });
     const row = document.querySelector("[data-reply-presence]")?.closest("output")?.parentElement;
-    expect(row).toHaveClass("min-h-5");
-    expect(document.querySelector("[data-reply-presence]")).toHaveClass("leading-5");
+    expect(row).toHaveClass("min-h-5", "items-center");
+    expect(document.querySelector("[data-reply-presence]")).toHaveClass("flex", "leading-5");
     expect(document.querySelector("[data-reply-presence]")?.closest("output")).toHaveClass(
       "leading-5",
     );
