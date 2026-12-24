@@ -1,7 +1,7 @@
 # Client page: LAX Auctions joined line and side panel section
 
 Screens of the real `PeopleDetailShell` on fixture data, one per state, as `{state}-{width}-{theme}.png`
-(1440 light, 1440 dark, 375 dark). Names, emails and dates are made up; recording is drawn as started
+(1440 light, 1440 dark, 375 dark, 375 light). Names, emails and dates are made up; recording is drawn as started
 Sun 11 Jan.
 
 | State | What it shows |
