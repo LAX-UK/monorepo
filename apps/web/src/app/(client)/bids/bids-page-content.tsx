@@ -1,9 +1,11 @@
+import { AtgBidsPointer } from "@/components/dashboard/bids/atg-bids-pointer";
 import { BidsExportButton } from "@/components/dashboard/bids/bids-export-button";
 import { BidsView } from "@/components/dashboard/bids/bids-view";
 import { BuyerAgentBanner } from "@/components/dashboard/bids/buyer-agent-banner";
 import { ReofferOffersSection } from "@/components/dashboard/bids/offers/reoffer-offers-section";
 import { DashboardListPage } from "@/components/dashboard/dashboard-list-page";
 import { KycVerificationBanner } from "@/components/dashboard/kyc-verification-banner";
+import { loadAtgBidsPointer } from "@/lib/bid/atg-bids-pointer.server";
 import { parseBidsListQuery } from "@/lib/bid/bids-list";
 import { loadBidsPage } from "@/lib/bid/load-bids-page.server";
 import { getServerDataContainer } from "@/lib/data/container.server";
@@ -46,7 +48,7 @@ export async function BidsPageContent({
     identityMatters ? container.kyc.getSummary() : Promise.resolve(null),
   ]);
   const user = userResult.status === "fulfilled" ? userResult.value : null;
-  const page = await loadBidsPage(user);
+  const [page, atgPointer] = await Promise.all([loadBidsPage(user), loadAtgBidsPointer()]);
   // The account's paddle shows only while the list is of one sale, so one read answers it.
   const paddleForSale = query.sale && query.view !== "sales" ? query.sale : null;
   const paddle = paddleForSale
@@ -106,6 +108,7 @@ export async function BidsPageContent({
           bidBlockedReason={page.bidBlockedReason}
           userId={page.userId}
           salePaddle={salePaddle}
+          pointer={atgPointer ? <AtgBidsPointer pointer={atgPointer} /> : null}
         />
       </div>
       {children}
