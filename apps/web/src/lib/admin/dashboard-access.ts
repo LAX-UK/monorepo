@@ -25,6 +25,8 @@ export const DASHBOARD_WIDGET_REQUIREMENTS: Record<
 > = {
   greeting: null,
   "kpi-band": null,
+  // The counts are about clients, so the block follows who may open Clients, not the role's profile.
+  "lax-auctions": USERS_DIRECTORY_ACCESS,
   "my-queue": null,
   "saleroom-live": SALEROOM_ACCESS,
   "onsite-radar": SALEROOM_ACCESS,

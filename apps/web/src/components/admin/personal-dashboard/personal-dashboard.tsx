@@ -13,6 +13,8 @@ import {
   type DashboardWidgetState,
   isDashboardWidgetVisible,
 } from "@/lib/admin/dashboard-widgets.vm";
+import type { LaxAuctionsSlice } from "@/lib/admin/dashboard/lax-auctions.slice";
+import { laxAuctionsStrip } from "@/lib/admin/dashboard/lax-auctions.vm";
 import type { SaleReadinessSlice } from "@/lib/admin/dashboard/sale-readiness.slice";
 import type { WorkInboxSlice } from "@/lib/admin/dashboard/work-inbox.slice";
 import type { WorkArea, WorkAssignment } from "@/lib/admin/dashboard/work-inbox.vm";
@@ -70,6 +72,8 @@ export type PersonalDashboardProps = {
   /** The role's numbers; empty when the role has none. */
   metrics: readonly Metric[];
   metricsPeriod: string;
+  /** The LAX Auctions numbers; left out (the default) until recording has started. */
+  laxAuctions?: LaxAuctionsSlice;
   saleReadiness: SaleReadinessSlice;
   activeLotIds: readonly string[];
   activity: readonly AdminActivityRow[];
@@ -88,6 +92,11 @@ export function PersonalDashboard(props: PersonalDashboardProps) {
   const showSales = show("onsite-radar");
   // The work inbox lists the ATG items as rows; the card says them only where the inbox is not
   // shown (hidden from Customise, or it could not load), so no screen says them twice.
+  // A block the viewer may not have is absent from `widgets`, which `show` would read as "on".
+  const laxAuctions =
+    props.widgets.some((widget) => widget.id === "lax-auctions") && show("lax-auctions")
+      ? laxAuctionsStrip(props.laxAuctions ?? { status: "not-started" }, props.now)
+      : null;
   const inboxHoldsAtgItems = show("my-queue") && inbox.status !== "unavailable";
 
   return (
@@ -163,6 +172,21 @@ export function PersonalDashboard(props: PersonalDashboardProps) {
           period={props.metricsPeriod}
           action={<MetricsPeriodMenu current={props.periodDays} />}
           items={props.metrics}
+          Link={NextLink}
+          figureSize="display"
+        />
+      ) : null}
+
+      {laxAuctions ? (
+        <MetricStrip
+          label={laxAuctions.label}
+          period={laxAuctions.period}
+          action={
+            <StaffButton asChild size="sm" variant="ghost">
+              <Link href={laxAuctions.action.href}>{laxAuctions.action.label}</Link>
+            </StaffButton>
+          }
+          items={laxAuctions.items}
           Link={NextLink}
           figureSize="display"
         />

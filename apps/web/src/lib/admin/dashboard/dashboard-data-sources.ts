@@ -4,6 +4,7 @@ import type { AdminAnomaly } from "@/lib/admin/anomaly-detection";
 import type { AtgAttentionRead } from "@/lib/admin/sales/atg-attention";
 import type { AdminHomeKpiTrendsOptions } from "@/lib/data/http/admin-kpi-trends.server";
 import type { AdminHomeKpiTrends } from "@/lib/data/http/admin-kpi-trends.server";
+import type { LaxAuctionsSummary } from "@/lib/data/http/admin-lax-auctions-summary.server";
 import type { AdminNavCounts } from "@/lib/data/http/admin-nav-counts.types";
 import type { AdminSaleOperationsSnapshot } from "@/lib/data/http/admin-operations-snapshot.types";
 import type { AdminSaleReadinessRow } from "@/lib/data/http/admin-sale-readiness.schema";
@@ -44,6 +45,8 @@ export type DashboardDataSources = {
   getConsignmentInboxSummary?(): Promise<ConsignmentInboxSummary | null>;
   /** Open data requests against their deadlines; null when Identity could not be read. */
   getDataRequestSummary?(): Promise<DataRequestSummary | null>;
+  /** This week's and month's LAX Auctions counts; for people who may open Clients. */
+  getLaxAuctionsSummary?(): Promise<LaxAuctionsSummary>;
   /** Sales that run on ATG and wait on staff; for people who manage ATG. */
   getAtgAttention?(): Promise<AtgAttentionRead>;
 };

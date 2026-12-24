@@ -118,6 +118,7 @@ export async function PersonalDashboardScreen({
           : []
       }
       metricsPeriod={dashboardMetricsPeriod(periodDays)}
+      laxAuctions={dashboard.laxAuctions}
       saleReadiness={dashboard.saleReadiness}
       activeLotIds={dashboard.activeLotIds}
       activity={recent.status === "unavailable" ? [] : recent.data.rows}
