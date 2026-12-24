@@ -127,6 +127,8 @@ describe("PageCoverForm", () => {
     upload.size = { width: 3000, height: 1500 };
     upload.measureStarted = false;
     upload.starts = 0;
+    upload.gate = null;
+    upload.measure = null;
   });
 
   it("starts empty for a page with no picture, with nothing to save and no remove", () => {
@@ -390,7 +392,6 @@ describe("PageCoverForm", () => {
     finish({ width: 3000, height: 1500 });
     await screen.findByRole("group", { name: /cover picture/ });
     expect(screen.getByRole("radio", { name: /Object cover/ })).toBeChecked();
-    upload.measure = null;
   });
 
   it("keeps a description typed while the picture uploads and is measured", async () => {
@@ -419,8 +420,6 @@ describe("PageCoverForm", () => {
       "sell",
       expect.objectContaining({ alt: "A blue bowl, side view" }),
     );
-    upload.gate = null;
-    upload.measure = null;
   });
 
   it("keeps typed text when two uploads overlap", async () => {
@@ -436,11 +435,10 @@ describe("PageCoverForm", () => {
     fireEvent.click(uploadButton());
     arrive();
     await screen.findByRole("group", { name: /cover picture/ });
-    await waitFor(() => expect(upload.starts).toBe(2));
+    expect(upload.starts).toBe(2);
     await waitFor(() => expect(uploadButton()).toBeEnabled());
     expect(descBox()).toHaveValue("A green jug");
     expect(lotBox()).toHaveValue("");
-    upload.gate = null;
   });
 
   it("Cancel goes back to the list without saving", () => {

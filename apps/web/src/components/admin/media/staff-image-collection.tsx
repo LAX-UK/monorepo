@@ -108,11 +108,13 @@ export function StaffImageCollection({
       ? maxFiles === 1
         ? "Remove the image to upload another."
         : `${maxFiles} is the most. Remove one to add another.`
-      : value.length === 0
-        ? maxFiles === 1
-          ? `${formats}, up to ${sizeLimit(kind)}.`
-          : `${formats}, up to ${sizeLimit(kind)} each. Up to ${maxFiles} files.`
-        : `${formats}, up to ${sizeLimit(kind)} each. ${remaining} more can be added.`;
+      : free === 0
+        ? "Uploading…"
+        : value.length === 0
+          ? maxFiles === 1
+            ? `${formats}, up to ${sizeLimit(kind)}.`
+            : `${formats}, up to ${sizeLimit(kind)} each. Up to ${maxFiles} files.`
+          : `${formats}, up to ${sizeLimit(kind)} each. ${free} more can be added.`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -166,7 +168,7 @@ export function StaffImageCollection({
       {queue.length > 0 ? (
         <UploadQueue
           items={queue}
-          disabled={disabled}
+          disabled={disabled || free === 0}
           onRetry={(id) => void retry(id)}
           onDismiss={dismiss}
         />
@@ -178,9 +180,7 @@ export function StaffImageCollection({
         disabled={disabled || free === 0}
         compact={tiles.length > 0}
         hint={hint}
-        onFiles={(files) => {
-          void uploadFiles(files);
-        }}
+        onFiles={(files) => void uploadFiles(files)}
       />
     </div>
   );
