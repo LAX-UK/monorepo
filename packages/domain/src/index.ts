@@ -1446,7 +1446,6 @@ export {
   type PaymentReminderFacts,
   type PaymentReminderStep,
 } from "./payment-reminder.js";
-export { publicDeliveryMode, saleOffersHowToBid } from "./sale-format-rules.js";
 export * from "./private-sale-deal/index.js";
 export {
   UNAPPLIED_MONEY_CLOSED_BY_CAPTURE,
