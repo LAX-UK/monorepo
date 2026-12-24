@@ -9,6 +9,7 @@ import {
   type PageCoverField,
   descriptionRequired,
   draftWithPicture,
+  draftWithoutPicture,
   lotIdFromEntry,
   validateDraft,
 } from "@/lib/admin/page-covers/page-cover-form";
@@ -135,13 +136,7 @@ export function PageCoverEditor({
 
   const choosePicture = async (key: string | null) => {
     if (!key) {
-      onChange((current) => ({
-        ...current,
-        imageKey: null,
-        size: null,
-        focal: { x: 0.5, y: 0.5 },
-        phoneCrop: undefined,
-      }));
+      onChange(draftWithoutPicture);
       return;
     }
     setMeasuring(true);

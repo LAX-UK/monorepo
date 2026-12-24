@@ -28,20 +28,50 @@ const upload = vi.hoisted(() => ({
   key: "pages/new.jpg",
   size: { width: 3000, height: 1500 } as { width: number; height: number } | null,
   measure: null as (() => Promise<{ width: number; height: number }>) | null,
+  /** When set, the file arrives only once this settles, as an upload in progress does. */
+  gate: null as Promise<void> | null,
+  /** Set when the form starts measuring a picture. */
+  measureStarted: false,
+  /** Starts of an upload the picture control accepted. */
+  starts: 0,
 }));
 vi.mock("@/components/admin/media/staff-single-image", () => ({
   StaffSingleImage: ({
+    value,
     onChange,
     noun,
     disabled,
-  }: { onChange: (key: string | null) => void; noun: string; disabled?: boolean }) => (
-    <button type="button" disabled={disabled} onClick={() => onChange(upload.key)}>
-      {`Upload ${noun}`}
-    </button>
+  }: {
+    value: string | null;
+    onChange: (key: string | null) => void;
+    noun: string;
+    disabled?: boolean;
+  }) => (
+    <>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={async () => {
+          upload.starts += 1;
+          if (upload.gate) await upload.gate;
+          onChange(upload.key);
+        }}
+      >
+        {`Upload ${noun}`}
+      </button>
+      {value ? (
+        <button type="button" onClick={() => onChange(null)}>
+          {`Remove ${noun}`}
+        </button>
+      ) : null}
+    </>
   ),
 }));
 vi.mock("@/components/admin/sale-cover/measure-picture", () => ({
-  measurePicture: async () => (upload.measure ? upload.measure() : upload.size),
+  measurePicture: async () => {
+    upload.measureStarted = true;
+    return upload.measure ? upload.measure() : upload.size;
+  },
 }));
 vi.mock("@/components/admin/sale-cover/focal-keep-editor", () => ({
   FocalKeepEditor: ({ label }: { label: string }) => <div role="group" aria-label={label} />,
@@ -95,6 +125,10 @@ describe("PageCoverForm", () => {
     notify.success.mockReset();
     upload.key = "pages/new.jpg";
     upload.size = { width: 3000, height: 1500 };
+    upload.measureStarted = false;
+    upload.starts = 0;
+    upload.gate = null;
+    upload.measure = null;
   });
 
   it("starts empty for a page with no picture, with nothing to save and no remove", () => {
@@ -234,15 +268,39 @@ describe("PageCoverForm", () => {
     expect(actions.lookup).not.toHaveBeenCalled();
   });
 
-  it("clears the credit lot and description when the picture changes", async () => {
-    form({ saved: { ...saved, look: "object", creditLotId: LOT, alt: "A blue bowl" } });
-    expect(screen.getByRole("textbox", { name: /Credit lot/ })).toHaveValue(LOT);
-    // The saved picture must be removed before another can be uploaded, as in the picture control.
-    fireEvent.click(screen.getByRole("button", { name: "Upload cover picture" }));
-    await waitFor(() =>
-      expect(screen.getByRole("textbox", { name: /Credit lot/ })).toHaveValue(""),
-    );
-    expect(screen.getByRole("textbox", { name: /Picture description/ })).toHaveValue("");
+  const saveCover = { ...saved, look: "object" as const, creditLotId: LOT, alt: "A blue bowl" };
+  const lotBox = () => screen.getByRole("textbox", { name: /Credit lot/ });
+  const descBox = () => screen.getByRole("textbox", { name: /Picture description/ });
+  const removePicture = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Remove cover picture" }));
+
+  it("clears the old credit lot and description when a picture is removed and another added", async () => {
+    form({ saved: saveCover });
+    expect(lotBox()).toHaveValue(LOT);
+    removePicture();
+    expect(lotBox()).toHaveValue(LOT);
+    await chooseUpload();
+    expect(lotBox()).toHaveValue("");
+    expect(descBox()).toHaveValue("");
+  });
+
+  it("keeps a description typed between removing a picture and adding another", async () => {
+    form({ saved: saveCover });
+    removePicture();
+    fireEvent.change(descBox(), { target: { value: "A green jug" } });
+    await chooseUpload();
+    expect(descBox()).toHaveValue("A green jug");
+    expect(lotBox()).toHaveValue("");
+  });
+
+  it("keeps a credit lot entered between removing a picture and adding another", async () => {
+    const other = "11111111-1111-4111-8111-111111111111";
+    form({ saved: saveCover });
+    removePicture();
+    fireEvent.change(lotBox(), { target: { value: other } });
+    await chooseUpload();
+    expect(lotBox()).toHaveValue(other);
+    expect(descBox()).toHaveValue("");
   });
 
   it("asks for a description of an object cover that credits no lot, and names the field", () => {
@@ -327,13 +385,60 @@ describe("PageCoverForm", () => {
       new Promise((resolve) => {
         finish = resolve;
       });
-    form({ saved });
+    form();
     fireEvent.click(screen.getByRole("button", { name: "Upload cover picture" }));
+    await waitFor(() => expect(upload.measureStarted).toBe(true));
     fireEvent.click(screen.getByRole("radio", { name: /Object cover/ }));
     finish({ width: 3000, height: 1500 });
     await screen.findByRole("group", { name: /cover picture/ });
     expect(screen.getByRole("radio", { name: /Object cover/ })).toBeChecked();
-    upload.measure = null;
+  });
+
+  it("keeps a description typed while the picture uploads and is measured", async () => {
+    let arrive: () => void = () => {};
+    upload.gate = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    let finish: (size: { width: number; height: number }) => void = () => {};
+    upload.measure = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    form({ saved: saveCover });
+    removePicture();
+    fireEvent.click(screen.getByRole("button", { name: "Upload cover picture" }));
+    fireEvent.change(descBox(), { target: { value: "A blue bowl, front" } });
+    arrive();
+    await waitFor(() => expect(upload.measureStarted).toBe(true));
+    fireEvent.change(descBox(), { target: { value: "A blue bowl, side view" } });
+    finish({ width: 3000, height: 1500 });
+    await screen.findByRole("group", { name: /cover picture/ });
+    expect(descBox()).toHaveValue("A blue bowl, side view");
+    fireEvent.click(screen.getByRole("button", { name: "Save picture" }));
+    await waitFor(() => expect(actions.set).toHaveBeenCalledTimes(1));
+    expect(actions.set).toHaveBeenCalledWith(
+      "sell",
+      expect.objectContaining({ alt: "A blue bowl, side view" }),
+    );
+  });
+
+  it("keeps typed text when two uploads overlap", async () => {
+    let arrive: () => void = () => {};
+    upload.gate = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    form({ saved: saveCover });
+    removePicture();
+    const uploadButton = () => screen.getByRole("button", { name: "Upload cover picture" });
+    fireEvent.click(uploadButton());
+    fireEvent.change(descBox(), { target: { value: "A green jug" } });
+    fireEvent.click(uploadButton());
+    arrive();
+    await screen.findByRole("group", { name: /cover picture/ });
+    expect(upload.starts).toBe(2);
+    await waitFor(() => expect(uploadButton()).toBeEnabled());
+    expect(descBox()).toHaveValue("A green jug");
+    expect(lotBox()).toHaveValue("");
   });
 
   it("Cancel goes back to the list without saving", () => {

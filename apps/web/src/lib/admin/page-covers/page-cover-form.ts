@@ -15,6 +15,8 @@ export type PageCoverDraft = {
   creditLotId: string;
   /** What the picture shows, as typed; empty for none. */
   alt: string;
+  /** The text of the picture just removed, until the next picture arrives; null otherwise. */
+  removedText: RemovedPictureText | null;
 };
 
 export type PageCoverErrors = Partial<Record<PageCoverField, string>>;
@@ -39,6 +41,7 @@ export function emptyDraft(): PageCoverDraft {
     look: "photo",
     creditLotId: "",
     alt: "",
+    removedText: null,
   };
 }
 
@@ -53,27 +56,55 @@ export function draftFromSaved(saved: AdminPageCover | null): PageCoverDraft {
     look: saved.look,
     creditLotId: saved.creditLotId ?? "",
     alt: saved.alt ?? "",
+    removedText: null,
   };
 }
 
 /**
- * A newly chosen picture starts with the focal point in the middle and no phone crop. Its credit
- * lot and description belonged to the earlier picture, so they are cleared: crediting a lot the
- * picture does not show would be wrong.
+ * The description and credit lot as they stood when the picture was removed. They belong to that
+ * removed picture, so the next picture clears each one that still holds it.
+ */
+export type RemovedPictureText = { alt: string; creditLotId: string };
+
+/**
+ * Removing a picture empties the picture, its size and its framing. The description and credit lot
+ * stay in the form but are remembered as the removed picture's text. Removing when there is no
+ * picture changes nothing, so an earlier memory is not lost.
+ */
+export function draftWithoutPicture(draft: PageCoverDraft): PageCoverDraft {
+  if (draft.imageKey === null) return draft;
+  return {
+    ...draft,
+    imageKey: null,
+    size: null,
+    focal: CENTRE,
+    phoneCrop: undefined,
+    removedText: { alt: draft.alt, creditLotId: draft.creditLotId },
+  };
+}
+
+/**
+ * A newly chosen picture starts with the focal point in the middle and no phone crop. Text that
+ * still equals the removed picture's text is cleared, since crediting a lot the picture does not
+ * show would be wrong. Text typed or changed since is for the new picture and is kept, as is the
+ * look. With no removed picture to compare against nothing is cleared, so a picture that lands
+ * while another upload is running never wipes what staff typed.
  */
 export function draftWithPicture(
   draft: PageCoverDraft,
   imageKey: string,
   size: PageCoverDraft["size"],
 ): PageCoverDraft {
+  const removed = draft.removedText;
   return {
     ...draft,
     imageKey,
     size,
     focal: CENTRE,
     phoneCrop: undefined,
-    creditLotId: "",
-    alt: "",
+    creditLotId: removed && draft.creditLotId === removed.creditLotId ? "" : draft.creditLotId,
+    alt: removed && draft.alt === removed.alt ? "" : draft.alt,
+    removedText: null,
   };
 }
 
