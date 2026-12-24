@@ -14,6 +14,7 @@ import {
   DEFAULT_BID_POLICY,
   type LotJobSchedulerPort,
 } from "./bid-policy.js";
+import type { IBidAmountGuard } from "./bid/bid-amount-guard.js";
 import { BidCriticalNotificationStager } from "./bid/bid-critical-notification.stager.js";
 import { BidNotificationCoordinator } from "./bid/bid-notification.coordinator.js";
 import type { IBidPlacementLimitGuard } from "./bid/bid-placement-limit.guard.js";
@@ -85,6 +86,11 @@ export type BidServiceOptions = {
   /** Organisation bidding limits, checked again inside the bid transaction. */
   limitGuard?: IBidPlacementLimitGuard | null;
   /**
+   * The bid ceiling and the large-bid confirmation. Checked early (in the pre-placement check,
+   * when this service builds it) and again inside the bid transaction, where it decides.
+   */
+  amountGuard?: IBidAmountGuard | null;
+  /**
    * The checks every placement passes before its transaction. A composition root passes the one
    * instance it shares with other placement paths (auto-bids); left out, it is built from
    * `saleModeLookup`, `legalEntityRepository` and `bidEligibility`.
@@ -114,6 +120,7 @@ export class BidService implements IBidPlacerWithIdempotency {
   private readonly bidPolicy: BidPolicyConfig;
   private readonly domainEventSink: IDomainEventSink | null;
   private readonly limitGuard: IBidPlacementLimitGuard | null;
+  private readonly amountGuard: IBidAmountGuard | null;
   private readonly paddles: ISalePaddleEnsurer;
 
   constructor(opts: BidServiceOptions) {
@@ -126,6 +133,7 @@ export class BidService implements IBidPlacerWithIdempotency {
     this.antiShillingGuard = opts.antiShillingGuard ?? null;
     this.domainEventSink = opts.domainEventSink ?? null;
     this.limitGuard = opts.limitGuard ?? null;
+    this.amountGuard = opts.amountGuard ?? null;
     this.paddles = opts.paddles ?? NO_SALE_PADDLE_ENSURER;
 
     const notificationFactory = opts.notificationFactory;
@@ -136,6 +144,7 @@ export class BidService implements IBidPlacerWithIdempotency {
         opts.saleModeLookup ?? null,
         opts.legalEntityRepository ?? null,
         opts.bidEligibility ?? null,
+        opts.amountGuard ?? null,
       );
     this.saleroomBidGate = new SaleroomBidGate(
       opts.saleroomSessionLookup ?? null,
@@ -191,6 +200,7 @@ export class BidService implements IBidPlacerWithIdempotency {
       bidPolicy: this.bidPolicy,
       domainEventSink: this.domainEventSink,
       limitGuard: this.limitGuard,
+      amountGuard: this.amountGuard,
     };
   }
 

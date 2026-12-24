@@ -19,6 +19,8 @@ export interface IAbsenteeBidRepository {
       userId: string;
       buyerLegalEntityId: string;
       maxAmount: string;
+      /** When the bidder confirmed a large maximum at booking; replay never asks again. */
+      largeConfirmedAt?: Date | null;
     },
     conn?: Database,
   ): Promise<{ id: string } | null>;
@@ -61,6 +63,8 @@ export interface IAbsenteeBidRepository {
       userId: string;
       buyerLegalEntityId: string;
       maxAmount: string;
+      /** When the bidder confirmed a large maximum at booking; replay never asks again. */
+      largeConfirmedAt?: Date | null;
     },
     conn?: Database,
   ): Promise<{ id: string } | null>;

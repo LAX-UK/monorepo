@@ -498,4 +498,73 @@ describe("ProxyAutoBidResolver.resolve: proxy rules", () => {
 
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ maxAutoBidSetAt: early }));
   });
+
+  describe("with a bid ceiling on the lot", () => {
+    const early = new Date("2026-01-01T09:00:00Z");
+    const late = new Date("2026-01-01T10:00:00Z");
+    const CEILING = "1000.00";
+
+    function setup(states: unknown[]) {
+      const create = vi.fn().mockImplementation(async (row) => ({
+        ...mkBid({ id: "proxy-capped", amount: row.amount, isAutoBid: true }),
+        ...row,
+      }));
+      const bids = {
+        listBidderCeilingStates: vi.fn().mockResolvedValue(states),
+        create,
+      } as unknown as IBidRepository;
+      const resolver = new ProxyAutoBidResolver(null, {} as INotificationSender, null);
+      return {
+        create,
+        resolve: (initial: Bid) =>
+          resolver.resolve(bids, "lot-1", mkLot(), initial, {} as Database, [], CEILING),
+      };
+    }
+
+    const state = (bidderId: string, ceiling: string, setAt: Date) => ({
+      bidderId,
+      buyerLegalEntityId: `le-${bidderId}`,
+      ceiling,
+      autoBidStepAmount: "10.00",
+      ceilingSetAt: setAt,
+    });
+
+    it("never answers above the ceiling, whatever maximum the leader stored", async () => {
+      // A stored a maximum of £5,000, above the £1,000 ceiling; B bids £950 by hand.
+      const { create, resolve } = setup([
+        state("bidder-a", "5000.00", late),
+        state("bidder-b", "950.00", early),
+      ]);
+      const result = await resolve(mkBid({ amount: "950.00" }));
+      expect(result.amount).toBe("960.00");
+      expect(Number(create.mock.calls[0]?.[0].amount)).toBeLessThanOrEqual(1000);
+      // The maximum on the row is the one the bidder set, so a later, higher ceiling honours it.
+      expect(create.mock.calls[0]?.[0].maxAutoBidAmount).toBe("5000.00");
+    });
+
+    it("stops as if its maximum were reached: the earlier maximum keeps the lead at the ceiling", async () => {
+      // Both maximums are above the ceiling, so both count as the ceiling. The earlier one leads.
+      const { create, resolve } = setup([
+        state("bidder-late", "9000.00", late),
+        state("bidder-early", "5000.00", early),
+      ]);
+      const result = await resolve(
+        mkBid({ placedByUserId: "bidder-late", bidderId: "bidder-late", amount: "990.00" }),
+      );
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ placedByUserId: "bidder-early", amount: CEILING }),
+      );
+      expect(result.amount).toBe(CEILING);
+    });
+
+    it("answers as it would with no ceiling when every maximum is under it", async () => {
+      const { create, resolve } = setup([
+        state("bidder-a", "500.00", early),
+        state("bidder-b", "300.00", late),
+      ]);
+      const result = await resolve(mkBid({ amount: "120.00" }));
+      expect(result.amount).toBe("310.00");
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ placedByUserId: "bidder-a" }));
+    });
+  });
 });

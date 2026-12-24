@@ -1,4 +1,5 @@
 import { publicBidForViewer } from "@auction/bidding-runtime";
+import { BID_AMOUNT_REFUSAL_STATUS, typedPlaceBidRefusal } from "@auction/domain";
 import type { PublicBid } from "@auction/validators";
 import { resolveActingBuyerLegalEntity } from "../../lib/resolve-acting-buyer-legal-entity.js";
 import type { AutoBidService, AutoBidSettings } from "../auto-bid.service.js";
@@ -32,6 +33,7 @@ export class BiddingAutoBidHttpApplicationService implements IBiddingAutoBidHttp
     maxAutoBidAmount: number;
     autoBidStepAmount: number;
     idempotencyKey?: string;
+    largeBidConfirmation?: string | undefined;
   }): Promise<BiddingRouteOutcome<PublicBid | AutoBidSettings>> {
     const entity = resolveActingBuyerLegalEntity({
       actingLegalEntityId: input.actingLegalEntityId,
@@ -44,6 +46,7 @@ export class BiddingAutoBidHttpApplicationService implements IBiddingAutoBidHttp
       buyerLegalEntityId: entity.value,
       maxAutoBidAmount: input.maxAutoBidAmount,
       autoBidStepAmount: input.autoBidStepAmount,
+      ...(input.largeBidConfirmation ? { largeBidConfirmation: input.largeBidConfirmation } : {}),
       ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
     });
     if (result.isErr()) {
@@ -56,7 +59,13 @@ export class BiddingAutoBidHttpApplicationService implements IBiddingAutoBidHttp
           error: result.error,
         })
         .catch(() => undefined);
-      return biddingRouteFromBidError(result.error);
+      const route = biddingRouteFromBidError(result.error);
+      // The amount rules reach the bid dialog in their typed form, as a bid's refusals do.
+      const typed = Object.hasOwn(BID_AMOUNT_REFUSAL_STATUS, result.error.code ?? "")
+        ? typedPlaceBidRefusal(result.error.code, result.error.details)
+        : null;
+      if (!typed) return route;
+      return { kind: "err", error: { ...route.error, code: typed.code, details: typed.details } };
     }
     const value = result.value;
     // Settings are the caller's own. A placed bid can be another bidder's proxy answer (fresh or

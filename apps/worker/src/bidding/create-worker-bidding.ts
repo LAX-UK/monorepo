@@ -1,6 +1,7 @@
 import { webPublicCacheInvalidatorFromEnv } from "@auction/background-runtime";
 import {
   AbsenteeBidService,
+  BidAmountGuard,
   BidPlacementLimitGuard,
   DEFAULT_BID_POLICY,
   type IBidPlacer,
@@ -17,6 +18,8 @@ import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import {
   DrizzleAbsenteeBidRepository,
   DrizzleAntiShillingRepository,
+  DrizzleBidCeilingReader,
+  DrizzleLargeBidConfirmationUseStore,
   DrizzleLegalEntityMembershipReader,
   DrizzleLegalEntityReader,
   DrizzleLegalEntityRepository,
@@ -108,6 +111,32 @@ export function createWorkerBiddingComposition(
   );
   const lotLifecycleRecording = new WorkerBidLotLifecycleRecording(lotLifecycleJournal);
 
+  // The worker only replays absentee maximums that were confirmed when they were booked, so it
+  // never issues or accepts a confirmation token. It still enforces the ceiling and caps a
+  // maximum above it. In `enforce` with no token service, any other large amount fails closed.
+  const amountLog = pino({ name: "bid-amount-guard" });
+  const amountGuard = new BidAmountGuard({
+    ceilings: new DrizzleBidCeilingReader(db),
+    lots: repoFactory.root.lot,
+    tokens: null,
+    uses: new DrizzleLargeBidConfirmationUseStore(),
+    mode: "enforce",
+    observer: {
+      record: (event) =>
+        amountLog.info(
+          {
+            event: "bid_amount_guard",
+            lot_id: event.lotId,
+            channel: event.channel,
+            outcome: event.outcome,
+            multiple: event.multiple,
+          },
+          "bid amount guard",
+        ),
+    },
+    domainEventSink,
+  });
+
   const bidPlacer = createBidPlacer({
     repos: repoFactory,
     strategyFactory: new LotStrategyFactory(),
@@ -129,6 +158,7 @@ export function createWorkerBiddingComposition(
     notificationFactory,
     saleRepo: new DrizzleSaleRepository(db),
     limitGuard: new BidPlacementLimitGuard(bidAuthority, biddingLimitGate),
+    amountGuard,
     lotEndedSellerNotice: new LotEndedSellerNoticeStager(
       new DrizzleLotSellerNoticeRecipientReader(db),
       notificationFactory,

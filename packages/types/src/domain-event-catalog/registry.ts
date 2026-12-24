@@ -28,7 +28,9 @@ import {
 import { LotEventSchemas } from "./lot-payload-schemas.js";
 import {
   amlScreeningPayloadSchemaV1,
+  bidAmountCappedAtCeilingPayloadSchemaV1,
   bidFirstForUserPayloadSchemaV1,
+  bidLargeBidConfirmedPayloadSchemaV1,
   bidLotWonPayloadSchemaV1,
   bidOutbidPayloadSchemaV1,
   bidStaffBidRefusedAtLimitPayloadSchemaV1,
@@ -146,6 +148,8 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "bid.outbid",
   "bid.proxy_cancelled",
   "bid.staff_bid_refused_at_limit",
+  "bid.large_bid_confirmed",
+  "bid.amount_capped_at_ceiling",
   "lax.staff_access.granted",
   "lax.staff_access.revoked",
   "staff.role_assigned",
@@ -501,6 +505,18 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   "bid.staff_bid_refused_at_limit": {
     schema: bidStaffBidRefusedAtLimitPayloadSchemaV1,
     producers: ["apps/api"],
+    consumers: [],
+    piiClassification: "none",
+  },
+  "bid.large_bid_confirmed": {
+    schema: bidLargeBidConfirmedPayloadSchemaV1,
+    producers: ["apps/api"],
+    consumers: [],
+    piiClassification: "none",
+  },
+  "bid.amount_capped_at_ceiling": {
+    schema: bidAmountCappedAtCeilingPayloadSchemaV1,
+    producers: ["apps/api", "apps/worker"],
     consumers: [],
     piiClassification: "none",
   },

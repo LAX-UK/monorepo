@@ -75,6 +75,7 @@ export function attachLotBiddingRoutes(r: LotHono, deps: LotRouteDeps): void {
         bodyLegalEntityId: body.buyerLegalEntityId,
         ...(legalEntityContext?.role !== undefined ? { memberRole: legalEntityContext.role } : {}),
         maxAmount: body.maxAmount,
+        ...(body.largeBidConfirmation ? { largeBidConfirmation: body.largeBidConfirmation } : {}),
         idempotencyKey: c.req.header("idempotency-key"),
       });
       return respondBiddingRouteOutcome(c, outcome, 201);
@@ -178,6 +179,7 @@ export function attachLotBiddingRoutes(r: LotHono, deps: LotRouteDeps): void {
           : {}),
         maxAutoBidAmount: body.maxAutoBidAmount,
         autoBidStepAmount: body.autoBidStepAmount,
+        ...(body.largeBidConfirmation ? { largeBidConfirmation: body.largeBidConfirmation } : {}),
         ...(idem ? { idempotencyKey: idem } : {}),
       });
       return respondBiddingRouteOutcome(c, outcome, 200);

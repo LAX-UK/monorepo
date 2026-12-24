@@ -1,7 +1,9 @@
 import {
+  BidAmountGuard,
   BidPlacementLimitGuard,
   BidPrePlacementValidator,
   BidderSuspensionGate,
+  HmacLargeBidConfirmationTokens,
   LotEndedSellerNoticeStager,
   SaleRegistrationBidGate,
   SaleroomOnBlockPolicy,
@@ -9,6 +11,8 @@ import {
 } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
 import {
+  DrizzleBidCeilingReader,
+  DrizzleLargeBidConfirmationUseStore,
   DrizzleLotSellerNoticeRecipientReader,
   DrizzleSaleRegistrationBidReader,
   DrizzleSaleroomSessionRepository,
@@ -19,11 +23,13 @@ import { type Env, resolveStrictBidEligibilityEnabled } from "../env.js";
 import { RedisIdempotencyStore } from "../infrastructure/redis-idempotency.store.js";
 import { RedisSaleroomRealtimePublisher } from "../infrastructure/redis-saleroom-realtime.publisher.js";
 import { DisplayTokenIssuer } from "../lib/display-token.js";
+import { createBaseLogger } from "../lib/logger.js";
 import { AbsenteeBidService } from "../services/absentee-bid.service.js";
 import { AdminSaleOperationsSnapshotService } from "../services/admin-sale-operations-snapshot.service.js";
 import { AutoBidService } from "../services/auto-bid.service.js";
 import type { BidService } from "../services/bid.service.js";
 import { DEFAULT_BID_POLICY } from "../services/bid/bid-policy.js";
+import { MetricsBidAmountGuardObserver } from "../services/bidding/bid-amount-guard.observer.js";
 import { DisplayOverlayService } from "../services/display-overlay.service.js";
 import { DisplayPairingService } from "../services/display-pairing.service.js";
 import { DisplaySnapshotReader } from "../services/display-snapshot-reader.service.js";
@@ -158,11 +164,28 @@ function composeRegistrationAndBidding(
   const bidPlacementLimitGuard = new BidPlacementLimitGuard(bidAuthority, biddingLimitGate);
   const bidIdempotencyStore = new RedisIdempotencyStore(redis);
   const saleroomOnBlockPolicy = new SaleroomOnBlockPolicy(repos.saleroomOnBlockReader);
+  // One amount guard for every path that commits a bidder to an amount: the ceiling is enforced,
+  // and the large-bid confirmation follows BID_LARGE_CONFIRM_MODE (shadow unless set to enforce).
+  const amountLog = createBaseLogger(env).child({ module: "bid-amount-guard" });
+  const bidAmountGuard = new BidAmountGuard({
+    ceilings: new DrizzleBidCeilingReader(db),
+    lots: lotRepo,
+    tokens: env.BID_LARGE_CONFIRM_SECRET
+      ? new HmacLargeBidConfirmationTokens({ secret: env.BID_LARGE_CONFIRM_SECRET })
+      : null,
+    uses: new DrizzleLargeBidConfirmationUseStore(),
+    mode: env.BID_LARGE_CONFIRM_MODE,
+    observer: new MetricsBidAmountGuardObserver((fields, message) =>
+      amountLog.info(fields, message),
+    ),
+    domainEventSink,
+  });
   // One pre-placement check for every path that places a bid (the bid placer and auto-bids).
   const bidPrePlacement = new BidPrePlacementValidator(
     saleModeLookup,
     legalEntityRepository,
     bidEligibilityService,
+    bidAmountGuard,
   );
   const bidService = createBidPlacer({
     prePlacement: bidPrePlacement,
@@ -192,6 +215,7 @@ function composeRegistrationAndBidding(
     notificationOutbox: notificationOutboxService,
     notificationFactory,
     limitGuard: bidPlacementLimitGuard,
+    amountGuard: bidAmountGuard,
     saleRepo,
     lotEndedSellerNotice: new LotEndedSellerNoticeStager(
       new DrizzleLotSellerNoticeRecipientReader(db),
@@ -213,6 +237,7 @@ function composeRegistrationAndBidding(
     saleModeLookup,
     undefined,
     salePaddleEnsurer,
+    bidAmountGuard,
   );
   const adminSaleOperationsSnapshotService = new AdminSaleOperationsSnapshotService(
     repos.adminSaleOperationsSnapshotReader,
@@ -227,6 +252,7 @@ function composeRegistrationAndBidding(
     prePlacement: bidPrePlacement,
     notifications: notificationService,
     limitGuard: bidPlacementLimitGuard,
+    amountGuard: bidAmountGuard,
     paddles: salePaddleEnsurer,
   });
   lotLifecycleHooks.onLotActivated = (lotId) => absenteeBidService.replayScheduledForLot(lotId);

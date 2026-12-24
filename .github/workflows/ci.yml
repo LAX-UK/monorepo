@@ -943,6 +943,17 @@ jobs:
       - name: Migration 0449 grants
         run: pnpm --filter @auction/db exec vitest run --maxWorkers=2 src/migration-0449-bid-limits-persistence.integration.test.ts
 
+      # The bid amount guard and its confirmation token store, as worker_app. The worker replays
+      # absentee maximums with no token service: it must be able to cap at the ceiling, and must
+      # not be able to claim a token. The tests fail if worker_app is not among the roles they ran as.
+      - name: Large-bid confirmation as worker_app
+        run: |
+          pnpm --filter @auction/persistence exec vitest run --maxWorkers=2 src/repositories/drizzle-large-bid-confirmation-use.store.integration.test.ts
+          pnpm --filter @auction/bidding-runtime exec vitest run --maxWorkers=2 src/bid/bid-amount-guard.integration.test.ts
+        env:
+          LARGE_BID_USE_REQUIRED_ROLES: owner,worker_app
+          LARGE_BID_GUARD_REQUIRED_ROLES: owner,worker_app
+
   auth-role-contract:
     needs: build-packages
     runs-on: ubuntu-latest
@@ -1035,6 +1046,16 @@ jobs:
           BID_CEILING_REQUIRED_ROLES: owner,api_app
       - name: Migration 0449 grants
         run: pnpm --filter @auction/db exec vitest run --maxWorkers=2 src/migration-0449-bid-limits-persistence.integration.test.ts
+
+      # A large-bid confirmation token is claimed by api_app, in the bid's own transaction. Racing
+      # claims must let one win, and a token used twice at the same moment must succeed once.
+      - name: Large-bid confirmation as api_app
+        run: |
+          pnpm --filter @auction/persistence exec vitest run --maxWorkers=2 src/repositories/drizzle-large-bid-confirmation-use.store.integration.test.ts
+          pnpm --filter @auction/bidding-runtime exec vitest run --maxWorkers=2 src/bid/bid-amount-guard.integration.test.ts
+        env:
+          LARGE_BID_USE_REQUIRED_ROLES: owner,api_app
+          LARGE_BID_GUARD_REQUIRED_ROLES: owner,api_app
 
       # The invoice raise locks the lot (FOR UPDATE) before inserting; run it under both app roles
       # that raise invoices, so a lost grant fails here and not as `permission denied` at lot end.

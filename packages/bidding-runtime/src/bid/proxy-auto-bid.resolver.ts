@@ -6,6 +6,7 @@ import { Counter } from "prom-client";
 import type { BidError } from "../bid-error.js";
 import { effectiveBidderStepMoney, moneyStringGtCurrent, settleProxyPrice } from "../bid-money.js";
 import type { IDomainEventSink, INotificationSender } from "../ports.js";
+import { clampStatesToCeiling } from "./proxy-ceiling.js";
 import type { IStandingBidEligibilityValidator } from "./standing-bid-eligibility.validator.js";
 
 function isTransientStandingRevalidation(error: BidError): boolean {
@@ -47,6 +48,8 @@ export class ProxyAutoBidResolver {
     initialBid: Bid,
     tx: Database,
     pendingProxyCancels: ProxyCancelNotification[],
+    /** The lot's effective bid ceiling: an answer is never above it. `null` for no ceiling. */
+    ceiling: string | null = null,
   ): Promise<Bid> {
     const initialBidderId = initialBid.placedByUserId ?? initialBid.bidderId ?? null;
     if (!initialBidderId) return initialBid;
@@ -55,7 +58,10 @@ export class ProxyAutoBidResolver {
     states = await this.filterIneligibleStates(states, lotId, lot, bids, tx, pendingProxyCancels);
     if (states.length === 0) return initialBid;
 
-    const sorted = [...states].sort((a, b) => {
+    // The stored maximums stay as the bidders set them; only ranking and settling use the clamp.
+    const stored = new Map(states.map((s) => [s.bidderId, s.ceiling]));
+    const ranked = clampStatesToCeiling(states, ceiling);
+    const sorted = [...ranked].sort((a, b) => {
       const aCeiling = parseMoneyToMinorUnits(a.ceiling);
       const bCeiling = parseMoneyToMinorUnits(b.ceiling);
       if (bCeiling !== aCeiling) {
@@ -100,7 +106,7 @@ export class ProxyAutoBidResolver {
       amount: settlePrice,
       isWinning: false,
       isAutoBid: true,
-      maxAutoBidAmount: winner.ceiling,
+      maxAutoBidAmount: stored.get(winner.bidderId) ?? winner.ceiling,
       maxAutoBidSetAt: winner.ceilingSetAt,
       autoBidStepAmount: winnerStep,
       placedVia: proxyChannel,

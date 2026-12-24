@@ -593,3 +593,41 @@ describe("envSchema MARKETING_CONSENT_CARRY", () => {
     expect(carry("on").success).toBe(false);
   });
 });
+
+describe("envSchema large-bid confirmation", () => {
+  it("defaults to shadow mode, which needs no secret", () => {
+    const parsed = envSchema.safeParse(productionEnvBase());
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+    expect(parsed.data.BID_LARGE_CONFIRM_MODE).toBe("shadow");
+    expect(parsed.data.BID_LARGE_CONFIRM_SECRET).toBeUndefined();
+  });
+
+  it("will not start in enforce mode without the signing secret", () => {
+    const parsed = envSchema.safeParse(productionEnvBase({ BID_LARGE_CONFIRM_MODE: "enforce" }));
+    expect(parsed.success).toBe(false);
+    if (parsed.success) return;
+    expect(parsed.error.issues.map((i) => i.path.join("."))).toContain("BID_LARGE_CONFIRM_SECRET");
+  });
+
+  it("starts in enforce mode with a secret of 32 characters or more", () => {
+    const ok = envSchema.safeParse(
+      productionEnvBase({
+        BID_LARGE_CONFIRM_MODE: "enforce",
+        BID_LARGE_CONFIRM_SECRET: "k".repeat(32),
+      }),
+    );
+    expect(ok.success).toBe(true);
+    const short = envSchema.safeParse(
+      productionEnvBase({ BID_LARGE_CONFIRM_MODE: "enforce", BID_LARGE_CONFIRM_SECRET: "short" }),
+    );
+    expect(short.success).toBe(false);
+  });
+
+  it("treats an empty secret as not set, and refuses an unknown mode", () => {
+    const empty = envSchema.safeParse(productionEnvBase({ BID_LARGE_CONFIRM_SECRET: "" }));
+    expect(empty.success).toBe(true);
+    const unknown = envSchema.safeParse(productionEnvBase({ BID_LARGE_CONFIRM_MODE: "off" }));
+    expect(unknown.success).toBe(false);
+  });
+});

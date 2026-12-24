@@ -280,6 +280,155 @@ describe("AdminLiveBiddingApplicationService", () => {
       );
     });
 
+    it("tells the clerk a paddle bid is over the bid ceiling, and audits it as a ceiling refusal", async () => {
+      const { service, publish } = buildService({
+        bidPlacer: {
+          placeBidWithIdempotency: refusedBy(
+            new BidError(
+              "This amount is above the bid ceiling for this lot.",
+              400,
+              "bid_above_ceiling",
+              {
+                ceiling: "100000000.00",
+                maxAllowed: "99999900.00",
+              },
+            ),
+          ),
+        },
+      });
+
+      const out = await service.placeClerkPaddleBid({
+        saleId: SALE_ID,
+        lotId: LOT_ID,
+        paddleNumber: 142,
+        amount: 150_000_000,
+        clerkUserId: "clerk-1",
+      });
+
+      expect(out.httpStatus).toBe(400);
+      expect(out.body).toEqual({
+        error: "This amount is above the bid ceiling for this lot.",
+        code: "bid_above_ceiling",
+        refusal: { kind: "ceiling", limit: "100000000.00", available: "99999900.00" },
+        details: { ceiling: "100000000.00", maxAllowed: "99999900.00" },
+      });
+      expect(publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "bid.staff_bid_refused_at_limit",
+          actorUserId: "clerk-1",
+          payload: expect.objectContaining({
+            channel: "saleroom",
+            limit_kind: "ceiling",
+            limit: "100000000.00",
+            available: "99999900.00",
+            amount: "150000000.00",
+          }),
+        }),
+      );
+    });
+
+    it("audits a telephone bid at a lot that has reached the ceiling", async () => {
+      const { service, publish } = buildService({
+        findLotById: vi.fn().mockResolvedValue({ id: LOT_ID, saleId: SALE_ID }),
+        bidPlacer: {
+          placeBidWithIdempotency: refusedBy(
+            new BidError("This lot has reached its online bidding limit.", 400, "lot_at_ceiling", {
+              ceiling: "100000000.00",
+            }),
+          ),
+        },
+      });
+
+      await service.placeTelephoneBid({
+        lotId: LOT_ID,
+        buyerUserId: "buyer-2",
+        buyerLegalEntityId: "le-2",
+        amount: 100_000_100,
+        clerkUserId: "clerk-1",
+      });
+
+      expect(publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payload: expect.objectContaining({
+            channel: "telephone",
+            limit_kind: "ceiling",
+            limit: "100000000.00",
+          }),
+        }),
+      );
+      const payload = (publish.mock.calls[0]?.[0] as { payload: Record<string, unknown> }).payload;
+      expect(payload).not.toHaveProperty("available");
+    });
+
+    it("does not audit a large-bid confirmation request as a limit, and gives the clerk the token", async () => {
+      const { service, publish } = buildService({
+        bidPlacer: {
+          placeBidWithIdempotency: refusedBy(
+            new BidError("Confirm it.", 409, "large_bid_confirmation_required", {
+              amount: "56000.00",
+              reference: "5000.00",
+              referenceKind: "estimate_high",
+              factor: "10",
+              confirmationToken: "tok",
+              expiresAt: "2026-12-21T12:10:00.000Z",
+            }),
+          ),
+        },
+      });
+
+      const out = await service.placeClerkPaddleBid({
+        saleId: SALE_ID,
+        lotId: LOT_ID,
+        paddleNumber: 142,
+        amount: 56_000,
+        clerkUserId: "clerk-1",
+      });
+
+      expect(out.httpStatus).toBe(409);
+      expect(out.body).toMatchObject({
+        code: "large_bid_confirmation_required",
+        details: { confirmationToken: "tok", amount: "56000.00" },
+      });
+      expect(out.body).not.toHaveProperty("refusal");
+      expect(publish).not.toHaveBeenCalled();
+    });
+
+    it("sends the confirmation token back with a paddle bid and a telephone bid", async () => {
+      const placeBidWithIdempotency = vi
+        .fn()
+        .mockResolvedValue({ type: "ok", body: { data: { id: "bid-1", amount: "56000.00" } } });
+      const { service } = buildService({
+        findLotById: vi.fn().mockResolvedValue({ id: LOT_ID, saleId: SALE_ID }),
+        bidPlacer: { placeBidWithIdempotency },
+      });
+
+      await service.placeClerkPaddleBid({
+        saleId: SALE_ID,
+        lotId: LOT_ID,
+        paddleNumber: 142,
+        amount: 56_000,
+        clerkUserId: "clerk-1",
+        largeBidConfirmation: "paddle-token",
+      });
+      await service.placeTelephoneBid({
+        lotId: LOT_ID,
+        buyerUserId: "buyer-2",
+        buyerLegalEntityId: "le-2",
+        amount: 56_000,
+        clerkUserId: "clerk-1",
+        largeBidConfirmation: "phone-token",
+      });
+
+      expect(placeBidWithIdempotency).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ placedVia: "saleroom", largeBidConfirmation: "paddle-token" }),
+      );
+      expect(placeBidWithIdempotency).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ placedVia: "telephone", largeBidConfirmation: "phone-token" }),
+      );
+    });
+
     it("audits a telephone bid the organisation's own limit stopped with the room left only", async () => {
       const { service, publish } = buildService({
         findLotById: vi.fn().mockResolvedValue({ id: LOT_ID, saleId: SALE_ID }),

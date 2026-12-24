@@ -15,6 +15,7 @@ export interface IBiddingAutoBidHttpApplicationService {
     maxAutoBidAmount: number;
     autoBidStepAmount: number;
     idempotencyKey?: string;
+    largeBidConfirmation?: string | undefined;
   }): Promise<BiddingRouteOutcome<PublicBid | AutoBidSettings>>;
 
   clearAutoBid(input: {

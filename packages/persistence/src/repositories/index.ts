@@ -38,6 +38,7 @@ export { DrizzleBuyerAgentAuthorisationReader } from "./drizzle-buyer-agent-auth
 export { DrizzleBuyerAgentAuthorisationRepository } from "./drizzle-buyer-agent-authorisation.repository.js";
 export { DrizzleBiddingExposureReader } from "./drizzle-bidding-exposure.reader.js";
 export { DrizzleBidCeilingReader } from "./drizzle-bid-ceiling.reader.js";
+export { DrizzleLargeBidConfirmationUseStore } from "./drizzle-large-bid-confirmation-use.store.js";
 export { DrizzleLotViewerFactsReader } from "./drizzle-lot-viewer-facts.reader.js";
 export { DrizzleOrganisationBiddingLimitRepository } from "./drizzle-organisation-bidding-limit.repository.js";
 export { DrizzleLaxAuctionsUseRepository } from "./drizzle-lax-auctions-use.repository.js";

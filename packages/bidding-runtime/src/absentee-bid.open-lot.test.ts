@@ -67,6 +67,7 @@ describe("a first maximum on a lot that is already open", () => {
       maxAutoBidAmount: 56_000,
       openingMaximum: true,
       internalPlacementKey: `maximum:user-1:${lotId}:k1`,
+      amountChannel: "absentee",
     });
   });
 

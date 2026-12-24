@@ -93,6 +93,46 @@ describe("POST /admin/saleroom/telephone-bids", () => {
     );
   });
 
+  it("sends the confirmation token on to the bid, and gives the clerk the one a refusal carries", async () => {
+    const placeTelephoneBid = vi
+      .fn()
+      .mockResolvedValueOnce({
+        type: "err",
+        error: new BidError("Confirm it.", 409, "large_bid_confirmation_required", {
+          confirmationToken: "fresh-token",
+          amount: "56000.00",
+        }),
+      })
+      .mockResolvedValueOnce({ type: "ok", body: { data: { id: "bid-1", amount: "56000.00" } } });
+    const { app } = buildTelephoneBidApp(placeTelephoneBid);
+    const send = (extra: Record<string, unknown>) =>
+      app.request("http://test/admin/saleroom/telephone-bids", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lotId: LOT_ID,
+          buyerUserId: BUYER_ID,
+          buyerLegalEntityId: BUYER_ENTITY,
+          amount: 56_000,
+          ...extra,
+        }),
+      });
+
+    const asked = await send({});
+    expect(asked.status).toBe(409);
+    expect(await asked.json()).toMatchObject({
+      code: "large_bid_confirmation_required",
+      details: { confirmationToken: "fresh-token" },
+    });
+    expect(placeTelephoneBid.mock.calls[0]?.[0]).not.toHaveProperty("largeBidConfirmation");
+
+    const confirmed = await send({ largeBidConfirmation: "fresh-token" });
+    expect(confirmed.status).toBe(201);
+    expect(placeTelephoneBid).toHaveBeenLastCalledWith(
+      expect.objectContaining({ largeBidConfirmation: "fresh-token" }),
+    );
+  });
+
   it("honours explicit Idempotency-Key header over booking-derived key", async () => {
     const placeTelephoneBid = vi.fn().mockResolvedValue({
       type: "ok",

@@ -101,6 +101,63 @@ describe("DOMAIN_EVENT_REGISTRY", () => {
     expect(DOMAIN_EVENT_REGISTRY["bid.staff_bid_refused_at_limit"]?.piiClassification).toBe("none");
   });
 
+  it("records a staff bid refused at the bid ceiling as a limit with its ceiling", () => {
+    const payload = {
+      channel: "telephone",
+      limit_kind: "ceiling",
+      limit: "100000000.00",
+      available: "99999900.00",
+      amount: "150000000.00",
+      sale_id: "sale-1",
+      lot_id: "lot-1",
+      bidder_user_id: "user-1",
+      request_key: "telephone-clerk:lot:clerk:user:150000000",
+    };
+    expect(parseDomainEventPayload("bid.staff_bid_refused_at_limit", 1, payload).ok).toBe(true);
+    const { limit: _limit, ...withoutLimit } = payload;
+    expect(parseDomainEventPayload("bid.staff_bid_refused_at_limit", 1, withoutLimit).ok).toBe(
+      false,
+    );
+  });
+
+  it("records a confirmed large bid with what it was measured against and no personal data", () => {
+    const payload = {
+      channel: "saleroom",
+      amount: "56000.00",
+      reference: "5000.00",
+      reference_kind: "estimate_high",
+      lot_id: "lot-1",
+      clerk_user_id: "clerk-1",
+    };
+    expect(parseDomainEventPayload("bid.large_bid_confirmed", 1, payload).ok).toBe(true);
+    expect(
+      parseDomainEventPayload("bid.large_bid_confirmed", 1, { ...payload, bidder_name: "A" }).ok,
+    ).toBe(false);
+    expect(
+      parseDomainEventPayload("bid.large_bid_confirmed", 1, { ...payload, channel: "post" }).ok,
+    ).toBe(false);
+    expect(DOMAIN_EVENT_REGISTRY["bid.large_bid_confirmed"]?.piiClassification).toBe("none");
+  });
+
+  it("records an absentee maximum bid at the ceiling, from the API or the worker", () => {
+    const payload = {
+      channel: "absentee",
+      amount: "250000000.00",
+      ceiling: "100000000.00",
+      lot_id: "lot-1",
+      bidder_user_id: "user-1",
+    };
+    expect(parseDomainEventPayload("bid.amount_capped_at_ceiling", 1, payload).ok).toBe(true);
+    const { ceiling: _ceiling, ...withoutCeiling } = payload;
+    expect(parseDomainEventPayload("bid.amount_capped_at_ceiling", 1, withoutCeiling).ok).toBe(
+      false,
+    );
+    expect(DOMAIN_EVENT_REGISTRY["bid.amount_capped_at_ceiling"]?.producers).toEqual([
+      "apps/api",
+      "apps/worker",
+    ]);
+  });
+
   it.each(["organisation", "authorisation_total"] as const)(
     "records only the room left on the lot for a shared %s limit, never its total",
     (kind) => {

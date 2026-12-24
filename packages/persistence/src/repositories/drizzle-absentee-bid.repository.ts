@@ -21,6 +21,7 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
       userId: string;
       buyerLegalEntityId: string;
       maxAmount: string;
+      largeConfirmedAt?: Date | null;
     },
     conn: Database = this.db,
   ): Promise<{ id: string } | null> {
@@ -32,6 +33,7 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
         buyerLegalEntityId: input.buyerLegalEntityId,
         maxAmount: input.maxAmount,
         status: "scheduled",
+        largeConfirmedAt: input.largeConfirmedAt ?? null,
       })
       .returning({ id: absenteeBid.id });
     return row ?? null;
@@ -165,6 +167,7 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
       userId: string;
       buyerLegalEntityId: string;
       maxAmount: string;
+      largeConfirmedAt?: Date | null;
     },
     conn?: Database,
   ) {
@@ -179,7 +182,13 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
 
   private async replaceUnderLotLock(
     tx: Database,
-    input: { lotId: string; userId: string; buyerLegalEntityId: string; maxAmount: string },
+    input: {
+      lotId: string;
+      userId: string;
+      buyerLegalEntityId: string;
+      maxAmount: string;
+      largeConfirmedAt?: Date | null;
+    },
   ): Promise<{ id: string } | null> {
     // The old maximum is closed, never edited, so what the bidder once asked for stays on record.
     const closed = await tx
@@ -203,6 +212,7 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
         buyerLegalEntityId: input.buyerLegalEntityId,
         maxAmount: input.maxAmount,
         status: "scheduled",
+        largeConfirmedAt: input.largeConfirmedAt ?? null,
       })
       .returning({ id: absenteeBid.id });
     return row ?? null;

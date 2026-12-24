@@ -181,6 +181,32 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
     ).toBeNull();
   });
 
+  it("records when a large maximum was confirmed, on a booking's replacement, and nothing otherwise", async () => {
+    const confirmedAt = new Date("2026-12-21T12:00:00.000Z");
+    const confirmedOf = async (id: string | undefined) =>
+      (
+        await db
+          .select()
+          .from(absenteeBid)
+          .where(eq(absenteeBid.id, id ?? ""))
+      )[0]?.largeConfirmedAt;
+    const large = await repo.replaceScheduledAmount({
+      lotId: lots.inSale,
+      userId: ownerId,
+      buyerLegalEntityId: orgId,
+      maxAmount: "56000.00",
+      largeConfirmedAt: confirmedAt,
+    });
+    expect(await confirmedOf(large?.id)).toEqual(confirmedAt);
+    const plain = await repo.replaceScheduledAmount({
+      lotId: lots.inSale,
+      userId: ownerId,
+      buyerLegalEntityId: orgId,
+      maxAmount: "1200.00",
+    });
+    expect(await confirmedOf(plain?.id)).toBeNull();
+  });
+
   it("does not replace once the lot has opened", async () => {
     await db.update(lot).set({ status: "active" }).where(eq(lot.id, lots.loose));
     const before = await repo.listScheduledForLot(lots.loose);
@@ -260,6 +286,24 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
       if (!row) throw new Error("expected the maximum to be booked");
       return row.id;
     };
+
+    it("books a maximum with the time its large amount was confirmed", async () => {
+      const confirmedAt = new Date("2026-12-21T12:00:00.000Z");
+      const row = await repo.insertScheduled({
+        lotId: lots.settled,
+        userId: ownerId,
+        buyerLegalEntityId: orgId,
+        maxAmount: "56000.00",
+        largeConfirmedAt: confirmedAt,
+      });
+      const [stored] = await db
+        .select()
+        .from(absenteeBid)
+        .where(eq(absenteeBid.id, row?.id ?? ""));
+      expect(stored?.largeConfirmedAt).toEqual(confirmedAt);
+      expect(await statusOf(row?.id ?? "")).toBe("scheduled");
+      await repo.markVoided(row?.id ?? "", "test");
+    });
 
     it("loses a waiting maximum and one being bid", async () => {
       const waiting = await book();

@@ -10,15 +10,23 @@ import type { BiddingLimitKind } from "./bidding-limits.js";
  * - `telephone`: the telephone booking's authorised maximum.
  * - `registration`: the limit the bidder's sale registration was approved to. It applies to a
  *   staff-placed bid when no active telephone booking covers it (an operator bypass skips it).
+ * - `ceiling`: the lot's bid ceiling. No override at bid time: a sales manager raises the ceiling
+ *   for the lot or the sale first.
  * - the bidding-limit kinds: a buyer agent's authorisation (per lot or in total) or the
  *   organisation's own limit, which only the organisation's owners and admins can raise.
  */
-export type StaffBidLimitKind = "paddle" | "telephone" | "registration" | BiddingLimitKind;
+export type StaffBidLimitKind =
+  | "paddle"
+  | "telephone"
+  | "registration"
+  | "ceiling"
+  | BiddingLimitKind;
 
 export const STAFF_BID_LIMIT_KINDS: readonly StaffBidLimitKind[] = [
   "paddle",
   "telephone",
   "registration",
+  "ceiling",
   "per_lot",
   "authorisation_total",
   "organisation",
@@ -62,6 +70,9 @@ export const OPERATOR_CAP_ERROR_CODES = {
   telephone: "authorized_max_exceeded",
 } as const;
 
+/** The codes a bid above the lot's bid ceiling is refused with. */
+export const BID_CEILING_ERROR_CODES = ["bid_above_ceiling", "lot_at_ceiling"] as const;
+
 /** The code the sale-registration gate refuses an over-limit bid with. */
 export const SALE_REGISTRATION_LIMIT_ERROR_CODE = "bid_limit_exceeded";
 
@@ -76,6 +87,12 @@ export function staffBidLimitRefusalFrom(
   code: string | null | undefined,
   details: Readonly<Record<string, string>> | null | undefined,
 ): StaffBidLimitRefusal | null {
+  if (code && (BID_CEILING_ERROR_CODES as readonly string[]).includes(code)) {
+    // The ceiling and the highest amount that fits under it (a ladder step), when one does.
+    if (!details?.ceiling || !MONEY.test(details.ceiling)) return null;
+    const room = details.maxAllowed && MONEY.test(details.maxAllowed) ? details.maxAllowed : null;
+    return { kind: "ceiling", limit: details.ceiling, available: room };
+  }
   if (!code || !details?.limit || !MONEY.test(details.limit)) return null;
   const limitKind = details.limitKind;
   if (limitKind === "paddle" && code === OPERATOR_CAP_ERROR_CODES.paddle) {
