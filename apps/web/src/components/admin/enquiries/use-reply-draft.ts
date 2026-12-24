@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  readReplyDraftAction,
-  saveReplyDraftAction,
-} from "@/lib/actions/admin/admin-enquiry-reply-drafts";
+import { readReplyDraft, saveReplyDraft } from "@/lib/admin/enquiries/reply-draft-client";
 import {
   type ReplyDraftMachine,
   type ReplyDraftState,
@@ -13,15 +10,15 @@ import type { ReplySendPhase } from "@/lib/admin/enquiries/reply-send-machine";
 import type { ReplyDraftView } from "@/lib/data/http/admin-enquiries.schema";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-/** The server actions the draft calls; injectable so the composer can be tested on its own. */
+/** The calls the draft makes; injectable so the composer can be tested on its own. */
 export type ReplyDraftActions = {
-  save: typeof saveReplyDraftAction;
-  read: typeof readReplyDraftAction;
+  save: typeof saveReplyDraft;
+  read: typeof readReplyDraft;
 };
 
 export const REPLY_DRAFT_ACTIONS: ReplyDraftActions = {
-  save: saveReplyDraftAction,
-  read: readReplyDraftAction,
+  save: saveReplyDraft,
+  read: readReplyDraft,
 };
 
 /** How often the "is writing a reply" line is refreshed while the page is in front. */

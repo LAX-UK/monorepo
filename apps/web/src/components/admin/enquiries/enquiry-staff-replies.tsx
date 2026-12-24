@@ -47,7 +47,7 @@ export type EnquiryStaffRepliesProps = {
   api?: EnquiryReplyActions | undefined;
   /** The person's saved reply and who else is writing, as the page was opened. */
   replyDraft?: ReplyDraftView | null | undefined;
-  /** Injectable for tests; the server actions otherwise. */
+  /** Injectable for tests; the page's own draft route otherwise. */
   draftApi?: ReplyDraftActions | undefined;
 };
 
