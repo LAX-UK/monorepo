@@ -5,7 +5,11 @@ export type AdminUserListSort =
   | "created_asc"
   | "name_asc"
   | "name_desc"
-  | "kyc_status";
+  | "kyc_status"
+  | "lax_first_desc";
+
+/** How a client relates to LAX Auctions: see `adminUserListLaxAuctionsFilterEnum`. */
+export type AdminUserLaxAuctionsFilter = "joined" | "existing" | "signed_in" | "none";
 
 export type AdminUserAccountStatus = "active" | "suspended";
 
@@ -29,8 +33,16 @@ export type AdminUserListFilter = {
   createdToExclusive?: Date | undefined;
   kycVerifiedFrom?: Date | undefined;
   kycVerifiedToExclusive?: Date | undefined;
+  laxAuctions?: AdminUserLaxAuctionsFilter | undefined;
+  /** First LAX Auctions sign-in on or after this instant. */
+  laxFirstFrom?: Date | undefined;
+  /** First LAX Auctions sign-in before this instant. */
+  laxFirstToExclusive?: Date | undefined;
   sort?: AdminUserListSort | undefined;
 };
+
+/** What decides which clients match, without the paging. */
+export type AdminUserMatchFilter = Omit<AdminUserListFilter, "limit" | "offset">;
 
 export type AdminUserListRow = {
   id: string;
@@ -57,6 +69,12 @@ export type AdminUserListRow = {
   kycVerifiedAt: Date | null;
   kycRetryCount: number;
   deletionRequestedAt: Date | null;
+  /** When the account was created during a LAX Auctions sign-in; null when not recorded. */
+  laxAuctionsJoinedAt: Date | null;
+  /** The first time LAX Account signed this person in to LAX Auctions; null when not recorded. */
+  laxAuctionsFirstSignedInAt: Date | null;
+  /** The latest such sign-in; null when not recorded. */
+  laxAuctionsLastSignedInAt: Date | null;
 };
 
 export type AdminUserListResult = {
@@ -151,6 +169,8 @@ export interface IAdminUserBidsReader {
 /** Directory browse + KPI summary (same filter predicate as list). */
 export interface IAdminUserBrowseReader {
   list(filter: AdminUserListFilter): Promise<AdminUserListResult>;
+  /** How many clients match the filter, whatever its paging. Same predicate as `list`. */
+  count(filter: AdminUserMatchFilter): Promise<number>;
   summarize(filter: AdminUserListFilter): Promise<AdminUserListSummary>;
 }
 

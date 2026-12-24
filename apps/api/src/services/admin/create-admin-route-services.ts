@@ -255,6 +255,7 @@ export type CreateAdminRouteServicesInput = {
     | "SSR_TRUSTED_ORIGINS"
     | "LOG_LEVEL"
     | "NODE_ENV"
+    | "LAX_AUCTIONS_RECORDING_FROM"
   > &
     Partial<Pick<Env, "STRIPE_ABSOLUTE_MAX">>;
 };
@@ -388,6 +389,9 @@ export function createAdminRouteServices(
     adminLegalEntityBrowseReader: input.adminLegalEntityBrowseReader,
     adminOnboardingIssuesReader: input.adminOnboardingIssuesReader,
     adminFinanceIssueSnapshotReader: input.adminFinanceIssueSnapshotReader,
+    laxAuctionsRecordingFrom: input.env.LAX_AUCTIONS_RECORDING_FROM
+      ? new Date(input.env.LAX_AUCTIONS_RECORDING_FROM)
+      : null,
   });
 
   const { domainEventsService: _domainEventsService, ...operationsServices } = operations;

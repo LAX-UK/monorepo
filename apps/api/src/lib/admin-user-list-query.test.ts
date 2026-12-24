@@ -29,4 +29,27 @@ describe("mapAdminUserListQuery", () => {
     expect(filter.accountStatus).toBe("suspended");
     expect(filter.suspendedOnly).toBeUndefined();
   });
+
+  it("maps the LAX Auctions filter and the first sign-in range to instants", () => {
+    const filter = mapAdminUserListQuery({
+      limit: 25,
+      offset: 0,
+      sort: "lax_first_desc",
+      laxAuctions: "existing",
+      laxFirstFrom: "2027-02-22",
+      laxFirstTo: "2027-02-28",
+    });
+
+    expect(filter.laxAuctions).toBe("existing");
+    expect(filter.sort).toBe("lax_first_desc");
+    expect(filter.laxFirstFrom?.toISOString()).toBe("2027-02-22T00:00:00.000Z");
+    expect(filter.laxFirstToExclusive?.toISOString()).toBe("2027-03-01T00:00:00.000Z");
+  });
+
+  it("leaves the LAX Auctions filters out when none is asked for", () => {
+    const filter = mapAdminUserListQuery({ limit: 25, offset: 0, sort: "created_desc" });
+    expect(filter).not.toHaveProperty("laxAuctions");
+    expect(filter).not.toHaveProperty("laxFirstFrom");
+    expect(filter).not.toHaveProperty("laxFirstToExclusive");
+  });
 });

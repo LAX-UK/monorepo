@@ -60,5 +60,8 @@ export function mapAdminUserListQuery(q: AdminUserListQuery): AdminUserListFilte
   if (q.createdTo) filter.createdToExclusive = isoDateEndExclusive(q.createdTo);
   if (q.kycVerifiedFrom) filter.kycVerifiedFrom = isoDateStart(q.kycVerifiedFrom);
   if (q.kycVerifiedTo) filter.kycVerifiedToExclusive = isoDateEndExclusive(q.kycVerifiedTo);
+  if (q.laxAuctions) filter.laxAuctions = q.laxAuctions;
+  if (q.laxFirstFrom) filter.laxFirstFrom = isoDateStart(q.laxFirstFrom);
+  if (q.laxFirstTo) filter.laxFirstToExclusive = isoDateEndExclusive(q.laxFirstTo);
   return filter;
 }

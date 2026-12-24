@@ -2,7 +2,13 @@ export { LONDON_TIME_ZONE } from "./constants.js";
 export { cityName } from "./city.js";
 export { type DateInput, toDate } from "./date-input.js";
 export { addCalendarKeyDays, calendarDaysBetween, dayKey, dayOffset } from "./day.js";
-export { addCalendarDays, endOfDay, startOfDay } from "./day-zoned.js";
+export {
+  addCalendarDays,
+  endOfDay,
+  startOfDay,
+  startOfMonth,
+  startOfWeek,
+} from "./day-zoned.js";
 export {
   calendarYear,
   formatDate,

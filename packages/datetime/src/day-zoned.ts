@@ -7,11 +7,23 @@ import {
   addDays as addZonedDays,
   endOfDay as endOfZonedDay,
   startOfDay as startOfZonedDay,
+  startOfMonth as startOfZonedMonth,
+  startOfWeek as startOfZonedWeek,
 } from "date-fns";
 
 /** The first instant of the calendar day `instant` falls on in `zone`. */
 export function startOfDay(instant: Date, zone: string): Date {
   return new Date(startOfZonedDay(new TZDate(instant, zone)).getTime());
+}
+
+/** The first instant of the calendar week (Monday 00:00) that `instant` falls in, in `zone`. */
+export function startOfWeek(instant: Date, zone: string): Date {
+  return new Date(startOfZonedWeek(new TZDate(instant, zone), { weekStartsOn: 1 }).getTime());
+}
+
+/** The first instant of the calendar month (the 1st, 00:00) that `instant` falls in, in `zone`. */
+export function startOfMonth(instant: Date, zone: string): Date {
+  return new Date(startOfZonedMonth(new TZDate(instant, zone)).getTime());
 }
 
 /** The last millisecond of the calendar day `instant` falls on in `zone` (a due date's "23:59"). */

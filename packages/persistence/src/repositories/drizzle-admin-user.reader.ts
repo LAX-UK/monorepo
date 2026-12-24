@@ -1,5 +1,10 @@
 import type { Database } from "@auction/db";
-import { bidIdentityDirectory, bidUserProfile, userStaffRoleEnum } from "@auction/db/schema";
+import {
+  bidIdentityDirectory,
+  bidUserProfile,
+  laxAuctionsUse,
+  userStaffRoleEnum,
+} from "@auction/db/schema";
 import { count, eq, inArray, sql } from "drizzle-orm";
 import type {
   AdminUserDetail,
@@ -7,6 +12,7 @@ import type {
   AdminUserListResult,
   AdminUserListRow,
   AdminUserListSummary,
+  AdminUserMatchFilter,
   IAdminUserReader,
 } from "../interfaces/admin-user.repository.js";
 import { holdsStaffRoleNow } from "../lib/staff-role-assignment-sql.js";
@@ -14,6 +20,7 @@ import {
   adminUserListSelect,
   buildAdminUserListOrderBy,
   buildAdminUserListWhere,
+  laxAuctionsUseJoin,
   mapAdminUserListRow,
 } from "./admin-user-list-sql.js";
 
@@ -22,18 +29,13 @@ export class DrizzleAdminUserReader implements IAdminUserReader {
 
   async list(filter: AdminUserListFilter): Promise<AdminUserListResult> {
     const whereClause = buildAdminUserListWhere(filter);
-
-    const countQuery = this.db
-      .select({ n: count() })
-      .from(bidIdentityDirectory)
-      .leftJoin(bidUserProfile, eq(bidUserProfile.userId, bidIdentityDirectory.subjectId));
-    const [countRow] = whereClause ? await countQuery.where(whereClause) : await countQuery;
-    const total = Number(countRow?.n ?? 0);
+    const total = await this.count(filter);
 
     const base = this.db
       .select(adminUserListSelect)
       .from(bidIdentityDirectory)
       .leftJoin(bidUserProfile, eq(bidUserProfile.userId, bidIdentityDirectory.subjectId))
+      .leftJoin(laxAuctionsUse, laxAuctionsUseJoin)
       .orderBy(buildAdminUserListOrderBy(filter.sort))
       .limit(filter.limit)
       .offset(filter.offset);
@@ -44,6 +46,17 @@ export class DrizzleAdminUserReader implements IAdminUserReader {
       total,
       rows: rows.map(mapAdminUserListRow),
     };
+  }
+
+  async count(filter: AdminUserMatchFilter): Promise<number> {
+    const whereClause = buildAdminUserListWhere(filter);
+    const countQuery = this.db
+      .select({ n: count() })
+      .from(bidIdentityDirectory)
+      .leftJoin(bidUserProfile, eq(bidUserProfile.userId, bidIdentityDirectory.subjectId))
+      .leftJoin(laxAuctionsUse, laxAuctionsUseJoin);
+    const [countRow] = whereClause ? await countQuery.where(whereClause) : await countQuery;
+    return Number(countRow?.n ?? 0);
   }
 
   async summarize(filter: AdminUserListFilter): Promise<AdminUserListSummary> {
@@ -66,7 +79,8 @@ export class DrizzleAdminUserReader implements IAdminUserReader {
         ...staffRoleCountSelect,
       })
       .from(bidIdentityDirectory)
-      .leftJoin(bidUserProfile, eq(bidUserProfile.userId, bidIdentityDirectory.subjectId));
+      .leftJoin(bidUserProfile, eq(bidUserProfile.userId, bidIdentityDirectory.subjectId))
+      .leftJoin(laxAuctionsUse, laxAuctionsUseJoin);
     const [row] = whereClause ? await countBase.where(whereClause) : await countBase;
     const byStaffRole: Record<string, number> = {};
     for (const role of userStaffRoleEnum.enumValues) {
@@ -98,6 +112,7 @@ export class DrizzleAdminUserReader implements IAdminUserReader {
       })
       .from(bidIdentityDirectory)
       .leftJoin(bidUserProfile, eq(bidUserProfile.userId, bidIdentityDirectory.subjectId))
+      .leftJoin(laxAuctionsUse, laxAuctionsUseJoin)
       .where(eq(bidIdentityDirectory.subjectId, id))
       .limit(1);
     if (!row) return null;
@@ -121,6 +136,7 @@ export class DrizzleAdminUserReader implements IAdminUserReader {
       .select(adminUserListSelect)
       .from(bidIdentityDirectory)
       .leftJoin(bidUserProfile, eq(bidUserProfile.userId, bidIdentityDirectory.subjectId))
+      .leftJoin(laxAuctionsUse, laxAuctionsUseJoin)
       .where(inArray(bidIdentityDirectory.subjectId, ids));
     return rows.map(mapAdminUserListRow);
   }

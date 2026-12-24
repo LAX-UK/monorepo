@@ -40,5 +40,8 @@ export function mapExportClientsFilters(
   if (raw.createdTo) filter.createdToExclusive = isoDateEndExclusive(raw.createdTo);
   if (raw.kycVerifiedFrom) filter.kycVerifiedFrom = isoDateStart(raw.kycVerifiedFrom);
   if (raw.kycVerifiedTo) filter.kycVerifiedToExclusive = isoDateEndExclusive(raw.kycVerifiedTo);
+  if (raw.laxAuctions) filter.laxAuctions = raw.laxAuctions;
+  if (raw.laxFirstFrom) filter.laxFirstFrom = isoDateStart(raw.laxFirstFrom);
+  if (raw.laxFirstTo) filter.laxFirstToExclusive = isoDateEndExclusive(raw.laxFirstTo);
   return filter;
 }
