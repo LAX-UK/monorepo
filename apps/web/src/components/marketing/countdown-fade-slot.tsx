@@ -11,8 +11,9 @@ type Props = {
 
 /**
  * Shows and hides countdown slots on the Live pill. The slot's width switches at once, so the
- * space is never animated and no frame lays the pill out in between; the content only fades
- * (opacity, on the enter token: hover-sweep.css).
+ * space is never animated and no frame lays the pill out in between (MC8: it "reserves or
+ * collapses its space at once"). Hiding collapses at once (`max-w-0` with `overflow-hidden`), so
+ * only the reveal fades: the content's opacity, on the enter token (hover-sweep.css).
  */
 export function CountdownFadeSlot({ visible, children, className }: Props) {
   return (

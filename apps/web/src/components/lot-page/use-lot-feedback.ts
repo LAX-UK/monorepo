@@ -1,8 +1,14 @@
 "use client";
 
+import { type LotLifecycleKind, moneyGt } from "@auction/domain";
 import { useEffect, useRef } from "react";
 
-/** The price block, the current bid in it and the value of the closing-time fact (the one with the clock). */
+/**
+ * The price block, the current bid in it and the value of the closing-time fact (the one with the
+ * clock). The cue finds its targets by the price block's aria-label and the figure's type class
+ * (`text-lax-28`), not by a prop or a ref, so a change to either markup silently ends the cue.
+ * use-lot-feedback.test.tsx renders the real LotPriceBlockView to guard that coupling.
+ */
 const BLOCK = '[aria-label="Price and bidding"]';
 const BID = `${BLOCK} .text-lax-28`;
 const CLOCK_VALUE = `${BLOCK} dt:has(svg) + dd`;
@@ -11,7 +17,7 @@ const CLOCK_VALUE = `${BLOCK} dt:has(svg) + dd`;
 const CLOCK_MIN_GAP_MS = 5000;
 
 /** The lifecycles of a lot that closes on a clock, the only ones whose new bid gets a cue. */
-const TIMED: ReadonlySet<string> = new Set(["live", "extended", "closing"]);
+const TIMED: ReadonlySet<LotLifecycleKind> = new Set(["live", "extended", "closing"]);
 
 /**
  * Starts a tint on the element. Its attribute switches between 1 and 2 with each start, and
@@ -28,8 +34,9 @@ function tint(selector: string, attribute: string): void {
  * The lot page's two quiet cues, after the page has the lot's real state. The first reading is
  * only a baseline, so loading the page never marks anything.
  *
- * - A new high bid from someone else on a timed lot tints the current bid. Never the viewer's own
- *   bid (they lead), and never a lot that is not timed.
+ * - A new, higher bid from someone else on a timed lot tints the current bid. Never the viewer's
+ *   own bid (they lead), never a lower price, and never a lot that is not timed. The baseline
+ *   follows every reading, so a retraction then a bid back up tints only the part above the new low.
  * - A late bid that moves the close tints the closing time.
  *
  * It lives in the lazy time effects, so none of it is in the page's first JavaScript. It sets an
@@ -38,7 +45,7 @@ function tint(selector: string, attribute: string): void {
  */
 export function useLotFeedback(input: {
   live: boolean;
-  lifecycle: string;
+  lifecycle: LotLifecycleKind;
   price: string;
   /** The viewer is the one leading the lot. */
   leading: boolean;
@@ -54,7 +61,9 @@ export function useLotFeedback(input: {
     if (!live) return;
     const before = lastPrice.current;
     lastPrice.current = price;
-    if (before !== null && before !== price && timed && !leading) tint(BID, "data-bid-tint");
+    // Only a strictly higher price is a new high bid: a staff retraction, or a refresh that
+    // returns a lower price, never tints. Compared as money, so "7250" and "7250.00" are equal.
+    if (before !== null && moneyGt(price, before) && timed && !leading) tint(BID, "data-bid-tint");
   }, [live, price, timed, leading]);
 
   useEffect(() => {

@@ -134,12 +134,35 @@ describe("the lot page's quiet cues", () => {
     expect(bid(container).getAttribute("data-bid-tint")).toBe("1");
   });
 
+  it("never tints a lower price (a retraction, or a refresh that returns less)", () => {
+    const { container, rerender } = render(<Page {...base} />);
+    rerender(<Page {...base} price="6750.00" />);
+    expect(container.querySelector("[data-bid-tint]")).toBeNull();
+    // The baseline moved down, so a bid back up to the old price is higher than the baseline.
+    rerender(<Page {...base} price="7000.00" />);
+    expect(bid(container).getAttribute("data-bid-tint")).toBe("1");
+  });
+
+  it("does not tint the same price written another way", () => {
+    const { container, rerender } = render(<Page {...base} price="7250" />);
+    rerender(<Page {...base} price="7250.00" />);
+    expect(container.querySelector("[data-bid-tint]")).toBeNull();
+  });
+
+  it("tints a higher price from another bidder, and not one while the viewer leads", () => {
+    const { container, rerender } = render(<Page {...base} price="7000" />);
+    rerender(<Page {...base} price="7250.00" />);
+    expect(bid(container).getAttribute("data-bid-tint")).toBe("1");
+    rerender(<Page {...base} price="7500.00" leading />);
+    expect(bid(container).getAttribute("data-bid-tint")).toBe("1");
+  });
+
   it("only marks a timed lot", () => {
     const first = render(<Page {...base} lifecycle="liveSaleroom" />);
     first.rerender(<Page {...base} lifecycle="liveSaleroom" price="7250.00" />);
     expect(first.container.querySelector("[data-bid-tint]")).toBeNull();
     first.unmount();
-    for (const lifecycle of ["extended", "closing"]) {
+    for (const lifecycle of ["extended", "closing"] as const) {
       const next = render(<Page {...base} lifecycle={lifecycle} />);
       next.rerender(<Page {...base} lifecycle={lifecycle} price="7250.00" />);
       expect(bid(next.container).getAttribute("data-bid-tint")).toBe("1");
