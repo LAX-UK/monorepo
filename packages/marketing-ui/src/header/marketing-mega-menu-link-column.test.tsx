@@ -16,6 +16,11 @@ describe("MarketingMegaMenuLinkColumn", () => {
     expect(screen.getByRole("link", { name: "Second" })).toHaveAttribute("href", "/b");
   });
 
+  it("names the list by its heading", () => {
+    render(<MarketingMegaMenuLinkColumn title="By department" links={links} />);
+    expect(screen.getByRole("list", { name: "By department" })).toBeInTheDocument();
+  });
+
   it("marks every link as a menu link, so the panel closes and steps through it", () => {
     render(<MarketingMegaMenuLinkColumn title="Links" links={links} />);
     for (const link of screen.getAllByRole("link")) {

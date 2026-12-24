@@ -1,5 +1,5 @@
+import { tilePictureSrc } from "@/components/layout/menu-tile-picture-node";
 import { sellIntakeHref } from "@/lib/marketing/sell-intake";
-import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
 import type { PageCoverPick } from "@auction/types";
 
 /** The promo tile's words (approved Sell copy). */
@@ -16,10 +16,10 @@ export type MenuSellPromo = {
 
 /**
  * The promo built from the Sell page cover staff chose. With no cover, or one whose address
- * cannot be built (no media base configured), there is no promo and the panel stays the plain list.
+ * cannot be built or resized (the tile draws through the image route), there is no promo and the panel stays the plain list.
  */
 export function selectMenuSellPromo(cover: PageCoverPick | null): MenuSellPromo | null {
-  if (!cover || !resolveMediaSrc(cover.imageKey)) return null;
+  if (!cover || !tilePictureSrc(cover.imageKey)) return null;
   return {
     href: sellIntakeHref(),
     title: SELL_PROMO_TITLE,

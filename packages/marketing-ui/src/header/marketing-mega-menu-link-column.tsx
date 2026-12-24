@@ -1,6 +1,7 @@
 import { FOCUS_RING } from "@auction/branding";
 import { cn } from "@auction/ui";
 import Link from "next/link";
+import { useId } from "react";
 
 /** The panel's link style, the same as the links the header bar draws itself. */
 const COLUMN_LINK_CLASS = cn(
@@ -21,11 +22,17 @@ export type MarketingMegaMenuLinkColumnProps = {
  * it draws nothing.
  */
 export function MarketingMegaMenuLinkColumn({ title, links }: MarketingMegaMenuLinkColumnProps) {
+  const headingId = useId();
   if (links.length === 0) return null;
   return (
     <div className="header-megamenu__browse" data-testid="mega-menu-link-column">
-      <h3 className="font-label text-xs font-semibold text-on-surface-variant">{title}</h3>
-      <ul className="flex w-[max-content] max-w-xl flex-col gap-3 self-start">
+      <h3 id={headingId} className="font-label text-xs font-semibold text-on-surface-variant">
+        {title}
+      </h3>
+      <ul
+        aria-labelledby={headingId}
+        className="flex w-[max-content] max-w-xl flex-col gap-3 self-start"
+      >
         {links.map((link) => (
           <li key={`${link.label}-${link.href}`}>
             <Link href={link.href} data-megamenu-link className={COLUMN_LINK_CLASS}>

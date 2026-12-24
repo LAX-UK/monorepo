@@ -42,4 +42,9 @@ describe("selectMenuSellPromo", () => {
     resolveMediaSrc.mockReturnValueOnce("");
     expect(selectMenuSellPromo(pick)).toBeNull();
   });
+
+  it("is none when the image route cannot resize the picture, as the tile would be hatched", () => {
+    resolveMediaSrc.mockReturnValueOnce("/covers/sell.svg");
+    expect(selectMenuSellPromo({ ...pick, imageKey: "covers/sell.svg" })).toBeNull();
+  });
 });
