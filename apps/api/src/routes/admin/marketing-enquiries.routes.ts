@@ -2,6 +2,7 @@ import {
   adminDealConvertSchema,
   adminEnquiryListQuerySchema,
   adminEnquiryPatchSchema,
+  adminEnquiryReplyDraftSchema,
   adminEnquiryReplyRetryParamSchema,
   adminEnquiryReplySchema,
   adminEnquiryRoutingSchema,
@@ -18,7 +19,10 @@ import {
   requirePrivateSaleDealsManage,
 } from "../../middleware/require-capability.js";
 import type { AdminEnquiryRoutesContainer } from "../../services/interfaces/admin-routes/index.js";
-import type { EnquiryReplyError } from "../../services/interfaces/marketing-enquiry-service.js";
+import type {
+  EnquiryReplyDraftError,
+  EnquiryReplyError,
+} from "../../services/interfaces/marketing-enquiry-service.js";
 import type { ConvertEnquiryError } from "../../services/interfaces/private-sale-deal-desk.js";
 import type { AdminHono } from "./_shared.js";
 
@@ -70,6 +74,13 @@ const REPLY_ERROR_STATUS = {
   reply_not_found: 404,
   reply_not_retryable: 409,
 } as const satisfies Record<EnquiryReplyError, 403 | 404 | 409 | 429 | 503>;
+
+const REPLY_DRAFT_ERROR_STATUS = {
+  enquiry_not_found: 404,
+  reply_forbidden: 403,
+  enquiry_closed: 409,
+  enquiry_erased: 409,
+} as const satisfies Record<EnquiryReplyDraftError, 403 | 404 | 409>;
 
 /**
  * Enquiries for client services, specialists and administrators. Who sees which enquiry is
@@ -282,6 +293,55 @@ export function attachAdminMarketingEnquiryRoutes(
       }
       if (result.retryAfterSec !== undefined) c.header("Retry-After", String(result.retryAfterSec));
       return c.json({ error: result.error }, REPLY_ERROR_STATUS[result.error]);
+    },
+  );
+
+  /**
+   * GET /admin/enquiries/:id/reply-draft — the person's own saved draft and who else has a reply
+   * started. Off (404) with the staff replies. Never returns anyone else's text.
+   */
+  platform.get(
+    "/enquiries/:id/reply-draft",
+    async (c, next) => {
+      if (!container.admin.enquiryReplyDrafts) return c.json({ error: "Not found" }, 404);
+      await next();
+    },
+    requireEnquiryReply,
+    zValidator("param", marketingEnquiryIdParamSchema),
+    async (c) => {
+      const drafts = container.admin.enquiryReplyDrafts;
+      if (!drafts) return c.json({ error: "Not found" }, 404);
+      const result = await drafts.read(viewerOf(c), c.req.valid("param").id);
+      c.header("Cache-Control", "no-store");
+      if (result.ok) return c.json({ data: result.view });
+      return c.json({ error: result.error }, REPLY_DRAFT_ERROR_STATUS[result.error]);
+    },
+  );
+
+  /**
+   * PUT /admin/enquiries/:id/reply-draft — saves the person's draft as they type; an empty text
+   * deletes it. The answer is the same view as the read, so a save also says who else is writing.
+   */
+  platform.put(
+    "/enquiries/:id/reply-draft",
+    async (c, next) => {
+      if (!container.admin.enquiryReplyDrafts) return c.json({ error: "Not found" }, 404);
+      await next();
+    },
+    requireEnquiryReply,
+    zValidator("param", marketingEnquiryIdParamSchema),
+    zValidator("json", adminEnquiryReplyDraftSchema),
+    async (c) => {
+      const drafts = container.admin.enquiryReplyDrafts;
+      if (!drafts) return c.json({ error: "Not found" }, 404);
+      const result = await drafts.save(
+        viewerOf(c),
+        c.req.valid("param").id,
+        c.req.valid("json").body,
+      );
+      c.header("Cache-Control", "no-store");
+      if (result.ok) return c.json({ data: result.view });
+      return c.json({ error: result.error }, REPLY_DRAFT_ERROR_STATUS[result.error]);
     },
   );
 

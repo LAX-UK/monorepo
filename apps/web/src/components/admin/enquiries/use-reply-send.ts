@@ -37,17 +37,24 @@ export type Announcement = { id: number; text: string };
  * is, and when a reply is queued refreshes the page, says so aloud and names the new message so
  * focus can move to it. Everything about how a send goes lives in the machine.
  */
-export function useReplySend(enquiry: ThreadFacts, api: EnquiryReplyActions = SERVER_ACTIONS) {
+export function useReplySend(
+  enquiry: ThreadFacts,
+  api: EnquiryReplyActions = SERVER_ACTIONS,
+  initialText = "",
+) {
   const router = useRouter();
   const latest = useRef({ enquiry, api });
   latest.current = { enquiry, api };
 
   const [machine] = useState(() =>
-    createReplySendMachine({
-      send: (input) => latest.current.api.send(latest.current.enquiry.id, input),
-      newMessageId: () => crypto.randomUUID(),
-      lastSeenMessageId: () => newestMessageId(latest.current.enquiry),
-    }),
+    createReplySendMachine(
+      {
+        send: (input) => latest.current.api.send(latest.current.enquiry.id, input),
+        newMessageId: () => crypto.randomUUID(),
+        lastSeenMessageId: () => newestMessageId(latest.current.enquiry),
+      },
+      initialText,
+    ),
   );
   const state = useSyncExternalStore(machine.subscribe, machine.getState, machine.getState);
 

@@ -7,11 +7,13 @@ import {
   replyFailureText,
 } from "@/lib/admin/enquiries/enquiry-reply-copy";
 import type { ReplyPreview } from "@/lib/admin/enquiries/enquiry-reply-preview";
+import type { ReplyDraftStatus } from "@/lib/admin/enquiries/reply-draft-machine";
 import type { ReplySendState } from "@/lib/admin/enquiries/reply-send-machine";
 import { normaliseEnquiryReplyBody } from "@auction/domain";
 import { Field, FieldError, Notice, ShortcutKeys, StaffButton, TextArea } from "@auction/staff-ui";
 import { Eye, EyeOff, RotateCcw, Send } from "@auction/staff-ui/icons";
 import { type RefObject, useEffect, useId, useState } from "react";
+import { ReplyDraftSaveStatus, ReplyPresenceLine } from "./reply-draft-status";
 import { ReplyPreviewPanel } from "./reply-preview";
 import { TOUCH_TARGET } from "./reply-status";
 
@@ -37,6 +39,10 @@ export type ReplyComposerProps = {
   subject: string;
   state: ReplySendState;
   preview: ReplyPreview;
+  /** Whether the reply is kept as it is typed. */
+  draftStatus: ReplyDraftStatus;
+  /** "Sam is writing a reply · saved 2 minutes ago", or null when nobody else is. */
+  presence: string | null;
   /** Why Send is off (the address is blocked), or null. */
   blockedReason: string | null;
   onTextChange: (text: string) => void;
@@ -56,6 +62,8 @@ export function ReplyComposer({
   subject,
   state,
   preview,
+  draftStatus,
+  presence,
   blockedReason,
   onTextChange,
   onRequestSend,
@@ -81,6 +89,7 @@ export function ReplyComposer({
   return (
     <div className="flex flex-col gap-4">
       {blockedReason ? <Notice tone="danger" title={blockedReason} data-reply-blocked /> : null}
+      <ReplyPresenceLine text={presence} />
       <Field label={REPLY_COPY.fieldLabel(firstName)}>
         <TextArea
           ref={textareaRef}
@@ -113,6 +122,9 @@ export function ReplyComposer({
             {REPLY_COPY.counter(count)}
           </p>
         ) : null}
+      </div>
+      <div className="-mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <ReplyDraftSaveStatus status={draftStatus} />
       </div>
       {validation ? (
         <div id={errorId} className="-mt-2">

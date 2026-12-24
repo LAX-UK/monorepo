@@ -340,6 +340,45 @@ export interface IEnquiryReplyStatus {
   ): Promise<EnquiryReplyThreadView>;
 }
 
+export type EnquiryReplyDraftError =
+  | "enquiry_not_found"
+  | "reply_forbidden"
+  | "enquiry_closed"
+  | "enquiry_erased";
+
+/** A colleague who has a reply started on the enquiry. Their text is never part of this. */
+export type EnquiryReplyDraftPresenceView = {
+  userId: string;
+  /** First name; "A colleague" when the account has none. */
+  name: string;
+  /** When they last saved (ISO time). */
+  savedAt: string;
+};
+
+/** What the composer needs when it opens or checks in. */
+export type EnquiryReplyDraftView = {
+  /** This person's own draft; null when they have none. */
+  draft: { body: string; savedAt: string } | null;
+  /** Others who saved a draft on this enquiry recently, most recent first. */
+  others: EnquiryReplyDraftPresenceView[];
+};
+
+export type EnquiryReplyDraftResult =
+  | { ok: true; view: EnquiryReplyDraftView }
+  | { ok: false; error: EnquiryReplyDraftError };
+
+/** Replies staff have started and not sent: one per person per enquiry, saved as they type. */
+export interface IEnquiryReplyDrafts {
+  /** The person's own draft and who else is writing. */
+  read(viewer: EnquiryStaffViewer, enquiryId: string): Promise<EnquiryReplyDraftResult>;
+  /** Saves the person's draft (an empty text deletes it) and says who else is writing. */
+  save(
+    viewer: EnquiryStaffViewer,
+    enquiryId: string,
+    body: string,
+  ): Promise<EnquiryReplyDraftResult>;
+}
+
 /** Staff answer the sender of an enquiry by email, from the enquiry page. */
 export interface IEnquiryReplies {
   send(

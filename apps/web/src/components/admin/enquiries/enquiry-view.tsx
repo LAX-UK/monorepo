@@ -15,6 +15,7 @@ import type {
   EnquiryAssignee,
   EnquiryHistoryEntry,
   EnquiryView as EnquiryRecord,
+  ReplyDraftView,
 } from "@/lib/data/http/admin-enquiries.schema";
 import { copyToClipboard } from "@/lib/ui/copy-to-clipboard";
 import { notify } from "@/lib/ui/notify";
@@ -59,6 +60,7 @@ import {
 import { EnquiryStaffReplies } from "./enquiry-staff-replies";
 import { type EnquiryWriteFailure, EnquiryWriteFailureNotice } from "./enquiry-write-failure";
 import { failureOf, useEnquiryWrites } from "./use-enquiry-writes";
+import type { ReplyDraftActions } from "./use-reply-draft";
 import type { EnquiryReplyActions } from "./use-reply-send";
 
 const NextLink: StaffLinkComponent = Link;
@@ -78,6 +80,9 @@ export type EnquiryViewProps = {
   now: string;
   /** The server actions replies use; injectable so the flow can be exercised on its own. */
   replyApi?: EnquiryReplyActions | undefined;
+  /** The person's saved reply and who else is writing, as read when the page was opened. */
+  replyDraft?: ReplyDraftView | null | undefined;
+  replyDraftApi?: ReplyDraftActions | undefined;
 };
 
 const MOVE_LABELS = {
@@ -106,6 +111,8 @@ export function EnquiryView({
   canConvert = false,
   now,
   replyApi,
+  replyDraft,
+  replyDraftApi,
 }: EnquiryViewProps) {
   const router = useRouter();
   const writes = useEnquiryWrites(enquiry.reference, enquiry.version);
@@ -305,6 +312,8 @@ export function EnquiryView({
             reopening={writes.busy}
             onReopen={() => void moveTo("in_progress")}
             api={replyApi}
+            replyDraft={replyDraft}
+            draftApi={replyDraftApi}
           />
         )}
         <AttachmentsSection reference={enquiry.reference} attachments={enquiry.attachments} />

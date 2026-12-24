@@ -18,6 +18,7 @@ import {
   DrizzleEnquiryNoteRepository,
   DrizzleEnquiryQuarantineReviewRepository,
   DrizzleEnquiryReplyDeliveryReader,
+  DrizzleEnquiryReplyDraftRepository,
   DrizzleEnquiryReplyRepository,
   DrizzleEnquiryRoutingRepository,
   DrizzleMarketingEnquiryRepository,
@@ -29,6 +30,7 @@ import type { IDomainEventSink } from "../services/domain-event-sink.js";
 import type { IEnquiryQuarantineDesk } from "../services/interfaces/enquiry-quarantine.js";
 import type {
   IEnquiryReplies,
+  IEnquiryReplyDrafts,
   IEnquiryRouting,
   IMarketingEnquiryDesk,
   IMarketingEnquiryIntake,
@@ -55,6 +57,7 @@ import {
 } from "../services/marketing-enquiry/enquiry-inbound-reply.service.js";
 import { EnquiryQuarantineService } from "../services/marketing-enquiry/enquiry-quarantine.service.js";
 import { EnquiryReplyAddresses } from "../services/marketing-enquiry/enquiry-reply-address.js";
+import { EnquiryReplyDraftService } from "../services/marketing-enquiry/enquiry-reply-draft.service.js";
 import { EnquiryReplyStatusService } from "../services/marketing-enquiry/enquiry-reply-status.service.js";
 import { EnquiryReplyService } from "../services/marketing-enquiry/enquiry-reply.service.js";
 import { EnquiryRoutingService } from "../services/marketing-enquiry/enquiry-routing.service.js";
@@ -122,6 +125,8 @@ export type MarketingEnquiryServices = {
   routing: IEnquiryRouting;
   /** Staff answers to the sender; null while `ENQUIRY_STAFF_REPLIES_ENABLED` is off. */
   replies: IEnquiryReplies | null;
+  /** Reply drafts and who else is writing; null while `ENQUIRY_STAFF_REPLIES_ENABLED` is off. */
+  replyDrafts: IEnquiryReplyDrafts | null;
   /** Staff-initiated erasure of a sender's enquiries. */
   erasure: IEnquiryErasure;
   /** Draft tokens for visitors who upload files before they send an enquiry. */
@@ -268,6 +273,13 @@ export function createMarketingEnquiryServices(
             log,
           })
         : null,
+    replyDrafts: input.env.ENQUIRY_STAFF_REPLIES_ENABLED
+      ? new EnquiryReplyDraftService({
+          enquiries,
+          drafts: new DrizzleEnquiryReplyDraftRepository(input.db),
+          now: () => new Date(),
+        })
+      : null,
     quarantine: new EnquiryQuarantineService({
       quarantine: new DrizzleEnquiryQuarantineReviewRepository(input.db),
       inbound: inboundRepository,

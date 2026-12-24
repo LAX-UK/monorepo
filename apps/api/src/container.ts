@@ -1030,6 +1030,7 @@ export function createContainer(env: Env): Container {
       deliveries: adminDeliveries,
       marketingEnquiries: marketingEnquiries.desk,
       enquiryReplies: marketingEnquiries.replies,
+      enquiryReplyDrafts: marketingEnquiries.replyDrafts,
       enquiryQuarantine: marketingEnquiries.quarantine,
       privateSaleDeals: payments.privateSaleDeals.desk,
       enquiryConversion: payments.privateSaleDeals.conversion,

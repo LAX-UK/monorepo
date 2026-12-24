@@ -37,6 +37,7 @@ import type { IEnquiryQuarantineDesk } from "../enquiry-quarantine.js";
 import type { IIdempotencyStore } from "../idempotency-store.js";
 import type {
   IEnquiryReplies,
+  IEnquiryReplyDrafts,
   IEnquiryRouting,
   IMarketingEnquiryDesk,
 } from "../marketing-enquiry-service.js";
@@ -119,6 +120,8 @@ export type AdminEnquiryRouteServices = {
   marketingEnquiries: IMarketingEnquiryDesk;
   /** Staff replies to the sender; null while `ENQUIRY_STAFF_REPLIES_ENABLED` is off, and the route is then 404. */
   enquiryReplies: IEnquiryReplies | null;
+  /** Reply drafts and who is writing; null with the staff replies, and the routes are then 404. */
+  enquiryReplyDrafts: IEnquiryReplyDrafts | null;
   /** Inbound mail held back from every thread, for staff to attach or discard. */
   enquiryQuarantine: IEnquiryQuarantineDesk;
   enquiryRouting: IEnquiryRouting;

@@ -297,3 +297,20 @@ export const quarantineAttachedSchema = z.object({
   messageId: z.string(),
 });
 export type QuarantineAttached = z.infer<typeof quarantineAttachedSchema>;
+
+/** A colleague who has a reply started on the enquiry. Their text is never sent to the page. */
+export const replyDraftPresenceSchema = z.object({
+  userId: z.string(),
+  /** First name, or "A colleague". */
+  name: z.string(),
+  /** When they last saved (ISO time). */
+  savedAt: z.string(),
+});
+export type ReplyDraftPresence = z.infer<typeof replyDraftPresenceSchema>;
+
+/** The person's own saved draft of a reply, and who else is writing one. */
+export const replyDraftViewSchema = z.object({
+  draft: z.object({ body: z.string(), savedAt: z.string() }).nullable(),
+  others: z.array(replyDraftPresenceSchema),
+});
+export type ReplyDraftView = z.infer<typeof replyDraftViewSchema>;
