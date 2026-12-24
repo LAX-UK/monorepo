@@ -212,14 +212,7 @@ const signedKb = (bytes) => (bytes > 0 ? `+${kb(bytes)}` : kb(bytes));
 /** The Markdown the job summary shows, and the console prints. */
 export function renderMarkdown(
   result,
-  {
-    base,
-    head,
-    reason,
-    heading = "Route JS: base vs head",
-    requireUnchanged = false,
-    labels = [],
-  },
+  { base, head, reason, heading = "Route JS: base vs head", requireUnchanged = false, labels = [] },
 ) {
   const lines = [
     `### ${heading}`,

@@ -307,8 +307,14 @@ test("main: the route-js-gzip-noise label waives gzip-only growth and nothing el
   write(headPath, { "/a/page": raw(1003, 3000), "/b/page": raw(499, 900) });
   assert.equal(run(motion), 0);
   const text = logs.join("\n");
-  assert.match(text, /1 route\(s\) grew by gzip only and are waived by the route-js-gzip-noise label/);
-  assert.match(text, /`\/a\/page` \(apps\/web\): gzip \+3 B, raw bytes unchanged\. Waived as gzip-only noise/);
+  assert.match(
+    text,
+    /1 route\(s\) grew by gzip only and are waived by the route-js-gzip-noise label/,
+  );
+  assert.match(
+    text,
+    /`\/a\/page` \(apps\/web\): gzip \+3 B, raw bytes unchanged\. Waived as gzip-only noise/,
+  );
 
   // Raw bytes smaller is also waived.
   write(headPath, { "/a/page": raw(1003, 2990), "/b/page": raw(500, 900) });
@@ -341,7 +347,10 @@ test("main: the route-js-gzip-noise label waives gzip-only growth and nothing el
   write(basePath, { "/a/page": { gzipBytes: 1000, files: 1 } });
   write(headPath, { "/a/page": { gzipBytes: 1003, files: 1 } });
   assert.equal(run(motion), 1);
-  assert.match(logs.join("\n"), /no raw size in one of the reports, so the route-js-gzip-noise label cannot waive it/);
+  assert.match(
+    logs.join("\n"),
+    /no raw size in one of the reports, so the route-js-gzip-noise label cannot waive it/,
+  );
 
   // An old-version base report (no raw sizes) is refused with a clear message, not misread.
   write(basePath, { "/a/page": { gzipBytes: 1000, files: 1 } }, 1);
