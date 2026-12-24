@@ -1,4 +1,5 @@
 export * from "./auth.js";
+export * from "./bid-bidding-setting.js";
 export * from "./bid-identity-directory.js";
 export * from "./bid-user-profile.js";
 export * from "./staff-role-assignment.js";

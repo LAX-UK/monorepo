@@ -309,7 +309,7 @@ export const API_PAYMENT_TRANSFER_REFERENCE_TABLES = ["payment_transfer_referenc
  */
 export const API_REFUND_REVERSAL_TABLES = ["stripe_refund_reversal"] as const;
 /**
- * Each lot a "closing soon" email covered for a person (migration 0449), the durable once-only
+ * Each lot a "closing soon" email covered for a person (migration 0450), the durable once-only
  * guard for the lots in a digest. Append-only, so api_app (which builds and queues the email)
  * gets INSERT and SELECT only; worker_app and every other role have no access.
  */
@@ -326,6 +326,19 @@ export const API_DELIVERY_REFUND_TABLES = ["payment_group_delivery_refund"] as c
  * worker has no access.
  */
 export const API_SALE_PADDLE_TABLES = ["sale_paddle"] as const;
+/**
+ * The platform bidding settings (migration 0449), today the default bid ceiling. api_app reads
+ * and updates them (a later release lets an administrator change one) and never deletes a row;
+ * worker_app reads them (the absentee replay checks the ceiling).
+ */
+export const API_BID_BIDDING_SETTING_TABLES = ["bid_bidding_setting"] as const;
+/**
+ * The large-bid confirmation tokens that have been used (migration 0449). Append-only for the Bid
+ * API, so api_app gets INSERT and SELECT only: the primary key is what makes a token single-use,
+ * and a row may not be changed or removed to free one. Only worker_app purges, after 30 days
+ * (SELECT and DELETE).
+ */
+export const BID_LARGE_CONFIRMATION_USE_TABLES = ["bid_large_confirmation_use"] as const;
 /**
  * Who has used LAX Auctions (migration 0427). api_app records a sign-in (insert, then update the
  * latest time) and never deletes; worker_app also writes it (the joined projector and merges) and
@@ -1011,6 +1024,8 @@ export const WORKER_DENY_TABLES = [
   "payment_bank_source",
 ] as const;
 export const WORKER_READ_TABLES = [
+  /** The absentee replay checks the platform default bid ceiling (0449). */
+  ...API_BID_BIDDING_SETTING_TABLES,
   /** Identity lifecycle outbox relay reads pending rows before inserting into domain_events. */
   "identity_lifecycle_outbox",
   /** Catalogue tables scanned by backfill-media-assets (read image key columns only). */
@@ -2182,6 +2197,16 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
             }
             continue;
           }
+          if ((API_BID_BIDDING_SETTING_TABLES as readonly string[]).includes(tableName)) {
+            await grantIfExists(client, "api_app", tableName, "INSERT, SELECT, UPDATE");
+            await revokeIfExists(client, "api_app", tableName, "DELETE, TRUNCATE");
+            continue;
+          }
+          if ((BID_LARGE_CONFIRMATION_USE_TABLES as readonly string[]).includes(tableName)) {
+            await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
+            await revokeIfExists(client, "api_app", tableName, "UPDATE, DELETE, TRUNCATE");
+            continue;
+          }
           if ((API_DIRECT_BANK_REFUND_TABLES as readonly string[]).includes(tableName)) {
             await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
             await revokeIfExists(client, "api_app", tableName, "UPDATE, DELETE, TRUNCATE");
@@ -2223,6 +2248,10 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         }
         for (const tableName of WORKER_READ_TABLES) {
           await grantIfExists(client, "worker_app", tableName, "SELECT");
+        }
+        /** The 30-day purge of used confirmation tokens (0449). */
+        for (const tableName of BID_LARGE_CONFIRMATION_USE_TABLES) {
+          await grantIfExists(client, "worker_app", tableName, "SELECT, DELETE");
         }
         for (const tableName of SHOP_PRODUCT_PROFILE_TABLES) {
           await grantIfExists(

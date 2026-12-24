@@ -44,6 +44,8 @@ export const absenteeBid = pgTable(
     placedAt: timestamp("placed_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     cancelledAt: timestamp("cancelled_at", { mode: "date", withTimezone: true }),
     cancellationReason: text("cancellation_reason"),
+    /** When the bidder confirmed a large maximum at booking (migration 0449); replay never asks again. */
+    largeConfirmedAt: timestamp("large_confirmed_at", { mode: "date", withTimezone: true }),
   },
   (table) => [
     uniqueIndex("absentee_bid_lot_user_entity_scheduled_uidx")

@@ -1,4 +1,4 @@
-import { buildAlerts } from "@/lib/home-sections/alerts";
+import { type AlertPictureSource, buildAlerts } from "@/lib/home-sections/alerts";
 import { buildHomeArtists } from "@/lib/home-sections/artists";
 import { buildComingUp } from "@/lib/home-sections/coming-up";
 import { buildDepartments } from "@/lib/home-sections/departments";
@@ -8,6 +8,7 @@ import { type LotPoolKind, buildLotPoolSection } from "@/lib/home-sections/lot-p
 import { type LotRailKind, buildLotRail } from "@/lib/home-sections/lot-rail";
 import { buildNotableResults } from "@/lib/home-sections/notable-results";
 import { buildPress } from "@/lib/home-sections/press";
+import { isPreviewableLot } from "@/lib/home-sections/previewable-lot";
 import { buildResultsBand } from "@/lib/home-sections/results-band";
 import { lotIdsOf } from "@/lib/home-sections/sale-picture";
 import { buildSelling } from "@/lib/home-sections/selling";
@@ -164,9 +165,24 @@ const selling: Builder<"selling"> = (source) =>
     now: source.now,
   });
 
+const mergedLots = new WeakMap<HomeSectionsSource, ReadonlyMap<string, readonly Lot[]>>();
+
+/**
+ * The lots of each sale for the sections about open sales: the full read, with the lots read for
+ * the sales coming up winning. Built once per source, so Coming up and the alerts card agree.
+ */
+function openSaleLots(source: HomeSectionsSource): ReadonlyMap<string, readonly Lot[]> {
+  let merged = mergedLots.get(source);
+  if (!merged) {
+    merged = new Map([...source.lotsBySale, ...(source.comingUpLots ?? [])]);
+    mergedLots.set(source, merged);
+  }
+  return merged;
+}
+
 const comingUp: Builder<"comingUp"> = (source) =>
   buildComingUp(source.rows, source.state.comingUpSaleIds, source.now, {
-    lotsBySale: new Map([...source.lotsBySale, ...(source.comingUpLots ?? [])]),
+    lotsBySale: openSaleLots(source),
     claimed: source.claimedLotIds ?? new Set(),
   });
 
@@ -191,6 +207,34 @@ const departments: Builder<"departments"> = (source) => {
   );
 };
 
+/**
+ * The pictures the alerts panel may show, most telling first: works sold in the newest sale with
+ * results; else the lots of the live then upcoming sales (catalogue order, only lots a card may
+ * preview); else the department pictures the Departments section already shows.
+ */
+function alertPictureSources(source: HomeSectionsSource): AlertPictureSource[] {
+  const bandId = source.state.resultsBandSaleIds[0];
+  const sold = soldOrder(bandId ? (source.lotsBySale.get(bandId) ?? []) : []);
+  const { liveSaleIds, leadSaleId, comingUpSaleIds } = source.state;
+  const openSaleIds = [...new Set([...liveSaleIds, leadSaleId, ...comingUpSaleIds])];
+  const open = openSaleIds.flatMap((id) => {
+    const sale = id ? rowOf(source, id)?.sale : undefined;
+    if (!sale) return [];
+    const lots = openSaleLots(source).get(sale.id) ?? [];
+    return [
+      catalogueOrder(
+        lots.filter((lot) => isPreviewableLot(lot, sale)),
+        sale.featuredLotIds ?? [],
+      ).map((lot) => lot.images[0]),
+    ];
+  });
+  return [
+    sold.map((lot) => lot.images[0]),
+    ...open,
+    (departments(source) ?? []).map((department) => department.imageUrl),
+  ];
+}
+
 /** One builder per section: a section is added here, not in an if-chain. */
 const BUILDERS: { [K in HomeSectionId]: Builder<K> } = {
   bidNow: poolBuilder("bidNow"),
@@ -203,11 +247,7 @@ const BUILDERS: { [K in HomeSectionId]: Builder<K> } = {
   departments,
   artists: (source) => buildHomeArtists(source.artists),
   selling,
-  alerts: (source) => {
-    const bandId = source.state.resultsBandSaleIds[0];
-    const works = soldOrder(bandId ? (source.lotsBySale.get(bandId) ?? []) : []);
-    return buildAlerts(works.map((lot) => lot.images[0]));
-  },
+  alerts: (source) => buildAlerts(alertPictureSources(source)),
   fromLaxAndPress: (source) => buildPress(source.press),
 };
 

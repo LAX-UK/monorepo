@@ -12,15 +12,15 @@ import { closingSoonEmailLot } from "./schema/closing-soon-email-lot.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const read = (name: string) => readFileSync(join(__dirname, "../drizzle", name), "utf8");
-const TAG = "0449_closing_soon_email_lot";
-const WHEN = 1817035200000;
+const TAG = "0450_closing_soon_email_lot";
+const WHEN = 1817121600000;
 const migration = read(`${TAG}.sql`);
-const rollback = read("0449_rollback.sql");
+const rollback = read("0450_rollback.sql");
 const journal = JSON.parse(read("meta/_journal.json")) as {
   entries: { idx: number; tag: string; when: number }[];
 };
 
-describe("migration 0449 closing soon email lot", () => {
+describe("migration 0450 closing soon email lot", () => {
   it("follows the last entry with the next idx and a later timestamp", () => {
     const index = journal.entries.findIndex((entry) => entry.tag === TAG);
     expect(index).toBe(journal.entries.length - 1);

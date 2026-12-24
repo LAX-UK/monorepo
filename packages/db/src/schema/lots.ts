@@ -111,6 +111,11 @@ export const lot = pgTable(
       mode: "date",
       withTimezone: true,
     }),
+    /**
+     * Highest amount a bid or maximum on this lot may commit to (migration 0449). Null uses the
+     * sale's ceiling, else the platform default. An override only raises the ceiling it replaces; never above the technical maximum.
+     */
+    bidCeiling: numeric("bid_ceiling", { precision: 18, scale: 2 }),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     /** Catalog/marketing JSON (estimate, provenance, image alts, …) — see `LotMarketingDetails` in @auction/types */
@@ -122,6 +127,10 @@ export const lot = pgTable(
     deletedByUserId: text("deleted_by_user_id").references(() => user.id, { onDelete: "set null" }),
   },
   (table) => [
+    check(
+      "lot_bid_ceiling_range_check",
+      sql`${table.bidCeiling} IS NULL OR (${table.bidCeiling} > 0 AND ${table.bidCeiling} <= 1000000000.00)`,
+    ),
     index("lot_seller_legal_entity_id_idx").on(table.sellerLegalEntityId),
     index("lot_artist_id_idx").on(table.artistId),
     index("lot_artist_review_required_idx").on(table.artistReviewRequired),

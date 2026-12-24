@@ -240,6 +240,8 @@ export type {
   OrganisationBiddingLimitRecord,
 } from "./bidding-limits.repository.js";
 
+export type { IBidCeilingReader } from "./bid-ceiling.reader.js";
+
 export type {
   ILotViewerFactsReader,
   LotViewerFactsQuery,

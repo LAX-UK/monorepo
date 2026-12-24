@@ -5,6 +5,7 @@ import {
   API_ACCOUNTING_RELEASE_COLUMNS,
   API_ACCOUNTING_REQUEUE_COLUMNS,
   API_ACCOUNTING_SETTING_TABLES,
+  API_BID_BIDDING_SETTING_TABLES,
   API_DENY_TABLES,
   API_DIRECT_BANK_REFUND_TABLES,
   API_DIRECT_BANK_REFUND_UPDATE_COLUMNS,
@@ -22,6 +23,7 @@ import {
   API_ZOHO_BOOKS_INSERT_COLUMNS,
   API_ZOHO_BOOKS_SELECT_COLUMNS,
   API_ZOHO_BOOKS_UPDATE_COLUMNS,
+  BID_LARGE_CONFIRMATION_USE_TABLES,
   FINANCE_SETTING_READ_TABLES,
   LAX_AUCTIONS_USE_TABLES,
   SELLER_TERMS_INSERT_SELECT_TABLES,
@@ -991,6 +993,22 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
           (API_DIRECT_BANK_REFUND_UPDATE_COLUMNS as readonly string[]).includes(column.column_name),
         );
       }
+    });
+  });
+
+  it("reads and updates the bidding settings, only adds and reads used confirmation tokens, and deletes neither", async () => {
+    await withApiClient(async (client) => {
+      const privileges = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"];
+      const settings = await readTablePrivileges(
+        client,
+        API_BID_BIDDING_SETTING_TABLES,
+        privileges,
+      );
+      expectTablePrivileges(settings, (row) =>
+        ["SELECT", "INSERT", "UPDATE"].includes(row.privilege),
+      );
+      const uses = await readTablePrivileges(client, BID_LARGE_CONFIRMATION_USE_TABLES, privileges);
+      expectTablePrivileges(uses, (row) => ["SELECT", "INSERT"].includes(row.privilege));
     });
   });
 
