@@ -37,7 +37,7 @@ export default async function AdminSalesPage({
   const panelRedirect = salePanelRedirect(sp);
   if (panelRedirect) redirect(panelRedirect);
   const page = await loadAdminSalesListPage(sp, { canManageAtg });
-  const { model, salesSummary, err, boardRows, lensesItems, listPaginationTotal } = page;
+  const { model, salesSummary, loadFailed, boardRows, lensesItems, listPaginationTotal } = page;
   const { query } = model;
   const hasNextPage = page.boardPagination?.nextHref != null;
 
@@ -70,7 +70,7 @@ export default async function AdminSalesPage({
       }
       canManageSales={canManageSales}
       exportFilters={model.exportFilters}
-      listError={err}
+      loadFailed={loadFailed}
       filtered={model.hasListFilters}
     />
   );

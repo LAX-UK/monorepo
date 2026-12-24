@@ -15,6 +15,16 @@ export type AdminSalesLensCounts = {
   setup: number;
 };
 
+/** Why the drafts that need setting up do, so the Sales list can say what is missing. */
+export type AdminDraftSetupReasons = {
+  /** Of the drafts that need setting up, those with no lots. */
+  noLotsCount: number;
+  /** Of the drafts that need setting up, those onsite with no venue. */
+  noVenueCount: number;
+  /** The one draft that needs setting up, when exactly one does; otherwise null. */
+  saleId: string | null;
+};
+
 export type AdminSalesListSummary = {
   /** Live sales (the Live bucket), test sales and private-test auctions left out. */
   activeCount: number;
@@ -26,6 +36,7 @@ export type AdminSalesListSummary = {
   draftCount: number;
   /** Of `draftCount`, the drafts that still need setting up. */
   draftNeedsSetupCount: number;
+  draftSetup: AdminDraftSetupReasons;
   completedCount: number;
   avgLotsPerSale: number;
   /** Hammer of the last 12 months, LAX and ATG together, as a decimal string. */
@@ -64,6 +75,8 @@ export class AdminSalesListSummaryService {
       atgUpcomingCount,
       draftCount,
       draftNeedsSetupCount,
+      draftNoLotsCount,
+      draftNoVenueCount,
       completedCount,
       avgLotsPerSale,
       lax,
@@ -81,6 +94,16 @@ export class AdminSalesListSummaryService {
       this.saleRepo.countMatching({ ...forCards("upcoming"), atgOwned: true }),
       this.saleRepo.countMatching(forCards("draft")),
       this.saleRepo.countMatching({ ...forCards("draft"), needsSetup: true }),
+      this.saleRepo.countMatching({
+        ...forCards("draft"),
+        needsSetup: true,
+        needsSetupReason: "no_lots",
+      }),
+      this.saleRepo.countMatching({
+        ...forCards("draft"),
+        needsSetup: true,
+        needsSetupReason: "no_venue",
+      }),
       this.saleRepo.countMatching({ ...inBucket("ended"), settlementStatus: "settled" }),
       this.saleRepo.avgLotsPerSale(),
       this.lotRepo.sumEndedHammer({ endedSince: since, excludeTestSales: true }),
@@ -93,6 +116,17 @@ export class AdminSalesListSummaryService {
       this.saleRepo.countMatching({ needsSetup: true }),
     ]);
 
+    // With one draft to set up, the banner links straight to its setup.
+    const [onlySetupSale] =
+      draftNeedsSetupCount === 1
+        ? await this.saleRepo.list({
+            ...forCards("draft"),
+            needsSetup: true,
+            limit: 1,
+            offset: 0,
+          })
+        : [];
+
     return {
       activeCount,
       atgActiveCount,
@@ -100,6 +134,11 @@ export class AdminSalesListSummaryService {
       atgUpcomingCount,
       draftCount,
       draftNeedsSetupCount,
+      draftSetup: {
+        noLotsCount: draftNoLotsCount,
+        noVenueCount: draftNoVenueCount,
+        saleId: onlySetupSale?.id ?? null,
+      },
       completedCount,
       avgLotsPerSale,
       totalHammerValue: addMoneyStrings(lax.total, atgHammerValue),

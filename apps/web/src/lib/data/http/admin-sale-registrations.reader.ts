@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { SaleListSortKey } from "@/lib/admin/sales-list-sort";
 import {
   adminCheckInCandidateItemsEnvelopeSchema,
   adminSaleDetailRowSchemaExport,
@@ -27,7 +28,7 @@ export async function getAdminSalesList(
     categoryId?: string;
     limit?: number;
     offset?: number;
-    sort?: "createdDesc" | "startAsc";
+    sort?: SaleListSortKey;
     needsSetup?: boolean;
     /** The bucket of the staff state rule: ATG sales are counted by what ATG reports. */
     staffState?: StaffSaleBucket;

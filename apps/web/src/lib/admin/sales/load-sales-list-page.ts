@@ -9,10 +9,7 @@ import {
 import { buildSalesActiveFilterChips } from "@/lib/admin/catalog-active-filter-chips";
 import { resolveSalesListPaginationTotal } from "@/lib/admin/resolve-catalog-list-pagination-total";
 import { departmentNamesById } from "@/lib/admin/sales/department-names";
-import {
-  EMPTY_ADMIN_SALES_LIST_SUMMARY,
-  getAdminSalesListSummary,
-} from "@/lib/data/http/admin-sales-summary.server";
+import { getAdminSalesListSummary } from "@/lib/data/http/admin-sales-summary.server";
 import { getAtgAttention } from "@/lib/data/http/atg.server";
 import { getServerCategoryReader } from "@/lib/data/http/categories.server";
 import { toAdminSaleBoardRow } from "@/lib/data/view-models/admin-sales.vm";
@@ -37,14 +34,18 @@ export async function loadAdminSalesListPage(
   } = model;
 
   const [salesSummary, salesResult, departments, atgAttention] = await Promise.all([
-    getAdminSalesListSummary().catch(() => EMPTY_ADMIN_SALES_LIST_SUMMARY),
+    // Without the summary the cards, tab counts and attention say so; they never show zeros.
+    getAdminSalesListSummary().catch((error: unknown) => {
+      console.error("[loadAdminSalesListPage] Failed to load the sales summary:", error);
+      return null;
+    }),
     salesListController.fetch(query).then(
-      (result) => ({ err: null as string | null, ...result }),
-      (error) => ({
-        err: error instanceof Error ? error.message : "Could not load sales.",
-        rows: [] as SaleListRow[],
-        hasNextPage: false,
-      }),
+      (result) => ({ failed: false, ...result }),
+      (error: unknown) => {
+        // The detail stays in the log; the list shows one sentence.
+        console.error("[loadAdminSalesListPage] Failed to load the sales:", error);
+        return { failed: true, rows: [] as SaleListRow[], hasNextPage: false };
+      },
     ),
     // A department name is a nicety: without the tree the line simply leaves it out.
     getServerCategoryReader()
@@ -61,13 +62,15 @@ export async function loadAdminSalesListPage(
     Boolean(query.atgAttention) ||
     Boolean(lifecycleSlug && activeLensId === "all") ||
     Boolean(model.sort && activeLensId === "all");
-  const listPaginationTotal = resolveSalesListPaginationTotal({
-    activeLensId,
-    lensCounts: salesSummary.lensCounts,
-    hasFiltersBeyondLens,
-  });
+  const listPaginationTotal = salesSummary
+    ? resolveSalesListPaginationTotal({
+        activeLensId,
+        lensCounts: salesSummary.lensCounts,
+        hasFiltersBeyondLens,
+      })
+    : undefined;
   const boardPagination =
-    !salesResult.err && (query.offset > 0 || salesResult.hasNextPage)
+    !salesResult.failed && (query.offset > 0 || salesResult.hasNextPage)
       ? {
           offset: query.offset,
           limit: query.limit,
@@ -88,9 +91,9 @@ export async function loadAdminSalesListPage(
     salesSummary,
     atgAttention,
     departments,
-    err: salesResult.err,
+    loadFailed: salesResult.failed,
     boardRows,
-    lensesItems: applySalesLensBadges(lenses, salesSummary.lensCounts),
+    lensesItems: applySalesLensBadges(lenses, salesSummary?.lensCounts ?? null),
     activeFilterCount,
     activeFilterChips: buildSalesActiveFilterChips(sp, {
       ...(query.q ? { q: query.q } : {}),

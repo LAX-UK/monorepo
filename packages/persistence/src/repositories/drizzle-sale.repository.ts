@@ -92,15 +92,18 @@ function listWhere(input: Omit<ListSalesFilter, "limit" | "offset" | "sort">) {
   }
   if (input.atgOwned) conditions.push(saleIsAtgOwnedForStaffSql());
   if (input.excludeAtgPrivateTest) conditions.push(sql`not ${saleIsAtgPrivateTestSql()}`);
-  if (input.needsSetup) conditions.push(saleNeedsSetupSql());
+  if (input.needsSetup) conditions.push(saleNeedsSetupSql(input.needsSetupReason));
   if (input.pinnedOnly) conditions.push(isNotNull(sale.homePinOrder));
   return conditions.length > 0 ? and(...conditions) : undefined;
 }
 
-/** Order for each list sort; results read newest first. */
+/** Order for each list sort. */
 const SALE_LIST_ORDER = {
   createdDesc: desc(sale.createdAt),
+  createdAsc: asc(sale.createdAt),
   startAsc: asc(sale.startTime),
+  startDesc: desc(sale.startTime),
+  endAsc: asc(sale.endTime),
   endDesc: desc(sale.endTime),
 } as const;
 

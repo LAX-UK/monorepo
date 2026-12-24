@@ -4,6 +4,7 @@ export type {
   ListLotsSort,
   ListSalesFilter,
   ListSalesSort,
+  SaleSetupReason,
 } from "./filters.js";
 
 export type {

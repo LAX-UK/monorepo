@@ -1,9 +1,20 @@
 import { buildListHref } from "@/lib/admin/admin-list-params";
-import { adminSaleEditHref, adminSaleHref } from "@/lib/admin/catalog-route-helpers";
+import {
+  adminSaleEditHref,
+  adminSaleHref,
+  adminSaleSetupHref,
+} from "@/lib/admin/catalog-route-helpers";
 import type { AdminSaleBoardRow } from "@/lib/admin/catalog/sale-table-row";
+import type { SaleLensId } from "@/lib/admin/catalog/sales-lenses";
 import type { CatalogActiveFilterChip, CatalogSegmentItem } from "@/lib/admin/catalog/types";
 import { panelParamRedirect } from "@/lib/admin/list-record";
 export { lotCountLabel } from "@/lib/admin/sales/sale-state-line";
+import {
+  SALE_LENS_DEFAULT_SORT,
+  isSaleListSortKey,
+  saleSortColumnOf,
+  saleSortKeyOf,
+} from "@/lib/admin/sales-list-sort";
 import {
   ATG_ATTENTION_COPY,
   ATG_ATTENTION_PARAM,
@@ -155,7 +166,14 @@ export function salesViews(lenses: readonly CatalogSegmentItem[]): StaffDataView
 export const SALE_DELIVERY_FILTERS = [
   { value: "online", label: deliveryModeShortLabel("online") },
   { value: "onsite", label: deliveryModeShortLabel("onsite") },
+  { value: "hybrid", label: deliveryModeShortLabel("hybrid") },
 ] as const;
+
+/** What the list says when the sales could not be read; the detail goes to the log. */
+export const SALES_LOAD_ERROR = "We couldn't load the sales. Try again.";
+
+/** What a card says when the summary could not be read, instead of a zero. */
+const SUMMARY_UNAVAILABLE = "Couldn't load";
 
 /**
  * The ATG attention items, only for staff who may act on them (`read` is null for everyone else).
@@ -195,25 +213,56 @@ function atgAttentionItems(
   }));
 }
 
+/**
+ * What is missing, in words (the strip shows the count before it), when every draft that needs
+ * setting up lacks the same thing; the general line otherwise.
+ */
+function setupLabel(summary: AdminSalesListSummary): string {
+  const count = summary.draftNeedsSetupCount;
+  const { noLotsCount, noVenueCount } = summary.draftSetup;
+  const one = count === 1;
+  const sales = `draft ${one ? "sale" : "sales"}`;
+  if (noVenueCount === 0 && noLotsCount > 0) return `${sales} ${one ? "has" : "have"} no lots yet`;
+  if (noLotsCount === 0 && noVenueCount > 0) return `${sales} ${one ? "has" : "have"} no venue`;
+  return `${sales} ${one ? "needs" : "need"} setup`;
+}
+
+/** The draft sales that need setting up: one sale links to its setup, several to their list. */
+function setupAttentionItem(
+  search: SalesListSearch,
+  summary: AdminSalesListSummary | null,
+): AttentionStripItem {
+  if (!summary) {
+    return {
+      id: "setup-unavailable",
+      count: 0,
+      label: "Couldn't load the draft sales that need setup",
+      href: "",
+      unavailable: true,
+    };
+  }
+  const { saleId } = summary.draftSetup;
+  return {
+    id: "setup",
+    // The same number as the Drafts card's hint: test sales left out.
+    count: summary.draftNeedsSetupCount,
+    label: setupLabel(summary),
+    href:
+      summary.draftNeedsSetupCount === 1 && saleId
+        ? adminSaleSetupHref(saleId)
+        : salesListHref(search, { lens: "setup", lifecycle: null, status: "draft" }),
+    actionLabel: "Finish setup",
+    tone: "warning",
+  };
+}
+
 /** Work waiting on the sales desk, each linking to the view that holds it. */
 export function salesAttention(
   search: SalesListSearch,
-  summary: AdminSalesListSummary,
+  summary: AdminSalesListSummary | null,
   atg: AtgAttentionRead | null = null,
 ): AttentionStripItem[] {
-  // The same number as the Drafts card's hint: test sales left out.
-  const setup = summary.draftNeedsSetupCount;
-  return [
-    ...atgAttentionItems(search, atg),
-    {
-      id: "setup",
-      count: setup,
-      label: setup === 1 ? "draft sale needs setting up" : "draft sales need setting up",
-      href: salesListHref(search, { lens: "setup", lifecycle: null, status: "draft" }),
-      actionLabel: "Finish setup",
-      tone: "warning",
-    },
-  ];
+  return [...atgAttentionItems(search, atg), setupAttentionItem(search, summary)];
 }
 
 /** Money from the API's decimal string to the pence the kit formats; unreadable reads as zero. */
@@ -242,51 +291,72 @@ function needsSetupHint(drafts: number): string | null {
 }
 
 /**
+ * One card: its figure and hint from the summary, or the kit's dash with "Couldn't load" when the
+ * summary could not be read, so a failure never reads as a zero.
+ */
+function summaryCell(
+  base: Omit<MetricCellItem, "value">,
+  summary: AdminSalesListSummary | null,
+  read: (summary: AdminSalesListSummary) => { value: string; hint: string | null },
+): MetricCellItem {
+  if (!summary) return { ...base, value: null, emptyText: SUMMARY_UNAVAILABLE };
+  const { value, hint } = read(summary);
+  return withHint({ ...base, value }, hint);
+}
+
+/**
  * What the sales are now, from the sales summary: the sales that are live, upcoming and in draft
  * (a sale that runs on ATG is counted by what ATG reports), and the hammer of the last 12 months.
  * Each count links to the tab that lists the same sales.
  */
 export function salesMetrics(
   search: SalesListSearch,
-  summary: AdminSalesListSummary,
+  summary: AdminSalesListSummary | null,
 ): MetricCellItem[] {
-  const atgHammer = poundsToPence(summary.atgHammerValue);
   return [
-    withHint(
+    summaryCell(
       {
         id: "live",
         label: "Live",
-        value: formatStaffNumber(summary.activeCount),
         href: salesListHref(search, { lens: "live", lifecycle: "live", status: null }),
       },
-      onAtgHint(summary.atgActiveCount),
+      summary,
+      (read) => ({
+        value: formatStaffNumber(read.activeCount),
+        hint: onAtgHint(read.atgActiveCount),
+      }),
     ),
-    withHint(
+    summaryCell(
       {
         id: "upcoming",
         label: "Upcoming",
-        value: formatStaffNumber(summary.upcomingCount),
         href: salesListHref(search, { lens: "upcoming", lifecycle: "upcoming", status: null }),
       },
-      onAtgHint(summary.atgUpcomingCount),
+      summary,
+      (read) => ({
+        value: formatStaffNumber(read.upcomingCount),
+        hint: onAtgHint(read.atgUpcomingCount),
+      }),
     ),
-    withHint(
+    summaryCell(
       {
         id: "draft",
         label: "Drafts",
-        value: formatStaffNumber(summary.draftCount),
         href: salesListHref(search, { lens: null, lifecycle: null, status: "draft" }),
       },
-      needsSetupHint(summary.draftNeedsSetupCount),
+      summary,
+      (read) => ({
+        value: formatStaffNumber(read.draftCount),
+        hint: needsSetupHint(read.draftNeedsSetupCount),
+      }),
     ),
-    withHint(
-      {
-        id: "hammer",
-        label: "Hammer, last 12 months",
-        value: formatStaffMoney(poundsToPence(summary.totalHammerValue)),
-      },
-      atgHammer > 0 ? `incl. ${formatStaffMoney(atgHammer)} on ATG` : null,
-    ),
+    summaryCell({ id: "hammer", label: "Hammer, last 12 months" }, summary, (read) => {
+      const atgHammer = poundsToPence(read.atgHammerValue);
+      return {
+        value: formatStaffMoney(poundsToPence(read.totalHammerValue)),
+        hint: atgHammer > 0 ? `incl. ${formatStaffMoney(atgHammer)} on ATG` : null,
+      };
+    }),
   ];
 }
 
@@ -301,22 +371,23 @@ export function salesFilterChips(chips: readonly CatalogActiveFilterChip[]) {
     .map((chip) => ({ id: chip.id, label: chip.label, clearHref: chip.clearHref }));
 }
 
-/** The server's default order: newest sales first. */
-export const SALES_DEFAULT_SORT = { columnId: "added", direction: "desc" as const };
+/** The table's sort: the column and direction the URL names, or the order the tab opens in. */
+export function salesSortState(sort: string | undefined, lens: SaleLensId) {
+  return saleSortColumnOf(isSaleListSortKey(sort) ? sort : SALE_LENS_DEFAULT_SORT[lens]);
+}
 
-/** Column sort to the server's keys: newest first (the default), or starting soonest. */
+/**
+ * The list URL for a column sort. A tab's own order needs no `sort` in the URL; a column the
+ * server cannot sort keeps the order as it is.
+ */
 export function salesSortHref(
   current: SalesListSearch,
   sort: { columnId: string; direction: "asc" | "desc" },
+  lens: SaleLensId,
 ): string {
-  if (sort.columnId === "starts") return salesListHref(current, { sort: "startAsc" });
-  return salesListHref(current, { sort: null });
-}
-
-export function salesSortState(sort: string | undefined) {
-  return sort === "startAsc"
-    ? { columnId: "starts", direction: "asc" as const }
-    : SALES_DEFAULT_SORT;
+  const key = saleSortKeyOf(sort.columnId, sort.direction);
+  if (!key) return salesListHref(current, {});
+  return salesListHref(current, { sort: key === SALE_LENS_DEFAULT_SORT[lens] ? null : key });
 }
 
 /** "1–50 of 312 sales", or "1–50 sales" while the total is not known. */

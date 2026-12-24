@@ -8,9 +8,10 @@ import { StaffBulkOperations } from "@/components/admin/staff/staff-bulk-operati
 import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
 import { ExportButton } from "@/components/exports/export-button";
 import { getSaleBulkOperations } from "@/lib/admin/bulk-ops/sales";
+import type { SaleLensId } from "@/lib/admin/catalog/sales-lenses";
 import { listQueryOf } from "@/lib/admin/list-record";
 import {
-  SALES_DEFAULT_SORT,
+  SALES_LOAD_ERROR,
   SALE_DELIVERY_FILTERS,
   type SalesListSearch,
   type SalesStaffRow,
@@ -46,7 +47,7 @@ export type SalesStaffListProps = {
   rows: SalesStaffRow[];
   search: SalesListSearch;
   views: StaffDataView[];
-  activeLens: string;
+  activeLens: SaleLensId;
   attention: AttentionStripItem[];
   metrics: MetricCellItem[];
   filterChips: Array<{ id: string; label: string; clearHref: string }>;
@@ -54,7 +55,8 @@ export type SalesStaffListProps = {
   pagination: { summary: string; prevHref: string | null; nextHref: string | null } | null;
   canManageSales: boolean;
   exportFilters: Record<string, unknown>;
-  listError: string | null;
+  /** The sales could not be read; the detail is in the server log, not on screen. */
+  loadFailed: boolean;
   filtered: boolean;
 };
 
@@ -104,7 +106,7 @@ export function saleActionTarget(row: SalesStaffRow): SaleActionTarget {
 
 /**
  * Bid's sales on the staff list template: lifecycle views with counts, search, a delivery
- * filter, server sorting by start or newest, and bulk publish, cancel and delete for roles that
+ * filter, server sorting by start, end or when added (each tab opens in its own order), and bulk publish, cancel and delete for roles that
  * may. A row opens the sale's page, which keeps this list's query for Previous and Next; Back
  * returns to the list as it was. Every row's `…` menu holds the sale's actions, each confirmed
  * first.
@@ -208,6 +210,8 @@ export function SalesStaffList(props: SalesStaffListProps) {
         id: "ends",
         header: "Ends",
         width: "176px",
+        sortable: true,
+        defaultSortDirection: "asc",
         hideBelow: "md",
         mobile: "hidden",
         truncate: false,
@@ -292,7 +296,6 @@ export function SalesStaffList(props: SalesStaffListProps) {
         filters={
           <FilterSheet
             title="Filter sales"
-            description="The time window is set by the tabs above the list."
             sections={[
               {
                 kind: "radio",
@@ -313,8 +316,8 @@ export function SalesStaffList(props: SalesStaffListProps) {
         loading={pending}
         filtered={props.filtered}
         error={
-          props.listError
-            ? { description: props.listError, onRetry: () => navigate(salesListHref(search, {})) }
+          props.loadFailed
+            ? { description: SALES_LOAD_ERROR, onRetry: () => navigate(salesListHref(search, {})) }
             : null
         }
         empty={{
@@ -336,10 +339,12 @@ export function SalesStaffList(props: SalesStaffListProps) {
           data: rows,
           getRowId: (row) => row.id,
           defaultDensity: "comfortable",
-          defaultHiddenColumns: ["added"],
-          defaultSort: SALES_DEFAULT_SORT,
-          sort: salesSortState(typeof search.sort === "string" ? search.sort : undefined),
-          onSortChange: (sort) => navigate(salesSortHref(search, sort)),
+          defaultSort: salesSortState(undefined, props.activeLens),
+          sort: salesSortState(
+            typeof search.sort === "string" ? search.sort : undefined,
+            props.activeLens,
+          ),
+          onSortChange: (sort) => navigate(salesSortHref(search, sort, props.activeLens)),
           rowHref: recordHref,
           ...(props.canManageSales
             ? {
@@ -361,7 +366,6 @@ export function SalesStaffList(props: SalesStaffListProps) {
             actions: (row) =>
               saleRowActions({
                 row,
-                recordHref: recordHref(row),
                 canManageSales: props.canManageSales,
                 atgActions: row.atg
                   ? atgActions.actionsFor({ id: row.id, title: row.title, atg: row.atg })

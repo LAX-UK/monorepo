@@ -1,7 +1,7 @@
 import type { SalesStaffRow } from "@/lib/admin/sales/sales-staff-list.vm";
 import { expectRowOpensPage, resetRowLinks, rowOf } from "@/test/row-link";
 import { StaffTooltipProvider } from "@auction/staff-ui";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SalesStaffList, type SalesStaffListProps } from "./sales-staff-list";
 
@@ -57,7 +57,7 @@ function renderList(patch: Partial<SalesStaffListProps> = {}) {
     pagination: null,
     canManageSales: false,
     exportFilters: {},
-    listError: null,
+    loadFailed: false,
     filtered: true,
     ...patch,
   };
@@ -123,5 +123,64 @@ describe("SalesStaffList", () => {
     expect(within(row).getAllByText("On ATG").length).toBeGreaterThan(0);
     expect(within(row).getAllByText("First lot ends").length).toBeGreaterThan(0);
     expect(within(row).queryByText("ATG")).not.toBeInTheDocument();
+  });
+
+  describe("sorting", () => {
+    const sortedHeader = () =>
+      screen
+        .getAllByRole("columnheader")
+        .filter(
+          (header) =>
+            header.hasAttribute("aria-sort") && header.getAttribute("aria-sort") !== "none",
+        )
+        .map((header) => [header.textContent?.trim(), header.getAttribute("aria-sort")]);
+
+    it("lets staff sort Starts, Ends and Added", () => {
+      renderList();
+      for (const name of ["Starts", "Ends", "Added"]) {
+        expect(screen.getByRole("columnheader", { name })).toHaveAttribute("aria-sort");
+      }
+    });
+
+    it.each([
+      ["upcoming", "Starts", "ascending"],
+      ["live", "Ends", "ascending"],
+      ["closed", "Ends", "descending"],
+      ["all", "Starts", "descending"],
+      ["setup", "Added", "descending"],
+    ] as const)("opens the %s tab sorted by %s, %s", (lens, column, direction) => {
+      renderList({ activeLens: lens, search: { lens } });
+      expect(sortedHeader()).toEqual([[column, direction]]);
+    });
+
+    it("follows the sort in the URL over the tab's own", () => {
+      renderList({ activeLens: "live", search: { lens: "live", sort: "endDesc" } });
+      expect(sortedHeader()).toEqual([["Ends", "descending"]]);
+    });
+
+    it("shows the Added column from the start, so the Drafts tab's order is visible", () => {
+      renderList({ activeLens: "setup", search: { lens: "setup" } });
+      expect(screen.getByRole("columnheader", { name: "Added" })).toBeInTheDocument();
+    });
+  });
+
+  describe("when the sales could not be loaded", () => {
+    it("says so in one sentence, with a way to try again and no technical detail", () => {
+      renderList({ rows: [], loadFailed: true, filtered: false });
+      expect(screen.getByText("We couldn't load the sales. Try again.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+      expect(screen.queryByText(/Failed to load/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe("the filter sheet", () => {
+    it("offers every way a sale is sold, hybrid included, and no note about the tabs", () => {
+      renderList();
+      fireEvent.click(screen.getByRole("button", { name: /Filter/ }));
+      for (const name of ["Online", "Onsite", "Hybrid"]) {
+        expect(screen.getByRole("radio", { name })).toBeInTheDocument();
+      }
+      expect(screen.queryByText(/set by the tabs/)).not.toBeInTheDocument();
+    });
   });
 });
