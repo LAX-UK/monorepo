@@ -91,6 +91,33 @@ describe("lot-closing-soon, one lot", () => {
       lots: [{ ...lot, lotTitle: "A".repeat(80) }],
     });
     expect(r.subject).toBe(`${"A".repeat(59)}… closes in about an hour`);
+    // The heading is cut too (the picture's alt text keeps the full title, as the design asks).
+    expect(r.html).toMatch(new RegExp(`<h1[^>]*>${"A".repeat(59)}…</h1>`));
+    expect(r.text).toContain(`${"A".repeat(59)}…`);
+    expect(r.text).not.toContain("A".repeat(60));
+  });
+
+  it("escapes markup in a lot title in the HTML and shows it as typed in the text", async () => {
+    const r = await renderEmail("lot-closing-soon", {
+      ...base,
+      lots: [{ ...lot, lotTitle: "Fish <b>& chips" }],
+    });
+    expect(r.html).toContain("Fish &lt;b&gt;&amp; chips");
+    expect(r.html).not.toContain("<b>&");
+    expect(r.text.toLowerCase()).toContain("fish <b>& chips");
+  });
+
+  it("puts the picture before the greeting and mentions a late bid for every standing", async () => {
+    for (const standing of ["leading", "outbid", "not_bid"] as const) {
+      const r = await renderEmail("lot-closing-soon", {
+        ...base,
+        lots: [{ ...lot, standing }],
+      });
+      const picture = r.html.indexOf('alt="Blue Horizon, oil on canvas"');
+      expect(picture).toBeGreaterThan(-1);
+      expect(picture).toBeLessThan(r.html.indexOf("Hi <!-- -->Sam"));
+      expect(r.text).toContain("A late bid can extend the close.");
+    }
   });
 });
 
@@ -108,6 +135,15 @@ describe("lot-closing-soon, several lots", () => {
     expect(r.text).toContain("View lots");
     expect(r.html).toContain("You get this because you bid on, or watch, these lots.");
     expect(r.html).not.toContain("View lot and bid again");
+  });
+
+  it("drops the standing when a row has no bids", async () => {
+    const r = await renderEmail("lot-closing-soon", {
+      ...base,
+      lots: [lot, { ...second, currentBid: null }],
+    });
+    expect(r.text).toContain("No bids yet");
+    expect(r.text).not.toContain("No bids yet · ");
   });
 
   it("counts the lots left out of the list", async () => {

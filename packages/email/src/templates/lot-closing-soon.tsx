@@ -1,8 +1,10 @@
-import { COLORS, EMAIL_RADIUS_PX, FONT_STACK_BODY } from "@auction/branding";
-import { Img, Link, Section, Text } from "@react-email/components";
+import { COLORS, FONT_STACK_BODY } from "@auction/branding";
+import { Text } from "@react-email/components";
 import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
+import { LotCover } from "../components/LotCover.js";
+import { LotRow, LotRowLine } from "../components/LotRow.js";
 import { MomentValue } from "../components/MomentValue.js";
 import { TextBlock } from "../components/TextBlock.js";
 import { ZoneNoteLine } from "../components/ZoneNoteLine.js";
@@ -66,21 +68,12 @@ function standingLine(lot: ClosingSoonLot): string {
     case "leading":
       return `You're the highest bidder${bid ? ` at ${bid}` : ""}. Bidding closes in about an hour. ${LATE_BID}`;
     case "outbid":
-      return `You've been outbid.${bid ? ` The current bid is ${bid}.` : ""} There's still time to bid again.`;
+      return `You've been outbid.${bid ? ` The current bid is ${bid}.` : ""} There's still time to bid again. ${LATE_BID}`;
     default:
       return bid
         ? `Bidding closes in about an hour. The current bid is ${bid}. ${LATE_BID}`
         : `Nobody has bid yet. Bidding closes in about an hour. ${LATE_BID}`;
   }
-}
-
-function LotPicture({ lot, width }: { lot: ClosingSoonLot; width: number }) {
-  if (!lot.imageUrl) return null;
-  return (
-    <Link href={lot.lotUrl} style={coverLink}>
-      <Img alt={lot.lotTitle} src={lot.imageUrl} style={cover} width={width} />
-    </Link>
-  );
 }
 
 /**
@@ -111,32 +104,41 @@ export default function LotClosingSoonEmail(vars: Vars) {
       unsubscribeLabel="Turn off closing soon emails"
       {...manage}
     >
-      <TextBlock>Hi {userName || "there"},</TextBlock>
       {several ? (
         <>
+          <TextBlock>Hi {userName || "there"},</TextBlock>
           <TextBlock>These lots close within the hour. {LATE_BID}</TextBlock>
           {lots.map((item) => (
-            <Section key={item.lotUrl} style={row}>
-              <LotPicture lot={item} width={COVER_WIDTH} />
-              <Link href={item.lotUrl} style={rowTitle}>
-                {item.lotTitle}
-              </Link>
-              <Text style={rowLine}>
-                {item.currentBid ? `Current bid ${item.currentBid}` : "No bids yet"} ·{" "}
-                {STANDING_LABEL[item.standing]}
-              </Text>
-              <Text style={rowLine}>
+            <LotRow
+              href={item.lotUrl}
+              key={item.lotUrl}
+              picture={
+                item.imageUrl ? (
+                  <LotCover alt={item.lotTitle} href={item.lotUrl} src={item.imageUrl} />
+                ) : null
+              }
+              title={item.lotTitle}
+            >
+              <LotRowLine>
+                {item.currentBid
+                  ? `Current bid ${item.currentBid} · ${STANDING_LABEL[item.standing]}`
+                  : "No bids yet"}
+              </LotRowLine>
+              <LotRowLine>
                 Closes <MomentValue moment={item.closesAt} />
-              </Text>
-            </Section>
+              </LotRowLine>
+            </LotRow>
           ))}
-          {moreCount > 0 ? <Text style={rowLine}>and {moreCount} more</Text> : null}
+          {moreCount > 0 ? <Text style={moreLine}>and {moreCount} more</Text> : null}
           <ZoneNoteLine note={zoneNote} />
           <Button href={lot.lotUrl}>View lots</Button>
         </>
       ) : (
         <>
-          <LotPicture lot={lot} width={COVER_WIDTH} />
+          {lot.imageUrl ? (
+            <LotCover alt={lot.lotTitle} href={lot.lotUrl} src={lot.imageUrl} />
+          ) : null}
+          <TextBlock>Hi {userName || "there"},</TextBlock>
           <TextBlock>{standingLine(lot)}</TextBlock>
           <FactCard
             rows={[
@@ -157,33 +159,11 @@ export default function LotClosingSoonEmail(vars: Vars) {
   );
 }
 
-/** The inside of the email's card (600, less its border and 32 padding each side), less the picture's border. */
-const COVER_WIDTH = 532;
-
-/** On a paper-coloured block so a blocked or darkened picture still reads as a framed picture with its alt text. */
-const coverLink = { display: "block", margin: "0 0 14px", textDecoration: "none" };
-const cover = {
-  backgroundColor: COLORS.paper,
-  border: `1px solid ${COLORS.border}`,
-  borderRadius: `${EMAIL_RADIUS_PX}px`,
-  display: "block",
-  height: "auto",
-  maxWidth: "100%",
-  width: "100%",
-};
-const row = { borderTop: `1px solid ${COLORS.border}`, padding: "14px 0" };
-const rowTitle = {
-  color: COLORS.link,
-  fontFamily: FONT_STACK_BODY,
-  fontSize: "15px",
-  fontWeight: 600,
-  lineHeight: "22px",
-  textDecoration: "underline",
-};
-const rowLine = {
+/** "and N more" ends the list, with room before what follows (the zone note, then the button). */
+const moreLine = {
   color: COLORS.textSecondary,
   fontFamily: FONT_STACK_BODY,
   fontSize: "14px",
   lineHeight: "20px",
-  margin: "2px 0 0",
+  margin: "8px 0 14px",
 };
