@@ -46,18 +46,6 @@ describe("buildHomeHang", () => {
     expect(hang([edition("a"), edition("b")], ["a"])).toBeNull();
   });
 
-  it("carries each card's stored preview and colour under the names the wall takes", () => {
-    const vm = hang([
-      edition("a", { imageBlurDataUrl: "data:image/jpeg;base64,AA", imagePlate: "#aabbcc" }),
-      edition("b"),
-    ]);
-    expect(vm?.works[0]).toMatchObject({
-      blurDataURL: "data:image/jpeg;base64,AA",
-      plate: "#aabbcc",
-    });
-    expect(vm?.works[1] && "plate" in vm.works[1]).toBe(false);
-  });
-
   it("drops a duplicate and links to every edition on sale", () => {
     const a = edition("a");
     const vm = buildHomeHang({

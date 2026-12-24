@@ -5,11 +5,8 @@
  */
 export const LIST_PREVIEW_MAX_BYTES = 1024;
 
-/**
- * A stored colour is passed on only when it is exactly `#rrggbb`. The one definition: the kit's
- * preview layer draws a plate on the same test (the kit sits above this package, so it imports it).
- */
-export const PLATE_HEX = /^#[\da-f]{6}$/i;
+/** A stored colour is passed on only when it is exactly `#rrggbb`. */
+const PLATE_HEX = /^#[\da-f]{6}$/i;
 
 /**
  * The preview a list may carry: the stored inline image when it is under {@link LIST_PREVIEW_MAX_BYTES}

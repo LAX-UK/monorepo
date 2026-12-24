@@ -46,6 +46,13 @@ export const PublicArtworkRaritySchema = Type.Union([
   Type.Literal("open_edition"),
 ]);
 
+/** A picture's stored preview; optional so storefronts parse a response from an older shop-api. */
+const ImageBlurDataUrlSchema = Type.Optional(Type.Union([Type.String(), Type.Null()]));
+/** A picture's main colour as `#rrggbb`; optional like the preview. */
+const ImagePlateSchema = Type.Optional(
+  Type.Union([Type.String({ pattern: "^#[0-9a-f]{6}$" }), Type.Null()]),
+);
+
 export const PublicArtworkImageSchema = Type.Object({
   url: Type.String({ minLength: 1, maxLength: 2048 }),
   alt: Type.Union([Type.String({ maxLength: 500 }), Type.Null()]),
@@ -55,7 +62,7 @@ export const PublicArtworkImageSchema = Type.Object({
    * The picture's main colour as `#rrggbb`, drawn under it while it loads when there is no
    * preview. Optional so storefronts parse a response from an older shop-api.
    */
-  dominantHex: Type.Optional(Type.Union([Type.String({ pattern: "^#[0-9a-f]{6}$" }), Type.Null()])),
+  dominantHex: ImagePlateSchema,
 });
 
 export const PublicArtworkSummarySchema = Type.Object(
@@ -69,11 +76,9 @@ export const PublicArtworkSummarySchema = Type.Object(
      * The picture's stored preview, an inline image under 1 KB, drawn under the picture while it
      * loads. Null when it is larger or not stored. Optional so storefronts parse an older shop-api.
      */
-    imageBlurDataUrl: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+    imageBlurDataUrl: ImageBlurDataUrlSchema,
     /** The picture's main colour as `#rrggbb`; drawn when there is no preview. Optional like the preview. */
-    imagePlate: Type.Optional(
-      Type.Union([Type.String({ pattern: "^#[0-9a-f]{6}$" }), Type.Null()]),
-    ),
+    imagePlate: ImagePlateSchema,
     saleState: PublicArtworkSaleStateSchema,
     dimensions: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     // 0215 fields stay optional so storefronts parse responses from an older shop-api.
@@ -350,10 +355,8 @@ export const PublicArtworkDetailSchema = Type.Object(
      * The card's preview and main colour for `imageUrl`, sent only when `images` is empty (an older
      * work with no gallery rows): the stage then has no image of its own to take them from.
      */
-    imageBlurDataUrl: Type.Optional(Type.Union([Type.String(), Type.Null()])),
-    imagePlate: Type.Optional(
-      Type.Union([Type.String({ pattern: "^#[0-9a-f]{6}$" }), Type.Null()]),
-    ),
+    imageBlurDataUrl: ImageBlurDataUrlSchema,
+    imagePlate: ImagePlateSchema,
     // 0215 fields stay optional so storefronts parse responses from an older shop-api.
     images: Type.Optional(Type.Array(PublicArtworkImageSchema)),
     saleState: PublicArtworkSaleStateSchema,
