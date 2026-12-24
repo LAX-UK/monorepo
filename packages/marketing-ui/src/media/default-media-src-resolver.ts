@@ -1,33 +1,15 @@
 /** Pass-through resolver for absolute, root-relative, data:, and blob: URLs. */
 export type MediaSrcResolver = (src: string | null | undefined) => string | null;
 
-function isNextImageSrc(value: string): boolean {
-  if (value.startsWith("/")) return true;
-  if (value.startsWith("data:") || value.startsWith("blob:")) return true;
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
 export const defaultMediaSrcResolver: MediaSrcResolver = (value) => {
-  if (value == null) return null;
-  const trimmed = value.trim();
-  if (trimmed === "") return null;
-
-  if (
-    trimmed.startsWith("http://") ||
-    trimmed.startsWith("https://") ||
-    trimmed.startsWith("data:") ||
-    trimmed.startsWith("blob:") ||
-    trimmed.startsWith("/")
-  ) {
-    return isNextImageSrc(trimmed) ? trimmed : null;
+  const src = value?.trim();
+  if (!src) return null;
+  if (/^(?:\/|data:|blob:)/.test(src)) return src;
+  try {
+    return /^https?:\/\//.test(src) && new URL(src) ? src : null;
+  } catch {
+    return null;
   }
-
-  return null;
 };
 
 /** Runs a host app's stored-URL rules first, then the same safety checks as the default. */

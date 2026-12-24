@@ -1,0 +1,23 @@
+import type { CSSProperties } from "react";
+
+/** A stored colour is drawn only when it is exactly `#rrggbb`. */
+const PLATE_HEX = /^#[\da-f]{6}$/i;
+
+/**
+ * The background drawn under a picture while it loads: the stored preview first, then a plate in
+ * the picture's main colour. `undefined` means neither applies and the hatched placeholder shows.
+ * Plain CSS on the frame, so it costs no script and is in the server HTML. The frame carries
+ * `bg-cover`, which sizes the preview.
+ *
+ * The plate must be exactly `#rrggbb`. The preview is the stored inline image, written as an
+ * escaped CSS string, so no stored value can end the string or add a declaration. Never ask for a
+ * layer for the page's priority picture: that paints as soon as it decodes, with no preview and no
+ * plate.
+ */
+export function previewLayerStyle(
+  blurDataURL: string | null | undefined,
+  plate: string | null | undefined,
+): CSSProperties | undefined {
+  if (blurDataURL) return { backgroundImage: `url(${JSON.stringify(blurDataURL)})` };
+  return plate && PLATE_HEX.test(plate) ? { backgroundColor: plate } : undefined;
+}

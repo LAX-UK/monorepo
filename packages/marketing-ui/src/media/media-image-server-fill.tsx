@@ -13,8 +13,6 @@ export type MediaImageServerFillProps = {
   sizes?: string | undefined;
   priority?: boolean | undefined;
   unoptimized?: boolean | undefined;
-  /** When given, the picture fades in from this blurred preview. */
-  blurDataURL?: string | undefined;
   className?: string | undefined;
   /** What stands in when the picture cannot load; the same props as the missing-picture case. */
   fallback: Pick<MediaPlaceholderProps, "label" | "title" | "tone" | "shape" | "className">;
@@ -31,7 +29,6 @@ export function MediaImageServerFill({
   sizes,
   priority = false,
   unoptimized = false,
-  blurDataURL,
   className,
   fallback,
 }: MediaImageServerFillProps) {
@@ -46,8 +43,11 @@ export function MediaImageServerFill({
       unoptimized={unoptimized}
       priority={priority}
       {...(sizes ? { sizes } : {})}
-      {...(blurDataURL ? { placeholder: "blur" as const, blurDataURL } : {})}
       {...(className ? { className } : {})}
+      // The load mark that ends a lazy picture's wait (`lax-image-fade`, image-fade.css) is put on
+      // the element itself, not kept in state: this island is on Home, which may not ship more
+      // script, and the class string never changes, so a render does not remove it.
+      onLoad={(event) => event.currentTarget.classList.add("opacity-100")}
       onError={onError}
     />
   );

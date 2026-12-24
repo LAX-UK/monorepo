@@ -282,7 +282,7 @@ describe("card zoom keeps an image's own load fade", () => {
       try {
         await load(page);
         expect(await running(page, id)).toEqual({
-          opacity: { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+          opacity: { duration: 700, easing: "cubic-bezier(0, 0, 0, 1)" },
         });
         await finishAll(page);
 
@@ -338,7 +338,7 @@ describe("card zoom keeps an image's own load fade", () => {
           // setting and Bid's switch alike (Bid's globals.css shortens every transition further).
           expect(now.scale).toBeUndefined();
           expect(now).toEqual({
-            opacity: { duration: 120, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+            opacity: { duration: 120, easing: "cubic-bezier(0, 0, 0, 1)" },
           });
           await finishAll(page);
           expect(await probe(page, id)).toMatchObject({ scale: "none" });
@@ -355,7 +355,7 @@ describe("card zoom keeps an image's own load fade", () => {
       await page.hover('[data-probe="card"]');
       await load(page);
       const now = await running(page, "zoom-img");
-      expect(now.opacity?.duration).toBe(150);
+      expect(now.opacity?.duration).toBe(700);
       await finishAll(page);
       expect(await probe(page, "zoom-img")).toMatchObject({ scale: "none" });
     } finally {

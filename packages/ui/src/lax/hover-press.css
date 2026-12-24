@@ -51,8 +51,8 @@
   }
 
   :is(.lax-card-zoom, .lax-card-media img).lax-image-fade[loading="lazy"] {
-    transition: scale var(--lax-motion-media) var(--lax-ease-out), opacity var(--lax-motion-enter)
-      var(--lax-ease-out);
+    transition: scale var(--lax-motion-media) var(--lax-ease-out), opacity var(--lax-motion-media)
+      var(--lax-ease-decelerate);
   }
 
   .lax-card-lift:hover {

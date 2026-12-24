@@ -9,6 +9,7 @@ import {
   isRewrittenMediaSrc,
 } from "./default-media-src-resolver.js";
 import { MediaImageServerFill } from "./media-image-server-fill.js";
+import { previewLayerStyle } from "./media-preview-layer.js";
 
 export type MediaImageServerProps = {
   src: string | null | undefined;
@@ -24,7 +25,10 @@ export type MediaImageServerProps = {
   imgClassName?: string | undefined;
   priority?: boolean | undefined;
   placeholderClassName?: string | undefined;
+  /** The stored preview, drawn as a plain background under the picture while it loads. */
   blurDataURL?: string | undefined;
+  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. */
+  plate?: string | undefined;
   width?: number | undefined;
   height?: number | undefined;
   resolveSrc?: MediaSrcResolver | undefined;
@@ -49,12 +53,13 @@ export function MediaImageServer({
   priority = false,
   placeholderClassName,
   blurDataURL,
+  plate,
   width,
   height,
   resolveSrc = defaultMediaSrcResolver,
 }: MediaImageServerProps) {
   const normalizedSrc = resolveSrc(src);
-  const useBlurPlaceholder = Boolean(blurDataURL) && !priority;
+  const layer = priority ? undefined : previewLayerStyle(blurDataURL, plate);
   const intrinsicAspect =
     aspect ??
     (width != null && height != null && width > 0 && height > 0
@@ -78,14 +83,15 @@ export function MediaImageServer({
   return (
     <div
       className={cn(
-        "relative overflow-hidden",
+        "relative overflow-hidden bg-cover",
         hasAspect ? "w-full" : "h-full w-full",
         isCircle && "rounded-full",
         className,
       )}
-      style={
-        hasAspect ? { aspectRatio: `${intrinsicAspect[0]} / ${intrinsicAspect[1]}` } : undefined
-      }
+      style={{
+        ...(hasAspect ? { aspectRatio: `${intrinsicAspect[0]} / ${intrinsicAspect[1]}` } : {}),
+        ...layer,
+      }}
     >
       <MediaImageServerFill
         src={normalizedSrc}
@@ -93,8 +99,7 @@ export function MediaImageServer({
         unoptimized={isRewrittenMediaSrc(src, normalizedSrc)}
         sizes={sizes}
         priority={priority}
-        blurDataURL={useBlurPlaceholder ? blurDataURL : undefined}
-        className={cn("object-cover", imgClassName)}
+        className={cn("object-cover lax-image-fade", imgClassName)}
         fallback={{
           tone,
           shape,
