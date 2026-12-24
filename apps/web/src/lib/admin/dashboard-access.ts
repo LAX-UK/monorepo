@@ -25,6 +25,8 @@ export const DASHBOARD_WIDGET_REQUIREMENTS: Record<
 > = {
   greeting: null,
   "kpi-band": null,
+  // The counts are about clients, so the block follows who may open Clients, not the role's profile.
+  "lax-auctions": USERS_DIRECTORY_ACCESS,
   "my-queue": null,
   "saleroom-live": SALEROOM_ACCESS,
   "onsite-radar": SALEROOM_ACCESS,
@@ -46,6 +48,17 @@ export function allowedDashboardWidgets(
     if (req === null) return true;
     return userHasAccessTo(role, staffRoles, req);
   });
+}
+
+/**
+ * Nothing LAX Auctions shows before recording starts: the block is left out of the layout, so it
+ * is neither drawn nor listed in Customise.
+ */
+export function withoutLaxAuctionsUntilStarted(
+  widgets: readonly DashboardWidgetState[],
+  recordingStarted: boolean,
+): DashboardWidgetState[] {
+  return recordingStarted ? [...widgets] : widgets.filter((w) => w.id !== "lax-auctions");
 }
 
 /**

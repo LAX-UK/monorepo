@@ -30,4 +30,18 @@ describe("dashboard-widgets.vm", () => {
     expect(widgets.find((w) => w.id === "activity")?.hidden).toBe(false);
     expect(widgets.find((w) => w.id === "my-queue")?.hidden).toBe(false);
   });
+
+  it("lists the LAX Auctions block straight after the numbers, shown by default", () => {
+    const ids = DEFAULT_DASHBOARD_WIDGETS.map((w) => w.id);
+    expect(ids.indexOf("lax-auctions")).toBe(ids.indexOf("kpi-band") + 1);
+    const widgets = parseDashboardWidgetsCookie(null, ["client_services"]);
+    expect(widgets.find((w) => w.id === "lax-auctions")?.hidden).toBe(false);
+  });
+
+  it("keeps a saved layout from before the block existed, with the block added", () => {
+    const saved = JSON.stringify([{ id: "kpi-band", order: 0, hidden: true }]);
+    const widgets = parseDashboardWidgetsCookie(saved, ["administrator"]);
+    expect(widgets.find((w) => w.id === "kpi-band")?.hidden).toBe(true);
+    expect(widgets.find((w) => w.id === "lax-auctions")?.hidden).toBe(false);
+  });
 });

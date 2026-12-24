@@ -154,7 +154,7 @@ export interface IAdminInvitationApplicationService {
 export type AdminPeopleRouteServices = {
   impersonation: IAdminImpersonationService;
   users: IAdminUserApplicationService;
-  laxAuctionsSummary: Pick<LaxAuctionsSummaryQueryService, "getSummary">;
+  laxAuctionsSummary: Pick<LaxAuctionsSummaryQueryService, "getSummary" | "getRecording">;
   invitations: IAdminInvitationApplicationService;
   legalEntityBrowse: IAdminLegalEntityBrowseQueryService;
   onboardingIssues: IAdminOnboardingIssuesQueryService;
