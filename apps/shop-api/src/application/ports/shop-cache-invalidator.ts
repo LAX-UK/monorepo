@@ -5,5 +5,6 @@
  * lax shop's own five-minute expiry is the fallback).
  */
 export interface ShopCacheInvalidator {
-  invalidateCatalogue(): Promise<void>;
+  /** `tags` defaults to the catalogue tags the header menus read under. */
+  invalidateCatalogue(tags?: readonly string[]): Promise<void>;
 }
