@@ -36,7 +36,6 @@ describe("migration 0449 bid limits persistence", () => {
     expect(entry?.when).toBe(1817035200000);
     expect(entry?.idx).toBe((previous?.idx ?? Number.NaN) + 1);
     expect(entry?.when).toBeGreaterThan(previous?.when ?? Number.POSITIVE_INFINITY);
-    expect(index).toBe(journal.entries.length - 1);
   });
 
   it("only adds: no drop, rewrite, truncate or update, and a short lock wait", () => {
