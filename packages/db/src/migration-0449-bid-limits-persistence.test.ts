@@ -53,13 +53,11 @@ describe("migration 0449 bid limits persistence", () => {
     );
   });
 
-  it("bounds a ceiling above zero and up to the technical maximum, validated without a long lock", () => {
+  it("bounds a ceiling above zero and up to the technical maximum, as plain checks on the new null columns", () => {
     for (const table of ["sale", "lot"]) {
       expect(migration).toContain(`"${table}_bid_ceiling_range_check"`);
-      expect(migration).toContain(
-        `ALTER TABLE "${table}" VALIDATE CONSTRAINT "${table}_bid_ceiling_range_check";`,
-      );
     }
+    expect(migration).not.toMatch(/NOT VALID|VALIDATE CONSTRAINT/);
     expect(migration).toContain('"bid_ceiling" > 0 AND "bid_ceiling" <= 1000000000.00');
   });
 

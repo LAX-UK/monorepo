@@ -137,8 +137,10 @@ The amount checked is what the action commits the bidder to: max(bid, maximum). 
 ### R2. Effective ceiling
 
 ```
-effectiveCeiling(lot) = lot.bid_ceiling ?? sale.bid_ceiling ?? platform default (£100,000,000)
+effectiveCeiling(lot) = min(max(platform default, sale.bid_ceiling, lot.bid_ceiling), £1,000,000,000)
 ```
+
+A missing override is left out of the max. The largest of the platform default (£100,000,000), the sale's ceiling and the lot's ceiling applies, so an override can only raise the ceiling and a lower one is ignored (D6). It is capped at the technical maximum.
 
 - An override may only raise the ceiling: it must be at least the value it replaces.
 - An override can never go above the technical maximum of £1,000,000,000.

@@ -133,6 +133,13 @@ describe.skipIf(!OWNER_URL)("DrizzleBidCeilingReader (integration)", { timeout: 
     await owner.delete(user).where(eq(user.id, userId));
   });
 
+  // CI sets BID_CEILING_REQUIRED_ROLES (comma separated) in the jobs that have those role URLs, so
+  // a missing URL fails here and the api_app and worker_app cases cannot be skipped unnoticed.
+  it("runs the role cases CI requires", () => {
+    const required = (process.env.BID_CEILING_REQUIRED_ROLES ?? "").split(",").filter(Boolean);
+    for (const role of required) expect(readers.map(([name]) => name)).toContain(role);
+  });
+
   it.each(readers)("reads the seeded platform default as %s", async (_role, reader) => {
     expect(await reader.platformDefault()).toBe("100000000.00");
   });

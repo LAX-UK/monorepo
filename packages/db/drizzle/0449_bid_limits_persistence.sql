@@ -32,20 +32,16 @@ BEGIN
     SELECT 1 FROM pg_constraint WHERE conname = 'sale_bid_ceiling_range_check'
   ) THEN
     ALTER TABLE "sale" ADD CONSTRAINT "sale_bid_ceiling_range_check"
-      CHECK ("bid_ceiling" IS NULL OR ("bid_ceiling" > 0 AND "bid_ceiling" <= 1000000000.00)) NOT VALID;
+      CHECK ("bid_ceiling" IS NULL OR ("bid_ceiling" > 0 AND "bid_ceiling" <= 1000000000.00));
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint WHERE conname = 'lot_bid_ceiling_range_check'
   ) THEN
     ALTER TABLE "lot" ADD CONSTRAINT "lot_bid_ceiling_range_check"
-      CHECK ("bid_ceiling" IS NULL OR ("bid_ceiling" > 0 AND "bid_ceiling" <= 1000000000.00)) NOT VALID;
+      CHECK ("bid_ceiling" IS NULL OR ("bid_ceiling" > 0 AND "bid_ceiling" <= 1000000000.00));
   END IF;
 END
 $$;
---> statement-breakpoint
-ALTER TABLE "sale" VALIDATE CONSTRAINT "sale_bid_ceiling_range_check";
---> statement-breakpoint
-ALTER TABLE "lot" VALIDATE CONSTRAINT "lot_bid_ceiling_range_check";
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "bid_bidding_setting" (
   "key" text PRIMARY KEY NOT NULL,
