@@ -317,3 +317,31 @@ describe("bid dialog view", () => {
     expect(view.maximumNote).toMatch(/from the opening/);
   });
 });
+
+describe("bid dialog view: the placed state", () => {
+  const phase = (state: BidDialogState, next: "submitting" | "placed") => {
+    const submitted = reduceBidDialog(state, { type: "submitted" });
+    return next === "placed" ? reduceBidDialog(submitted, { type: "placed" }) : submitted;
+  };
+
+  it("keeps saying the bid is on its way while it is sent, and says it is in once it is", () => {
+    expect(buildBidDialogView(input(phase(idle(), "submitting"))).confirm).toEqual({
+      kind: "submitting",
+      label: "Placing your bid…",
+    });
+    expect(buildBidDialogView(input(phase(idle(), "placed"))).confirm).toEqual({
+      kind: "placed",
+      label: "Bid placed",
+    });
+  });
+
+  it("words a maximum as set, or saved when the sale has not opened", () => {
+    expect(buildBidDialogView(input(phase(choosingMaximum(), "placed"))).confirm).toEqual({
+      kind: "placed",
+      label: "Maximum set",
+    });
+    expect(
+      buildBidDialogView(input(phase(choosingMaximum(), "placed"), { scheduled: true })).confirm,
+    ).toEqual({ kind: "placed", label: "Maximum saved" });
+  });
+});

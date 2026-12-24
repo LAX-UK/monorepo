@@ -196,20 +196,14 @@ describe("the lot page time fact", () => {
     expect(screen.getByText("2d 04h 12m")).toBeInTheDocument();
   });
 
-  it("tints the value once for a new late bid, and not with reduced motion", () => {
+  it("leaves the tint for a late bid to the lazy time effects: no state, timer or tint class here", () => {
     const { rerender, container } = render(
       <LotFactGrid rows={[row({ extended: true, end: START + 120_000, extensions: 0 })]} />,
     );
     rerender(<LotFactGrid rows={[row({ extended: true, end: START + 150_000, extensions: 1 })]} />);
-    expect(container.querySelector("dd.bg-lax-danger-bg")).not.toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(1_300);
-    });
-    expect(container.querySelector("dd.bg-lax-danger-bg")).toBeNull();
-
-    reduced = true;
-    rerender(<LotFactGrid rows={[row({ extended: true, end: START + 180_000, extensions: 2 })]} />);
-    expect(container.querySelector("dd.bg-lax-danger-bg")).toBeNull();
+    const dd = container.querySelector("dd");
+    expect(dd?.className).not.toMatch(/bg-lax-danger-bg|bg-transparent|duration-|transition-/);
+    expect(dd?.hasAttribute("data-clock-tint")).toBe(false);
   });
 
   it("a row that does not count is drawn as it is", () => {
@@ -223,9 +217,9 @@ describe("the lot page time fact", () => {
     expect(screen.getByText("£6,000–£9,000")).toBeInTheDocument();
   });
 
-  it("the first tint plays on a lot that goes from live to extended, though its words change", () => {
+  it("a lot that goes from live to extended changes its words", () => {
     const live = row({ end: START + 120_000, extensions: 0 });
-    const { rerender, container } = render(<LotFactGrid rows={[live]} />);
+    const { rerender } = render(<LotFactGrid rows={[live]} />);
     // The label changes from "Closing soon"/"Final minutes" to "Extended" with the first late bid.
     rerender(
       <LotFactGrid
@@ -235,18 +229,16 @@ describe("the lot page time fact", () => {
       />,
     );
     expect(screen.getByText("Extended")).toBeInTheDocument();
-    expect(container.querySelector("dd.bg-lax-danger-bg")).not.toBeNull();
   });
 
-  it("keeps one component through Closing… and back to Extended, so that bid is marked too", () => {
-    const { rerender, container } = render(<LotFactGrid rows={[row({ end: START + 1_000 })]} />);
+  it("keeps one component through Closing… and back to Extended", () => {
+    const { rerender } = render(<LotFactGrid rows={[row({ end: START + 1_000 })]} />);
     act(() => {
       vi.advanceTimersByTime(1_500);
     });
     expect(screen.getByText("Closing…")).toBeInTheDocument();
     rerender(<LotFactGrid rows={[row({ extended: true, end: START + 31_000, extensions: 1 })]} />);
     expect(screen.getByText("Extended")).toBeInTheDocument();
-    expect(container.querySelector("dd.bg-lax-danger-bg")).not.toBeNull();
   });
 });
 

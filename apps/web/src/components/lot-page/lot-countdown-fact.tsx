@@ -11,7 +11,6 @@ import type {
 } from "@/lib/lot-page/lot-time-rows";
 import { useCountdown } from "@/lib/time/use-clock";
 import type { CountdownContext, CountdownDisplay } from "@auction/domain";
-import { useEffect, useRef, useState } from "react";
 import { LotFact } from "./lot-fact";
 
 /** Module constants, so the clock does not resubscribe on every render. */
@@ -90,29 +89,6 @@ export function faceOf(
   }
 }
 
-/** A late bid tints the value once for this long. */
-const TINT_MS = 1200;
-/** And at most once in this long, however fast the extensions come. */
-const TINT_MIN_GAP_MS = 5000;
-
-/** True for a moment after each new extension, unless the visitor wants less motion. */
-function useExtensionTint(extensions: number, reduced: boolean): boolean {
-  const seen = useRef(extensions);
-  const lastAt = useRef(Number.NEGATIVE_INFINITY);
-  const [tinted, setTinted] = useState(false);
-  useEffect(() => {
-    if (extensions <= seen.current) return;
-    seen.current = extensions;
-    const now = Date.now();
-    if (reduced || now - lastAt.current < TINT_MIN_GAP_MS) return;
-    lastAt.current = now;
-    setTinted(true);
-    const timer = setTimeout(() => setTinted(false), TINT_MS);
-    return () => clearTimeout(timer);
-  }, [extensions, reduced]);
-  return tinted;
-}
-
 /**
  * The time fact for a lot that counts: the one part of the lot page that redraws as the seconds
  * change. It reads the shared clock for its own target and prints the label, tone and value the
@@ -129,14 +105,12 @@ export function LotCountdownFact({
   const display = useCountdown(countdown.targetMs, "lot", {
     ctx: contextFor(countdown.extended, reduced),
   });
-  const tinted = useExtensionTint(countdown.extensions, reduced);
   const history = useLotBidHistoryOptional();
   const { refresh, ...face } = faceOf(row, countdown, display);
   return (
     <LotFact
       {...face}
       clock={row.clock}
-      tinted={tinted}
       onRefresh={refresh && history ? () => void history.refreshFromServer() : undefined}
     />
   );

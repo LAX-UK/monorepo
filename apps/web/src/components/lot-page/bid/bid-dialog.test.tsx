@@ -112,6 +112,30 @@ describe("LotBidDialog", () => {
     );
   });
 
+  it("placed: says the bid is in, on a button that fades in on the enter token and cannot be pressed", async () => {
+    const { onPlaced, submitter } = setup(async () => ({ ok: true, bid: null }));
+    click(screen.getByRole("button", { name: "Confirm bid of £7,250" }));
+    const done = await screen.findByRole("button", { name: "Bid placed" });
+    expect(onPlaced).toHaveBeenCalledTimes(1);
+    expect(done).toBeDisabled();
+    expect(done).not.toHaveAttribute("aria-busy");
+    // The fade is CSS (lot-feedback.css) on this attribute: no timing in the class.
+    expect(done).toHaveAttribute("data-bid-placed");
+    expect(done.className).not.toMatch(/duration-|animate-/);
+    click(done);
+    expect(submitter.submit).toHaveBeenCalledTimes(1);
+  });
+
+  it("placed: a saved or set maximum says so, not that a bid was placed", async () => {
+    setup(async () => ({ ok: true, bid: null }));
+    click(screen.getByRole("radio", { name: /set a maximum bid/i }));
+    fireEvent.change(screen.getByLabelText("Your maximum"), { target: { value: "9000.00" } });
+    click(screen.getByRole("button", { name: "Confirm maximum of £9,000" }));
+    expect(await screen.findByRole("button", { name: "Maximum set" })).toHaveAttribute(
+      "data-bid-placed",
+    );
+  });
+
   it("submitting: says the bid is on its way and cannot be sent twice", async () => {
     let release: (outcome: BidSubmitOutcome) => void = () => undefined;
     const { submitter } = setup(

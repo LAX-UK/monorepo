@@ -90,4 +90,14 @@
     ) {
     --tw-duration: var(--lax-motion-fade);
   }
+
+  /*
+   * The countdown slot (sale status badge, sale agenda, phone summary bar) fades its content on
+   * the enter token. Its width switches at once, with no transition of its own
+   * (countdown-fade-slot.tsx), so the fade is the only thing that runs.
+   */
+  :where(:root:not(:has([data-lax-density="staff"])))
+    :is(span[class~="inline-block"][class~="overflow-hidden"][class~="transition-opacity"]) {
+    --tw-duration: var(--lax-motion-enter);
+  }
 }

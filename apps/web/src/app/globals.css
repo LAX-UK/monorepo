@@ -10,6 +10,7 @@
 @import "../styles/tokens-utilities.css";
 @import "../styles/lot-card.css";
 @import "../styles/hover-sweep.css";
+@import "../styles/lot-feedback.css";
 @import "@auction/staff-ui/theme.css";
 
 /* Scan shared UI package so Tailwind keeps utilities used in @auction/ui */

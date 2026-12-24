@@ -14,6 +14,7 @@ import { Button } from "@auction/ui/lax/button";
 import { Dialog, DialogClose } from "@auction/ui/lax/dialog";
 import { Notice } from "@auction/ui/lax/notice";
 import { PresetCards } from "@auction/ui/lax/preset-cards";
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 
@@ -70,6 +71,12 @@ const CONFIRM_BUTTON: Readonly<{
   ),
   submitting: (confirm) => (
     <Button variant="primary" size="md" loading>
+      {confirm.label}
+    </Button>
+  ),
+  // Fades in over the enter token (lot-feedback.css); nothing about the footer's size changes.
+  placed: (confirm) => (
+    <Button variant="primary" size="md" icon={<Check aria-hidden />} disabled data-bid-placed>
       {confirm.label}
     </Button>
   ),
