@@ -10,12 +10,12 @@ describe("lotImagePreview", () => {
           { src: "b.jpg", blurDataURL: "data:image/jpeg;base64,BB" },
         ],
       }),
-    ).toEqual({ imageBlurDataURL: "data:image/jpeg;base64,AA", imagePlate: "#112233" });
+    ).toEqual({ blurDataURL: "data:image/jpeg;base64,AA", plate: "#112233" });
   });
 
   it("keeps the colour when the list left the preview off", () => {
     expect(lotImagePreview({ imageAssets: [{ src: "a.jpg", dominantHex: "#112233" }] })).toEqual({
-      imagePlate: "#112233",
+      plate: "#112233",
     });
   });
 

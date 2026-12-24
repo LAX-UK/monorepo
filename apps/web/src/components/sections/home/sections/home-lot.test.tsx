@@ -17,7 +17,7 @@ const card = (over: Partial<HomeLotCard> = {}): HomeLotCard =>
     href: "/lot/x/l1",
     title: "Screenprint",
     artistName: "A. Painter",
-    imageUrl: null,
+    image: { src: null },
     displayStyle: "wall",
     watchable: true,
     status: "scheduled",

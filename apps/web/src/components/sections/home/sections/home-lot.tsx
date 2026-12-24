@@ -48,13 +48,11 @@ export function HomeLot({
       mediaStyle={lot.displayStyle}
       media={
         <MediaImage
-          src={lot.imageUrl}
+          {...lot.image}
           // alt: inside a card whose title link names the lot
           alt=""
           label="Lot artwork"
           sizes={sizes}
-          blurDataURL={lot.imageBlurDataURL}
-          plate={lot.imagePlate}
         />
       }
       save={

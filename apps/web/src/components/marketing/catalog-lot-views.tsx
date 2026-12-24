@@ -140,7 +140,6 @@ function CatalogLotCard({
   });
   const status = <LotStatusOverlay lot={lot} />;
   const saleTitle = lot.saleId ? saleTitles?.[lot.saleId] : undefined;
-  const preview = lotImagePreview(lot);
   return (
     <AdaptiveMediaFrame
       src={lot.images[0]}
@@ -167,8 +166,7 @@ function CatalogLotCard({
             objectFit={fit}
             sizes={sizes}
             label="Lot artwork"
-            blurDataURL={preview.imageBlurDataURL}
-            plate={preview.imagePlate}
+            preview={lotImagePreview(lot)}
           />
         }
         badge={owned ? <OwnerBadge owned /> : null}

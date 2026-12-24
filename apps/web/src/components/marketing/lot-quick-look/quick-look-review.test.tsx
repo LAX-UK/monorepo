@@ -350,7 +350,7 @@ describe("lifecycle and result never state a wrong fact", () => {
       status: "ended",
       lotLabel: "Lot 1",
       estimate: null,
-      imageUrl: null,
+      image: { src: null },
       line: { label: "Sold", value: "£3,000" },
     } as unknown as HomeLotCard;
     expect(quickLookLifecycle(lotQuickLookFromHomeLot({ ...home, hasWinner: true }), NOW)).toBe(
@@ -588,8 +588,12 @@ describe("time zone from every source", () => {
       lotQuickLookFromRailCard({ id: "r", timeZone: zone } as unknown as LotRailCardVM).timeZone,
     ).toBe(zone);
     expect(
-      lotQuickLookFromHomeLot({ id: "h", line: {}, timeZone: zone } as unknown as HomeLotCard)
-        .timeZone,
+      lotQuickLookFromHomeLot({
+        id: "h",
+        image: { src: null },
+        line: {},
+        timeZone: zone,
+      } as unknown as HomeLotCard).timeZone,
     ).toBe(zone);
   });
 });

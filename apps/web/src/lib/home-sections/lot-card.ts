@@ -37,8 +37,7 @@ export function homeLotCard(
     title: lot.title,
     artistName,
     imageAlt: artworkAlt({ title: lot.title, artist: artistName, medium: lot.medium }),
-    imageUrl: lot.images[0] ?? null,
-    ...lotImagePreview(lot),
+    image: { src: lot.images[0] ?? null, ...lotImagePreview(lot) },
     displayStyle: lotMediaTreatment(lot, treatments).style,
     // A lot run on ATG has no LAX watch: its bids, clock and alerts are on ATG.
     watchable: !isAtgRunLot(lot) && (lot.status === "active" || lot.status === "scheduled"),

@@ -61,7 +61,6 @@ function ArtistWork({
   const owned = Boolean(currentUserId && lot.sellerId === currentUserId);
   // A lot run on ATG is watched on ATG, not here.
   const watchable = !isAtgRunLot(lot) && (lot.status === "active" || lot.status === "scheduled");
-  const preview = lotImagePreview(lot);
   return (
     <LotCard
       href={href}
@@ -75,8 +74,7 @@ function ArtistWork({
           alt=""
           label="Lot artwork"
           sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
-          blurDataURL={preview.imageBlurDataURL}
-          plate={preview.imagePlate}
+          {...lotImagePreview(lot)}
         />
       }
       badge={owned ? <OwnerBadge owned /> : null}

@@ -31,7 +31,6 @@ export function DepartmentWorkCard({ lot, displayStyle = "wall" }: Props) {
   const line = lotCardLineModel(lot, new Date());
   // The page has no viewer read, so whether this viewer may bid is the app session's answer.
   const action = lotCardGridAction({ ...lot, href }, true);
-  const preview = lotImagePreview(lot);
   return (
     <LotCard
       href={href}
@@ -45,8 +44,7 @@ export function DepartmentWorkCard({ lot, displayStyle = "wall" }: Props) {
           alt=""
           label="Lot artwork"
           sizes="(max-width: 768px) 50vw, 25vw"
-          blurDataURL={preview.imageBlurDataURL}
-          plate={preview.imagePlate}
+          {...lotImagePreview(lot)}
         />
       }
       status={

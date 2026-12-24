@@ -39,7 +39,6 @@ export function toGalleryImages(
     if (asset?.width != null) image.width = asset.width;
     if (asset?.height != null) image.height = asset.height;
     if (asset?.blurDataURL) image.blurDataURL = asset.blurDataURL;
-    if (asset?.dominantHex) image.dominantHex = asset.dominantHex;
     return image;
   });
 }

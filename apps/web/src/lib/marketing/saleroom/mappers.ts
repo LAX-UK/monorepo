@@ -248,7 +248,7 @@ export function mapLotToCardVM(
     lotLabel: lot.lotNumber != null ? `Lot ${lot.lotNumber}` : null,
     title: lot.title,
     imageUrl: lot.images[0] ?? null,
-    ...lotImagePreview(lot),
+    imagePreview: lotImagePreview(lot),
     imageAlt: artworkAlt({ title: lot.title, medium: lot.medium }),
     displayStyle: lotMediaTreatment(lot, opts.treatments ?? {}).style,
     estimateValue: estimate,

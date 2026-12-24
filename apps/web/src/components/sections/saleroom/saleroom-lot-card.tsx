@@ -86,8 +86,7 @@ export function SaleroomLotCard({
                 sizes={ROW_IMAGE_SIZES}
                 className="size-full"
                 imgClassName="size-full object-cover lax-card-zoom"
-                blurDataURL={lot.imageBlurDataURL}
-                plate={lot.imagePlate}
+                preview={lot.imagePreview}
               />
             </AdaptiveMediaFrameContainer>
           </Link>
@@ -167,8 +166,7 @@ export function SaleroomLotCard({
           label={PLACEHOLDER_LABELS.lot}
           objectFit={fit}
           sizes={sizes}
-          blurDataURL={lot.imageBlurDataURL}
-          plate={lot.imagePlate}
+          preview={lot.imagePreview}
         />
       }
       status={

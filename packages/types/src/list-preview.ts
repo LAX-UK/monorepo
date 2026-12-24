@@ -8,8 +8,6 @@ export const LIST_PREVIEW_MAX_BYTES = 1024;
 /** A stored colour is passed on only when it is exactly `#rrggbb`. */
 const PLATE_HEX = /^#[\da-f]{6}$/i;
 
-const encoder = new TextEncoder();
-
 /**
  * The preview a list may carry: the stored inline image when it is under {@link LIST_PREVIEW_MAX_BYTES}
  * bytes, otherwise null. A missing value, a value that is not an inline image, an empty one and one
@@ -18,7 +16,7 @@ const encoder = new TextEncoder();
  */
 export function listPreview(blurDataURL: string | null | undefined): string | null {
   if (typeof blurDataURL !== "string" || !blurDataURL.startsWith("data:image/")) return null;
-  return encoder.encode(blurDataURL).length < LIST_PREVIEW_MAX_BYTES ? blurDataURL : null;
+  return new TextEncoder().encode(blurDataURL).length < LIST_PREVIEW_MAX_BYTES ? blurDataURL : null;
 }
 
 /** The picture's main colour when it is a valid `#rrggbb`, lower-cased; otherwise null. */

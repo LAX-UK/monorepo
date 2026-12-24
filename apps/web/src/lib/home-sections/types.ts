@@ -1,10 +1,14 @@
 import type { SalePicture } from "@/lib/home-sections/sale-picture";
 import type { LotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import type { ResultsRowVM } from "@/lib/marketing/results-page.vm";
+import type { MediaPreview } from "@/lib/media/lot-image-preview";
 import type { DepartmentDisplayStyle, HomeSectionId, HomeSellingSource } from "@auction/domain";
 import type { LotStatus } from "@auction/types";
 
 export type HomeLink = { href: string; label: string };
+
+/** A home card's picture, in the props the picture takes, so the card spreads it as it is. */
+export type HomeLotImage = MediaPreview & { src: string | null };
 
 /** One work on a home card: what the shared work card prints, as plain data. */
 export type HomeLotCard = {
@@ -12,11 +16,8 @@ export type HomeLotCard = {
   href: string;
   title: string;
   artistName: string | null;
-  imageUrl: string | null;
-  /** The picture's stored preview, drawn under it while it loads; absent when the list had none. */
-  imageBlurDataURL?: string;
-  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. */
-  imagePlate?: string;
+  /** The card's picture: its address, and the stored preview and main colour drawn under it while it loads. */
+  image: HomeLotImage;
   /** What the picture shows, for the quick look that enlarges it; the card itself is named by its title. */
   imageAlt: string;
   /** How the lot's department shows its picture on a card. */

@@ -34,16 +34,16 @@ describe("homeLotCard", () => {
       {},
       now,
     );
-    expect(card).toMatchObject({
-      imageBlurDataURL: "data:image/jpeg;base64,AA",
-      imagePlate: "#112233",
+    expect(card.image).toEqual({
+      src: "a.jpg",
+      blurDataURL: "data:image/jpeg;base64,AA",
+      plate: "#112233",
     });
   });
 
   it("carries neither for a lot whose pictures have no stored preview", () => {
     const card = homeLotCard(lot({ images: ["a.jpg"] }), null, {}, now);
-    expect("imageBlurDataURL" in card).toBe(false);
-    expect("imagePlate" in card).toBe(false);
+    expect(card.image).toEqual({ src: "a.jpg" });
   });
 
   it("lets a lot LAX runs be watched", () => {
