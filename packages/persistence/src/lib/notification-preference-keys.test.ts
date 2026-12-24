@@ -322,8 +322,8 @@ describe("notification-preference-keys", () => {
 });
 
 describe("email switches with no email behind them", () => {
-  it("are exactly the closing-soon and lost emails", () => {
-    expect(emailPreferenceKeysWithoutTemplate()).toEqual(["endingSoonEmail", "lostEmail"]);
+  it("are exactly the lost email: closing soon is sent", () => {
+    expect(emailPreferenceKeysWithoutTemplate()).toEqual(["lostEmail"]);
   });
 
   it("match the list settings use to say Not sent by email", () => {

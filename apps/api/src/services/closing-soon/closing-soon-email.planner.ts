@@ -234,7 +234,15 @@ export class ClosingSoonEmailPlanner {
         claimKey,
       };
     } catch (err) {
-      await this.deps.claims.delete(claimKey);
+      // A failed release must not hide the error that matters: log it and rethrow the original.
+      try {
+        await this.deps.claims.delete(claimKey);
+      } catch (releaseErr) {
+        console.error("[closing-soon-email] could not release the run claim", {
+          lotId: input.lotId,
+          error: releaseErr,
+        });
+      }
       throw err;
     }
   }

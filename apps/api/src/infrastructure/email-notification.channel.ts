@@ -91,7 +91,7 @@ export class EmailNotificationChannel implements INotificationChannel {
 
   supports(type: string): boolean {
     const template = notificationTypeToTemplate(type);
-    // A template that is built but not sent yet (closing soon) is skipped, not rendered.
+    // A template that is built but not sent yet is skipped, not rendered.
     return template !== null && emailTemplateIsSent(template);
   }
 

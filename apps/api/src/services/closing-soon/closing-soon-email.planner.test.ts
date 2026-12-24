@@ -1,6 +1,6 @@
 import { RecipientClock } from "@auction/email";
 import type { Bid, Lot, Sale } from "@auction/types";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { NotificationDeliveryPolicy } from "../notification-delivery.policy.js";
 import {
   ClosingSoonEmailPlanner,
@@ -45,6 +45,8 @@ type World = {
   /** Counts reads of the reminder's email switch. */
   switchReads?: { count: number };
   sent?: Set<string>;
+  /** Releasing a claim fails, as when the store is down. */
+  failDelete?: boolean;
   /** The owner already holding a run's claim, as left by an earlier attempt. */
   claimOwners?: Map<string, string>;
 };
@@ -113,6 +115,7 @@ function setup(world: World) {
       },
       get: async (key) => owners.get(key) ?? (claims.has(key) ? "__pending__" : null),
       delete: async (key) => {
+        if (world.failDelete) throw new Error("redis down");
         claims.delete(key);
         owners.delete(key);
       },
@@ -413,6 +416,17 @@ describe("ClosingSoonEmailPlanner", () => {
       const { plan, claims } = setup({ lots: [lot("a")], failLeader: true });
       await expect(plan("a")).rejects.toThrow("db down");
       expect(claims.size).toBe(0);
+    });
+
+    it("keeps the original error, and logs, when giving the run back also fails", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { plan } = setup({ lots: [lot("a")], failLeader: true, failDelete: true });
+      await expect(plan("a")).rejects.toThrow("db down");
+      expect(error).toHaveBeenCalledWith(
+        "[closing-soon-email] could not release the run claim",
+        expect.objectContaining({ lotId: "a", error: expect.objectContaining({ message: "redis down" }) }),
+      );
+      error.mockRestore();
     });
 
     it("lets another lot send when the lead lot is muted, and never lists the muted lot", async () => {
