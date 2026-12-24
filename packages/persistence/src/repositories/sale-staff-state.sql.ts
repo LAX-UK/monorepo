@@ -1,6 +1,7 @@
 import { atgAuctionLink, lot, sale } from "@auction/db/schema";
 import type { StaffSaleBucket } from "@auction/domain";
 import { type SQL, eq, gt, lte, sql } from "drizzle-orm";
+import type { SaleSetupReason } from "../interfaces/filters.js";
 import {
   saleIsClosedOnAtgForStaffSql,
   saleIsPublishedOnAtgForStaffSql,
@@ -59,26 +60,40 @@ function atgHoldsSaleSql(): SQL {
   )`;
 }
 
+/** The sale has no lot that is still in it. */
+function saleHasNoLotsSql(): SQL {
+  return sql`not exists (
+    select 1 from ${lot} l
+    where l.sale_id = ${sale.id}
+      and l.deleted_at is null
+  )`;
+}
+
+/** The sale is onsite and names no venue: no location name and no venue record. */
+function saleOnsiteWithoutVenueSql(): SQL {
+  return sql`(
+    ${eq(sale.deliveryMode, "onsite")}
+    and nullif(trim(${sale.locationName}), '') is null
+    and ${sale.venueId} is null
+  )`;
+}
+
 /**
  * SQL twin of `saleNeedsSetup`: a draft ATG does not own or hold that has no lots, or is onsite
- * with no venue (a location name or a venue record). A sale's dates are never null.
+ * with no venue (a location name or a venue record). A sale's dates are never null. With a
+ * `reason`, only the drafts that need setting up for that reason.
  */
-export function saleNeedsSetupSql(): SQL {
+export function saleNeedsSetupSql(reason?: SaleSetupReason): SQL {
+  const missing =
+    reason === "no_lots"
+      ? saleHasNoLotsSql()
+      : reason === "no_venue"
+        ? saleOnsiteWithoutVenueSql()
+        : sql`(${saleHasNoLotsSql()} or ${saleOnsiteWithoutVenueSql()})`;
   return sql`(
     ${eq(sale.status, "draft")}
     and not ${saleIsAtgOwnedForStaffSql()}
     and not ${atgHoldsSaleSql()}
-    and (
-      not exists (
-        select 1 from ${lot} l
-        where l.sale_id = ${sale.id}
-          and l.deleted_at is null
-      )
-      or (
-        ${eq(sale.deliveryMode, "onsite")}
-        and nullif(trim(${sale.locationName}), '') is null
-        and ${sale.venueId} is null
-      )
-    )
+    and ${missing}
   )`;
 }

@@ -4,8 +4,6 @@ import type { OverflowAction } from "@auction/staff-ui";
 
 type RowActionSources = {
   row: SalesStaffRow;
-  /** The sale's page, keeping the list's query for Previous and Next. */
-  recordHref: string;
   canManageSales: boolean;
   /** The ATG actions of this row, already limited to what the sale's state offers. */
   atgActions: readonly OverflowAction[];
@@ -15,49 +13,41 @@ type RowActionSources = {
 
 const openSite = (href: string) => window.open(href, "_blank", "noopener,noreferrer");
 
+/** The groups in order, a separator before each one after the first; an empty group is skipped. */
+function grouped(...groups: readonly (readonly OverflowAction[])[]): OverflowAction[] {
+  return groups
+    .filter((group) => group.length > 0)
+    .flatMap((group, groupIndex) =>
+      group.map((action, index) =>
+        groupIndex > 0 && index === 0 ? { ...action, separatorBefore: true } : action,
+      ),
+    );
+}
+
 /**
- * One row's `…` menu on the Sales list. A sale ATG owns is shaped by who can act on it: the row is
- * the link to its page, setup leads to publishing on lax bid so it is not offered, its public
- * site is named for what it is, and the ATG actions follow. Every other sale keeps the menu it
- * has always had.
+ * One row's `…` menu on the Sales list, in three groups: where to go (the sale's lots, its public
+ * page and, for a sale ATG owns, the ATG actions), the work on the sale (edit, continue setup) and
+ * its lifecycle (publish, cancel, delete). The row itself is the link to the sale's page, so the
+ * menu does not repeat it. A sale ATG owns has no setup here: it is published on lax bid from ATG.
  */
 export function saleRowActions({
   row,
-  recordHref,
   canManageSales,
   atgActions,
   lifecycleActions,
 }: RowActionSources): OverflowAction[] {
-  const lots: OverflowAction = {
-    id: "lots",
-    label: "Open lots",
-    href: adminSaleDetailTabHref(row.id, "lots"),
-  };
-  const edit: OverflowAction[] =
-    canManageSales && row.editHref
-      ? [{ id: "edit", label: "Edit sale", href: row.editHref, separatorBefore: Boolean(row.atg) }]
-      : [];
-  if (row.atg) {
-    return [
-      lots,
-      {
-        id: "site",
-        label: "View on lax bid",
-        onSelect: () => openSite(row.publicHref),
-      },
-      ...atgActions,
-      ...edit,
-      ...lifecycleActions,
-    ];
-  }
-  return [
-    { id: "page", label: "Open sale page", href: recordHref },
-    lots,
-    ...edit,
-    ...(canManageSales && row.statusCode === "draft"
+  const goTo: OverflowAction[] = [
+    { id: "lots", label: "Open lots", href: adminSaleDetailTabHref(row.id, "lots") },
+    { id: "site", label: "View on lax bid", onSelect: () => openSite(row.publicHref) },
+    ...(row.atg ? atgActions : []),
+  ];
+  const work: OverflowAction[] = [
+    ...(canManageSales && row.editHref
+      ? [{ id: "edit", label: "Edit sale", href: row.editHref }]
+      : []),
+    ...(canManageSales && !row.atg && row.statusCode === "draft"
       ? [{ id: "setup", label: "Continue setup", href: adminSaleSetupHref(row.id) }]
       : []),
-    { id: "site", label: "View on site", onSelect: () => openSite(row.publicHref) },
-    ...lifecycleActions,
   ];
+  return grouped(goTo, work, lifecycleActions);
 }

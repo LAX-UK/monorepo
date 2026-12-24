@@ -1,5 +1,6 @@
 import { firstString, parseListSearchParams } from "@/lib/admin/admin-list-params";
 import type { IAdminListController } from "@/lib/admin/i-admin-list-controller";
+import { type SaleListSortKey, isSaleListSortKey } from "@/lib/admin/sales-list-sort";
 import { parseAtgAttentionKind } from "@/lib/admin/sales/atg-attention";
 import type { AdminSaleListRow } from "@/lib/data/http/admin.server";
 import { getAdminSalesList } from "@/lib/data/http/admin.server";
@@ -10,7 +11,7 @@ import {
   staffSaleBucketOfStatus,
 } from "@auction/domain";
 import { parseStaffPageSize } from "@auction/staff-ui";
-import type { SaleDeliveryMode, SaleStatus } from "@auction/types";
+import { type SaleDeliveryMode, type SaleStatus, saleDeliveryModes } from "@auction/types";
 import type { SaleLifecycleSlug, SalesListQuery } from "./sales-list-query";
 
 export type { SaleLifecycleSlug, SalesListQuery } from "./sales-list-query";
@@ -51,10 +52,9 @@ export const salesListController: IAdminListController<AdminSaleListRow, SalesLi
           : undefined;
     const status = lifecycleStatus ?? explicitStatus;
     const deliveryRaw = firstString(sp.delivery)?.trim()?.toLowerCase();
-    const delivery =
-      deliveryRaw === "online" || deliveryRaw === "onsite"
-        ? (deliveryRaw as "online" | "onsite")
-        : undefined;
+    const delivery = (saleDeliveryModes as readonly string[]).includes(deliveryRaw ?? "")
+      ? (deliveryRaw as SaleDeliveryMode)
+      : undefined;
     const lensRaw = firstString(sp.lens)?.trim()?.toLowerCase();
     const needsSetup = lensRaw === "setup" || firstString(sp.needsSetup) === "1";
     return {
@@ -89,7 +89,7 @@ export const salesListController: IAdminListController<AdminSaleListRow, SalesLi
       q?: string;
       deliveryMode?: SaleDeliveryMode;
       settlementStatus?: "settled" | "unsettled";
-      sort?: "createdDesc" | "startAsc";
+      sort?: SaleListSortKey;
       needsSetup?: boolean;
       ids?: readonly string[];
     } = {
@@ -103,7 +103,7 @@ export const salesListController: IAdminListController<AdminSaleListRow, SalesLi
     if (q.q !== undefined && q.q !== "") p.q = q.q;
     if (q.delivery) p.deliveryMode = q.delivery;
     if (settlementStatus) p.settlementStatus = settlementStatus;
-    if (q.sort) p.sort = q.sort as "createdDesc" | "startAsc";
+    if (isSaleListSortKey(q.sort)) p.sort = q.sort;
     if (q.needsSetup) p.needsSetup = true;
     if (atgIds) p.ids = atgIds;
     const fetchLimit = q.limit + 1;

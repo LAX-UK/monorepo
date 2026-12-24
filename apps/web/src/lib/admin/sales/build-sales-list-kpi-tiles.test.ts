@@ -1,12 +1,12 @@
 import { buildSalesListKpiTiles } from "@/lib/admin/sales/build-sales-list-kpi-tiles";
-import { EMPTY_ADMIN_SALES_LIST_SUMMARY } from "@/lib/data/http/admin-sales-summary.server";
+import { ZERO_SALES_SUMMARY } from "@/lib/admin/sales/sales-summary.fixture";
 import { describe, expect, it } from "vitest";
 
 describe("buildSalesListKpiTiles", () => {
   it("returns six dashboard KPI tiles with sparklines", () => {
     const tiles = buildSalesListKpiTiles({
       summary: {
-        ...EMPTY_ADMIN_SALES_LIST_SUMMARY,
+        ...ZERO_SALES_SUMMARY,
         activeCount: 3,
         upcomingCount: 2,
         draftCount: 5,

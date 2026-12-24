@@ -4,18 +4,29 @@ import { AdminSalesListSummaryService } from "./admin-sales-list-summary.service
 const NOW = new Date("2026-12-13T18:00:00Z");
 
 /** A sales repository whose counts are answered by the filter that asks for them. */
-function build(options: { laxHammer?: string; atgHammer?: string } = {}) {
+function build(
+  options: {
+    laxHammer?: string;
+    atgHammer?: string;
+    needsSetup?: number;
+    noLots?: number;
+    noVenue?: number;
+  } = {},
+) {
   const countMatching = vi.fn(
     async (filter: {
       staffState?: { bucket: string };
       atgOwned?: boolean;
       needsSetup?: boolean;
+      needsSetupReason?: string;
       excludeTestSales?: boolean;
       settlementStatus?: string;
     }) => {
       const cards = filter.excludeTestSales === true;
       const bucket = filter.staffState?.bucket;
-      if (filter.needsSetup) return cards ? 1 : 4;
+      if (filter.needsSetupReason === "no_lots") return cards ? (options.noLots ?? 1) : 4;
+      if (filter.needsSetupReason === "no_venue") return cards ? (options.noVenue ?? 0) : 0;
+      if (filter.needsSetup) return cards ? (options.needsSetup ?? 1) : 4;
       if (bucket === "live") return filter.atgOwned ? 2 : cards ? 5 : 6;
       if (bucket === "upcoming") return filter.atgOwned ? 1 : cards ? 3 : 4;
       if (bucket === "draft") return 7;
@@ -23,15 +34,16 @@ function build(options: { laxHammer?: string; atgHammer?: string } = {}) {
       return 30;
     },
   );
+  const list = vi.fn(async () => [{ id: "sale-1" }]);
   const sumEndedHammer = vi.fn(async () => ({ total: options.laxHammer ?? "1000.00", count: 3 }));
   const sumClosedHammer = vi.fn(async () => options.atgHammer ?? "18400.00");
   const service = new AdminSalesListSummaryService(
-    { countMatching, avgLotsPerSale: vi.fn(async () => 12) } as never,
+    { countMatching, list, avgLotsPerSale: vi.fn(async () => 12) } as never,
     { sumEndedHammer } as never,
     { sumClosedHammer },
     () => NOW,
   );
-  return { service, countMatching, sumEndedHammer, sumClosedHammer };
+  return { service, countMatching, list, sumEndedHammer, sumClosedHammer };
 }
 
 describe("AdminSalesListSummaryService", () => {
@@ -46,6 +58,28 @@ describe("AdminSalesListSummaryService", () => {
       draftCount: 7,
       draftNeedsSetupCount: 1,
     });
+  });
+
+  it("says why drafts need setting up, and names the sale when only one does", async () => {
+    const { service, list } = build({ needsSetup: 1, noLots: 1, noVenue: 0 });
+    const summary = await service.getSummary();
+    expect(summary.draftSetup).toEqual({ noLotsCount: 1, noVenueCount: 0, saleId: "sale-1" });
+    expect(list).toHaveBeenCalledWith(
+      expect.objectContaining({
+        needsSetup: true,
+        staffState: { bucket: "draft", now: NOW },
+        excludeTestSales: true,
+        limit: 1,
+        offset: 0,
+      }),
+    );
+  });
+
+  it("names no sale when several drafts need setting up", async () => {
+    const { service, list } = build({ needsSetup: 3, noLots: 2, noVenue: 2 });
+    const summary = await service.getSummary();
+    expect(summary.draftSetup).toEqual({ noLotsCount: 2, noVenueCount: 2, saleId: null });
+    expect(list).not.toHaveBeenCalled();
   });
 
   it("leaves test sales and private-test auctions out of the cards, but not the tabs", async () => {

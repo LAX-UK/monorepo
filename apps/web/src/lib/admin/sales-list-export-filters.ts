@@ -1,6 +1,7 @@
 import { type StaffSaleBucket, staffSaleBucketOfStatus } from "@auction/domain";
 import type { SaleDeliveryMode } from "@auction/types";
 import type { SalesListQuery } from "./list-controllers/sales-list-query";
+import type { SaleListSortKey } from "./sales-list-sort";
 
 export type SalesListExportFilters = {
   /** The state staff see, as the list's tab names it. */
@@ -9,7 +10,7 @@ export type SalesListExportFilters = {
   q?: string;
   deliveryMode?: SaleDeliveryMode;
   settlementStatus?: "settled" | "unsettled";
-  sort?: "createdDesc" | "startAsc";
+  sort?: SaleListSortKey;
 };
 
 /**
@@ -18,7 +19,7 @@ export type SalesListExportFilters = {
  */
 export function salesListExportFilters(
   query: SalesListQuery,
-  sort?: "createdDesc" | "startAsc",
+  sort?: SaleListSortKey,
 ): SalesListExportFilters {
   const life = query.lifecycle;
   const settlementStatus =

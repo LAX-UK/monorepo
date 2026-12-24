@@ -47,8 +47,20 @@ export type ListLotsFilter = {
   sort?: ListLotsSort | undefined;
 };
 
-/** `endDesc`: most recently ended first, for results. */
-export type ListSalesSort = "createdDesc" | "startAsc" | "endDesc";
+/**
+ * The sale list orders: by when the sale was added, by start and by end, each in both directions
+ * (`createdDesc` is the default).
+ */
+export type ListSalesSort =
+  | "createdDesc"
+  | "createdAsc"
+  | "startAsc"
+  | "startDesc"
+  | "endAsc"
+  | "endDesc";
+
+/** Why a draft sale still needs setting up. */
+export type SaleSetupReason = "no_lots" | "no_venue";
 
 export type ListSalesFilter = {
   status?: SaleStatus | undefined;
@@ -65,6 +77,8 @@ export type ListSalesFilter = {
    * their catalogue is set up on ATG's side.
    */
   needsSetup?: boolean | undefined;
+  /** With `needsSetup`: only the drafts that need setting up for this reason. */
+  needsSetupReason?: SaleSetupReason | undefined;
   /**
    * Staff lists: the sales in one bucket of the staff state rule (`saleStaffState`), evaluated at
    * `now`. A sale ATG owns takes its bucket from its ATG auction, not from its stored draft status.

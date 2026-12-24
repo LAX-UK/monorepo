@@ -4,6 +4,9 @@ import { listSalesQuerySchema } from "./list-query.js";
 describe("listSalesQuerySchema sort", () => {
   it("accepts newest-ended-first for results", () => {
     expect(listSalesQuerySchema.parse({ sort: "endDesc" }).sort).toBe("endDesc");
+    for (const sort of ["createdAsc", "startAsc", "startDesc", "endAsc"]) {
+      expect(listSalesQuerySchema.parse({ sort }).sort).toBe(sort);
+    }
   });
 
   it("keeps the newest-created default and rejects unknown orders", () => {

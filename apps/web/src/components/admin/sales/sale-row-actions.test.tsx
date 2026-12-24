@@ -81,7 +81,6 @@ function Menu({
   const atg = useSaleAtgActions();
   const actions = saleRowActions({
     row: sale,
-    recordHref: sale.href,
     canManageSales,
     atgActions: sale.atg ? atg.actionsFor({ id: sale.id, title: sale.title, atg: sale.atg }) : [],
     lifecycleActions: lifecycle.actionsFor(saleActionTarget(sale)),
@@ -90,7 +89,7 @@ function Menu({
     <>
       <ul>
         {actions.map((action) => (
-          <li key={action.id}>
+          <li key={action.id} data-separator={action.separatorBefore ? "before" : undefined}>
             <button
               type="button"
               disabled={Boolean(action.disabledNote)}
@@ -108,6 +107,13 @@ function Menu({
 }
 
 const labels = () => screen.getAllByRole("button").map((button) => button.textContent);
+
+/** The menu items a separator sits before: the first item of each group after the first. */
+const separated = () =>
+  screen
+    .getAllByRole("listitem")
+    .filter((item) => item.getAttribute("data-separator") === "before")
+    .map((item) => item.textContent);
 
 describe("a row's menu for a sale ATG owns", () => {
   beforeEach(() => {
@@ -236,14 +242,38 @@ describe("a row's menu for a sale ATG owns", () => {
     const { atg: _owned, ...plain } = row();
     render(<Menu sale={plain} roles={["sales_manager"]} canManageSales />);
     expect(labels()).toEqual([
-      "Open sale page",
       "Open lots",
+      "View on lax bid",
       "Edit sale",
       "Continue setup",
-      "View on site",
       "Publish sale",
       "Cancel sale…",
       "Delete sale…",
     ]);
+  });
+
+  it("does not repeat the row's own link to the sale's page", () => {
+    const { atg: _owned, ...plain } = row();
+    render(<Menu sale={plain} roles={["sales_manager"]} canManageSales />);
+    expect(screen.queryByRole("button", { name: "Open sale page" })).toBeNull();
+  });
+
+  it("groups where to go, the work on the sale and its lifecycle, a separator between", () => {
+    const { atg: _owned, ...plain } = row();
+    render(<Menu sale={plain} roles={["sales_manager"]} canManageSales />);
+    expect(separated()).toEqual(["Edit sale", "Publish sale"]);
+  });
+
+  it("groups a sale ATG owns the same way, with the ATG links among where to go", () => {
+    render(<Menu sale={row()} roles={["sales_manager"]} canManageSales />);
+    expect(separated()).toEqual(["Edit sale", "Publish sale"]);
+  });
+
+  it("puts no separator where a group is empty", () => {
+    const { atg: _owned, ...plain } = row({ editHref: null, statusCode: "active" });
+    render(<Menu sale={plain} roles={["sales_manager"]} canManageSales />);
+    expect(labels()[0]).toBe("Open lots");
+    expect(separated()).toHaveLength(1);
+    expect(separated()[0]).not.toBe("Open lots");
   });
 });

@@ -37,7 +37,10 @@ export const listSalesQuerySchema = z.object({
     .refine((arr) => arr == null || arr.every((x) => z.string().uuid().safeParse(x).success), {
       message: "Invalid category ID in categoryIds",
     }),
-  sort: z.enum(["createdDesc", "startAsc", "endDesc"]).optional().default("createdDesc"),
+  sort: z
+    .enum(["createdDesc", "createdAsc", "startAsc", "startDesc", "endAsc", "endDesc"])
+    .optional()
+    .default("createdDesc"),
   /** Staff only: the sales in one bucket of the staff state rule (ignored for everyone else). */
   staffState: z.enum(STAFF_SALE_BUCKETS).optional(),
   /** Staff only: exactly these sales (ignored for everyone else). */
