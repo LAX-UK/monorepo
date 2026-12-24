@@ -383,6 +383,22 @@ describe("another person is writing", () => {
     expect(box()).toHaveAccessibleName("Reply to Daniel");
   });
 
+  it("reserves a 20px row so the presence line does not move the label or the box", () => {
+    const { unmount } = renderComposer({ replyDraft: view(null, [SAM]) });
+    const row = document.querySelector("[data-reply-presence]")?.closest("output")?.parentElement;
+    expect(row).toHaveClass("min-h-5");
+    expect(document.querySelector("[data-reply-presence]")).toHaveClass("leading-5");
+    expect(document.querySelector("[data-reply-presence]")?.closest("output")).toHaveClass(
+      "leading-5",
+    );
+    expect(row?.querySelector("label")).toHaveClass("leading-5");
+    unmount();
+    renderComposer();
+    const empty = document.querySelector("output[aria-live=polite]")?.parentElement;
+    expect(empty).toHaveClass("min-h-5");
+    expect(empty?.querySelector("label")).toHaveClass("leading-5");
+  });
+
   it("never shows a colleague's text", () => {
     renderComposer({ replyDraft: view(null, [SAM]) });
     expect(screen.queryByText(/Private words/)).toBeNull();

@@ -88,7 +88,7 @@ export function ReplyPresenceLine({ text }: { text: string | null }) {
   return (
     <span
       data-reply-presence
-      className="inline-flex items-center gap-1.5 text-staff-sm text-staff-muted"
+      className="inline-flex items-center gap-1.5 text-staff-sm leading-5 text-staff-muted"
     >
       <PenLine aria-hidden className="size-4 shrink-0" />
       <span>{text}</span>
@@ -102,7 +102,9 @@ export function ReplyPresenceLine({ text }: { text: string | null }) {
  * whose own label is for assistive technology only; the words here are for the eye, hidden from
  * assistive technology so the box is named once, and a click on them still focuses the box. The
  * presence line is a polite status outside the box's name. The status region is always on the
- * page, so a colleague arriving is announced, and the row keeps its height when nobody is.
+ * page, so a colleague arriving is announced. The row is 20px tall (`min-h-5`) and the label, the
+ * status region and the presence line all use a 20px line height, so the row, the label and the
+ * text box below do not move when a presence line appears or goes (on the one-row layout).
  */
 export function ReplyLabelRow({
   label,
@@ -116,10 +118,14 @@ export function ReplyLabelRow({
 }) {
   return (
     <div className="flex min-h-5 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-      <label aria-hidden htmlFor={controlId} className="text-lax-ui font-medium text-lax-fg">
+      <label
+        aria-hidden
+        htmlFor={controlId}
+        className="text-lax-ui leading-5 font-medium text-lax-fg"
+      >
         {label}
       </label>
-      <output aria-live="polite" className="ml-auto min-w-0">
+      <output aria-live="polite" className="ml-auto min-w-0 text-staff-sm leading-5">
         <ReplyPresenceLine text={presence} />
       </output>
     </div>
