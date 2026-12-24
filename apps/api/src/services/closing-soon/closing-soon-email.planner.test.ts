@@ -424,7 +424,10 @@ describe("ClosingSoonEmailPlanner", () => {
       await expect(plan("a")).rejects.toThrow("db down");
       expect(error).toHaveBeenCalledWith(
         "[closing-soon-email] could not release the run claim",
-        expect.objectContaining({ lotId: "a", error: expect.objectContaining({ message: "redis down" }) }),
+        expect.objectContaining({
+          lotId: "a",
+          error: expect.objectContaining({ message: "redis down" }),
+        }),
       );
       error.mockRestore();
     });

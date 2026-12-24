@@ -116,8 +116,7 @@ describe("AlertsSettings alerts that are not emailed", () => {
       kind: "none",
     });
     expect(
-      withAlertCell(DEFAULT_NOTIFICATION_PREFERENCES_FORM_VALUES, row, "email", false)
-        .lostEmail,
+      withAlertCell(DEFAULT_NOTIFICATION_PREFERENCES_FORM_VALUES, row, "email", false).lostEmail,
     ).toBe(false);
   });
 
