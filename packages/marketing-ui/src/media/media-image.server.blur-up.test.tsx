@@ -115,27 +115,14 @@ describe("MediaImageServer blur-up", () => {
   it("the preview is centred, like the object-cover picture over it", () => {
     render(<MediaImageServer src="/a.jpg" alt="A" aspect={[4, 5]} blurDataURL={PREVIEW} />);
 
-    expect(frameOf("A")).toHaveClass("bg-cover", "bg-center", "bg-no-repeat");
+    expect(frameOf("A")).toHaveClass("lax-frame");
   });
 
-  it("loaded -> frame has no background", () => {
-    render(<MediaImageServer src="/a.jpg" alt="A" blurDataURL={PREVIEW} plate="#112233" />);
+  it("the frame carries the class that image-fade.css clears after the fade", () => {
+    render(<MediaImageServer src="/a.jpg" alt="A" blurDataURL={PREVIEW} />);
 
     fireEvent.load(screen.getByAltText("A"));
-    expect(frameOf("A").style.backgroundImage).toBe("");
-    expect(frameOf("A").style.backgroundColor).toBe("");
-  });
-
-  it("a fading picture keeps the preview until the fade ends", () => {
-    render(<MediaImageServer src="/a.jpg" alt="A" blurDataURL={PREVIEW} />);
-    const image = screen.getByAltText("A");
-    Object.defineProperty(image, "getAnimations", {
-      value: () => [{ transitionProperty: "opacity" }],
-    });
-
-    fireEvent.load(image);
-    expect(frameOf("A").style.backgroundImage).toBe(`url("${PREVIEW}")`);
-    fireEvent.transitionEnd(image);
-    expect(frameOf("A").style.backgroundImage).toBe("");
+    expect(frameOf("A")).toHaveClass("lax-frame");
+    expect(screen.getByAltText("A")).toHaveClass("opacity-100");
   });
 });

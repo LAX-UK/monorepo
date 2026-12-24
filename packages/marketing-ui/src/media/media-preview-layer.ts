@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 
 /** A stored colour is drawn only when it is exactly `#rrggbb`. */
 const PLATE_HEX = /^#[\da-f]{6}$/i;
+/** A preview is drawn only when it is an inline image. */
+const INLINE_IMAGE = /^data:image\//;
 
 /**
  * The background drawn under a picture while it loads: the stored preview first, then a plate in
@@ -19,7 +21,8 @@ export function previewLayerStyle(
   blurDataURL: string | null | undefined,
   plate: string | null | undefined,
 ): CSSProperties | undefined {
-  if (blurDataURL?.startsWith("data:image/"))
+  // `test` reads a missing value as the text "undefined" or "null", which matches nothing.
+  if (INLINE_IMAGE.test(blurDataURL as string))
     return { backgroundImage: `url(${JSON.stringify(blurDataURL)})` };
-  return plate && PLATE_HEX.test(plate) ? { backgroundColor: plate } : undefined;
+  return PLATE_HEX.test(plate as string) ? { backgroundColor: plate as string } : undefined;
 }

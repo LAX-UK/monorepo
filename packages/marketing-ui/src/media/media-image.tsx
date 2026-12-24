@@ -7,7 +7,7 @@ import {
 import { useImageSrcResolver } from "@auction/ui/lib/image-src-context";
 import { cn } from "@auction/ui/lib/utils";
 import Image from "next/image";
-import { type Ref, useEffect, useRef, useState } from "react";
+import { type Ref, useEffect, useState } from "react";
 import {
   type MediaSrcResolver,
   isRewrittenMediaSrc,
@@ -90,38 +90,23 @@ export function MediaImage({
   const intrinsicAspect =
     aspect ?? (width && height && width > 0 && height > 0 ? ([width, height] as const) : undefined);
 
-  // The frame's preview stays until a fading picture is opaque, then goes (see `layer` below).
-  const [settled, setSettled] = useState(false);
-  const frameRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     setStatus(normalizedSrc ? "loading" : "error");
   }, [normalizedSrc]);
 
-  useEffect(() => {
-    if (status !== "loaded") return setSettled(false);
-    const image = frameRef.current?.querySelector("img");
-    const fading = image?.getAnimations?.().some((animation) => "transitionProperty" in animation);
-    if (!fading) setSettled(true);
-  }, [status]);
-
   const failed = !normalizedSrc || status === "error";
   // A missing or failed picture always shows the hatch, never the preview or the plate; the
-  // priority picture has neither. Once the picture has loaded (and its fade, if it has one, has
-  // ended: it is not opaque before) the layer goes too, so it cannot show through a transparent
-  // PNG/WebP or the letterbox of an object-contain picture.
-  const layer =
-    failed || priority || (status === "loaded" && settled)
-      ? undefined
-      : previewLayerStyle(blurDataURL, plate);
+  // priority picture has neither. Once the picture is loaded (after its fade, if it has one)
+  // image-fade.css takes the layer off the frame (`lax-frame`), so it cannot show through a
+  // transparent PNG/WebP or an object-contain letterbox.
+  const layer = failed || priority ? undefined : previewLayerStyle(blurDataURL, plate);
   const showPlaceholder = failed || (status !== "loaded" && !layer);
 
   return (
     <div
-      ref={frameRef}
       className={cn(
-        "relative overflow-hidden bg-cover bg-center bg-no-repeat",
-        intrinsicAspect ? "w-full" : "h-full w-full",
+        "lax-frame",
+        !intrinsicAspect && "h-full",
         shape === "circle" && "rounded-full",
         className,
       )}
@@ -159,11 +144,9 @@ export function MediaImage({
             onImageLoad?.();
           }}
           onError={() => setStatus("error")}
-          onTransitionEnd={(event) => event.propertyName === "opacity" && setSettled(true)}
-          onTransitionCancel={(event) => event.propertyName === "opacity" && setSettled(true)}
           onClick={onClick}
           className={cn(
-            "object-cover lax-image-fade",
+            "lax-image-fade",
             status === "loaded" && "opacity-100",
             onClick && "cursor-pointer",
             imgClassName,

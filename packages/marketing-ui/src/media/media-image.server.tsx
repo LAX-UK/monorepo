@@ -82,12 +82,7 @@ export function MediaImageServer({
 
   return (
     <div
-      className={cn(
-        "relative overflow-hidden bg-cover bg-center bg-no-repeat",
-        hasAspect ? "w-full" : "h-full w-full",
-        isCircle && "rounded-full",
-        className,
-      )}
+      className={cn("lax-frame", !hasAspect && "h-full", isCircle && "rounded-full", className)}
       style={{
         ...(hasAspect ? { aspectRatio: `${intrinsicAspect[0]} / ${intrinsicAspect[1]}` } : {}),
         ...layer,
@@ -99,7 +94,7 @@ export function MediaImageServer({
         unoptimized={isRewrittenMediaSrc(src, normalizedSrc)}
         sizes={sizes}
         priority={priority}
-        className={cn("object-cover lax-image-fade", imgClassName)}
+        className={cn("lax-image-fade", imgClassName)}
         fallback={{
           tone,
           shape,

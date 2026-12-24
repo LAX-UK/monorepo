@@ -21,9 +21,23 @@
  * LAX Account swap at once. The preview is simply replaced, never animated. Opacity only, so the
  * fade runs on the compositor and moves nothing.
  *
+ * The frame (`.lax-frame`, on `MediaImage` and `MediaImageServer`) draws the preview or plate
+ * centred and covering, like the `object-cover` picture over it, and only until the picture is
+ * opaque. Once a picture is marked loaded the frame's background is switched off, so it cannot
+ * show through a transparent PNG/WebP or the letterbox of an `object-contain` picture: at once for
+ * an eager picture, and for a lazy one when its fade ends (a discrete transition that waits as
+ * long as the fade does; `--lax-image-frame-delay` follows the same public, staff and
+ * reduced-motion values as the fade). It is CSS alone, so the server picture island carries no
+ * script for it. A browser without `allow-discrete` switches it off as the fade starts.
+ *
  * In the components layer, so the `opacity-100` utility the component adds on load wins.
  */
 @layer components {
+  /* The picture in a frame covers it, as the preview does; a utility such as `object-contain` wins. */
+  .lax-frame > .lax-image-fade {
+    object-fit: cover;
+  }
+
   .lax-image-fade[loading="lazy"] {
     opacity: 0;
     transition: opacity var(--lax-motion-media) var(--lax-ease-decelerate);
@@ -34,6 +48,34 @@
   :root:has([data-lax-density="staff"]) .lax-image-fade[loading="lazy"] {
     transition-duration: var(--lax-motion-enter);
     transition-timing-function: var(--lax-ease-out);
+  }
+
+  /* The frame the picture fills (`fill`), full width, which clips it, and the preview drawn like an
+     `object-cover` picture: covering the frame and centred. */
+  .lax-frame {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    --lax-image-frame-delay: var(--lax-motion-media);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+  }
+
+  :root:has([data-lax-density="staff"]) .lax-frame {
+    --lax-image-frame-delay: var(--lax-motion-enter);
+  }
+
+  /* Overrides the frame's inline preview or plate, so it needs !important. An eager picture has
+     no fade, so its frame is cleared at once; a lazy one waits for its fade. */
+  .lax-frame:has(> .lax-image-fade.opacity-100) {
+    background-image: none !important;
+    background-color: transparent !important;
+  }
+
+  .lax-frame:has(> .lax-image-fade[loading="lazy"].opacity-100) {
+    transition: background-image 0s var(--lax-image-frame-delay) allow-discrete, background-color 0s
+      var(--lax-image-frame-delay) allow-discrete;
   }
 
   @media (scripting: none) {
@@ -47,6 +89,15 @@
       transition-duration: var(--lax-motion-fade);
     }
 
+    :root:not([data-reduce-motion="force-allow"]) .lax-frame {
+      --lax-image-frame-delay: var(--lax-motion-fade);
+    }
+
+    :root:not([data-reduce-motion="force-allow"]):has([data-lax-density="staff"]) .lax-frame,
+    :root:not([data-reduce-motion="force-allow"])[data-lax-product="account"] .lax-frame {
+      --lax-image-frame-delay: 0s;
+    }
+
     :root:not([data-reduce-motion="force-allow"]):has([data-lax-density="staff"])
       .lax-image-fade[loading="lazy"],
     :root:not([data-reduce-motion="force-allow"])[data-lax-product="account"]
@@ -57,6 +108,15 @@
 
   :root[data-reduce-motion="force-reduce"] .lax-image-fade[loading="lazy"] {
     transition-duration: var(--lax-motion-fade);
+  }
+
+  :root[data-reduce-motion="force-reduce"] .lax-frame {
+    --lax-image-frame-delay: var(--lax-motion-fade);
+  }
+
+  :root[data-reduce-motion="force-reduce"]:has([data-lax-density="staff"]) .lax-frame,
+  :root[data-reduce-motion="force-reduce"][data-lax-product="account"] .lax-frame {
+    --lax-image-frame-delay: 0s;
   }
 
   :root[data-reduce-motion="force-reduce"]:has([data-lax-density="staff"])

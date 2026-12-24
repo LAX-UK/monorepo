@@ -173,6 +173,101 @@ describe("below-the-fold images fade in once loaded", () => {
   }
 });
 
+describe("the frame's preview goes once the picture is opaque", () => {
+  const FRAME = (who: Who) => {
+    const density =
+      who === "staff" ? 'data-staff-ui data-lax-density="staff"' : 'data-lax-density="client"';
+    return `<div ${density}><div id="frame" class="lax-frame" style="background-image:url(${PIXEL});background-color:#112233"><img id="lazy" class="lax-image-fade" loading="lazy" src="${PIXEL}" alt="" width="40" height="40"></div></div>`;
+  };
+  const frameBackground = (page: Page) =>
+    page.evaluate(() => {
+      const style = getComputedStyle(document.getElementById("frame") as HTMLElement);
+      return { image: style.backgroundImage, color: style.backgroundColor };
+    });
+
+  for (const who of WHO) {
+    for (const mode of MODES) {
+      it(`${who}, ${mode}: loaded -> frame has no background (after the fade)`, async () => {
+        const page = await pageWith(browser, {
+          css: CSS,
+          body: FRAME(who),
+          htmlAttributes: htmlAttributes(who, mode),
+          reducedMotion:
+            mode === "os-reduce" || mode === "force-allow-os-reduce" ? "reduce" : "no-preference",
+        });
+        try {
+          const before = await frameBackground(page);
+          expect(before.image).toContain("url(");
+          expect(before.color).toBe("rgb(17, 34, 51)");
+          await markLoaded(page);
+          const after = await frameBackground(page);
+          if (expectedFade(who, mode) === 0) {
+            expect(after).toEqual({ image: "none", color: "rgba(0, 0, 0, 0)" });
+          } else {
+            // The picture is still fading in, so what it fades over stays.
+            expect(after.image).toContain("url(");
+            await finishAll(page);
+            expect(await frameBackground(page)).toEqual({
+              image: "none",
+              color: "rgba(0, 0, 0, 0)",
+            });
+          }
+        } finally {
+          await page.close();
+        }
+      });
+    }
+  }
+});
+
+describe("the frame's preview is centred and covers, like the picture over it", () => {
+  it("background-position 50% 50%, no-repeat, cover", async () => {
+    const page = await pageWith(browser, {
+      css: CSS,
+      body: `<div id="frame" class="lax-frame" style="width:80px;height:100px;background-image:url(${PIXEL})"><img id="pic" class="lax-image-fade" src="${PIXEL}" alt=""></div>`,
+      htmlAttributes: "",
+      reducedMotion: "no-preference",
+    });
+    try {
+      const style = await page.evaluate(() => {
+        const s = getComputedStyle(document.getElementById("frame") as HTMLElement);
+        return {
+          position: s.backgroundPosition,
+          repeat: s.backgroundRepeat,
+          size: s.backgroundSize,
+          fit: getComputedStyle(document.getElementById("pic") as HTMLElement).objectFit,
+        };
+      });
+      expect(style).toEqual({
+        position: "50% 50%",
+        repeat: "no-repeat",
+        size: "cover",
+        fit: "cover",
+      });
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("an eager picture that has loaded -> frame has no background at once", async () => {
+    const page = await pageWith(browser, {
+      css: CSS,
+      body: `<div id="frame" class="lax-frame" style="background-image:url(${PIXEL});background-color:#112233"><img id="eager" class="lax-image-fade" loading="eager" src="${PIXEL}" alt="" width="40" height="40"></div>`,
+      htmlAttributes: "",
+      reducedMotion: "no-preference",
+    });
+    try {
+      await markLoaded(page);
+      const image = await page.evaluate(
+        () => getComputedStyle(document.getElementById("frame") as HTMLElement).backgroundImage,
+      );
+      expect(image).toBe("none");
+    } finally {
+      await page.close();
+    }
+  });
+});
+
 describe("JavaScript off", () => {
   it("a lazy image is shown as it arrives: nothing waits for a load mark that never comes", async () => {
     const context = await browser.newContext({ javaScriptEnabled: false });

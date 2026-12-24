@@ -5,10 +5,9 @@ export const defaultMediaSrcResolver: MediaSrcResolver = (value) => {
   const src = value?.trim();
   if (!src) return null;
   if (/^(?:\/|data:|blob:)/.test(src)) return src;
-  if (!/^https?:\/\//.test(src)) return null;
   try {
-    new URL(src); // throws on a malformed address
-    return src;
+    // `new URL` is here only for its throw on a malformed address; its value is not used.
+    return /^https?:\/\//.test(src) && new URL(src) ? src : null;
   } catch {
     return null;
   }
