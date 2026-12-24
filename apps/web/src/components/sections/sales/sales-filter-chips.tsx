@@ -4,6 +4,7 @@ import { MarketingChipStrip } from "@/components/marketing/marketing-chip-strip"
 import type { CalendarSalesUrlState } from "@/lib/marketing/sales-calendar-params";
 import { calendarSalesHrefFromState } from "@/lib/marketing/sales-calendar-params";
 import { getSaleDeliveryModeLabel } from "@/lib/sale-type-presentation";
+import { SALE_HOW_TO_BID_WORDS } from "@auction/domain/sale-words";
 import { FilterChip } from "@auction/ui/lax/filter-chip";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@auction/ui/lax/menu";
 import Link from "next/link";
@@ -26,7 +27,7 @@ export function SalesFilterChips({ state, categories }: Props) {
       ? getSaleDeliveryModeLabel("online")
       : state.deliveryMode === "onsite"
         ? getSaleDeliveryModeLabel("onsite")
-        : "Auction type";
+        : SALE_HOW_TO_BID_WORDS.title;
 
   const locationLabel =
     state.location === "all"

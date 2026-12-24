@@ -3,6 +3,7 @@ import {
   type CalendarRowFilters,
   applyCalendarRowFilters,
 } from "@/lib/marketing/sales-calendar-filter-utils";
+import { saleOffersHowToBid } from "@auction/domain/sale-words";
 
 /** What the calendar rail counts beside its options. */
 export type SalesFacetCounts = {
@@ -69,8 +70,8 @@ export function countSaleFacets(rows: SaleListRow[], filters: SalesFacetFilters)
   const departments = inScope(rows, withoutGroup(filters, "department"));
   return {
     delivery: {
-      online: delivery.filter((r) => r.sale.deliveryMode === "online").length,
-      onsite: delivery.filter((r) => r.sale.deliveryMode === "onsite").length,
+      online: delivery.filter((r) => saleOffersHowToBid(r.sale, "online")).length,
+      onsite: delivery.filter((r) => saleOffersHowToBid(r.sale, "onsite")).length,
     },
     location: {
       online: location.filter((r) => r.sale.deliveryMode === "online").length,

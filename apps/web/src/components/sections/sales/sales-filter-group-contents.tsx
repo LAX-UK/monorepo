@@ -6,7 +6,7 @@ import type { SalesFacetCounts } from "@/lib/marketing/sales-calendar-facets";
 import type { CalendarSalesUrlState } from "@/lib/marketing/sales-calendar-params";
 import { calendarSalesHrefFromState } from "@/lib/marketing/sales-calendar-params";
 import type { SalesFilterSidebarGroupValue } from "@/lib/marketing/sales-filter-sidebar-catalog";
-import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
+import { HOW_TO_BID_OPTIONS, SALE_HOW_TO_BID_WORDS } from "@auction/domain/sale-words";
 
 const MONTHS = [
   { n: 1, label: "January" },
@@ -46,6 +46,7 @@ const SORTS = [
  */
 function FilterCheckbox({
   label,
+  note,
   count,
   active,
   onHref,
@@ -53,6 +54,7 @@ function FilterCheckbox({
   onClick,
 }: {
   label: string;
+  note?: string | null;
   count: number | undefined;
   active: boolean;
   onHref: string;
@@ -63,6 +65,7 @@ function FilterCheckbox({
     <SalesFilterLinkRow
       kind="checkbox"
       label={label}
+      {...(note ? { note } : {})}
       count={count}
       checked={active}
       href={active ? offHref : onHref}
@@ -97,18 +100,17 @@ export function SalesFilterGroupContents({
     case "delivery":
       return (
         <>
-          {(
-            [
-              ["online", SALE_FORMAT_WORDS.online.label, facets?.delivery.online],
-              ["onsite", SALE_FORMAT_WORDS.onsite.label, facets?.delivery.onsite],
-            ] as const
-          ).map(([mode, label, count]) => (
+          <p className="m-0 pb-1 font-body text-xs text-on-surface-variant">
+            {SALE_HOW_TO_BID_WORDS.helper}
+          </p>
+          {HOW_TO_BID_OPTIONS.map((way) => (
             <FilterCheckbox
-              key={mode}
-              label={label}
-              count={count}
-              active={state.deliveryMode === mode}
-              onHref={calendarSalesHrefFromState(state, { deliveryMode: mode, ...clear })}
+              key={way}
+              label={SALE_HOW_TO_BID_WORDS.options[way].label}
+              note={SALE_HOW_TO_BID_WORDS.options[way].note}
+              count={facets?.delivery[way]}
+              active={state.deliveryMode === way}
+              onHref={calendarSalesHrefFromState(state, { deliveryMode: way, ...clear })}
               offHref={calendarSalesHrefFromState(state, { deliveryMode: "all", ...clear })}
               {...link}
             />

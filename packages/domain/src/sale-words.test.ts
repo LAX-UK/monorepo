@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import { SALE_FORMAT_STAFF_WORDS } from "./sale-staff-words.js";
 import {
   SALE_FORMAT_WORDS,
+  SALE_HOW_TO_BID_WORDS,
   SALE_PLATFORM_WORDS,
   isPartnerBiddingPlatform,
   saleFormatHomeLine,
   saleFormatOneLine,
+  saleOffersHowToBid,
   salePlatformWords,
 } from "./sale-words.js";
 
@@ -131,5 +133,27 @@ describe("SALE_FORMAT_STAFF_WORDS", () => {
       expect(new Set(words).size, role).toBe(saleDeliveryModes.length);
       for (const word of words) expect(word).toBeTruthy();
     }
+  });
+});
+
+describe("how you can bid", () => {
+  it("words the filter from the format and platform tables", () => {
+    expect(SALE_HOW_TO_BID_WORDS.title).toBe("How you can bid");
+    expect(SALE_HOW_TO_BID_WORDS.options.online.label).toBe(SALE_FORMAT_WORDS.online.label);
+    expect(SALE_HOW_TO_BID_WORDS.options.onsite.label).toBe(SALE_FORMAT_WORDS.onsite.label);
+    expect(SALE_HOW_TO_BID_WORDS.options.online.note).toBe("Includes sales on ATG");
+  });
+
+  it("puts a hybrid sale under both options and an ATG sale under online only", () => {
+    expect(saleOffersHowToBid({ deliveryMode: "hybrid" }, "online")).toBe(true);
+    expect(saleOffersHowToBid({ deliveryMode: "hybrid" }, "onsite")).toBe(true);
+    expect(saleOffersHowToBid({ deliveryMode: "online" }, "onsite")).toBe(false);
+    expect(saleOffersHowToBid({ deliveryMode: "onsite" }, "online")).toBe(false);
+    expect(saleOffersHowToBid({ deliveryMode: "online", sellingPlatform: "atg" }, "online")).toBe(
+      true,
+    );
+    expect(saleOffersHowToBid({ deliveryMode: "onsite", sellingPlatform: "atg" }, "onsite")).toBe(
+      false,
+    );
   });
 });

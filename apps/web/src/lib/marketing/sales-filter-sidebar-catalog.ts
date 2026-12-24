@@ -1,6 +1,8 @@
+import { SALE_HOW_TO_BID_WORDS } from "@auction/domain/sale-words";
+
 /** Accordion `value` + human label for the sales calendar filter sidebar (data only). */
 export const SALES_FILTER_SIDEBAR_GROUPS = [
-  { value: "delivery", title: "Auction type" },
+  { value: "delivery", title: SALE_HOW_TO_BID_WORDS.title },
   { value: "location", title: "Location" },
   { value: "sort", title: "Sort by date" },
   { value: "price", title: "Price" },

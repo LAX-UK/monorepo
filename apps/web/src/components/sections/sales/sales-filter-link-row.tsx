@@ -4,7 +4,7 @@ import { FOCUS_RING } from "@/lib/marketing/chrome";
 import { cn } from "@auction/ui/lib/utils";
 import { Check, CircleIcon } from "lucide-react";
 import Link from "next/link";
-import type { KeyboardEvent } from "react";
+import { type KeyboardEvent, useId } from "react";
 
 /**
  * The sales rail's option row: a real link to the filtered address, so every value is in the
@@ -16,6 +16,8 @@ export type SalesFilterLinkRowProps = {
   label: string;
   /** Where choosing the option goes; when `checked`, the address with it taken off. */
   href: string;
+  /** A muted second line under the label, e.g. what else the option includes. */
+  note?: string | undefined;
   /** Sales the option would give; absent when counts could not be made. */
   count?: number | undefined;
   checked: boolean;
@@ -44,6 +46,7 @@ function chooseWithSpace(event: KeyboardEvent<HTMLAnchorElement>) {
 
 export function SalesFilterLinkRow({
   label,
+  note,
   href,
   count,
   checked,
@@ -51,6 +54,7 @@ export function SalesFilterLinkRow({
   onClick,
 }: SalesFilterLinkRowProps) {
   const isCheckbox = kind === "checkbox";
+  const noteId = useId();
   const unavailable = !checked && count === 0;
   // The count is part of the name ("Paintings, 12"); one string, so no stray space before the comma.
   const name = count !== undefined ? `${label}, ${count}` : undefined;
@@ -81,7 +85,14 @@ export function SalesFilterLinkRow({
           unavailable ? "cursor-not-allowed text-on-surface-variant opacity-70" : "cursor-pointer",
         )}
       >
-        <span>{label}</span>
+        <span className="flex flex-col">
+          <span>{label}</span>
+          {note ? (
+            <span id={noteId} className="font-body text-xs text-on-surface-variant">
+              {note}
+            </span>
+          ) : null}
+        </span>
         {count !== undefined ? (
           <span
             aria-hidden="true"
@@ -115,6 +126,7 @@ export function SalesFilterLinkRow({
       aria-checked={isCheckbox ? checked : undefined}
       aria-current={!isCheckbox && checked ? "true" : undefined}
       aria-label={name}
+      aria-describedby={note ? noteId : undefined}
       onKeyDown={isCheckbox ? chooseWithSpace : undefined}
       {...(onClick ? { onClick } : {})}
       className={rowClass}

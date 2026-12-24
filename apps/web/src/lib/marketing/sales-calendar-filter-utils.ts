@@ -1,4 +1,5 @@
 import type { SaleListRow } from "@/lib/data/http/sales.server";
+import { saleOffersHowToBid } from "@auction/domain/sale-words";
 import type { SaleDeliveryMode } from "@auction/types";
 
 export type CalendarRowFilters = {
@@ -27,11 +28,17 @@ function lotPriceInRange(
   return true;
 }
 
+/** The "How you can bid" filter: a sale in the room and online matches both options. */
+function matchesDelivery(sale: SaleListRow["sale"], mode: SaleDeliveryMode): boolean {
+  if (mode === "hybrid") return sale.deliveryMode === "hybrid";
+  return saleOffersHowToBid(sale, mode);
+}
+
 /** Client/server-safe row filter for query params not yet supported by `GET /sales`. */
 export function applyCalendarRowFilters(rows: SaleListRow[], f: CalendarRowFilters): SaleListRow[] {
   return rows.filter((row) => {
     const { sale } = row;
-    if (f.deliveryMode && f.deliveryMode !== "all" && sale.deliveryMode !== f.deliveryMode) {
+    if (f.deliveryMode && f.deliveryMode !== "all" && !matchesDelivery(sale, f.deliveryMode)) {
       return false;
     }
     if (f.location && f.location !== "all") {

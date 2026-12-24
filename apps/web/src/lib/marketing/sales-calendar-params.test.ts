@@ -58,6 +58,9 @@ describe("calendar facet labels", () => {
     expect(calendarDeliveryLabel("online")).toBe("Online");
     expect(calendarDeliveryLabel("onsite")).toBe("In the room");
     expect(calendarDeliveryLabel("all")).toBeNull();
+    // The active chip is the option's label.
+    const chips = buildCalendarActiveFilterChips({ ...baseState, deliveryMode: "online" }, []);
+    expect(chips.map((c) => c.label)).toContain("Online");
     expect(calendarLocationLabel("online")).toBe(calendarDeliveryLabel("online"));
     expect(calendarLocationLabel("london")).toBe("London");
     expect(calendarLocationLabel("all")).toBeNull();

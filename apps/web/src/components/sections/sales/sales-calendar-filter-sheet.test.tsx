@@ -36,7 +36,12 @@ describe("SalesCalendarFilterSheet", () => {
     );
 
     clickFirstButton(/Filters/i);
-    expect(screen.getAllByText("Auction type").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("How you can bid").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Auction type")).toBeNull();
+    expect(
+      screen.getAllByText("Sales in the room and online appear under both.").length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText("Includes sales on ATG").length).toBeGreaterThan(0);
     clickFirstButton("Show 8 sales");
   });
 
