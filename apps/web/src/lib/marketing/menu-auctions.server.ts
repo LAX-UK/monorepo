@@ -10,6 +10,7 @@ import type { MenuAuctions } from "@/lib/marketing/menu-auctions";
 import {
   type MenuCategoryReader,
   type MenuSalesReader,
+  OPEN_MENU_SALES_QUERY,
   composeMenuAuctions,
 } from "@/lib/marketing/menu-auctions.composer";
 import { cache } from "react";
@@ -30,6 +31,12 @@ const readMenuSales: MenuSalesReader = async (query) => {
   return readListEnvelope(body, saleListRowSchema, "GET /sales").rows;
 };
 
+/**
+ * The open sales the Auctions menu reads, once per request. My bids reads the same list for its
+ * ATG pointer, so both go through the same fetch and the shared Next data cache entry.
+ */
+export const readOpenMenuSales = cache(() => readMenuSales(OPEN_MENU_SALES_QUERY));
+
 /** The public categories (the five-minute menu window). */
 const readMenuCategories: MenuCategoryReader = async () => {
   const res = await catalogueFetch(
@@ -44,5 +51,9 @@ const readMenuCategories: MenuCategoryReader = async () => {
 
 /** The Auctions menu's tiles, once per request; `null` means the plain link list. */
 export const loadCachedMenuAuctions = cache(
-  (): Promise<MenuAuctions | null> => composeMenuAuctions(readMenuSales, readMenuCategories),
+  (): Promise<MenuAuctions | null> =>
+    composeMenuAuctions(
+      (query) => (query === OPEN_MENU_SALES_QUERY ? readOpenMenuSales() : readMenuSales(query)),
+      readMenuCategories,
+    ),
 );

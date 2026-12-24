@@ -38,9 +38,15 @@ describe("hasOpenAtgSale", () => {
     expect(hasOpenAtgSale([atgRow({ endTime: at(-1) })], NOW)).toBe(true);
   });
 
-  it("is false once ATG has ended every lot or staff closed the sale", () => {
-    expect(hasOpenAtgSale([atgRow({ atgBiddingClosed: true })], NOW)).toBe(false);
+  it("is true once ATG has ended every lot but staff have not closed the sale", () => {
+    expect(hasOpenAtgSale([atgRow({ atgBiddingClosed: true })], NOW)).toBe(true);
+  });
+
+  it("is false once staff have closed the sale", () => {
     expect(hasOpenAtgSale([atgRow({ atgAuctionState: "ended" })], NOW)).toBe(false);
+    expect(
+      hasOpenAtgSale([atgRow({ atgAuctionState: "ended", atgBiddingClosed: true })], NOW),
+    ).toBe(false);
   });
 
   it("ignores lax bid sales and an empty list", () => {

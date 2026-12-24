@@ -12,14 +12,15 @@ export type AtgBidsPointerVm = {
 };
 
 /**
- * Whether a published ATG sale is upcoming or open for bidding: before its start, live, or past
- * its end with lots still open. A sale ATG has finished or staff closed no longer takes bids there.
+ * Whether a published ATG sale still has bids to find at ATG: before its start, live, past its
+ * end with lots still open, or finished (every lot ended, sale not yet closed by staff), when
+ * winners are still pointed to ATG. Only a sale staff have closed no longer counts.
  */
 export function hasOpenAtgSale(rows: readonly SaleListRow[], now: Date): boolean {
   return rows.some(({ sale }) => {
     if (sale.sellingPlatform !== "atg") return false;
     const phase = atgSalePhase(sale, now);
-    return phase === "before" || phase === "live" || phase === "closing";
+    return phase === "before" || phase === "live" || phase === "closing" || phase === "finished";
   });
 }
 

@@ -1,11 +1,12 @@
-import { PanelPartnerLink } from "@/components/marketing/atg-panel-extras";
+import { OutboundMark } from "@/components/marketing/outbound-mark";
 import type { AtgBidsPointerVm } from "@/lib/bid/atg-bids-pointer";
+import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import { Notice } from "@auction/ui/lax/notice";
 
 /**
- * The one quiet row on My bids that says where bids in ATG sales are. The address is the same
- * outbound link the ATG sale panel uses: this tab, with the outbound arrow. A server component,
- * handed to the list as a slot so the list's client code does not carry it.
+ * The one quiet row on My bids that says where bids in ATG sales are. The address is a sentence
+ * link with the outbound arrow, opened in this tab like the ATG sale panel's links. A server
+ * component, handed to the list as a slot so the list's client code does not carry it.
  */
 export function AtgBidsPointer({ pointer }: { pointer: AtgBidsPointerVm }) {
   return (
@@ -15,7 +16,10 @@ export function AtgBidsPointer({ pointer }: { pointer: AtgBidsPointerVm }) {
       title={
         <>
           {pointer.lead}
-          <PanelPartnerLink href={pointer.href} label={pointer.linkText} />
+          <InlineTextLink href={pointer.href}>
+            {pointer.linkText}
+            <OutboundMark />
+          </InlineTextLink>
         </>
       }
     />

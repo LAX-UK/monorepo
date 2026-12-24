@@ -45,18 +45,59 @@ function renderView(offersSales: boolean, pointer?: ReactNode) {
 
 describe("BidsView pointer row", () => {
   const row = <p>pointer row</p>;
-
-  it("shows above the list, with bids and in the empty state", () => {
-    renderView(true, row);
-    expect(screen.getByText("pointer row")).toBeInTheDocument();
-  });
-
-  it("shows when the filter leaves nothing", () => {
+  const draw = (query: Record<string, string>, pointer: ReactNode = row) =>
     render(
       <BidsView
         vm={vm}
         registrations={undefined}
-        query={parseBidsListQuery({ q: "zzz", view: "won" })}
+        query={parseBidsListQuery(query)}
+        organisation={null}
+        shared={false}
+        offersSales
+        bidBlockedReason={null}
+        userId={null}
+        pointer={pointer}
+      />,
+    );
+
+  it("is drawn with the Active view's empty state", () => {
+    renderView(true, row);
+    expect(screen.getByText("pointer row")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "No open bids" })).toBeInTheDocument();
+  });
+
+  it("is drawn when the filter leaves nothing", () => {
+    draw({ q: "zzz", tab: "won" });
+    expect(screen.getByText("pointer row")).toBeInTheDocument();
+    expect(screen.queryByText("Harbour Light")).not.toBeInTheDocument();
+  });
+
+  it("comes before the tabs and the list in the Won view with rows", () => {
+    const rowCard = {
+      id: "w1",
+      lotId: "lot-w1",
+      href: null,
+      image: null,
+      title: "Harbour Light",
+      lotLabel: "Lot 1",
+      saleId: "s1",
+      saleTitle: "Sale s1",
+      placedBy: null,
+      placementNote: null,
+      status: "won",
+      statusLabel: "Won",
+      figures: [],
+      closes: null,
+      next: null,
+      more: [],
+      closesAt: 0,
+      amount: 0,
+    } as MyBidCardVm;
+    render(
+      <BidsView
+        vm={{ ...vm, cardsByTab: { active: [], won: [rowCard], lost: [] } }}
+        registrations={undefined}
+        query={parseBidsListQuery({ tab: "won" })}
         organisation={null}
         shared={false}
         offersSales
@@ -65,7 +106,11 @@ describe("BidsView pointer row", () => {
         pointer={row}
       />,
     );
-    expect(screen.getByText("pointer row")).toBeInTheDocument();
+    const rowEl = screen.getByText("pointer row");
+    const tabs = screen.getByRole("navigation", { name: "Bids" });
+    const bid = screen.getByText("Harbour Light");
+    expect(rowEl.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(rowEl.compareDocumentPosition(bid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("is absent when none is given", () => {

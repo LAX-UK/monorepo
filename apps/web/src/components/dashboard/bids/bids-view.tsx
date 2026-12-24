@@ -171,8 +171,8 @@ export function BidsView({
 
   return (
     <div className="flex flex-col gap-4">
-      {toolbar}
       {pointer}
+      {toolbar}
       {view === "sales" ? (
         <SalesList
           rows={registrationRows}
