@@ -34,7 +34,7 @@ export function AdaptiveFrameImage({
   priority,
   preview,
 }: Props) {
-  const { imgRef, onImageLoad } = useAdaptiveMediaImageProps();
+  const frame = useAdaptiveMediaImageProps();
 
   return (
     <MediaImage
@@ -44,8 +44,7 @@ export function AdaptiveFrameImage({
       monogram={monogram}
       sizes={sizes}
       className={className}
-      imgRef={imgRef}
-      onImageLoad={onImageLoad}
+      {...frame}
       priority={priority}
       {...preview}
       crossOrigin="anonymous"
