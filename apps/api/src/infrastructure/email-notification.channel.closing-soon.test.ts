@@ -5,19 +5,6 @@ import type { ClosingSoonEmailPlanner } from "../services/closing-soon/closing-s
 import type { NotificationPayload } from "../services/interfaces/notification-channel.js";
 import { EmailNotificationChannel } from "./email-notification.channel.js";
 
-const gate = vi.hoisted(() => ({ open: false }));
-
-// The closing-soon template is still listed as not sent yet; these tests open the gate to prove
-// what the channel would do once step 3 removes it.
-vi.mock("@auction/persistence/lib", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@auction/persistence/lib")>();
-  return {
-    ...actual,
-    emailTemplateIsSent: (template: string) =>
-      template === "lot-closing-soon" ? gate.open : actual.emailTemplateIsSent(template),
-  };
-});
-
 const USER_ID = "2f1c1a1e-7a0e-4c53-9d0b-6f1a2b3c4d5e";
 const LOT_ID = "9b7d0a52-1f43-4b7a-8a55-0c2f6e1d3a90";
 const NOW = new Date("2026-11-12T17:00:00Z");
@@ -73,18 +60,16 @@ const sendPlan = {
 };
 
 describe("EmailNotificationChannel closing soon", () => {
-  it("is gated: while the template is listed as not sent, nothing is built or queued", async () => {
-    gate.open = false;
+  it("is sent: the template is no longer listed as not sent, so an eligible alert is built and queued", async () => {
     const { channel, enqueued, planner } = setup(async () => sendPlan as never);
-    expect(channel.supports("lot_ending_soon")).toBe(false);
-    expect(channel.supports("watchlist_ending_soon")).toBe(false);
+    expect(channel.supports("lot_ending_soon")).toBe(true);
+    expect(channel.supports("watchlist_ending_soon")).toBe(true);
     await channel.send(USER_ID, payload("lot_ending_soon"));
-    expect(planner.plan).not.toHaveBeenCalled();
-    expect(enqueued).toEqual([]);
+    expect(planner.plan).toHaveBeenCalledTimes(1);
+    expect(enqueued).toHaveLength(1);
   });
 
   it("queues the planned email with the per-lot key, an opt-out link and the manage link", async () => {
-    gate.open = true;
     const { channel, enqueued, markSent } = setup(async () => sendPlan as never);
     await channel.send(USER_ID, payload("lot_ending_soon"));
     expect(enqueued).toHaveLength(1);
@@ -99,14 +84,12 @@ describe("EmailNotificationChannel closing soon", () => {
   });
 
   it("gives a watcher's alert the same email with a watcher opt-out token", async () => {
-    gate.open = true;
     const { channel, enqueued } = setup(async () => sendPlan as never);
     await channel.send(USER_ID, payload("watchlist_ending_soon"));
     expect(enqueued).toHaveLength(1);
   });
 
   it("queues nothing when the planner skips (for example the person's own hour reminder)", async () => {
-    gate.open = true;
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     const { channel, enqueued, markSent } = setup(async () => ({
       kind: "skip",
@@ -123,7 +106,6 @@ describe("EmailNotificationChannel closing soon", () => {
   });
 
   it("never marks a lot sent when queuing fails, and gives the run back so a later row can send", async () => {
-    gate.open = true;
     const { channel, markSent, releaseClaim } = setup(async () => sendPlan as never);
     (channel as unknown as { email: IEmailService }).email = {
       enqueue: async () => {
@@ -136,7 +118,6 @@ describe("EmailNotificationChannel closing soon", () => {
   });
 
   it("keeps the original queuing error when giving the run back also fails", async () => {
-    gate.open = true;
     const { channel, markSent, releaseClaim } = setup(async () => sendPlan as never);
     releaseClaim.mockRejectedValueOnce(new Error("redis down"));
     (channel as unknown as { email: IEmailService }).email = {
@@ -155,7 +136,6 @@ describe("EmailNotificationChannel closing soon", () => {
   });
 
   it("passes the alert's type and each lot's account to the planner so mutes can apply", async () => {
-    gate.open = true;
     const { channel, planner } = setup(async () => sendPlan as never);
     await channel.send(USER_ID, {
       ...payload("lot_ending_soon"),

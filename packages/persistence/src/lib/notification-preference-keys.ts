@@ -372,7 +372,7 @@ export function whatsappPreferenceKey(type: string): keyof NotificationPreferenc
  * Templates that are built and mapped but not sent yet: the email channel skips them and their
  * switches still read as having no email behind them. Remove a template here when its sender ships.
  */
-const TEMPLATES_NOT_SENT_YET: ReadonlySet<string> = new Set(["lot-closing-soon"]);
+const TEMPLATES_NOT_SENT_YET: ReadonlySet<string> = new Set([]);
 
 /** True when the template is one the email channel actually sends. */
 export function emailTemplateIsSent(template: string): boolean {

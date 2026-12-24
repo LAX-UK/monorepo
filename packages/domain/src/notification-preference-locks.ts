@@ -37,6 +37,5 @@ export function withLockedPreferencesOn<T extends Partial<Record<string, unknown
  * Remove a key here when a sender for it ships.
  */
 export const EMAIL_NOT_SENT_PREFERENCES = [
-  "endingSoonEmail",
   "lostEmail",
 ] as const satisfies readonly (keyof NotificationPreference)[];

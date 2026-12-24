@@ -97,23 +97,26 @@ describe("AlertsSettings identity and registration rows", () => {
 });
 
 describe("AlertsSettings alerts that are not emailed", () => {
-  it("shows a dash with Not sent by email, not an Email switch, for Lot closing soon and A lot sold to someone else", () => {
+  it("shows a dash with Not sent by email, not an Email switch, for A lot sold to someone else", () => {
     render(<AlertsSettings initial={prefs} initialEngine={engine} />);
-    for (const label of ["Lot closing soon", "A lot sold to someone else"]) {
-      expect(screen.queryByRole("switch", { name: `${label} by email` })).not.toBeInTheDocument();
-      expect(screen.getByRole("switch", { name: `${label} by app` })).toBeInTheDocument();
-    }
-    expect(screen.getAllByRole("img", { name: "Not sent by email" })).toHaveLength(2);
+    const label = "A lot sold to someone else";
+    expect(screen.queryByRole("switch", { name: `${label} by email` })).not.toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: `${label} by app` })).toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: "Not sent by email" })).toHaveLength(1);
+  });
+
+  it("shows the Email switch for Lot closing soon, which is now emailed", () => {
+    render(<AlertsSettings initial={prefs} initialEngine={engine} />);
+    expect(screen.getByRole("switch", { name: "Lot closing soon by email" })).toBeInTheDocument();
   });
 
   it("keeps the stored preference when the cell is a dash", () => {
-    const row = ALERT_ROWS.find((r) => r.id === "closing") as AlertRow;
+    const row = ALERT_ROWS.find((r) => r.id === "lost") as AlertRow;
     expect(alertCell(row, "email", DEFAULT_NOTIFICATION_PREFERENCES_FORM_VALUES)).toEqual({
       kind: "none",
     });
     expect(
-      withAlertCell(DEFAULT_NOTIFICATION_PREFERENCES_FORM_VALUES, row, "email", false)
-        .endingSoonEmail,
+      withAlertCell(DEFAULT_NOTIFICATION_PREFERENCES_FORM_VALUES, row, "email", false).lostEmail,
     ).toBe(false);
   });
 
