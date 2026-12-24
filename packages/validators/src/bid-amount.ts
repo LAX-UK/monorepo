@@ -10,11 +10,11 @@ function hasAtMostTwoDecimalPlaces(n: number): boolean {
 
 const TWO_DECIMALS = { message: "Amount must have at most 2 decimal places" };
 
-const PLAIN_DECIMAL = /^\d+(\.\d{1,2})?$/;
+const PLAIN_DECIMAL = /^\d+(\.\d+)?$/;
 
 /**
  * The one place a bid amount body value is read. A number passes through; a string is read only if
- * it is a plain decimal (digits, an optional single '.', at most 2 decimals). Everything else
+ * it is a plain decimal (digits and an optional single '.' with digits after it; the two-decimals check follows). Everything else
  * (booleans, hex, exponent notation, arrays, objects, empty or blank strings) is handed on
  * unchanged so the number check below refuses it with the usual typed error.
  */

@@ -24,44 +24,27 @@ const AMOUNT_BODIES = [
   {
     name: "placeBidSchema maxAutoBidAmount",
     parse: (amount: unknown) =>
-      placeBidSchema.safeParse({
-        lotId: id,
-        amount: 10,
-        maxAutoBidAmount: amount,
-      }),
+      placeBidSchema.safeParse({ lotId: id, amount: 10, maxAutoBidAmount: amount }),
   },
   {
     name: "placeBidSchema autoBidStepAmount",
     parse: (amount: unknown) =>
-      placeBidSchema.safeParse({
-        lotId: id,
-        amount: 10,
-        autoBidStepAmount: amount,
-      }),
+      placeBidSchema.safeParse({ lotId: id, amount: 10, autoBidStepAmount: amount }),
   },
   {
     name: "setAutoBidBodySchema maximum",
     parse: (amount: unknown) =>
-      setAutoBidBodySchema.safeParse({
-        maxAutoBidAmount: amount,
-        autoBidStepAmount: 10,
-      }),
+      setAutoBidBodySchema.safeParse({ maxAutoBidAmount: amount, autoBidStepAmount: 10 }),
   },
   {
     name: "setAutoBidBodySchema step",
     parse: (amount: unknown) =>
-      setAutoBidBodySchema.safeParse({
-        maxAutoBidAmount: 10,
-        autoBidStepAmount: amount,
-      }),
+      setAutoBidBodySchema.safeParse({ maxAutoBidAmount: 10, autoBidStepAmount: amount }),
   },
   {
     name: "scheduleAbsenteeBidBodySchema",
     parse: (amount: unknown) =>
-      scheduleAbsenteeBidBodySchema.safeParse({
-        buyerLegalEntityId: id,
-        maxAmount: amount,
-      }),
+      scheduleAbsenteeBidBodySchema.safeParse({ buyerLegalEntityId: id, maxAmount: amount }),
   },
   {
     name: "adminTelephonePlaceBidBodySchema amount",
@@ -178,12 +161,19 @@ describe("coercedBidMoneyAmount (staff bodies)", () => {
     "5.",
     "1,000",
     "1_000",
-    "5.123",
     "1..2",
     null,
     undefined,
   ])("refuses %j", (input) => {
     expect(coercedBidMoneyAmount.safeParse(input).success).toBe(false);
+  });
+
+  it("gives a string with more than two decimals the two-decimals message", () => {
+    const result = coercedBidMoneyAmount.safeParse("5.123");
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toBe("Amount must have at most 2 decimal places");
+    }
   });
 
   it("still holds the technical maximum on a string", () => {
@@ -218,10 +208,7 @@ describe("the large bid confirmation field", () => {
   it("is optional on every bid request that takes it", () => {
     expect(placeBidSchema.safeParse({ lotId: id, amount: 10 }).success).toBe(true);
     expect(
-      setAutoBidBodySchema.safeParse({
-        maxAutoBidAmount: 10,
-        autoBidStepAmount: 1,
-      }).success,
+      setAutoBidBodySchema.safeParse({ maxAutoBidAmount: 10, autoBidStepAmount: 1 }).success,
     ).toBe(true);
   });
 
