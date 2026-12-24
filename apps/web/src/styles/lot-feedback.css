@@ -1,0 +1,81 @@
+/*
+ * Feedback on a timed lot (docs/design/motion-coverage.md, MC8). Every cue here is CSS on an
+ * attribute that is set when something changes, so no route draws a longer class string or runs a
+ * timer. All of it is opacity on the compositor, over `--lax-motion-highlight` or
+ * `--lax-motion-enter`: nothing is laid out again, and the figure's own colour and digits never
+ * move (a number is a fact, not an effect).
+ *
+ *   data-clock-tint  the closing-time fact, after a late bid moved the close.
+ *   data-bid-tint    the current bid on the lot page, after someone else took the lead.
+ *   data-bid-placed  the bid dialog's button once the bid is in.
+ *
+ * The two tints are set by the lot page's lazy time effects (use-lot-feedback.ts) and carry 1 or 2,
+ * switching with each change. 1 runs one animation and 2 an identical one under another name, so
+ * the next change restarts the fade with no script and no new element. The reading a page opens
+ * with carries neither.
+ *
+ * Reduced motion (the OS setting, and Bid's in-app switch): no tint at all. The page already says
+ * the same in words (the live announcement and the figure itself), so nothing is lost.
+ */
+@layer components {
+  :is([data-clock-tint], [data-bid-tint]) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* The tint sits on its own layer behind the text and fades by opacity alone; it reaches 4px
+     past the figure so the colour has room, and takes no space (absolute, no padding). */
+  :is([data-clock-tint], [data-bid-tint])::before {
+    content: "";
+    position: absolute;
+    inset: 0 -0.25rem;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--lax-info-bg);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* A figure that is a block would otherwise tint the whole row. */
+  span[data-bid-tint][class~="block"] {
+    width: fit-content;
+  }
+
+  [data-clock-tint]::before {
+    background: var(--lax-danger-bg);
+  }
+
+  :is([data-clock-tint="1"], [data-bid-tint="1"])::before {
+    animation: lot-tint-a var(--lax-motion-highlight) var(--lax-ease-out);
+  }
+
+  :is([data-clock-tint="2"], [data-bid-tint="2"])::before {
+    animation: lot-tint-b var(--lax-motion-highlight) var(--lax-ease-out);
+  }
+
+  [data-bid-placed] {
+    animation: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out) backwards;
+  }
+}
+
+@keyframes lot-tint-a {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes lot-tint-b {
+  from {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="force-allow"]) :is([data-clock-tint], [data-bid-tint])::before {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion="force-reduce"] :is([data-clock-tint], [data-bid-tint])::before {
+  animation: none;
+}

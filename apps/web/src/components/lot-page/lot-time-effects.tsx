@@ -2,8 +2,10 @@
 
 import { useAnnounce } from "@/components/lot-page/lot-announcer";
 import { useLotPageViewContext } from "@/components/lot-page/lot-page-view-context";
+import { useLotFeedback } from "@/components/lot-page/use-lot-feedback";
 import { useLotBidHistory } from "@/lib/context/lot-bid-history-provider";
 import { startClosingFetches } from "@/lib/lot-page/closing-result-fallback";
+import { useLotPageViewerOptional } from "@/lib/lot-page/lot-page-viewer-context";
 import {
   newTimeAnnouncementState,
   nextAnnouncementWake,
@@ -16,12 +18,13 @@ import { useEffect, useRef } from "react";
  * What the lot page does about time that is not drawing it: it says the marks (an hour, ten, five,
  * two and one minute), each extension, the close and the result in the page's one live region, and
  * when the clock reaches zero it asks the server for the result if the live connection has not
- * brought it. Draws nothing.
+ * brought it. It also starts the quiet cues on the price block (useLotFeedback). Draws nothing.
  */
 export function LotTimeEffects() {
-  const { live, view } = useLotPageViewContext();
+  const { live, view, currentPrice } = useLotPageViewContext();
   const announce = useAnnounce();
-  const { refreshFromServer } = useLotBidHistory();
+  const { refreshFromServer, leadingBidderId } = useLotBidHistory();
+  const viewerId = useLotPageViewerOptional()?.currentUserId ?? null;
   const state = useRef(newTimeAnnouncementState());
 
   // No clock runs before the first live read: the close is not in the page (CO-7).
@@ -30,6 +33,14 @@ export function LotTimeEffects() {
     : undefined;
   const endMs = closes?.targetMs ?? null;
   const extensions = closes?.extensions ?? 0;
+
+  useLotFeedback({
+    live,
+    lifecycle: view.lifecycle,
+    price: currentPrice,
+    leading: viewerId !== null && leadingBidderId === viewerId,
+    extensions,
+  });
 
   // Wakes at the next mark and at the close, and not otherwise.
   const nowMs = useClockTick(

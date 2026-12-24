@@ -51,6 +51,8 @@ export type BidDialogConfirm =
   | { kind: "ready"; label: string }
   | { kind: "retry"; label: string }
   | { kind: "submitting"; label: string }
+  /** The bid is in: the button says so, as the dialog closes. */
+  | { kind: "placed"; label: string }
   | { kind: "disabled"; label: string; reason: string };
 
 export type BidDialogView = {
@@ -165,6 +167,11 @@ function submittingLabel(input: BidDialogViewInput): string {
   return input.scheduled ? "Saving your maximum…" : "Setting your maximum…";
 }
 
+function placedLabel(input: BidDialogViewInput): string {
+  if (input.state.mode === "next") return "Bid placed";
+  return input.scheduled ? "Maximum saved" : "Maximum set";
+}
+
 function confirmOf(
   input: BidDialogViewInput,
   amount: string | null,
@@ -172,7 +179,8 @@ function confirmOf(
   held: string | null,
 ): BidDialogConfirm {
   const { state, format } = input;
-  if (state.phase === "submitting" || state.phase === "placed") {
+  if (state.phase === "placed") return { kind: "placed", label: placedLabel(input) };
+  if (state.phase === "submitting") {
     return { kind: "submitting", label: submittingLabel(input) };
   }
   if (notice?.remedy.kind === "close") return { kind: "none" };

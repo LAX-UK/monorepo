@@ -114,9 +114,6 @@ const LITERAL_CLASS =
 const KEPT_LITERALS: Record<string, string[]> = {
   // A 1s hero cross-fade between photos: an editorial reveal, not a hover or an enter.
   "components/gallery/parts/gallery-hero.tsx": ["duration-1000", "duration-1000"],
-  // Lot page feedback (MC8, PR 10): the extension tint and the countdown slot.
-  "components/lot-page/lot-fact.tsx": ["duration-[1200ms]"],
-  "components/marketing/countdown-fade-slot.tsx": ["duration-300", "ease-out"],
 };
 
 describe("literal durations on the public site", () => {
