@@ -3,14 +3,14 @@ import { cn } from "@auction/ui/lib/utils";
 import type { ReactNode } from "react";
 
 /**
- * Space between a cover band and the first section, matching the band's own rhythm (pt-10 on a
- * phone, pt-14 from md). It applies only when the title just before this wrapper is a photo or
- * object band whose picture has not failed: a plain title carries its own air, and a failed
- * picture turns the band into the plain title (the same `[data-title-picture-failed]` marker the
- * band's own classes read), so a plain title looks exactly as before.
+ * The shared space under a picture title band, only when the title just before this wrapper is a
+ * photo or object band whose picture has not failed (a plain title carries its own air, and a
+ * failed picture turns the band into the plain title). These are the values of
+ * `AFTER_PICTURE_TITLE` (marketing-ui), written out with the variant so Tailwind finds them;
+ * `info-page.test` pins them together.
  */
 const AFTER_COVER_BAND =
-  "[header:is([data-variant=photo],[data-variant=object]):not(:has([data-title-picture-failed]))~&]:pt-10 md:[header:is([data-variant=photo],[data-variant=object]):not(:has([data-title-picture-failed]))~&]:pt-14";
+  "[header:is([data-variant=photo],[data-variant=object]):not(:has([data-title-picture-failed]))~&]:pt-8 md:[header:is([data-variant=photo],[data-variant=object]):not(:has([data-title-picture-failed]))~&]:pt-10";
 
 type Props = {
   /** The page's title (`InfoPageTitle`), full width. */

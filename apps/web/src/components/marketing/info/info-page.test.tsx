@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { AFTER_PICTURE_TITLE } from "@auction/marketing-ui/page-title/title-look";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { InfoPage } from "./info-page";
@@ -37,8 +38,9 @@ describe("InfoPage cover spacing", () => {
       <InfoPage title={<header data-variant="object">Cover</header>}>x</InfoPage>,
     );
     const content = container.firstElementChild?.lastElementChild as HTMLElement;
-    expect(content.className).toContain(`${BAND}:pt-10`);
-    expect(content.className).toContain(`md:${BAND}:pt-14`);
+    const [mobile, desktop] = AFTER_PICTURE_TITLE.split(" ") as [string, string];
+    expect(content.className).toContain(`${BAND}:${mobile}`);
+    expect(content.className).toContain(`md:${BAND}:${desktop.replace("md:", "")}`);
     // The rule matches this DOM: the content follows an object band with a live picture.
     expect(
       content.matches(
