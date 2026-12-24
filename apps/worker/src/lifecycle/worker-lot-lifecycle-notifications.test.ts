@@ -107,3 +107,75 @@ describe("WorkerLotLifecycleNotifications lot opened", () => {
     error.mockRestore();
   });
 });
+
+describe("WorkerLotLifecycleNotifications ending soon", () => {
+  const NOW = new Date("2026-11-25T17:00:00.000Z");
+  const lotAt = (id: string, minutes: number) =>
+    ({
+      id,
+      title: `Lot ${id}`,
+      saleId: null,
+      endTime: new Date(NOW.getTime() + minutes * 60_000),
+    }) as Lot;
+
+  function buildRun(
+    lots: Lot[],
+    bidders: Record<string, string[]>,
+    watchers: Record<string, string[]>,
+  ) {
+    type Staged = {
+      userId: string;
+      idempotencyKey: string;
+      payload: { type: string; meta?: unknown };
+    };
+    const stage = vi.fn(async (_input: Staged) => true);
+    const notifications = new WorkerLotLifecycleNotifications({
+      repoFactory: {
+        root: {
+          lot: { findActiveByEndTimeBetween: vi.fn(async () => lots) },
+          bid: {
+            listDistinctBidderAccounts: vi.fn(async (lotId: string) =>
+              (bidders[lotId] ?? []).map((userId) => ({ userId, legalEntityId: "acct" })),
+            ),
+          },
+        },
+      } as never,
+      watchlist: {
+        listUserIdsForLot: vi.fn(async (lotId: string) => watchers[lotId] ?? []),
+      } as never,
+      redis: { get: vi.fn(async () => null), set: vi.fn(async () => "OK") } as never,
+      notificationOutbox: { stage } as unknown as INotificationOutboxRepository,
+      saleRepo: {} as never,
+      sellerNotice: {} as never,
+    });
+    return { stage, notifications };
+  }
+
+  it("marks each alert row with every lot alerted for that person in the run, soonest first", async () => {
+    const { stage, notifications } = buildRun(
+      [lotAt("b", 60), lotAt("a", 59), lotAt("c", 60)],
+      { a: ["sam"], b: ["sam"] },
+      { c: ["sam", "kim"] },
+    );
+    await notifications.notifyEndingSoonBuckets(NOW);
+    const rows = stage.mock.calls.map(([input]) => input);
+    const forSam = rows.filter((r) => r.userId === "sam");
+    expect(forSam).toHaveLength(3);
+    for (const row of forSam) {
+      expect(row.payload.meta).toMatchObject({ closingSoon: { runLotIds: ["a", "b", "c"] } });
+    }
+    const forKim = rows.filter((r) => r.userId === "kim");
+    expect(forKim).toHaveLength(1);
+    expect(forKim[0]?.payload.meta).toMatchObject({ closingSoon: { runLotIds: ["c"] } });
+  });
+
+  it("keeps the in-app alert keys and types as they were", async () => {
+    const { stage, notifications } = buildRun([lotAt("a", 60)], { a: ["sam"] }, { a: ["kim"] });
+    await notifications.notifyEndingSoonBuckets(NOW);
+    const rows = stage.mock.calls.map(([input]) => input);
+    expect(rows.map((r) => [r.userId, r.idempotencyKey, r.payload.type])).toEqual([
+      ["sam", "ending_soon:a:sam", "lot_ending_soon"],
+      ["kim", "ending_soon:a:kim", "watchlist_ending_soon"],
+    ]);
+  });
+});

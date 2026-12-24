@@ -8,11 +8,13 @@ import type {
   IUserRepository,
 } from "@auction/persistence/interfaces";
 import { emailTemplateIsSent, notificationTypeToTemplate } from "@auction/persistence/lib";
+import { lotPath } from "@auction/types";
 import {
   OPT_OUT_TYPES,
   type OptOutType,
   createUnsubscribeToken,
 } from "../lib/email-unsubscribe-token.js";
+import type { ClosingSoonEmailPlanner } from "../services/closing-soon/closing-soon-email.planner.js";
 import type {
   INotificationChannel,
   NotificationPayload,
@@ -83,6 +85,8 @@ export class EmailNotificationChannel implements INotificationChannel {
     /** LAX Account's address book: where a person adds the billing address for their invoices. */
     private readonly addressBookUrl: string,
     private readonly now: () => Date = () => new Date(),
+    /** Builds the closing-soon email at send time; without it that email is never built. */
+    private readonly closingSoon: ClosingSoonEmailPlanner | null = null,
   ) {}
 
   supports(type: string): boolean {
@@ -104,6 +108,10 @@ export class EmailNotificationChannel implements INotificationChannel {
       this.now(),
       this.changeZoneUrl,
     );
+    if (template === "lot-closing-soon") {
+      await this.sendClosingSoon(userId, payload, recipient, clock);
+      return;
+    }
     let invoice: PaymentInvoiceDetails | null = null;
     if (template === "payment-invoice") {
       const found = await this.invoiceFor(payload, userId);
@@ -125,6 +133,47 @@ export class EmailNotificationChannel implements INotificationChannel {
     if (template === "payment-invoice" || template === "payment-reminder") {
       await this.copyInvoiceToBilling(template, payload, recipient.email);
     }
+  }
+
+  /**
+   * The closing-soon email, built now from the lot and the person's own bids. A skip is not an
+   * error: the row is done and nothing retries it. Once queued, every lot it covers is marked sent.
+   */
+  private async sendClosingSoon(
+    userId: string,
+    payload: NotificationPayload,
+    recipient: { email: string; name: string },
+    clock: RecipientClock,
+  ) {
+    if (!this.closingSoon || !payload.lotId) return;
+    const plan = await this.closingSoon.plan({
+      userId,
+      legalEntityId: payload.legalEntityId,
+      lotId: payload.lotId,
+      runLotIds: payload.meta?.closingSoon?.runLotIds ?? [payload.lotId],
+      clock,
+      lotUrl: (lot) => `${this.baseUrl()}${lotPath(lot)}`,
+      now: this.now(),
+    });
+    if (plan.kind === "skip") {
+      // Skipped, not failed: the row is acknowledged and not retried.
+      console.info("[closing-soon-email] skipped", { lotId: payload.lotId, reason: plan.reason });
+      return;
+    }
+    await this.email.enqueue({
+      template: "lot-closing-soon",
+      to: recipient.email,
+      userId,
+      category: "transactional",
+      idempotencyKey: plan.idempotencyKey,
+      vars: {
+        ...plan.vars,
+        userName: firstName(recipient.name),
+        unsubscribeUrl: this.unsubscribeUrl(userId, payload.type),
+        manageUrl: this.manageUrl(),
+      },
+    });
+    await this.closingSoon.markSent(plan.coveredKeys);
   }
 
   /**

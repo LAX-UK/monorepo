@@ -8,8 +8,11 @@ import {
 } from "@auction/lax-ecosystem/lax-account-origin";
 import {
   DrizzleBidMembershipReader,
+  DrizzleBidRepository,
   DrizzleInvoiceDetailsRepository,
   DrizzleRecipientZoneReader,
+  DrizzleSaleRepository,
+  DrizzleWatchlistReminderRepository,
 } from "@auction/persistence/repositories";
 import type { Env } from "../env.js";
 import { EmailNotificationChannel } from "../infrastructure/email-notification.channel.js";
@@ -23,13 +26,17 @@ import { WebPushSender } from "../infrastructure/web-push.sender.js";
 import { WhatsappNotificationChannel } from "../infrastructure/whatsapp-notification.channel.js";
 import { createAppLogger, createBaseLogger } from "../lib/logger.js";
 import { recordMoneyPathEvent } from "../middleware/metrics.js";
+import { CacheClosingSoonSentLedger } from "../services/closing-soon/cache-closing-soon-sent-ledger.js";
+import { ClosingSoonEmailPlanner } from "../services/closing-soon/closing-soon-email.planner.js";
 import type { IPushSender } from "../services/interfaces/push.js";
 import type { InvoiceAddressingService } from "../services/invoice-addressing.js";
+import { MediaUrlResolver } from "../services/media-url-resolver.js";
 import { NotificationOutboxProcessor } from "../services/notification-outbox.processor.js";
 import { NotificationOutboxService } from "../services/notification-outbox.service.js";
 import { NotificationDispatcher } from "../services/notification.dispatcher.js";
 import { NotificationService } from "../services/notification.service.js";
 import { QuietHoursChecker } from "../services/quiet-hours.checker.js";
+import { StableSigningPolicy } from "../services/signed-url-policy.js";
 import type { ContainerInfra } from "./create-infra.js";
 import type { ContainerPlatformCore } from "./create-platform-core.js";
 import type { ContainerRepositories } from "./create-repositories.js";
@@ -112,6 +119,22 @@ export function createPlatformNotificationServices(
       resolveLaxAccountOrigin(env.LAX_ACCOUNT_PUBLIC_ORIGIN, env.NODE_ENV),
       "addresses",
     ),
+    () => new Date(),
+    // Built and wired, but the closing-soon template is still listed as not sent yet, so the
+    // channel never reaches the planner until that gate is removed.
+    new ClosingSoonEmailPlanner({
+      lots: repos.lotRepo,
+      sales: new DrizzleSaleRepository(input.db),
+      bids: new DrizzleBidRepository(input.db),
+      reminders: new DrizzleWatchlistReminderRepository(input.db),
+      // The picture sits in an inbox for days, so its link outlasts the usual short signature.
+      images: new MediaUrlResolver(
+        infra.objectStorage,
+        env.STORAGE_READ_MODE,
+        new StableSigningPolicy(Math.max(env.SIGNED_GET_TTL_SEC, 86_400)),
+      ),
+      sent: new CacheClosingSoonSentLedger(infra.cache),
+    }),
   );
   const channels = env.ENABLE_WHATSAPP_CHANNEL
     ? [inAppChannel, pushChannel, emailChannel, new WhatsappNotificationChannel()]

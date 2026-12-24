@@ -86,6 +86,11 @@ export type NotificationPayload = {
     receiptLines?: { lotTitle: string; lotNumber: number | null; amount: string }[];
     /** How a payment was made. */
     paymentMethod?: "card" | "bank_transfer";
+    /**
+     * On a closing-soon alert: every lot alerted for this person in the same run, soonest close
+     * first, so the email can list them together.
+     */
+    closingSoon?: { runLotIds: string[] };
     /** Keeps an email for one fulfilment step from being queued twice. */
     emailIdempotencyKey?: string;
     /** Outbox idempotency key — used by in-app channel to skip duplicate retries. */

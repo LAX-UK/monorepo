@@ -1,0 +1,123 @@
+/**
+ * Rules for the "closing soon" email. The in-app alert goes out about an hour before a timed lot
+ * closes; the email is built later, from the lot as it is then, and these rules decide whether it
+ * should still go and which lots share one email.
+ */
+
+const MINUTE = 60_000;
+
+/** The most lots one email lists; any others are counted ("and 2 more"). */
+export const CLOSING_SOON_LIST_MAX = 5;
+
+/**
+ * The email still says "about an hour" up to this long before the close. A lot a late bid pushed
+ * further out is skipped for now and picked up again at its new one-hour mark.
+ */
+export const CLOSING_SOON_MAX_LEAD_MS = 70 * MINUTE;
+
+export type ClosingSoonSkipReason =
+  /** A live saleroom lot, or a lot with no planned close: its end is decided in the room. */
+  | "not_timed"
+  /** Withdrawn, cancelled, voided, or not open for bids. */
+  | "lot_not_open"
+  /** The lot has already ended: never sent late. */
+  | "already_ended"
+  /** The sale is cancelled, ended or otherwise not running. */
+  | "sale_not_running"
+  /** The person set their own "hour before close" reminder on the lot. */
+  | "own_reminder"
+  /** A late bid moved the close more than an hour away. */
+  | "extended_out_of_window"
+  /** Already sent to this person, alone or in a list. */
+  | "already_sent"
+  /** Listed in another lot's email in the same run. */
+  | "grouped";
+
+export type ClosingSoonLotFacts = {
+  status: "draft" | "scheduled" | "active" | "ended" | "cancelled" | "voided";
+  /** The planned close. */
+  endTime: Date | null;
+  /** Set when a late bid extended the close. */
+  extendedUntil?: Date | null | undefined;
+  /** The lot is in a saleroom (onsite or hybrid) sale, or is room-only. */
+  inRoom: boolean;
+  /** The lot's sale is running (not cancelled or ended); true for a lot with no sale. */
+  saleRunning: boolean;
+  /** The person has an "hour before close" reminder on the lot, sent or still pending. */
+  hasHourReminder: boolean;
+  /** An email for this lot and person has already gone. */
+  alreadySent: boolean;
+};
+
+/** The close that counts now: the extension when a late bid moved it later. */
+export function closingSoonCloseAt(
+  lot: Pick<ClosingSoonLotFacts, "endTime" | "extendedUntil">,
+): Date | null {
+  if (!lot.endTime) return null;
+  const extended = lot.extendedUntil;
+  return extended && extended.getTime() > lot.endTime.getTime() ? extended : lot.endTime;
+}
+
+/** Why the email should not go for this lot and person now, or `null` when it should. */
+export function closingSoonSkipReason(
+  lot: ClosingSoonLotFacts,
+  now: Date,
+): ClosingSoonSkipReason | null {
+  const closeAt = closingSoonCloseAt(lot);
+  if (lot.inRoom || !closeAt) return "not_timed";
+  if (lot.status === "ended") return "already_ended";
+  if (lot.status !== "active") return "lot_not_open";
+  if (!lot.saleRunning) return "sale_not_running";
+  const remaining = closeAt.getTime() - now.getTime();
+  if (remaining <= 0) return "already_ended";
+  if (lot.alreadySent) return "already_sent";
+  if (lot.hasHourReminder) return "own_reminder";
+  if (remaining > CLOSING_SOON_MAX_LEAD_MS) return "extended_out_of_window";
+  return null;
+}
+
+export type ClosingSoonStandingKind = "leading" | "outbid" | "not_bid";
+
+/** Where the person stands on the lot now: leading, outbid, or has not bid. */
+export function closingSoonStanding(input: {
+  hasBid: boolean;
+  leads: boolean;
+}): ClosingSoonStandingKind {
+  if (!input.hasBid) return "not_bid";
+  return input.leads ? "leading" : "outbid";
+}
+
+export type ClosingSoonGroup<T> = {
+  /** Soonest close first, at most `CLOSING_SOON_LIST_MAX`. */
+  listed: T[];
+  /** Further lots in the run, counted rather than listed. */
+  moreCount: number;
+};
+
+/** Orders a person's lots by close and splits them into the listed ones and the "more" count. */
+export function groupClosingSoonLots<T extends { closeAt: Date }>(
+  lots: readonly T[],
+): ClosingSoonGroup<T> {
+  const sorted = [...lots].sort((a, b) => a.closeAt.getTime() - b.closeAt.getTime());
+  return {
+    listed: sorted.slice(0, CLOSING_SOON_LIST_MAX),
+    moreCount: Math.max(0, sorted.length - CLOSING_SOON_LIST_MAX),
+  };
+}
+
+/** The key that makes the email once-only for one lot and person. */
+export function closingSoonEmailKey(lotId: string, userId: string): string {
+  return `ending_soon_email:${lotId}:${userId}`;
+}
+
+/**
+ * The lots one person is alerted about in a run, soonest close first (ties by id), so every row
+ * for the person agrees on which of them leads the shared email.
+ */
+export function closingSoonRunLotIds(
+  entries: readonly { lotId: string; closeAt: Date }[],
+): string[] {
+  return [...entries]
+    .sort((a, b) => a.closeAt.getTime() - b.closeAt.getTime() || a.lotId.localeCompare(b.lotId))
+    .map((e) => e.lotId);
+}

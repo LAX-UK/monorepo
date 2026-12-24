@@ -1,5 +1,6 @@
 import type { ILotEndedSellerNotice } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
+import { closingSoonRunLotIds } from "@auction/domain";
 import type { LotCloseOutcome } from "@auction/lot-lifecycle-app";
 import type { ISaleRepository } from "@auction/persistence/interfaces";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
@@ -49,23 +50,41 @@ export class LotLifecycleNotificationCoordinator {
     const windowStart = new Date(now.getTime() + 59 * 60_000);
     const windowEnd = new Date(now.getTime() + 61 * 60_000);
     const almostEnding = await lots.findActiveByEndTimeBetween(windowStart, windowEnd);
+    // Lots first, then rows: a person with several lots closing in this run gets each row marked
+    // with the whole list, so the closing-soon email can list them together.
+    const staged: { lot: Lot; accounts: Map<string, string>; recipients: Set<string> }[] = [];
     for (const a of almostEnding) {
       const cacheKey = `endingSoonLot:${a.id}`;
       const sent = await this.cache.get(cacheKey);
       if (sent) continue;
       await this.cache.set(cacheKey, "1", 7200);
-      const bidderAccounts = new Map(
+      const accounts = new Map(
         (await bids.listDistinctBidderAccounts(a.id)).map((b) => [b.userId, b.legalEntityId]),
       );
       const watchers = await this.watchlist.listUserIdsForLot(a.id);
-      const recipients = new Set([...bidderAccounts.keys(), ...watchers]);
+      staged.push({ lot: a, accounts, recipients: new Set([...accounts.keys(), ...watchers]) });
+    }
+    const runLots = new Map<string, { lotId: string; closeAt: Date }[]>();
+    for (const { lot, recipients } of staged) {
       for (const uid of recipients) {
-        const account = bidderAccounts.get(uid);
+        runLots.set(uid, [...(runLots.get(uid) ?? []), { lotId: lot.id, closeAt: lot.endTime }]);
+      }
+    }
+    for (const { lot: a, accounts, recipients } of staged) {
+      for (const uid of recipients) {
+        const account = accounts.get(uid);
         const row =
           account === undefined
             ? this.notificationFactory.createWatchlistEndingSoon(a, uid)
             : this.notificationFactory.createEndingSoon(a, uid, account);
-        await this.notificationDispatcher.dispatch(uid, notificationRowToPayload(row));
+        const payload = notificationRowToPayload(row);
+        await this.notificationDispatcher.dispatch(uid, {
+          ...payload,
+          meta: {
+            ...payload.meta,
+            closingSoon: { runLotIds: closingSoonRunLotIds(runLots.get(uid) ?? []) },
+          },
+        });
       }
     }
   }

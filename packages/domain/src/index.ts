@@ -1200,6 +1200,20 @@ export {
   type WatchedLotReminderStep,
 } from "./watched-lot-reminder.js";
 export {
+  CLOSING_SOON_LIST_MAX,
+  CLOSING_SOON_MAX_LEAD_MS,
+  closingSoonCloseAt,
+  closingSoonEmailKey,
+  closingSoonRunLotIds,
+  closingSoonSkipReason,
+  closingSoonStanding,
+  groupClosingSoonLots,
+  type ClosingSoonGroup,
+  type ClosingSoonLotFacts,
+  type ClosingSoonSkipReason,
+  type ClosingSoonStandingKind,
+} from "./closing-soon-email.js";
+export {
   ACTIVITY_EVENT_TYPES,
   ACTIVITY_GROUPS,
   ACTIVITY_RETENTION_MONTHS,

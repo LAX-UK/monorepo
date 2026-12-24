@@ -283,3 +283,50 @@ describe("LotLifecycleNotificationCoordinator", () => {
     expect(stageDispatch).not.toHaveBeenCalled();
   });
 });
+
+describe("LotLifecycleNotificationCoordinator ending soon", () => {
+  it("marks each alert with every lot alerted for the person in the run, soonest first", async () => {
+    const { LotLifecycleNotificationCoordinator } = await import(
+      "./lot-lifecycle-notification.coordinator.js"
+    );
+    const { NotificationFactory } = await import("../notification.factory.js");
+    const now = new Date("2026-11-25T17:00:00.000Z");
+    const lotAt = (id: string, minutes: number) =>
+      baseLot({ id, title: `Lot ${id}`, endTime: new Date(now.getTime() + minutes * 60_000) });
+    const dispatch = vi.fn().mockResolvedValue(undefined);
+    const coordinator = new LotLifecycleNotificationCoordinator(
+      {
+        root: {
+          lot: {
+            findActiveByEndTimeBetween: vi.fn().mockResolvedValue([lotAt("b", 60), lotAt("a", 59)]),
+          },
+          bid: {
+            listDistinctBidderAccounts: vi
+              .fn()
+              .mockResolvedValue([{ userId: "sam", legalEntityId: "acct" }]),
+          },
+        },
+      } as never,
+      { listUserIdsForLot: vi.fn().mockResolvedValue([]) } as never,
+      {
+        get: vi.fn().mockResolvedValue(null),
+        set: vi.fn().mockResolvedValue(undefined),
+        del: vi.fn(),
+      },
+      { dispatch } as never,
+      new NotificationFactory(),
+      null,
+      null,
+      null,
+      {} as never,
+      {} as never,
+    );
+    await coordinator.notifyEndingSoonBuckets(now);
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    for (const [userId, payload] of dispatch.mock.calls) {
+      expect(userId).toBe("sam");
+      expect(payload.type).toBe("lot_ending_soon");
+      expect(payload.meta).toMatchObject({ closingSoon: { runLotIds: ["a", "b"] } });
+    }
+  });
+});
