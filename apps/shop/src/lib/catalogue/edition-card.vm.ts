@@ -5,7 +5,8 @@ import {
   editionGroupSlug,
   groupEditionVersions,
 } from "@/lib/catalogue/edition-work-group";
-import { type PublicArtworkSummary, artworkCardPreview } from "@auction/shop-contracts";
+import type { PublicArtworkSummary } from "@auction/shop-contracts";
+import { artworkCardPreview } from "@auction/shop-contracts/image-preview";
 import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 
 /** The id of the sold-out alert on an edition page, so a card can link straight to it. */

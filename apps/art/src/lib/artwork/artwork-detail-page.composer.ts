@@ -29,12 +29,12 @@ import { seoMetadataDescription, seoMetadataTitle } from "@/lib/seo/seo-metadata
 import { GALLERY_CONTACT, type JsonLd } from "@auction/branding";
 import { marketingArtistFactsLine, marketingRailHasEnough } from "@auction/marketing-ui";
 import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
-import {
-  type PublicArtistDetail,
-  type PublicArtworkDetail,
-  type PublicArtworkSummary,
-  artworkImagePreview,
+import type {
+  PublicArtistDetail,
+  PublicArtworkDetail,
+  PublicArtworkSummary,
 } from "@auction/shop-contracts";
+import { artworkImagePreview } from "@auction/shop-contracts/image-preview";
 import {
   ARTWORK_FAQS,
   type ArtworkBreadcrumbItem,

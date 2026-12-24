@@ -3,11 +3,8 @@ import {
   isArtworkEnquiryAvailable,
   resolveArtworkPriceLabel,
 } from "@/lib/presenters/artwork-commerce.presenter";
-import {
-  type PortalSavedArtwork,
-  type PublicArtworkSummary,
-  artworkCardPreview,
-} from "@auction/shop-contracts";
+import type { PortalSavedArtwork, PublicArtworkSummary } from "@auction/shop-contracts";
+import { artworkCardPreview } from "@auction/shop-contracts/image-preview";
 
 export type CatalogueArtworkCardVm = {
   slug: string;

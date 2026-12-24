@@ -29,7 +29,8 @@ import type { ShopPageSections } from "@/lib/layout/shop-page-sections";
 import type { LaxProductLinkVm } from "@auction/lax-ecosystem";
 import type { MarketingProductDoorVm } from "@auction/marketing-ui";
 import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
-import { type PublicArtworkSummary, artworkCardPreview } from "@auction/shop-contracts";
+import type { PublicArtworkSummary } from "@auction/shop-contracts";
+import { artworkCardPreview } from "@auction/shop-contracts/image-preview";
 import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 
 /** "by {n} gallery artists" only reads as a strength from this many; below it, names read better. */

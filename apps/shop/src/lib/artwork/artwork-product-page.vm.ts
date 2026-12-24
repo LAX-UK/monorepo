@@ -12,13 +12,15 @@ import {
 import { type ArtworkScaleVm, presentArtworkScale } from "@/lib/presenters/artwork-scale.presenter";
 import { artworkSizeText } from "@/lib/presenters/artwork-size.presenter";
 import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
+import type {
+  PublicArtistDetail,
+  PublicArtworkDetail,
+  PublicArtworkSummary,
+} from "@auction/shop-contracts";
 import {
   type ArtworkImagePreview,
-  type PublicArtistDetail,
-  type PublicArtworkDetail,
-  type PublicArtworkSummary,
   artworkImagePreview,
-} from "@auction/shop-contracts";
+} from "@auction/shop-contracts/image-preview";
 import {
   type PublicEditionRun,
   describeOtherRun,

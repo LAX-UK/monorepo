@@ -1,6 +1,7 @@
 import type { ShopStatusPresentation } from "@/lib/presenters/shop-status-presentation";
 import { formatEditionAvailabilitySummary } from "@/lib/public-artwork-presenters";
-import { type PublicArtworkSummary, artworkCardPreview } from "@auction/shop-contracts";
+import type { PublicArtworkSummary } from "@auction/shop-contracts";
+import { artworkCardPreview } from "@auction/shop-contracts/image-preview";
 import { formatGbpPence } from "@auction/shop-portal/vm";
 
 export type CatalogueArtworkCardVm = {
