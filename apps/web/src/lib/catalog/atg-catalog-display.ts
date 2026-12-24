@@ -7,8 +7,7 @@ import {
   atgLotBadgeLabel,
 } from "@/lib/catalog/atg-public-copy";
 import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
-import { type LotBadgeCopy, atgSalePhaseOf } from "@auction/domain";
-import { publicDeliveryMode } from "@auction/domain/sale-format-rules";
+import { type LotBadgeCopy, atgSalePhaseOf, publicDeliveryMode } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 import { isAtgOwnedCatalogSale } from "@auction/validators";
 
