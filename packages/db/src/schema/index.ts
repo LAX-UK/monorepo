@@ -129,6 +129,7 @@ export * from "./payout-records.js";
 export * from "./direct-bank-refund.js";
 export * from "./payment-refund-reconcile.js";
 export * from "./payment-refund.js";
+export * from "./closing-soon-email-lot.js";
 export * from "./stripe-refund-reversal.js";
 export * from "./stripe-refund-watch.js";
 export * from "./kyc.js";

@@ -208,6 +208,17 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
     });
   });
 
+  it("has no access to the closing-soon email record the Bid API keeps", async () => {
+    await withWorkerClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        ["closing_soon_email_lot"],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      expectTablePrivileges(rows, () => false);
+    });
+  });
+
   it("reads the refund watch a payout send checks before paying a lot, and never writes it", async () => {
     await withWorkerClient(async (client) => {
       const rows = await readTablePrivileges(

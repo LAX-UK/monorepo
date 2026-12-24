@@ -113,6 +113,7 @@ export { DrizzleWatchlistReminderRepository } from "./drizzle-watchlist-reminder
 export { DrizzleArtistWatchlistRepository } from "./drizzle-artist-watchlist.repository.js";
 export { DrizzleNotificationReadRepository } from "./drizzle-notification-read.repository.js";
 export { DrizzleNotificationWriteRepository } from "./drizzle-notification-write.repository.js";
+export { DrizzleClosingSoonEmailLotRepository } from "./drizzle-closing-soon-email-lot.repository.js";
 export { DrizzleNotificationAccountMuteRepository } from "./drizzle-notification-account-mute.repository.js";
 export {
   DrizzleNotificationOutboxRepository,

@@ -35,18 +35,20 @@ Watchers who set their own reminder are handled in D2.
 
 ### D2. How it relates to the watched-lot reminder
 
-The reminder is the person's own choice, with their own note, so it wins. The closing-soon email
-is the default for people who set nothing.
+The reminder is the person's own choice, with their own note, so it wins, but only when its email
+will really reach them. The closing-soon email is the default for everyone else.
 
 | Rule | Reason |
 | --- | --- |
-| **Recommended: skip the closing-soon email for a person whose lot has an "hour before close" reminder, sent or still pending.** | Both land about an hour before close with near-identical words. The reminder is the one they asked for. |
+| **Recommended: skip the closing-soon email for a person whose lot has an "hour before close" reminder, sent or still pending, but only when the reminder's email would actually be delivered.** That is decided by the same delivery rule the dispatcher uses (the channel supports the reminder and the person's Watching email switch is on), asked about the reminder exactly as the reminder job sends it. | Both land about an hour before close with near-identical words. The reminder is the one they asked for, but if its email is off or silenced they would otherwise get nothing. |
+| If the reminder's email would not be delivered (for example the switch is off), the closing-soon email goes out as normal, and it follows the mute of its own account like any other alert. A reminder is about no account, so a mute never silences it. | A reminder that sends nothing must not also take away the default. |
 | A "day before close" reminder does not suppress it. | Different moment (about 23 hours apart), and the closing-soon email shows where they stand now. |
 | The in-app alert is unchanged. | In the app the two already show as separate, different notices. |
 | Rename the closing subject of the reminder if needed so the two are never the same line. | The reminder keeps "{lot} closes soon"; the new email uses D5's subject. |
 
-The check reads the reminder row for that person and lot at send time, so a reminder added or
-removed after the alert still counts correctly.
+The check reads the reminder row, the person's email setting for the reminder, and their mutes at
+send time, through the one delivery rule the dispatcher uses, so a change made after the
+alert still counts correctly.
 
 ### D3. Trigger and lead time
 
@@ -206,7 +208,7 @@ time to bid again.", the card shows `Your bid £1,250 (outbid)`, and the button 
 | # | Question | Default |
 | --- | --- | --- |
 | Q1 | Send the first email 1 hour before close, or also a 24-hour one? | One hour only. |
-| Q2 | Should an hour-before reminder suppress the email, or both go? | The reminder suppresses it (D2). |
+| Q2 | Should an hour-before reminder suppress the email, or both go? | The reminder suppresses it when its email will be sent (D2). |
 | Q3 | Group lots into one email when several close together? | Yes, 2 or more in the same run (D4). |
 | Q4 | Tell people when a close is extended after the email? | No second email (D7). |
 | Q5 | Include people who bid and were outbid long ago? | Yes, like the in-app alert. |

@@ -601,6 +601,7 @@ export type {
   INotificationWriteRepository,
 } from "./notification-write.repository.js";
 
+export type { IClosingSoonEmailLotRepository } from "./closing-soon-email-lot.repository.js";
 export type {
   INotificationAccountMuteReader,
   INotificationAccountMuteStore,
