@@ -66,7 +66,19 @@ export type AdminUserDetailPayload = AdminUserRow & {
   amlHoldStatus: string | null;
   amlHoldReason: string | null;
   amlHoldAt: string | null;
+  /** When the account was created during a LAX Auctions sign-in; null when not recorded. */
+  laxAuctionsJoinedAt: string | null;
+  /** The first time LAX Account signed this person in to LAX Auctions; null when not recorded. */
+  laxAuctionsFirstSignedInAt: string | null;
+  /** The latest such sign-in; null when not recorded. */
+  laxAuctionsLastSignedInAt: string | null;
 };
+
+/** What the clients summary read says about LAX Auctions recording. */
+export type AdminLaxAuctionsRecording =
+  | { started: false }
+  /** `recordedFrom` is an ISO instant: the day recording started. */
+  | { started: true; recordedFrom: string };
 
 export type AdminKycSessionRow = {
   id: string;

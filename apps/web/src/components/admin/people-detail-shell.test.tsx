@@ -1,3 +1,4 @@
+import type { ClientLaxAuctionsView } from "@/lib/admin/people/client-lax-auctions.vm";
 import type { AdminUserDetailPayload } from "@/lib/data/http/admin.server";
 import { StaffTooltipProvider } from "@auction/staff-ui";
 import { render as baseRender, fireEvent, screen, within } from "@testing-library/react";
@@ -90,6 +91,9 @@ function client(overrides: Partial<AdminUserDetailPayload> = {}): AdminUserDetai
     amlHoldStatus: null,
     amlHoldReason: null,
     amlHoldAt: null,
+    laxAuctionsJoinedAt: null,
+    laxAuctionsFirstSignedInAt: null,
+    laxAuctionsLastSignedInAt: null,
     ...overrides,
   };
 }
@@ -249,6 +253,53 @@ describe("PeopleDetailShell header facts", () => {
       "href",
       "?tab=overview#aml",
     );
+  });
+});
+
+describe("PeopleDetailShell LAX Auctions", () => {
+  const visible = (
+    overrides: Partial<Extract<ClientLaxAuctionsView, { visible: true }>> = {},
+  ): ClientLaxAuctionsView => ({
+    visible: true,
+    recordedFrom: "2026-01-11T00:00:00.000Z",
+    joinedVia: false,
+    state: "signed_in",
+    firstSignedInAt: "2026-01-14T04:53:00.000Z",
+    lastSignedInAt: "2026-02-24T19:12:00.000Z",
+    ...overrides,
+  });
+  const joinedLine = () => screen.getByText("Joined").parentElement as HTMLElement;
+  const account = { canModerate: false, canManageRoles: false };
+
+  it("adds via LAX Auctions to the Joined line of an account that joined there", () => {
+    render(
+      shell(account, client({ createdAt: "2026-01-14T04:49:00.000Z" }), {
+        laxAuctions: visible({ joinedVia: true }),
+      }),
+    );
+    expect(joinedLine()).toHaveTextContent("JoinedWed 14 Jan, 04:49 GMT · via LAX Auctions");
+    expect(screen.getByRole("heading", { name: "LAX Auctions" })).toBeInTheDocument();
+  });
+
+  it("leaves the Joined line alone for an existing account that signed in there", () => {
+    render(shell(account, client(), { laxAuctions: visible() }));
+    expect(joinedLine()).not.toHaveTextContent("via LAX Auctions");
+    expect(screen.getByRole("heading", { name: "LAX Auctions" })).toBeInTheDocument();
+  });
+
+  it("shows no LAX Auctions line or section before recording starts", () => {
+    render(shell(account, client(), { laxAuctions: { visible: false } }));
+    expect(screen.queryByText(/via LAX Auctions/)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "LAX Auctions" })).toBeNull();
+  });
+
+  it("shows none on a staff member's page, which has no side panel", () => {
+    render(
+      shell(account, client({ role: "staff", staffRole: "administrator" }), {
+        laxAuctions: visible({ joinedVia: true }),
+      }),
+    );
+    expect(screen.queryByRole("heading", { name: "LAX Auctions" })).toBeNull();
   });
 });
 

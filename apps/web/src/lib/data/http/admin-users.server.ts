@@ -1,5 +1,6 @@
 export type {
   AdminKycSessionRow,
+  AdminLaxAuctionsRecording,
   AdminUserActivityEntry,
   AdminUserBidRow,
   AdminUserDetailPayload,
@@ -8,6 +9,7 @@ export type {
   GetAdminUserListParams,
 } from "@/lib/data/http/admin-users.types";
 export {
+  getAdminLaxAuctionsRecording,
   getAdminOrganisationsForUser,
   getAdminUserActivity,
   getAdminUserAmlScreenings,

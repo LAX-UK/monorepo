@@ -13,6 +13,7 @@ import {
 } from "@/components/admin/user-detail-context-rail";
 import { adminUpdateClientDisplayNameFieldAction } from "@/lib/actions/admin/field-updates";
 import type { UserAttentionItem } from "@/lib/admin/admin-user-readiness.vm";
+import type { ClientLaxAuctionsView } from "@/lib/admin/people/client-lax-auctions.vm";
 import type { PeopleRecordPager } from "@/lib/admin/people/people-record-href";
 import { staffIdentityStatus, staffStatus } from "@/lib/admin/staff-kit-status";
 import { staffRolesLabel } from "@/lib/admin/staff-role-presenter";
@@ -66,6 +67,8 @@ type Props = {
   showContextRail?: boolean;
   /** Holds a lax admin role now, which makes the account staff even when its role is client. */
   holdsLaxAdminRole?: boolean;
+  /** What the page says about LAX Auctions: the header's "via LAX Auctions" and the side panel. */
+  laxAuctions?: ClientLaxAuctionsView;
 };
 
 function copy(value: string, noun: string) {
@@ -93,6 +96,7 @@ export function PeopleDetailShell({
   organisationsDenied = false,
   showContextRail = true,
   holdsLaxAdminRole = false,
+  laxAuctions = { visible: false },
 }: Props) {
   const pathname = usePathname() ?? "";
   const searchParams = useSearchParams();
@@ -157,6 +161,7 @@ export function PeopleDetailShell({
       <UserDetailContextRail
         legalEntities={legalEntitiesForActions}
         organisationsDenied={organisationsDenied}
+        laxAuctions={laxAuctions}
       />
     ) : null;
 
@@ -211,6 +216,7 @@ export function PeopleDetailShell({
             <MetaItem label="Email">{user.email}</MetaItem>
             <MetaItem label="Joined">
               <StaffDate value={user.createdAt} withTime className="text-staff-fg" />
+              {laxAuctions.visible && laxAuctions.joinedVia ? " · via LAX Auctions" : null}
             </MetaItem>
           </>
         }

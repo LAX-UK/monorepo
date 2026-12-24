@@ -1,5 +1,6 @@
 import type {
   AdminKycSessionRow,
+  AdminLaxAuctionsRecording,
   AdminUserActivityEntry,
   AdminUserBidRow,
   AdminUserDetailPayload,
@@ -63,8 +64,24 @@ export const adminUserDetailRowSchema = z
       amlHoldStatus: row.amlHoldStatus == null ? null : String(row.amlHoldStatus),
       amlHoldReason: row.amlHoldReason == null ? null : String(row.amlHoldReason),
       amlHoldAt: row.amlHoldAt == null ? null : String(row.amlHoldAt),
+      laxAuctionsJoinedAt: row.laxAuctionsJoinedAt == null ? null : String(row.laxAuctionsJoinedAt),
+      laxAuctionsFirstSignedInAt:
+        row.laxAuctionsFirstSignedInAt == null ? null : String(row.laxAuctionsFirstSignedInAt),
+      laxAuctionsLastSignedInAt:
+        row.laxAuctionsLastSignedInAt == null ? null : String(row.laxAuctionsLastSignedInAt),
     };
   }) as z.ZodType<AdminUserDetailPayload>;
+
+/** The recording state out of `GET /admin/clients/lax-auctions-summary`. */
+export const adminLaxAuctionsRecordingSchema = z
+  .preprocess(toObjectRecord, z.record(z.unknown()))
+  .transform((row): AdminLaxAuctionsRecording => {
+    if (row.recordingStarted !== true) return { started: false };
+    const recordedFrom = typeof row.recordedFrom === "string" ? row.recordedFrom : "";
+    return Number.isNaN(new Date(recordedFrom).getTime())
+      ? { started: false }
+      : { started: true, recordedFrom };
+  });
 
 export const adminKycSessionRowSchema = z
   .preprocess(toObjectRecord, z.record(z.unknown()))

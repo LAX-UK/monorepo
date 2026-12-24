@@ -10,12 +10,17 @@ import {
   buildUserAttentionItems,
 } from "@/lib/admin/admin-user-readiness.vm";
 import { loadAdminUserDetail } from "@/lib/admin/load-admin-user-detail";
+import {
+  type ClientLaxAuctionsView,
+  buildClientLaxAuctionsView,
+} from "@/lib/admin/people/client-lax-auctions.vm";
 import { type EmailChangeAccess, emailChangeAccessFor } from "@/lib/admin/staff-email-change";
 import {
   type AdminKycSessionRow,
   type AdminPaymentRow,
   type AdminUserBidRow,
   getAdminArtistsByOwnerUserId,
+  getAdminLaxAuctionsRecording,
   getAdminLotsWonByUser,
   getAdminOrganisationsForUser,
   getAdminPaymentsForUser,
@@ -37,6 +42,7 @@ import {
   EMAIL_DELIVERY_READ_ACCESS,
   FINANCE_ACCESS,
   LEGAL_ENTITY_BROWSE_ACCESS,
+  USERS_DIRECTORY_ACCESS,
   USER_MODERATION_ACCESS,
   USER_ROLE_MANAGEMENT_ACCESS,
 } from "@/lib/navigation/staff-nav-access";
@@ -85,6 +91,8 @@ export type AdminClientDetailBundle = {
   }[];
   /** False when the viewer cannot browse organisations: the lists are empty, not the client's. */
   canViewOrganisations: boolean;
+  /** The LAX Auctions line and side panel section; hidden until recording has started. */
+  laxAuctions: ClientLaxAuctionsView;
 };
 
 export const loadAdminClientDetail = cache(
@@ -118,6 +126,9 @@ export const loadAdminClientDetail = cache(
     const canWriteArtists =
       sessionUser != null && userHasAccessTo(actorRole, actorStaff, ARTIST_WRITE_ACCESS);
 
+    const canViewLaxAuctions =
+      sessionUser != null && userHasAccessTo(actorRole, actorStaff, USERS_DIRECTORY_ACCESS);
+
     const [
       linkedArtists,
       payments,
@@ -127,6 +138,7 @@ export const loadAdminClientDetail = cache(
       amlScreenings,
       bidsResult,
       sofCases,
+      laxAuctionsRecording,
     ] = await Promise.all([
       getAdminArtistsByOwnerUserId(user.id).catch(() => []),
       canViewFinance ? getAdminPaymentsForUser(user.id).catch(() => []) : Promise.resolve([]),
@@ -143,6 +155,8 @@ export const loadAdminClientDetail = cache(
           }))
         : Promise.resolve({ rows: [], total: 0 }),
       canViewSof ? getAdminUserSourceOfFunds(user.id).catch(() => []) : Promise.resolve([]),
+      // Unreadable is not "not started": the section stays hidden rather than claim either.
+      canViewLaxAuctions ? getAdminLaxAuctionsRecording().catch(() => null) : Promise.resolve(null),
     ]);
 
     const legalEntities = organisations.map((organisation) => organisation.entity);
@@ -199,6 +213,14 @@ export const loadAdminClientDetail = cache(
         memberSinceIso: user.createdAt,
       }),
       canViewOrganisations,
+      laxAuctions: buildClientLaxAuctionsView({
+        canView: canViewLaxAuctions,
+        isStaff: false,
+        recording: laxAuctionsRecording,
+        joinedAt: user.laxAuctionsJoinedAt,
+        firstSignedInAt: user.laxAuctionsFirstSignedInAt,
+        lastSignedInAt: user.laxAuctionsLastSignedInAt,
+      }),
       legalEntitiesForActions: organisations.map(({ entity, role }) => ({
         id: entity.id,
         displayName: entity.displayName,

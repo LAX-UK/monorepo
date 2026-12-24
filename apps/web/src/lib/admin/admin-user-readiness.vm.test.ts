@@ -37,6 +37,9 @@ const baseUser: AdminUserDetailPayload = {
   amlHoldStatus: "none",
   amlHoldReason: null,
   amlHoldAt: null,
+  laxAuctionsJoinedAt: null,
+  laxAuctionsFirstSignedInAt: null,
+  laxAuctionsLastSignedInAt: null,
 };
 
 const baseInput = {
