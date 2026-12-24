@@ -128,10 +128,12 @@ export {
   type WonPurchaseStatus,
 } from "./lot-action.js";
 export {
+  BID_AMOUNT_REFUSAL_STATUS,
   PLACE_BID_ERROR_CODES,
   amountRefusal,
   isBiddingClosedStatus,
   typedPlaceBidRefusal,
+  type BidAmountRefusalCode,
   type PlaceBidErrorCode,
   type PlaceBidErrorDetails,
   type TypedPlaceBidRefusal,
@@ -158,7 +160,6 @@ export {
   type BidMode,
 } from "./bid-entry.js";
 export {
-  LARGE_MAXIMUM_FACTOR,
   isLargeMaximum,
   parseTypedAmount,
   snapTypedMaximum,

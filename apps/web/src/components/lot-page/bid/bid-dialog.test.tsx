@@ -335,6 +335,7 @@ describe("LotBidDialog", () => {
     click(screen.getByRole("button", { name: "Type an amount" }));
     fireEvent.change(screen.getByLabelText("Your maximum"), { target: { value: "125,100" } });
     expect(screen.getByText("That's a very large maximum")).toBeInTheDocument();
+    expect(screen.getByText(/more than ten times the (high estimate|next bid) of £/)).toBeVisible();
     expect(screen.getByRole("button", { name: /Confirm maximum of/ })).toHaveAttribute(
       "aria-disabled",
       "true",
