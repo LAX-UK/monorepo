@@ -19,18 +19,3 @@ export const SALE_HOW_TO_BID_WORDS = {
     onsite: { label: SALE_FORMAT_WORDS.onsite.label, note: null },
   },
 } as const;
-
-type SaleHowToBidFields = {
-  deliveryMode?: SaleDeliveryMode | undefined;
-  sellingPlatform?: string | undefined;
-};
-
-/**
- * Whether a sale can be bid on in this way. A hybrid sale is both; a sale on ATG is shown as online,
- * so it is online whatever its format says and is never in the room.
- */
-export function saleOffersHowToBid(sale: SaleHowToBidFields, way: HowToBid): boolean {
-  if (sale.deliveryMode === "hybrid") return true;
-  if (sale.sellingPlatform === "atg") return way === "online";
-  return sale.deliveryMode === way;
-}

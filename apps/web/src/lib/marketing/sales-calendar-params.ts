@@ -1,7 +1,7 @@
 import { PLATFORM_DEFAULT_CURRENCY, formatMoney, formatWholeMoney } from "@/lib/format-currency";
 import { PRIVATE_SALES_PATH } from "@/lib/marketing/private-sales";
 import { getSaleDeliveryModeLabel } from "@/lib/sale-type-presentation";
-import type { SaleDeliveryMode } from "@auction/types";
+import { type HowToBid, SALE_HOW_TO_BID_WORDS } from "@auction/domain/sale-words";
 
 /** The calendar's sections. Retired sections are handled by `resolveRetiredCalendarTabHref`. */
 export const CALENDAR_PRIMARY_TABS = ["upcoming", "live", "results"] as const;
@@ -10,7 +10,7 @@ export type CalendarPrimaryTab = (typeof CALENDAR_PRIMARY_TABS)[number];
 export type CalendarSalesUrlParams = {
   tab?: CalendarPrimaryTab;
   categoryId?: string;
-  deliveryMode?: SaleDeliveryMode | "all";
+  deliveryMode?: HowToBid | "all";
   location?: "all" | "online" | string;
   sort?: "startAsc" | "createdDesc";
   month?: number;
@@ -72,7 +72,7 @@ export function resolveRetiredCalendarTabHref(
 
 export function parseDeliveryMode(
   sp: Record<string, string | string[] | undefined>,
-): SaleDeliveryMode | "all" {
+): HowToBid | "all" {
   const v = firstString(sp.delivery)?.toLowerCase();
   if (v === "online" || v === "onsite") return v;
   return "all";
@@ -137,7 +137,7 @@ export function parsePriceRange(sp: Record<string, string | string[] | undefined
 export type CalendarSalesUrlState = {
   tab: CalendarPrimaryTab;
   categoryId?: string;
-  deliveryMode: SaleDeliveryMode | "all";
+  deliveryMode: HowToBid | "all";
   location: "all" | "online" | string;
   sort: "startAsc" | "createdDesc";
   month?: number;
@@ -245,9 +245,8 @@ const MONTH_LABELS = [
   "December",
 ] as const;
 
-export function calendarDeliveryLabel(mode: SaleDeliveryMode | "all"): string | null {
-  if (mode === "online" || mode === "onsite") return getSaleDeliveryModeLabel(mode);
-  return null;
+export function calendarDeliveryLabel(mode: HowToBid | "all"): string | null {
+  return mode === "all" ? null : SALE_HOW_TO_BID_WORDS.options[mode].label;
 }
 
 export function calendarLocationLabel(location: "all" | "online" | string): string | null {

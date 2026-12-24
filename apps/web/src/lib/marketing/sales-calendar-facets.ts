@@ -3,7 +3,7 @@ import {
   type CalendarRowFilters,
   applyCalendarRowFilters,
 } from "@/lib/marketing/sales-calendar-filter-utils";
-import { saleOffersHowToBid } from "@auction/domain/sale-words";
+import { saleOffersHowToBid } from "@auction/domain/sale-format-rules";
 
 /** What the calendar rail counts beside its options. */
 export type SalesFacetCounts = {

@@ -7,6 +7,7 @@ import type { CalendarSalesUrlState } from "@/lib/marketing/sales-calendar-param
 import { calendarSalesHrefFromState } from "@/lib/marketing/sales-calendar-params";
 import type { SalesFilterSidebarGroupValue } from "@/lib/marketing/sales-filter-sidebar-catalog";
 import { HOW_TO_BID_OPTIONS, SALE_HOW_TO_BID_WORDS } from "@auction/domain/sale-words";
+import { useId } from "react";
 
 const MONTHS = [
   { n: 1, label: "January" },
@@ -48,6 +49,7 @@ function FilterCheckbox({
   label,
   note,
   count,
+  describedBy,
   active,
   onHref,
   offHref,
@@ -56,6 +58,7 @@ function FilterCheckbox({
   label: string;
   note?: string | null;
   count: number | undefined;
+  describedBy?: string;
   active: boolean;
   onHref: string;
   offHref: string;
@@ -67,6 +70,7 @@ function FilterCheckbox({
       label={label}
       {...(note ? { note } : {})}
       count={count}
+      {...(describedBy ? { describedBy } : {})}
       checked={active}
       href={active ? offHref : onHref}
       {...(onClick ? { onClick } : {})}
@@ -94,13 +98,14 @@ export function SalesFilterGroupContents({
   onLinkClick,
 }: SalesFilterGroupContentsProps) {
   // Following any row's link also closes the sheet the rail is in.
+  const helperId = useId();
   const link = onLinkClick ? { onClick: onLinkClick } : {};
   const clear = { page: undefined } as const;
   switch (group) {
     case "delivery":
       return (
         <>
-          <p className="m-0 pb-1 font-body text-xs text-on-surface-variant">
+          <p id={helperId} className="m-0 pb-1 font-body text-xs text-on-surface-variant">
             {SALE_HOW_TO_BID_WORDS.helper}
           </p>
           {HOW_TO_BID_OPTIONS.map((way) => (
@@ -109,6 +114,7 @@ export function SalesFilterGroupContents({
               label={SALE_HOW_TO_BID_WORDS.options[way].label}
               note={SALE_HOW_TO_BID_WORDS.options[way].note}
               count={facets?.delivery[way]}
+              describedBy={helperId}
               active={state.deliveryMode === way}
               onHref={calendarSalesHrefFromState(state, { deliveryMode: way, ...clear })}
               offHref={calendarSalesHrefFromState(state, { deliveryMode: "all", ...clear })}

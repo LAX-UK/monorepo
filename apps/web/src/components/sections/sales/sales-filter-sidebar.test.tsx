@@ -67,7 +67,9 @@ describe("SalesFilterSidebar", () => {
     expect(screen.queryByText("Auction type")).toBeNull();
     expect(screen.getByText("Sales in the room and online appear under both.")).toBeInTheDocument();
     const online = screen.getByRole("checkbox", { name: "Online, 4" });
-    expect(online).toHaveAccessibleDescription("Includes sales on ATG");
+    expect(online).toHaveAccessibleDescription(
+      "Includes sales on ATG Sales in the room and online appear under both.",
+    );
     expect(screen.getByText("In the room")).toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: /ATG/ })).toBeNull();
   });
@@ -78,6 +80,13 @@ describe("SalesFilterSidebar", () => {
       "aria-disabled",
       "true",
     );
+  });
+
+  it("keeps the unavailable option's text at full strength and still described by the helper", () => {
+    renderRail();
+    const none = screen.getByRole("checkbox", { name: "In the room, 0" });
+    expect(none).toHaveAccessibleDescription("Sales in the room and online appear under both.");
+    expect(none.innerHTML).not.toContain("opacity-70");
   });
 
   it("takes an applied option off by linking to the address without it", () => {

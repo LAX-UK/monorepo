@@ -22,6 +22,5 @@ export {
 export {
   HOW_TO_BID_OPTIONS,
   SALE_HOW_TO_BID_WORDS,
-  saleOffersHowToBid,
   type HowToBid,
 } from "./sale-how-to-bid.js";

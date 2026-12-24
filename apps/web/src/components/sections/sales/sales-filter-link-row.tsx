@@ -18,6 +18,8 @@ export type SalesFilterLinkRowProps = {
   href: string;
   /** A muted second line under the label, e.g. what else the option includes. */
   note?: string | undefined;
+  /** The id of a line shared by the group's options, read after the row's own note. */
+  describedBy?: string | undefined;
   /** Sales the option would give; absent when counts could not be made. */
   count?: number | undefined;
   checked: boolean;
@@ -49,6 +51,7 @@ export function SalesFilterLinkRow({
   note,
   href,
   count,
+  describedBy,
   checked,
   kind,
   onClick,
@@ -56,8 +59,11 @@ export function SalesFilterLinkRow({
   const isCheckbox = kind === "checkbox";
   const noteId = useId();
   const unavailable = !checked && count === 0;
-  // The count is part of the name ("Paintings, 12"); one string, so no stray space before the comma.
-  const name = count !== undefined ? `${label}, ${count}` : undefined;
+  // The row always has a name, so its note is read once, as the description, and not again as
+  // content. The count is part of it ("Paintings, 12"); one string, so no stray space before the comma.
+  const name = count !== undefined ? `${label}, ${count}` : label;
+  const description =
+    [note ? noteId : undefined, describedBy].filter(Boolean).join(" ") || undefined;
   const rowClass = cn("flex min-h-11 items-center gap-3 rounded-sm lg:min-h-9", FOCUS_RING);
 
   const content = (
@@ -81,8 +87,9 @@ export function SalesFilterLinkRow({
       <span
         className={cn(
           LABEL,
-          // On main the Label's `peer-disabled:opacity-70` won over `opacity-60`: 70 is what showed.
-          unavailable ? "cursor-not-allowed text-on-surface-variant opacity-70" : "cursor-pointer",
+          // The text stays at full strength: dimmed to 70% the muted token falls below AA (3.3:1 in
+          // light, 4.2:1 in dark) and the note is 12px. The box is what is dimmed.
+          unavailable ? "cursor-not-allowed text-on-surface-variant" : "cursor-pointer",
         )}
       >
         <span className="flex flex-col">
@@ -112,6 +119,7 @@ export function SalesFilterLinkRow({
         aria-checked={isCheckbox ? false : undefined}
         aria-disabled="true"
         aria-label={name}
+        aria-describedby={description}
         className={rowClass}
       >
         {content}
@@ -126,7 +134,7 @@ export function SalesFilterLinkRow({
       aria-checked={isCheckbox ? checked : undefined}
       aria-current={!isCheckbox && checked ? "true" : undefined}
       aria-label={name}
-      aria-describedby={note ? noteId : undefined}
+      aria-describedby={description}
       onKeyDown={isCheckbox ? chooseWithSpace : undefined}
       {...(onClick ? { onClick } : {})}
       className={rowClass}
