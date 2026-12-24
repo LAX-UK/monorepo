@@ -40,6 +40,11 @@ export const adminUserRowSchema = z.preprocess(toObjectRecord, z.record(z.unknow
     kycVerifiedAt: row.kycVerifiedAt == null ? null : String(row.kycVerifiedAt),
     kycRetryCount: Number(row.kycRetryCount ?? 0),
     deletionRequestedAt: row.deletionRequestedAt == null ? null : String(row.deletionRequestedAt),
+    laxAuctionsJoinedAt: row.laxAuctionsJoinedAt == null ? null : String(row.laxAuctionsJoinedAt),
+    laxAuctionsFirstSignedInAt:
+      row.laxAuctionsFirstSignedInAt == null ? null : String(row.laxAuctionsFirstSignedInAt),
+    laxAuctionsLastSignedInAt:
+      row.laxAuctionsLastSignedInAt == null ? null : String(row.laxAuctionsLastSignedInAt),
   }),
 );
 

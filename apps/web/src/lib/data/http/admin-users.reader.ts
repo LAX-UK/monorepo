@@ -27,6 +27,8 @@ import type {
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 import { type AdminAmlScreeningRow, screeningFromJson } from "@/lib/data/http/compliance.server";
 import { readDataEnvelope, readJsonBody, unwrapEnvelopeData } from "@/lib/data/http/envelope";
+import { isIndexableObject } from "@/lib/data/http/object-guards";
+import { z } from "zod";
 
 export type {
   AdminUserListSummary,
@@ -147,4 +149,30 @@ export async function getAdminUserActivity(
     adminUserActivityEntriesSchema,
     `GET /admin/users/${userId}/activity`,
   );
+}
+
+const laxAuctionsRecordingSchema = z.union([
+  z.object({ recordingStarted: z.literal(false) }),
+  z.object({ recordingStarted: z.literal(true), recordedFrom: z.string().min(1) }),
+]);
+
+/**
+ * The day LAX Auctions recording started, or null before it has (or when the API cannot say).
+ * Everything LAX Auctions on the Clients list is hidden while this is null: the facts exist only
+ * from that day, so showing the filter earlier would read "not recorded" as "no".
+ */
+export async function getLaxAuctionsRecordedFrom(): Promise<string | null> {
+  try {
+    const res = await authedServerFetch("/admin/clients/lax-auctions-summary", {
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const body = await readJsonBody(res);
+    const parsed = laxAuctionsRecordingSchema.safeParse(
+      isIndexableObject(body) ? body.data : undefined,
+    );
+    return parsed.success && parsed.data.recordingStarted ? parsed.data.recordedFrom : null;
+  } catch {
+    return null;
+  }
 }

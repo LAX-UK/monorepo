@@ -20,6 +20,16 @@ import {
   clientsSortHref,
   clientsTeamViews,
 } from "@/lib/admin/people/clients-staff-list.vm";
+import {
+  LAX_AUCTIONS_COLUMN_LABEL,
+  LAX_AUCTIONS_FILTER_OPTIONS,
+  LAX_AUCTIONS_JOINED_VIA_LABEL,
+  LAX_AUCTIONS_RANGE_PRESETS,
+  type LaxAuctionsRecording,
+  laxFirstCell,
+  laxPhoneLines,
+  recordedFromLabel,
+} from "@/lib/admin/people/lax-auctions-clients";
 import { createSavedViewsPort } from "@/lib/admin/saved-views-port";
 import {
   type DataColumn,
@@ -27,6 +37,7 @@ import {
   FilterSheet,
   ListPage,
   PersonCell,
+  StackedCell,
   StaffDate,
   StatusBadge,
   TableSearch,
@@ -47,6 +58,11 @@ export type ClientsStaffListProps = {
   canManageRoles: boolean;
   exportFilters: Record<string, unknown>;
   loadError: string | null;
+  /**
+   * LAX Auctions facts, once recording has started and for roles that may open Clients: the
+   * filter section, range, column and team view show only with this. Null hides them all.
+   */
+  laxAuctions?: LaxAuctionsRecording | null;
   /** What the action that sent staff here has to say, shown under the header. */
   notice?: ReactNode;
   filtered: boolean;
@@ -65,6 +81,58 @@ export function clientActionTarget(row: ClientsStaffRow): PersonActionTarget {
     twoFactorEnabled: row.twoFactor,
     holdsLaxAdminRole: row.holdsLaxAdminRole,
   };
+}
+
+/** The "First LAX Auctions sign-in" cell: the date it sorts by, with the joined fact under it. */
+function LaxFirstSignInCell({ row }: { row: ClientsStaffRow }) {
+  const cell = laxFirstCell({ joinedAt: row.laxJoinedAt, firstSignedInAt: row.laxFirstSignedInAt });
+  if (cell.kind === "none") {
+    return (
+      <span className="text-staff-subtle">
+        <span aria-hidden>—</span>
+        <span className="sr-only">Not recorded</span>
+      </span>
+    );
+  }
+  const joinedVia = cell.joinedVia ? LAX_AUCTIONS_JOINED_VIA_LABEL : null;
+  return (
+    <StackedCell secondary={joinedVia}>
+      {cell.kind === "date" ? (
+        <StaffDate value={cell.at} />
+      ) : (
+        <span className="text-staff-muted">Not yet</span>
+      )}
+    </StackedCell>
+  );
+}
+
+/** The phone row's line about the first sign-in; nothing recorded leaves the line out. */
+function LaxFirstSignInPhoneLine({ row }: { row: ClientsStaffRow }) {
+  const lines = laxPhoneLines({
+    joinedAt: row.laxJoinedAt,
+    firstSignedInAt: row.laxFirstSignedInAt,
+  });
+  if (!lines) return null;
+  if (lines.first.kind === "not-yet") return <span>No LAX Auctions sign-in yet</span>;
+  return (
+    <span>
+      {LAX_AUCTIONS_COLUMN_LABEL} <StaffDate value={lines.first.at} />
+    </span>
+  );
+}
+
+/** The phone row's Joined line: as before, with "via LAX Auctions" when the account joined there. */
+function JoinedPhoneLine({ row, withLax }: { row: ClientsStaffRow; withLax: boolean }) {
+  const lines = withLax
+    ? laxPhoneLines({ joinedAt: row.laxJoinedAt, firstSignedInAt: row.laxFirstSignedInAt })
+    : null;
+  if (!lines) return <StaffDate value={row.joinedAt} />;
+  return (
+    <span>
+      Joined <StaffDate value={row.joinedAt} />
+      {lines.joinedVia ? " via LAX Auctions" : null}
+    </span>
+  );
 }
 
 const VIEW_EMPTY: Record<string, { title: string; description: string }> = {
@@ -103,7 +171,9 @@ export function ClientsStaffList(props: ClientsStaffListProps) {
   const saved = useSavedViews("bid-admin.clients", port, {
     legacyStorageKey: "staff.views.bid-clients",
   });
-  const teamViews = useMemo(() => clientsTeamViews(), []);
+  const lax = props.laxAuctions ?? null;
+  const showLax = lax !== null;
+  const teamViews = useMemo(() => clientsTeamViews({ laxAuctions: showLax }), [showLax]);
   const operations = useMemo(
     () => (props.canModerate ? getUserBulkOperations() : []),
     [props.canModerate],
@@ -112,8 +182,42 @@ export function ClientsStaffList(props: ClientsStaffListProps) {
   const currentQuery = clientsListHref(search, {}).split("?")[1] ?? "";
   const q = str(search.q);
 
-  const columns = useMemo<DataColumn<ClientsStaffRow>[]>(
-    () => [
+  const columns = useMemo<DataColumn<ClientsStaffRow>[]>(() => {
+    // The first LAX Auctions sign-in sits before Joined; its phone line is a column of its own.
+    const laxColumns: DataColumn<ClientsStaffRow>[] = showLax
+      ? [
+          {
+            id: "laxFirst",
+            header: LAX_AUCTIONS_COLUMN_LABEL,
+            width: "168px",
+            hideBelow: "lg",
+            sortable: true,
+            defaultSortDirection: "desc",
+            mobile: "hidden",
+            truncate: false,
+            cell: (row) => <LaxFirstSignInCell row={row} />,
+          },
+          {
+            id: "laxFirstPhone",
+            header: LAX_AUCTIONS_COLUMN_LABEL,
+            phoneOnly: true,
+            mobile: "detail",
+            cell: (row) => <LaxFirstSignInPhoneLine row={row} />,
+          },
+        ]
+      : [];
+    const laxJoinedPhoneColumns: DataColumn<ClientsStaffRow>[] = showLax
+      ? [
+          {
+            id: "joinedPhone",
+            header: "Joined",
+            phoneOnly: true,
+            mobile: "meta",
+            cell: (row) => <JoinedPhoneLine row={row} withLax />,
+          },
+        ]
+      : [];
+    return [
       {
         id: "name",
         header: "Client",
@@ -162,19 +266,20 @@ export function ClientsStaffList(props: ClientsStaffListProps) {
         mobile: "hidden",
         cell: (row) => (row.twoFactor ? "On" : "Off"),
       },
+      ...laxColumns,
       {
         id: "joined",
         header: "Joined",
         width: "128px",
         sortable: true,
         defaultSortDirection: "desc",
-        mobile: "meta",
+        mobile: showLax ? "hidden" : "meta",
         truncate: false,
         cell: (row) => <StaffDate value={row.joinedAt} />,
       },
-    ],
-    [ListLink],
-  );
+      ...laxJoinedPhoneColumns,
+    ];
+  }, [ListLink, showLax]);
 
   const views = [
     { id: "all", label: "All", status: null, count: props.counts.total },
@@ -200,6 +305,9 @@ export function ClientsStaffList(props: ClientsStaffListProps) {
     kycVerifiedFrom: null,
     kycVerifiedTo: null,
     suspended: null,
+    laxAuctions: null,
+    laxFirstFrom: null,
+    laxFirstTo: null,
   });
 
   return (
@@ -240,6 +348,11 @@ export function ClientsStaffList(props: ClientsStaffListProps) {
         filters={
           <FilterSheet
             title="Filter clients"
+            {...(lax
+              ? {
+                  description: `LAX Auctions recorded from ${recordedFromLabel(lax.recordedFrom)}.`,
+                }
+              : {})}
             sections={[
               {
                 kind: "radio",
@@ -265,12 +378,35 @@ export function ClientsStaffList(props: ClientsStaffListProps) {
                 options: CLIENT_PERSONA_FILTERS,
                 value: str(search.persona),
               },
+              ...(showLax
+                ? [
+                    {
+                      kind: "radio" as const,
+                      id: "laxAuctions",
+                      label: "LAX Auctions",
+                      anyLabel: "Any",
+                      options: LAX_AUCTIONS_FILTER_OPTIONS,
+                      value: str(search.laxAuctions),
+                    },
+                  ]
+                : []),
               {
                 kind: "date-range",
                 id: "joined",
                 label: "Joined",
                 value: { from: str(search.createdFrom), to: str(search.createdTo) },
               },
+              ...(showLax
+                ? [
+                    {
+                      kind: "date-range" as const,
+                      id: "laxFirst",
+                      label: LAX_AUCTIONS_COLUMN_LABEL,
+                      value: { from: str(search.laxFirstFrom), to: str(search.laxFirstTo) },
+                      presets: LAX_AUCTIONS_RANGE_PRESETS,
+                    },
+                  ]
+                : []),
             ]}
             onApply={(values) => {
               const joined = values.joined as { from: string; to: string };
@@ -282,6 +418,14 @@ export function ClientsStaffList(props: ClientsStaffListProps) {
                   persona: (values.persona as string) || null,
                   createdFrom: joined.from || null,
                   createdTo: joined.to || null,
+                  // Hidden sections leave a link's own LAX Auctions filters as they are.
+                  ...(showLax
+                    ? {
+                        laxAuctions: (values.laxAuctions as string) || null,
+                        laxFirstFrom: (values.laxFirst as { from: string }).from || null,
+                        laxFirstTo: (values.laxFirst as { to: string }).to || null,
+                      }
+                    : {}),
                 }),
               );
             }}

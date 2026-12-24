@@ -4,15 +4,37 @@ import {
   type ClientsListSearchParams,
   buildClientsListPageModel,
 } from "@/lib/admin/people/build-clients-list-page-model";
-import { getAdminUserList } from "@/lib/data/http/admin-users.reader";
+import {
+  type LaxAuctionsRecording,
+  laxAuctionsForViewer,
+} from "@/lib/admin/people/lax-auctions-clients";
+import { getAdminUserList, getLaxAuctionsRecordedFrom } from "@/lib/data/http/admin-users.reader";
 import { EMPTY_ADMIN_USER_LIST_SUMMARY } from "@/lib/data/http/admin-users.shared";
 
-export async function loadAdminClientsListPage(sp: ClientsListSearchParams) {
+/** Whoever opens the list sees LAX Auctions once recording has started (see the design). */
+async function readLaxAuctions(canOpenClients: boolean): Promise<LaxAuctionsRecording | null> {
+  if (!canOpenClients) return null;
+  const recordedFrom = await getLaxAuctionsRecordedFrom();
+  return laxAuctionsForViewer({
+    canOpenClients,
+    recording: recordedFrom ? { recordedFrom } : null,
+  });
+}
+
+export async function loadAdminClientsListPage(
+  sp: ClientsListSearchParams,
+  access: { canOpenClients: boolean },
+) {
   const model = buildClientsListPageModel(sp);
+  const laxAuctionsRead = readLaxAuctions(access.canOpenClients);
 
   try {
-    const page = await getAdminUserList(model.listQueryParams);
+    const [page, laxAuctions] = await Promise.all([
+      getAdminUserList(model.listQueryParams),
+      laxAuctionsRead,
+    ]);
     return {
+      laxAuctions,
       model,
       rows: page.rows,
       summary: page.summary,
@@ -43,6 +65,7 @@ export async function loadAdminClientsListPage(sp: ClientsListSearchParams) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not load clients.";
     return {
+      laxAuctions: await laxAuctionsRead,
       model,
       rows: [],
       summary: EMPTY_ADMIN_USER_LIST_SUMMARY,

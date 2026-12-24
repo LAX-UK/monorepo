@@ -65,6 +65,8 @@ const client: ClientsStaffRow = {
   staffRoles: [],
   suspended: false,
   holdsLaxAdminRole: false,
+  laxJoinedAt: null,
+  laxFirstSignedInAt: null,
   href: CLIENT_HREF,
 };
 

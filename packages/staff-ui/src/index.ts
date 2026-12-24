@@ -306,7 +306,12 @@ export type { DataTableProps } from "./data/data-table.js";
 export { sortRows, useSortedRows } from "./data/sort-rows.js";
 export { BulkActionBar } from "./data/bulk-action-bar.js";
 export { DateRangeFilter } from "./data/date-range-filter.js";
-export { daysBefore, londonToday, shiftDay } from "./data/date-ranges.js";
+export {
+  DEFAULT_DATE_PRESETS,
+  daysBefore,
+  londonToday,
+  shiftDay,
+} from "./data/date-ranges.js";
 export type { DateRangePreset, DayRange } from "./data/date-ranges.js";
 export { ListPageSkeleton, NeutralPageSkeleton } from "./data/list-page-skeleton.js";
 export {

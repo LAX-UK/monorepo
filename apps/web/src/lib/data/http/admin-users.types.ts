@@ -29,7 +29,15 @@ export type AdminUserRow = {
   kycVerifiedAt: string | null;
   kycRetryCount: number;
   deletionRequestedAt: string | null;
+  /** When the account was created during a LAX Auctions sign-in; null when not recorded. */
+  laxAuctionsJoinedAt?: string | null;
+  /** The first time LAX Account signed this person in to LAX Auctions; null when not recorded. */
+  laxAuctionsFirstSignedInAt?: string | null;
+  /** The latest such sign-in; null when not recorded. */
+  laxAuctionsLastSignedInAt?: string | null;
 };
+
+export type AdminUserLaxAuctionsFilter = "joined" | "existing" | "signed_in" | "none";
 
 export type GetAdminUserListParams = {
   q?: string;
@@ -50,6 +58,9 @@ export type GetAdminUserListParams = {
   createdTo?: string;
   kycVerifiedFrom?: string;
   kycVerifiedTo?: string;
+  laxAuctions?: AdminUserLaxAuctionsFilter;
+  laxFirstFrom?: string;
+  laxFirstTo?: string;
   sort?: string;
 };
 
