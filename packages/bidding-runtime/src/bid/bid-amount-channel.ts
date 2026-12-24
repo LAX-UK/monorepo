@@ -1,5 +1,3 @@
-import type { PlaceBidPlacement } from "../ports.js";
-
 /**
  * The way a bid reached the server, as far as the amount rules care. A confirmation token is good
  * for one channel only, so a token issued to a bidder on the lot page cannot confirm a maximum
@@ -27,7 +25,7 @@ export function isStaffBidChannel(channel: BidAmountChannel): boolean {
  */
 export function bidAmountChannel(input: {
   amountChannel?: BidAmountChannel | undefined;
-  placement?: Pick<PlaceBidPlacement, "placedVia"> | undefined;
+  placement?: { placedVia?: string | undefined } | undefined;
 }): BidAmountChannel {
   if (input.amountChannel) return input.amountChannel;
   switch (input.placement?.placedVia) {

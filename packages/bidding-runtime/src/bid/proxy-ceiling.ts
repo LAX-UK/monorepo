@@ -1,5 +1,4 @@
 import { parseMoneyToMinorUnits } from "@auction/validators";
-import type { BidderCeilingState } from "./proxy-auto-bid.resolver.js";
 
 /**
  * Treats every standing maximum above the lot's bid ceiling as if it were the ceiling, so the
@@ -8,10 +7,10 @@ import type { BidderCeilingState } from "./proxy-auto-bid.resolver.js";
  * later raises the ceiling gives the bidder their full maximum back. With no ceiling, nothing
  * changes.
  */
-export function clampStatesToCeiling(
-  states: BidderCeilingState[],
+export function clampStatesToCeiling<T extends { ceiling: string }>(
+  states: T[],
   ceiling: string | null,
-): BidderCeilingState[] {
+): T[] {
   if (ceiling === null) return states;
   const limit = parseMoneyToMinorUnits(ceiling);
   return states.map((state) =>
