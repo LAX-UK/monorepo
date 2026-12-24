@@ -42,28 +42,6 @@ export type AdminSalesListSummary = {
   lensCounts: AdminSalesLensCounts;
 };
 
-export const EMPTY_ADMIN_SALES_LIST_SUMMARY: AdminSalesListSummary = {
-  activeCount: 0,
-  atgActiveCount: 0,
-  upcomingCount: 0,
-  atgUpcomingCount: 0,
-  draftCount: 0,
-  draftNeedsSetupCount: 0,
-  draftSetup: { noLotsCount: 0, noVenueCount: 0, saleId: null },
-  completedCount: 0,
-  avgLotsPerSale: 0,
-  totalHammerValue: "0",
-  atgHammerValue: "0",
-  lensCounts: {
-    all: 0,
-    upcoming: 0,
-    live: 0,
-    closed: 0,
-    settled: 0,
-    setup: 0,
-  },
-};
-
 /** The sales summary; throws when it cannot be read, so the list can say so instead of showing zeros. */
 export async function getAdminSalesListSummary(): Promise<AdminSalesListSummary> {
   const res = await authedServerFetch("/admin/kpi/sales-summary");

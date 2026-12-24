@@ -28,7 +28,7 @@ export const SALE_LIST_SORT_LABELS: Record<SaleListSortKey, string> = {
   startAsc: "Starting soonest",
   startDesc: "Starting latest",
   endAsc: "Ending soonest",
-  endDesc: "Ended most recently",
+  endDesc: "Ends latest first",
 };
 
 /** A sortable column of the Sales list, with the key that sorts it each way. */

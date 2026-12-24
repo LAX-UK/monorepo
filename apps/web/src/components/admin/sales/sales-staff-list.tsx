@@ -11,7 +11,7 @@ import { getSaleBulkOperations } from "@/lib/admin/bulk-ops/sales";
 import type { SaleLensId } from "@/lib/admin/catalog/sales-lenses";
 import { listQueryOf } from "@/lib/admin/list-record";
 import {
-  SALES_LOAD_ERROR,
+  SALES_LOAD_ERROR_FILTERS_KEPT,
   SALE_DELIVERY_FILTERS,
   type SalesListSearch,
   type SalesStaffRow,
@@ -106,8 +106,8 @@ export function saleActionTarget(row: SalesStaffRow): SaleActionTarget {
 
 /**
  * Bid's sales on the staff list template: lifecycle views with counts, search, a delivery
- * filter, server sorting by start, end or when added (each tab opens in its own order), and bulk publish, cancel and delete for roles that
- * may. A row opens the sale's page, which keeps this list's query for Previous and Next; Back
+ * filter, server sorting by start, end or when added (each tab opens in its own order), and bulk
+ * publish, cancel and delete for roles that may. A row opens the sale's page, which keeps this list's query for Previous and Next; Back
  * returns to the list as it was. Every row's `…` menu holds the sale's actions, each confirmed
  * first.
  */
@@ -317,7 +317,10 @@ export function SalesStaffList(props: SalesStaffListProps) {
         filtered={props.filtered}
         error={
           props.loadFailed
-            ? { description: SALES_LOAD_ERROR, onRetry: () => navigate(salesListHref(search, {})) }
+            ? {
+                description: props.filtered ? SALES_LOAD_ERROR_FILTERS_KEPT : null,
+                onRetry: () => navigate(salesListHref(search, {})),
+              }
             : null
         }
         empty={{
@@ -339,6 +342,8 @@ export function SalesStaffList(props: SalesStaffListProps) {
           data: rows,
           getRowId: (row) => row.id,
           defaultDensity: "comfortable",
+          // Added is the sort column of the setup view, so only that view shows it by default.
+          defaultHiddenColumns: props.activeLens === "setup" ? [] : ["added"],
           defaultSort: salesSortState(undefined, props.activeLens),
           sort: salesSortState(
             typeof search.sort === "string" ? search.sort : undefined,

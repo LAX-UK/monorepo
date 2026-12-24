@@ -22,15 +22,6 @@ vi.mock("@/lib/admin/admin-list-controllers", () => ({
 }));
 
 vi.mock("@/lib/data/http/admin-sales-summary.server", () => ({
-  EMPTY_ADMIN_SALES_LIST_SUMMARY: {
-    activeCount: 0,
-    upcomingCount: 0,
-    draftCount: 0,
-    completedCount: 0,
-    avgLotsPerSale: 0,
-    totalHammerValue: "0",
-    lensCounts: { all: 0, upcoming: 0, live: 0, closed: 0, settled: 0, setup: 0 },
-  },
   getAdminSalesListSummary: getSummary,
 }));
 

@@ -1,13 +1,11 @@
 import type { AdminSaleBoardRow } from "@/lib/admin/catalog/sale-table-row";
 import type { SaleLensId } from "@/lib/admin/catalog/sales-lenses";
-import {
-  type AdminSalesListSummary,
-  EMPTY_ADMIN_SALES_LIST_SUMMARY,
-} from "@/lib/data/http/admin-sales-summary.server";
+import { ZERO_SALES_SUMMARY } from "@/lib/admin/sales/sales-summary.fixture";
+import type { AdminSalesListSummary } from "@/lib/data/http/admin-sales-summary.server";
 import type { AtgOwnedStaffStateFacts, SaleStaffStateFacts } from "@auction/domain";
 import { describe, expect, it } from "vitest";
 import {
-  SALES_LOAD_ERROR,
+  SALES_LOAD_ERROR_FILTERS_KEPT,
   SALE_DELIVERY_FILTERS,
   lotCountLabel,
   salePanelRedirect,
@@ -140,7 +138,7 @@ describe("sales staff list view model", () => {
     const [setup] = salesAttention(
       {},
       {
-        ...EMPTY_ADMIN_SALES_LIST_SUMMARY,
+        ...ZERO_SALES_SUMMARY,
         draftNeedsSetupCount: 2,
       },
     );
@@ -150,8 +148,8 @@ describe("sales staff list view model", () => {
   });
 
   describe("the setup item says what is missing", () => {
-    const setupOf = (over: Partial<AdminSalesListSummary>) =>
-      salesAttention({}, { ...EMPTY_ADMIN_SALES_LIST_SUMMARY, ...over })[0];
+    const setupOf = (over: Partial<AdminSalesListSummary>, canSetUp = true) =>
+      salesAttention({}, { ...ZERO_SALES_SUMMARY, ...over }, null, canSetUp)[0];
     const reasons = (noLotsCount: number, noVenueCount: number, saleId: string | null = null) => ({
       noLotsCount,
       noVenueCount,
@@ -190,6 +188,21 @@ describe("sales staff list view model", () => {
       expect(many?.href).toBe("/admin/sales?lens=setup&status=draft");
     });
 
+    it("links one sale to the list for staff who may not open setup", () => {
+      const one = setupOf({ draftNeedsSetupCount: 1, draftSetup: reasons(1, 0, "sale_9") }, false);
+      expect(one?.href).toBe("/admin/sales?lens=setup&status=draft");
+    });
+
+    it("reads a summary without setup reasons as none", () => {
+      const { draftSetup: _omitted, ...older } = ZERO_SALES_SUMMARY;
+      const [item] = salesAttention({}, {
+        ...older,
+        draftNeedsSetupCount: 2,
+      } as AdminSalesListSummary);
+      expect(item?.label).toBe("draft sales need setup");
+      expect(item?.href).toBe("/admin/sales?lens=setup&status=draft");
+    });
+
     it("falls back to the list when the one sale is not known", () => {
       const one = setupOf({ draftNeedsSetupCount: 1, draftSetup: reasons(1, 0) });
       expect(one?.href).toBe("/admin/sales?lens=setup&status=draft");
@@ -220,7 +233,7 @@ describe("sales staff list view model", () => {
         ...over,
       },
     });
-    const summary = { ...EMPTY_ADMIN_SALES_LIST_SUMMARY, draftNeedsSetupCount: 1 };
+    const summary = { ...ZERO_SALES_SUMMARY, draftNeedsSetupCount: 1 };
 
     it("leaves them out for staff who may not act on ATG", () => {
       expect(salesAttention({}, summary, null).map((item) => item.id)).toEqual(["setup"]);
@@ -277,10 +290,10 @@ describe("sales staff list view model", () => {
   it("states the same needs-setup number as the Drafts card, test sales left out", () => {
     // The tab counts one test draft the cards leave out.
     const summary = {
-      ...EMPTY_ADMIN_SALES_LIST_SUMMARY,
+      ...ZERO_SALES_SUMMARY,
       draftCount: 3,
       draftNeedsSetupCount: 1,
-      lensCounts: { ...EMPTY_ADMIN_SALES_LIST_SUMMARY.lensCounts, setup: 2 },
+      lensCounts: { ...ZERO_SALES_SUMMARY.lensCounts, setup: 2 },
     };
     const [banner] = salesAttention({}, summary);
     const draftCard = salesMetrics({}, summary).find((metric) => metric.id === "draft");
@@ -290,7 +303,7 @@ describe("sales staff list view model", () => {
 
   describe("the cards", () => {
     const summary = {
-      ...EMPTY_ADMIN_SALES_LIST_SUMMARY,
+      ...ZERO_SALES_SUMMARY,
       activeCount: 5,
       atgActiveCount: 4,
       upcomingCount: 1,
@@ -409,8 +422,8 @@ describe("sales staff list view model", () => {
     ]);
   });
 
-  it("words a failed load in one sentence, with no technical detail", () => {
-    expect(SALES_LOAD_ERROR).toBe("We couldn't load the sales. Try again.");
+  it("words a failed load with no technical detail", () => {
+    expect(SALES_LOAD_ERROR_FILTERS_KEPT).toBe("Your filters are kept.");
     expect(salesRangeSummary(0, 12, 12)).toBe("1–12 of 12 sales");
   });
 

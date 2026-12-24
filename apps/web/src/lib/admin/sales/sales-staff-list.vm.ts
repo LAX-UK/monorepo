@@ -169,8 +169,8 @@ export const SALE_DELIVERY_FILTERS = [
   { value: "hybrid", label: deliveryModeShortLabel("hybrid") },
 ] as const;
 
-/** What the list says when the sales could not be read; the detail goes to the log. */
-export const SALES_LOAD_ERROR = "We couldn't load the sales. Try again.";
+/** Under the failed-list title when filters are set: Try again reloads with the same query. The detail goes to the log. */
+export const SALES_LOAD_ERROR_FILTERS_KEPT = "Your filters are kept.";
 
 /** What a card says when the summary could not be read, instead of a zero. */
 const SUMMARY_UNAVAILABLE = "Couldn't load";
@@ -213,13 +213,18 @@ function atgAttentionItems(
   }));
 }
 
+/** The setup reasons; a summary from an API that predates them reads as none. */
+function draftSetupOf(summary: AdminSalesListSummary): AdminSalesListSummary["draftSetup"] {
+  return summary.draftSetup ?? { noLotsCount: 0, noVenueCount: 0, saleId: null };
+}
+
 /**
  * What is missing, in words (the strip shows the count before it), when every draft that needs
  * setting up lacks the same thing; the general line otherwise.
  */
 function setupLabel(summary: AdminSalesListSummary): string {
   const count = summary.draftNeedsSetupCount;
-  const { noLotsCount, noVenueCount } = summary.draftSetup;
+  const { noLotsCount, noVenueCount } = draftSetupOf(summary);
   const one = count === 1;
   const sales = `draft ${one ? "sale" : "sales"}`;
   if (noVenueCount === 0 && noLotsCount > 0) return `${sales} ${one ? "has" : "have"} no lots yet`;
@@ -227,10 +232,14 @@ function setupLabel(summary: AdminSalesListSummary): string {
   return `${sales} ${one ? "needs" : "need"} setup`;
 }
 
-/** The draft sales that need setting up: one sale links to its setup, several to their list. */
+/**
+ * The draft sales that need setting up: one sale links to its setup, several to their list. Staff
+ * who may read sales but not edit lots cannot open a setup page, so they get the list too.
+ */
 function setupAttentionItem(
   search: SalesListSearch,
   summary: AdminSalesListSummary | null,
+  canSetUp: boolean,
 ): AttentionStripItem {
   if (!summary) {
     return {
@@ -241,14 +250,14 @@ function setupAttentionItem(
       unavailable: true,
     };
   }
-  const { saleId } = summary.draftSetup;
+  const { saleId } = draftSetupOf(summary);
   return {
     id: "setup",
     // The same number as the Drafts card's hint: test sales left out.
     count: summary.draftNeedsSetupCount,
     label: setupLabel(summary),
     href:
-      summary.draftNeedsSetupCount === 1 && saleId
+      canSetUp && summary.draftNeedsSetupCount === 1 && saleId
         ? adminSaleSetupHref(saleId)
         : salesListHref(search, { lens: "setup", lifecycle: null, status: "draft" }),
     actionLabel: "Finish setup",
@@ -256,13 +265,17 @@ function setupAttentionItem(
   };
 }
 
-/** Work waiting on the sales desk, each linking to the view that holds it. */
+/**
+ * Work waiting on the sales desk, each linking to the view that holds it. `canSetUp` is whether
+ * the viewer may open a sale's setup page.
+ */
 export function salesAttention(
   search: SalesListSearch,
   summary: AdminSalesListSummary | null,
   atg: AtgAttentionRead | null = null,
+  canSetUp = false,
 ): AttentionStripItem[] {
-  return [...atgAttentionItems(search, atg), setupAttentionItem(search, summary)];
+  return [...atgAttentionItems(search, atg), setupAttentionItem(search, summary, canSetUp)];
 }
 
 /** Money from the API's decimal string to the pence the kit formats; unreadable reads as zero. */

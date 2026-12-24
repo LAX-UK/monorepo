@@ -136,7 +136,7 @@ describe("SalesStaffList", () => {
         .map((header) => [header.textContent?.trim(), header.getAttribute("aria-sort")]);
 
     it("lets staff sort Starts, Ends and Added", () => {
-      renderList();
+      renderList({ activeLens: "setup", search: { lens: "setup" } });
       for (const name of ["Starts", "Ends", "Added"]) {
         expect(screen.getByRole("columnheader", { name })).toHaveAttribute("aria-sort");
       }
@@ -162,14 +162,25 @@ describe("SalesStaffList", () => {
       renderList({ activeLens: "setup", search: { lens: "setup" } });
       expect(screen.getByRole("columnheader", { name: "Added" })).toBeInTheDocument();
     });
+
+    it("hides the Added column by default on the other tabs", () => {
+      renderList({ activeLens: "upcoming", search: { lens: "upcoming" } });
+      expect(screen.queryByRole("columnheader", { name: "Added" })).not.toBeInTheDocument();
+    });
   });
 
   describe("when the sales could not be loaded", () => {
-    it("says so in one sentence, with a way to try again and no technical detail", () => {
+    it("keeps the title and the retry, and adds nothing when no filter is set", () => {
       renderList({ rows: [], loadFailed: true, filtered: false });
-      expect(screen.getByText("We couldn't load the sales. Try again.")).toBeInTheDocument();
+      expect(screen.getByText("Sales could not load")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+      expect(screen.queryByText(/filters are kept/)).not.toBeInTheDocument();
       expect(screen.queryByText(/Failed to load/)).not.toBeInTheDocument();
+    });
+
+    it("says the filters are kept when some are set", () => {
+      renderList({ rows: [], loadFailed: true, filtered: true });
+      expect(screen.getByText("Your filters are kept.")).toBeInTheDocument();
     });
   });
 
