@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { coercedBidMoneyAmount, largeBidConfirmationField } from "../bid-amount.js";
 import { staffBidIdempotencyKeySchema } from "../paddle.js";
 
 /** Why a lot is withdrawn: required whenever staff withdraw a lot, whichever route they use. */
@@ -59,7 +60,8 @@ export const bulkLotsBodySchema = z
 
 export const scheduleAbsenteeBidBodySchema = z.object({
   buyerLegalEntityId: z.string().uuid(),
-  maxAmount: z.coerce.number().finite().positive().max(1e12),
+  maxAmount: coercedBidMoneyAmount,
+  largeBidConfirmation: largeBidConfirmationField,
 });
 
 export type ScheduleAbsenteeBidBody = z.infer<typeof scheduleAbsenteeBidBodySchema>;
@@ -68,8 +70,9 @@ export const adminTelephonePlaceBidBodySchema = z.object({
   lotId: z.string().uuid(),
   buyerUserId: z.string().min(1).max(191),
   buyerLegalEntityId: z.string().uuid(),
-  amount: z.coerce.number().finite().positive().max(1e12),
-  maxAutoBidAmount: z.coerce.number().finite().positive().max(1e12).optional(),
+  amount: coercedBidMoneyAmount,
+  maxAutoBidAmount: coercedBidMoneyAmount.optional(),
+  largeBidConfirmation: largeBidConfirmationField,
   telephoneBookingId: z.string().uuid().optional(),
   idempotencyKey: staffBidIdempotencyKeySchema.optional(),
 });

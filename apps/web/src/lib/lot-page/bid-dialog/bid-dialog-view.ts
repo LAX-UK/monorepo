@@ -3,10 +3,12 @@ import { IN_ROOM_CHANGE_ABSENTEE } from "@/lib/lot-page/in-room-controls";
 import {
   type BidMode,
   type BidNotice,
+  type BidReferenceKind,
   type BuyersPremiumTerms,
   IN_ROOM_COPY,
   type NextBidLot,
   bidFailureNotice,
+  bidReference,
   bidSummary,
   isLargeMaximum,
   limitCovers,
@@ -71,7 +73,7 @@ export type BidDialogView = {
     /** "Your maximum will be £49,500, the nearest valid step": said before confirming. */
     snapNote: string | null;
     /** A very large amount waiting for the bidder to say they meant it. */
-    large: { amount: string } | null;
+    large: { amount: string; reference: string; referenceKind: BidReferenceKind } | null;
   } | null;
   accountNote: { title: string; detail: string | null } | null;
   notice: BidNotice | null;
@@ -275,8 +277,9 @@ function typedField(input: BidDialogViewInput, typed: NonNullable<ReturnType<typ
           amount: typed.snapped,
           estimateHigh: input.pricing.estimateHigh,
           nextBid: nextBidOfLot(input),
+          startingPrice: input.pricing.lot.startingPrice,
         }) && !state.largeConfirmed
-          ? { amount: typed.snapped }
+          ? { amount: typed.snapped, ...largeReference(input) }
           : null;
       return {
         error: null,
@@ -288,6 +291,19 @@ function typedField(input: BidDialogViewInput, typed: NonNullable<ReturnType<typ
       };
     }
   }
+}
+
+/** What a very large amount is measured against, so the words can name it. */
+function largeReference(input: BidDialogViewInput): {
+  reference: string;
+  referenceKind: BidReferenceKind;
+} {
+  const { amount, kind } = bidReference({
+    nextBid: nextBidOfLot(input),
+    startingPrice: input.pricing.lot.startingPrice,
+    estimateHigh: input.pricing.estimateHigh,
+  });
+  return { reference: amount, referenceKind: kind };
 }
 
 function nextBidOfLot(input: BidDialogViewInput): string {

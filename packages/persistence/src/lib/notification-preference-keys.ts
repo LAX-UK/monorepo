@@ -84,7 +84,7 @@ const NOTIFICATION_TYPE_CONFIG: Record<string, NotificationTypeConfig> = {
     push: "endingSoonPush",
     email: "endingSoonEmail",
     whatsapp: "endingSoonWhatsapp",
-    template: null,
+    template: "lot-closing-soon",
   },
   watchlist_starting: {
     inApp: "watchlistInApp",
@@ -179,7 +179,7 @@ const NOTIFICATION_TYPE_CONFIG: Record<string, NotificationTypeConfig> = {
     push: "endingSoonPush",
     email: "endingSoonEmail",
     whatsapp: "endingSoonWhatsapp",
-    template: null,
+    template: "lot-closing-soon",
   },
   payment_received: {
     inApp: "paymentInApp",
@@ -368,6 +368,17 @@ export function whatsappPreferenceKey(type: string): keyof NotificationPreferenc
   return NOTIFICATION_TYPE_CONFIG[type]?.whatsapp ?? null;
 }
 
+/**
+ * Templates that are built and mapped but not sent yet: the email channel skips them and their
+ * switches still read as having no email behind them. Remove a template here when its sender ships.
+ */
+const TEMPLATES_NOT_SENT_YET: ReadonlySet<string> = new Set(["lot-closing-soon"]);
+
+/** True when the template is one the email channel actually sends. */
+export function emailTemplateIsSent(template: string): boolean {
+  return !TEMPLATES_NOT_SENT_YET.has(template);
+}
+
 export function notificationTypeToTemplate(type: string): string | null {
   return NOTIFICATION_TYPE_CONFIG[type]?.template ?? null;
 }
@@ -390,7 +401,7 @@ export function emailPreferenceKeysWithoutTemplate(): (keyof NotificationPrefere
   for (const config of Object.values(NOTIFICATION_TYPE_CONFIG)) {
     if (!config.email) continue;
     keys.add(config.email);
-    if (config.template) templated.add(config.email);
+    if (config.template && emailTemplateIsSent(config.template)) templated.add(config.email);
   }
   return [...keys].filter((key) => !templated.has(key)).sort();
 }

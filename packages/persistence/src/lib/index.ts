@@ -109,6 +109,7 @@ export {
 export {
   defaultNotificationPreference,
   emailPreferenceKey,
+  emailTemplateIsSent,
   inAppPreferenceKey,
   notificationTypeToTemplate,
   pushPreferenceKey,

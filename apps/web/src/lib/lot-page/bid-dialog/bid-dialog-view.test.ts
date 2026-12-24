@@ -243,7 +243,11 @@ describe("bid dialog view", () => {
     let state = reduceBidDialog(idle(), { type: "chose_mode", mode: "maximum", ladder });
     state = reduceBidDialog(state, { type: "chose_entry", entry: "type" });
     state = reduceBidDialog(state, { type: "typed", text: "95000" });
-    expect(buildBidDialogView(input(state)).maximum?.large).toEqual({ amount: "95000.00" });
+    expect(buildBidDialogView(input(state)).maximum?.large).toEqual({
+      amount: "95000.00",
+      reference: "9000.00",
+      referenceKind: "estimate_high",
+    });
     state = reduceBidDialog(state, { type: "confirmed_large" });
     const view = buildBidDialogView(input(state));
     expect(view.maximum?.large).toBeNull();
@@ -251,6 +255,20 @@ describe("bid dialog view", () => {
     // Typing again asks again.
     state = reduceBidDialog(state, { type: "typed", text: "96000" });
     expect(buildBidDialogView(input(state)).maximum?.large).not.toBeNull();
+  });
+
+  it("names the next bid as the reference when the lot has no estimate", () => {
+    let state = reduceBidDialog(idle(), { type: "chose_mode", mode: "maximum", ladder });
+    state = reduceBidDialog(state, { type: "chose_entry", entry: "type" });
+    state = reduceBidDialog(state, { type: "typed", text: "95000" });
+    const view = buildBidDialogView(
+      input(state, { pricing: { ...input(state).pricing, estimateHigh: null } }),
+    );
+    expect(view.maximum?.large).toEqual({
+      amount: "95000.00",
+      reference: "7250.00",
+      referenceKind: "next_bid",
+    });
   });
 
   it("holds confirm for an empty, invalid or too-low typed amount", () => {

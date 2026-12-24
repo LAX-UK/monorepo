@@ -7,7 +7,7 @@ import type {
   IRecipientZoneReader,
   IUserRepository,
 } from "@auction/persistence/interfaces";
-import { notificationTypeToTemplate } from "@auction/persistence/lib";
+import { emailTemplateIsSent, notificationTypeToTemplate } from "@auction/persistence/lib";
 import {
   OPT_OUT_TYPES,
   type OptOutType,
@@ -86,12 +86,14 @@ export class EmailNotificationChannel implements INotificationChannel {
   ) {}
 
   supports(type: string): boolean {
-    return notificationTypeToTemplate(type) !== null;
+    const template = notificationTypeToTemplate(type);
+    // A template that is built but not sent yet (closing soon) is skipped, not rendered.
+    return template !== null && emailTemplateIsSent(template);
   }
 
   async send(userId: string, payload: NotificationPayload): Promise<void> {
     const template = notificationTypeToTemplate(payload.type) as TemplateName | null;
-    if (!template) return;
+    if (!template || !emailTemplateIsSent(template)) return;
     // The receipt is worded for the buyer ("we received your payment"); the seller side of the same
     // event has no email template, so sellers are told in-app and by push only.
     if (template === "payment-receipt" && payload.meta?.audience === "seller") return;

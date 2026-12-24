@@ -7,7 +7,8 @@ import {
   visibleHomeSections,
 } from "@/lib/home-sections/build-home-sections";
 import { type SaleListRow, saleListRow } from "@/lib/sale-list-row";
-import { resolveHomeState } from "@auction/domain";
+import { DEPARTMENTS, resolveHomeState } from "@auction/domain";
+import type { Category } from "@auction/types";
 import { describe, expect, it } from "vitest";
 
 const now = new Date("2026-11-02T12:00:00.000Z");
@@ -388,5 +389,156 @@ describe("notable results", () => {
   it("is not part of any other state", () => {
     const live = source({ sales: [hangSale({ id: "live", status: "active" })] });
     expect(live.state.sections).not.toContain("notableResults");
+  });
+});
+
+describe("the alerts pictures", () => {
+  const withResults = (input: HomeSectionsSource): HomeSectionsSource => ({
+    ...input,
+    state: {
+      ...input.state,
+      resultsBandSaleIds: ["past"],
+      sections: [...input.state.sections, "alerts"],
+    },
+  });
+  const srcsOf = (input: HomeSectionsSource) =>
+    buildHomeSections(input).alerts?.thumbnails.map((t) => t.src);
+  const lotOf = (id: string, saleId: string, over: Parameters<typeof hangLot>[0] = {}) =>
+    hangLot({
+      id,
+      saleId,
+      lotNumber: Number(id.replace(/\D/g, "")) || 1,
+      images: [`/img/${id}.jpg`],
+      ...over,
+    });
+  const endedSale = hangSale({
+    id: "past",
+    status: "ended",
+    startTime: new Date("2026-06-01T10:00:00.000Z"),
+    endTime: new Date("2026-06-03T20:00:00.000Z"),
+  });
+  const soldLot = (id: string, price: string) =>
+    lotOf(id, "past", { status: "ended", hasWinner: true, currentPrice: price });
+  const live = hangSale({ id: "live", status: "active" });
+  const next = hangSale({
+    id: "next",
+    status: "scheduled",
+    startTime: new Date("2026-11-10T18:00:00.000Z"),
+  });
+  const category = (slug: string): Category => ({
+    id: `id-${slug}`,
+    name: slug,
+    slug,
+    description: null,
+    archived: false,
+    sortOrder: 0,
+    parentId: null,
+    heroImageKey: `staff/${slug}.jpg`,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+  const departmentCovers = DEPARTMENTS.map((d) => category(d.slug));
+
+  it("uses the sold works of the results band first", () => {
+    const input = source({
+      sales: [endedSale],
+      soldCounts: { past: 2 },
+      lotsBySale: new Map([["past", [soldLot("s1", "500"), soldLot("s2", "900")]]]),
+    });
+    expect(srcsOf(withResults(input))).toEqual(["/img/s2.jpg", "/img/s1.jpg"]);
+  });
+
+  it("with no results, shows live lots then upcoming lots, in catalogue order", () => {
+    const input = source({
+      sales: [live, next],
+      lotsBySale: new Map([
+        ["live", [lotOf("l2", "live", { lotNumber: 2 }), lotOf("l1", "live", { lotNumber: 1 })]],
+        ["next", [lotOf("n1", "next")]],
+      ]),
+    });
+    expect(srcsOf(input)).toEqual(["/img/l1.jpg", "/img/l2.jpg", "/img/n1.jpg"]);
+  });
+
+  it("skips withdrawn, unsold and unphotographed lots", () => {
+    const input = source({
+      sales: [live],
+      lotsBySale: new Map([
+        [
+          "live",
+          [
+            lotOf("w1", "live", { status: "cancelled" }),
+            lotOf("e1", "live", { status: "ended" }),
+            lotOf("d1", "live", { status: "draft" }),
+            lotOf("p1", "live", { images: [] }),
+            lotOf("ok", "live"),
+          ],
+        ],
+      ]),
+    });
+    expect(srcsOf(input)).toEqual(["/img/ok.jpg"]);
+  });
+
+  it("uses a coming-up sale's own lots when lotsBySale holds none for it", () => {
+    const input = source({
+      sales: [next],
+      lotsBySale: new Map([["next", []]]),
+      comingUpLots: new Map([["next", [lotOf("n1", "next"), lotOf("n2", "next")]]]),
+    });
+    expect(srcsOf(input)).toEqual(["/img/n1.jpg", "/img/n2.jpg"]);
+  });
+
+  it("leaves Coming up unchanged: the same merged lots draw its picture", () => {
+    const input = source({
+      sales: [live, next],
+      lotsBySale: new Map([["next", []]]),
+      comingUpLots: new Map([["next", [lotOf("n1", "next", { status: "scheduled" })]]]),
+    });
+    expect(buildHomeSections(input).comingUp?.rows[0]?.picture).toMatchObject({
+      kind: "lot",
+      lotId: "n1",
+    });
+  });
+
+  it("skips a non-public scheduled sale and a voided lot", () => {
+    const hidden = hangSale({
+      id: "hidden",
+      status: "scheduled",
+      isTest: true,
+      startTime: new Date("2026-11-11T18:00:00.000Z"),
+    });
+    const input = source({
+      sales: [next, hidden],
+      comingUpLots: new Map([
+        ["next", [lotOf("v1", "next", { status: "cancelled" }), lotOf("ok", "next")]],
+        ["hidden", [lotOf("h1", "hidden")]],
+      ]),
+    });
+    expect(srcsOf(input)).toEqual(["/img/ok.jpg"]);
+  });
+
+  it("with nothing else, shows the department pictures", () => {
+    const input = source({ sales: [next], categories: departmentCovers });
+    expect(srcsOf(input)).toEqual(DEPARTMENTS.slice(0, 3).map((d) => `staff/${d.slug}.jpg`));
+  });
+
+  it("fills from results, then upcoming lots, then departments, without repeats", () => {
+    const input = source({
+      sales: [endedSale, next],
+      soldCounts: { past: 1 },
+      categories: departmentCovers,
+      lotsBySale: new Map([
+        ["past", [soldLot("s1", "500")]],
+        ["next", [lotOf("n1", "next")]],
+      ]),
+    });
+    expect(srcsOf(withResults(input))).toEqual([
+      "/img/s1.jpg",
+      "/img/n1.jpg",
+      `staff/${DEPARTMENTS[0]?.slug}.jpg`,
+    ]);
+  });
+
+  it("is empty when there is nothing to show", () => {
+    expect(srcsOf(source({ sales: [next] }))).toEqual([]);
   });
 });

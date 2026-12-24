@@ -438,6 +438,10 @@
       "types": "./dist/page-title/plain-title.d.ts",
       "default": "./dist/page-title/plain-title.js"
     },
+    "./page-title/title-look": {
+      "types": "./dist/page-title/title-look.d.ts",
+      "default": "./dist/page-title/title-look.js"
+    },
     "./page-title/title-action-class": {
       "types": "./dist/page-title/title-action-class.d.ts",
       "default": "./dist/page-title/title-action-class.js"
@@ -514,9 +518,17 @@
       "types": "./dist/motion/theme-view-transition.d.ts",
       "default": "./dist/motion/theme-view-transition.js"
     },
+    "./motion/view-transition-runtime": {
+      "types": "./dist/motion/view-transition-runtime.d.ts",
+      "default": "./dist/motion/view-transition-runtime.js"
+    },
     "./product-copy/product-copy": {
       "types": "./dist/product-copy/product-copy.d.ts",
       "default": "./dist/product-copy/product-copy.js"
+    },
+    "./testing/view-transitions": {
+      "types": "./dist/testing/view-transitions.d.ts",
+      "default": "./dist/testing/view-transitions.js"
     },
     "./split-filter-sheet": {
       "types": "./dist/split-filter-sheet.d.ts",
@@ -563,6 +575,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "axe-core": "4.11.4",
     "jsdom": "^25.0.1",
+    "postcss": "^8.5.9",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "typescript": "^5.7.3",

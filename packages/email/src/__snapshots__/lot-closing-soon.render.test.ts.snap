@@ -1,0 +1,78 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`lot-closing-soon, several lots > matches the snapshot 1`] = `
+{
+  "list": {
+    "subject": "4 lots you follow close within the hour",
+    "text": "<site>
+
+
+Closing soon
+
+
+4 LOTS CLOSE WITHIN THE HOUR
+
+Hi Sam,
+
+These lots close within the hour. A late bid can extend the close.
+
+https://lax.bid/lots/blue-horizonBlue Horizon, oil on canvas https://lax.bid/lots/blue-horizon
+
+Current bid £1,250 · Leading
+
+Closes Thu 12 Nov, 18:00 GMT
+Fri 13 Nov, 05:00 in Sydney
+
+https://lax.bid/lots/red-chairRed chair, evening https://lax.bid/lots/red-chair
+
+Current bid £300 · Not bid yet
+
+Closes Thu 12 Nov, 18:02 GMT
+
+and 2 more
+
+Sydney time comes from your lax account. Change time zone https://account.lax.bid/account/profile#time-zone
+
+View lots https://lax.bid/lots/blue-horizon
+
+You get this because you bid on, or watch, these lots.
+
+Manage email preferences https://lax.bid/settings/alerts · Turn off closing soon emails https://lax.bid/unsubscribe?t=x
+
+lax bid is operated by London Auction Xchange LTD. Registered office: 156 New Cavendish Street, Marylebone, London W1W 6YW, UK · 0800 208 4800 · support@lax.bid
+
+© <year> London Auction Xchange LTD. All rights reserved.",
+  },
+  "single": {
+    "subject": "Blue Horizon, oil on canvas closes in about an hour",
+    "text": "<site>
+
+
+Closing soon
+
+
+BLUE HORIZON, OIL ON CANVAS
+
+https://lax.bid/lots/blue-horizon
+
+Hi Sam,
+
+You're the highest bidder at £1,250. Bidding closes in about an hour. A late bid can extend the close.
+
+Current bid£1,250Your bid£1,250 (leading)ClosesThu 12 Nov, 18:00 GMT
+Fri 13 Nov, 05:00 in Sydney
+
+Sydney time comes from your lax account. Change time zone https://account.lax.bid/account/profile#time-zone
+
+View lot https://lax.bid/lots/blue-horizon
+
+You get this because you bid on, or watch, this lot.
+
+Manage email preferences https://lax.bid/settings/alerts · Turn off closing soon emails https://lax.bid/unsubscribe?t=x
+
+lax bid is operated by London Auction Xchange LTD. Registered office: 156 New Cavendish Street, Marylebone, London W1W 6YW, UK · 0800 208 4800 · support@lax.bid
+
+© <year> London Auction Xchange LTD. All rights reserved.",
+  },
+}
+`;

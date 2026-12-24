@@ -69,6 +69,7 @@ export const EMAIL_TEMPLATE_LABELS: Readonly<Record<TemplateName, string>> = {
   "lot-voided-notice": "Lot voided",
   "lot-withdrawal-declined-notice": "Withdrawal request declined",
   "watched-lot-reminder": "Watched lot reminder",
+  "lot-closing-soon": "Closing soon",
   "sale-registration-decision-notice": "Sale registration decision",
   "bidding-limit-changed-notice": "Bidding limit changed",
   "payment-receipt": "Payment receipt",

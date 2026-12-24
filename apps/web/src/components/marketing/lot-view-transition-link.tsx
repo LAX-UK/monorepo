@@ -1,12 +1,12 @@
 "use client";
 
 import { markPendingLotViewTransition } from "@/lib/lot-view-transition-pending";
-import { withViewTransition } from "@/lib/view-transition-runtime";
 import {
   LOT_TRANSITION_IMAGE_ATTR,
   LOT_TRANSITION_ROOT_ATTR,
   lotImageTransitionName,
 } from "@/lib/view-transitions";
+import { withViewTransition } from "@auction/marketing-ui/motion/view-transition-runtime";
 
 function resolveLotTransitionTarget(root: HTMLElement): HTMLElement {
   const image = root.querySelector(`[${LOT_TRANSITION_IMAGE_ATTR}]`);

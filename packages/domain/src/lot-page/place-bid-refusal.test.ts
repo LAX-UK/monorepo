@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { amountRefusal, isBiddingClosedStatus, typedPlaceBidRefusal } from "./place-bid-refusal.js";
+import {
+  BID_AMOUNT_REFUSAL_STATUS,
+  amountRefusal,
+  isBiddingClosedStatus,
+  typedPlaceBidRefusal,
+} from "./place-bid-refusal.js";
 
 const english = {
   auctionType: "english",
@@ -68,5 +73,24 @@ describe("isBiddingClosedStatus", () => {
     expect(["ended", "cancelled", "voided"].every(isBiddingClosedStatus)).toBe(true);
     expect(isBiddingClosedStatus("scheduled")).toBe(false);
     expect(isBiddingClosedStatus("active")).toBe(false);
+  });
+});
+
+describe("amount rule refusals", () => {
+  it("maps the raised codes to the two typed codes, keeping the details", () => {
+    const details = { amount: "56000.00" };
+    for (const code of ["large_bid_confirmation_required", "large_bid_confirmation_invalid"]) {
+      expect(typedPlaceBidRefusal(code, details)).toEqual({ code: "large_bid_confirm", details });
+    }
+    for (const code of ["bid_above_ceiling", "lot_at_ceiling"]) {
+      expect(typedPlaceBidRefusal(code, details)).toEqual({ code: "above_ceiling", details });
+    }
+  });
+
+  it("gives each raised code its HTTP status", () => {
+    expect(BID_AMOUNT_REFUSAL_STATUS.large_bid_confirmation_required).toBe(409);
+    expect(BID_AMOUNT_REFUSAL_STATUS.large_bid_confirmation_invalid).toBe(409);
+    expect(BID_AMOUNT_REFUSAL_STATUS.bid_above_ceiling).toBe(400);
+    expect(BID_AMOUNT_REFUSAL_STATUS.lot_at_ceiling).toBe(400);
   });
 });

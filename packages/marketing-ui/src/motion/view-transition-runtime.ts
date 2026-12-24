@@ -1,11 +1,13 @@
 /**
- * View Transitions API helper for page changes (lot navigation, admin router).
+ * View Transitions API helper for page changes (lot navigation, admin router), shared by LAX Bid,
+ * LAX Shop and lax.art.
  *
  * `marketing-header.css` times every transition by its kind, read from
  * `<html data-view-transition="...">` while it runs. A transition started here is unmarked, which
  * the stylesheet times as the public page change (the lot image morph). A caller that needs other
  * timing marks its own kind from the transition it gets back (the admin router marks `"admin"`);
- * the theme toggle marks `"theme"` through the shared `revealThemeFromToggle`
+ * the artwork viewer marks `"viewer"` through its own `openWithMorph`, and the theme toggle marks
+ * `"theme"` through the shared `revealThemeFromToggle`
  * (`@auction/marketing-ui/motion/theme-view-transition`) and does not import this module, so the
  * shared layout carries none of it.
  *
@@ -22,8 +24,9 @@ type ViewTransitionDocument = Document & {
 /**
  * Runs `update` inside a view transition, or plainly when transitions are unsupported or motion is
  * reduced (motion.md: skip transitions under reduced motion). Reduced motion is resolved as
- * `useReducedMotion` does: the in-app switch (`data-reduce-motion`, set before paint and by the
- * settings page) wins, otherwise the OS preference applies. Returns the transition when one
+ * `motionIsReduced` does (`./motion-is-reduced.ts`): the in-app switch wins, otherwise the OS
+ * preference applies. The check is written out here, not imported, so the helper stays one
+ * dependency-free module in the page chunks that navigate. Returns the transition when one
  * started. Client-only: call it from event handlers.
  */
 export function withViewTransition(update: () => void): { finished: Promise<void> } | undefined {

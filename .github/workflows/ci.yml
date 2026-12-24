@@ -934,6 +934,15 @@ jobs:
       - name: Worker repositories as worker_app
         run: pnpm --filter @auction/worker exec vitest run --maxWorkers=2 src/container/worker-role-contract.integration.test.ts src/container/worker-store-role-contract.integration.test.ts src/container/worker-inline-db-role-contract.integration.test.ts src/repositories/drizzle-collect-by.reader.role.integration.test.ts src/repositories/drizzle-qr-code-scan-purge.repository.integration.test.ts src/jobs/purge-email-snapshots.integration.test.ts src/anonymisation/email-outbox-erasure.integration.test.ts src/anonymisation/notification-erasure.integration.test.ts src/anonymisation/bid-anonymisation-role-contract.integration.test.ts src/anonymisation/enquiry-erasure-role.integration.test.ts src/anonymisation/lax-auctions-use-erasure.integration.test.ts src/repositories/drizzle-identity-outbox-relay.repository.integration.test.ts src/projectors/lax-auctions-use.integration.test.ts src/jobs/queued-email-retry.integration.test.ts src/reoffer/reoffer-clock.integration.test.ts src/integrations/zoho/fulfilment/drizzle-print-group-facts.reader.integration.test.ts src/integrations/zoho/fulfilment/drizzle-order-fulfilment-facts.reader.integration.test.ts src/integrations/zoho/catalogue/catalogue-sync.integration.test.ts src/integrations/zoho/catalogue/migration/catalogue-migration.integration.test.ts src/integrations/zoho/catalogue/catalogue-live.integration.test.ts src/integrations/zoho/catalogue/bid-items.integration.test.ts src/integrations/zoho/fulfilment/order-run-facts.integration.test.ts src/integrations/crm/crm-shop-order-sync.integration.test.ts src/integrations/crm/crm-deal-naming-reader.integration.test.ts
 
+      # The bid ceiling reader runs as worker_app (DATABASE_URL_WORKER), and the 0449 migration test
+      # checks the worker's grants. The reader test fails if worker_app is not among its readers.
+      - name: Bid ceiling reader as worker_app
+        run: pnpm --filter @auction/persistence exec vitest run --maxWorkers=2 src/repositories/drizzle-bid-ceiling.reader.integration.test.ts
+        env:
+          BID_CEILING_REQUIRED_ROLES: owner,worker_app
+      - name: Migration 0449 grants
+        run: pnpm --filter @auction/db exec vitest run --maxWorkers=2 src/migration-0449-bid-limits-persistence.integration.test.ts
+
   auth-role-contract:
     needs: build-packages
     runs-on: ubuntu-latest
@@ -1017,6 +1026,15 @@ jobs:
       # here and not as a 500 on the composer.
       - name: Enquiry reply drafts as api_app
         run: pnpm --filter @auction/persistence exec vitest run --maxWorkers=2 src/repositories/drizzle-enquiry-reply-draft.repository.integration.test.ts
+
+      # The bid ceiling reader runs as api_app (DATABASE_URL_API), and the 0449 migration test
+      # checks the API's grants. The reader test fails if api_app is not among its readers.
+      - name: Bid ceiling reader as api_app
+        run: pnpm --filter @auction/persistence exec vitest run --maxWorkers=2 src/repositories/drizzle-bid-ceiling.reader.integration.test.ts
+        env:
+          BID_CEILING_REQUIRED_ROLES: owner,api_app
+      - name: Migration 0449 grants
+        run: pnpm --filter @auction/db exec vitest run --maxWorkers=2 src/migration-0449-bid-limits-persistence.integration.test.ts
 
       # The invoice raise locks the lot (FOR UPDATE) before inserting; run it under both app roles
       # that raise invoices, so a lost grant fails here and not as `permission denied` at lot end.
@@ -1150,7 +1168,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/route-js-base.json
-          key: route-js-size-v2-${{ steps.route_js_base.outputs.sha }}-${{ steps.route_js_base.outputs.key }}-${{ hashFiles('scripts/route-js-*', 'scripts/route-js-budgets.json', '.github/workflows/ci.yml', 'turbo.json') }}
+          key: route-js-size-v3-${{ steps.route_js_base.outputs.sha }}-${{ steps.route_js_base.outputs.key }}-${{ hashFiles('scripts/route-js-*', 'scripts/route-js-budgets.json', '.github/workflows/ci.yml', 'turbo.json') }}
 
       # Builds the same apps at the base with the same size-build settings, in this same checkout
       # path (scripts/route-js-size-build-base.sh): the head's report is already written, so the
@@ -1177,7 +1195,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/route-js-base.json
-          key: route-js-size-v2-${{ steps.route_js_base.outputs.sha }}-${{ steps.route_js_base.outputs.key }}-${{ hashFiles('scripts/route-js-*', 'scripts/route-js-budgets.json', '.github/workflows/ci.yml', 'turbo.json') }}
+          key: route-js-size-v3-${{ steps.route_js_base.outputs.sha }}-${{ steps.route_js_base.outputs.key }}-${{ hashFiles('scripts/route-js-*', 'scripts/route-js-budgets.json', '.github/workflows/ci.yml', 'turbo.json') }}
 
       # Prints the per-route base-vs-head table in the job summary. It reports growth for every PR
       # and fails only motion or performance work (a label or title word, or a changed motion

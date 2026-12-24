@@ -104,6 +104,12 @@ export type TitleAlign = keyof typeof TITLE_ALIGN;
 export const UNDER_HEADER =
   "-mt-[calc(var(--header-height)+env(safe-area-inset-top,0px))] pt-[calc(var(--header-height)+env(safe-area-inset-top,0px)+2rem)] has-[[data-title-picture-failed]]:mt-0 has-[[data-title-picture-failed]]:pt-0";
 
+/**
+ * The space between a photo, object or media title band and the content under it: 32px on a
+ * phone, 40px from md. One rule for every page that puts content right under a picture band.
+ */
+export const AFTER_PICTURE_TITLE = "pt-8 md:pt-10";
+
 /** The picture frames: the photo fills the band, the object sits whole on the mat. */
 export const PHOTO_FRAME = "absolute inset-0 -z-10";
 export const MEDIA_FRAME = "absolute inset-0 -z-20 size-full";

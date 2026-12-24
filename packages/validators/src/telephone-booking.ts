@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { coercedBidMoneyAmount } from "./bid-amount.js";
 
 export const TELEPHONE_BOOKING_NOTES_MAX = 2000;
 export const TELEPHONE_BOOKING_CANCELLATION_REASON_MAX = 500;
@@ -14,7 +15,7 @@ export const telephoneBookingStatusSchema = z.enum([
 export const createTelephoneBookingBodySchema = z.object({
   buyerLegalEntityId: z.string().uuid(),
   lotIds: z.array(z.string().uuid()).max(50).optional(),
-  authorizedMax: z.coerce.number().finite().positive().max(1e12).optional(),
+  authorizedMax: coercedBidMoneyAmount.optional(),
   buyerNotes: z.string().max(TELEPHONE_BOOKING_NOTES_MAX).optional(),
 });
 
@@ -27,7 +28,7 @@ export const addTelephoneBookingLotsBodySchema = z.object({
 export type AddTelephoneBookingLotsBody = z.infer<typeof addTelephoneBookingLotsBodySchema>;
 
 export const telephoneBookingLimitIncreaseBodySchema = z.object({
-  amount: z.coerce.number().finite().positive().max(1e12),
+  amount: coercedBidMoneyAmount,
 });
 
 export type TelephoneBookingLimitIncreaseBody = z.infer<
