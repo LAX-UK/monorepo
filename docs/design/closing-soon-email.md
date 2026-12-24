@@ -56,8 +56,8 @@ removed after the alert still counts correctly.
 | B: 24 hours before | Too early to act on, and overlaps the day-before reminder. |
 | C: 3 hours before | A second schedule to run and explain; people are often asleep or out. |
 
-Quiet hours: sent through the dispatcher like other emails, so a person's quiet hours apply. An
-email held by quiet hours is dropped, not sent after close (D8).
+Quiet hours: sent through the dispatcher like other emails, so a person's mutes and quiet hours
+apply. If an email is still unsent once the lot has ended, it is skipped, not sent late (D8).
 
 ### D4. One email per lot or a digest
 
@@ -89,7 +89,6 @@ Body, single lot (the standing line is chosen at send time, see D6):
 
 - Leading: "You're the highest bidder at £1,250. Bidding closes in about an hour."
 - Outbid: "You've been outbid. The current bid is £1,300. There's still time to bid again."
-- Bid, no longer leading because of a reserve or limit: use the outbid line.
 - Watching, not bid: "Bidding closes in about an hour. The current bid is £1,250."
 - No bids yet: "Nobody has bid yet. Bidding closes in about an hour."
 
@@ -119,9 +118,9 @@ is current when it is built.
 | Alternative: re-send after an extension | Rejected: with a busy lot this is exactly the repeat email D9 prevents. |
 
 If the close moves back out of the window before the email is built (an extension of more than
-an hour), the email is skipped and the lot can still be picked up at its new 1-hour mark.
-This needs one change to the existing alert's 2-hour "already sent" flag: the email's own
-once-per-lot-per-person guard (D9) replaces it for email, so the in-app alert can be left as is.
+an hour), the email is skipped for now. The in-app alert's 2-hour "already sent" flag is left as
+it is; the email relies on its own once-per-lot-per-person key (D9) and picks the lot up again at
+its new one-hour mark.
 
 ### D8. Which lots, and what if the lot changes
 
