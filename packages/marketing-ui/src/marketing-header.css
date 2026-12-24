@@ -157,6 +157,13 @@
   width: 12.5rem;
 }
 
+/* A section whose aside draws all its own links leaves no links in the Browse block: the block,
+   heading included, takes no room. The Sell section relies on this: its Browse block is empty and
+   is hidden here in CSS, so the shared header needs no extra route JS to drop it. */
+.header-megamenu__browse:not(:has(a)) {
+  display: none;
+}
+
 @media (min-width: 80rem) {
   .header-megamenu__with-aside {
     gap: 4rem;

@@ -39,7 +39,13 @@ export async function BidSiteChrome({
   children,
 }: BidSiteChromeProps) {
   const [
-    { sections: nav, artists: menuArtists, auctions: menuAuctions, results: menuResults },
+    {
+      sections: nav,
+      artists: menuArtists,
+      auctions: menuAuctions,
+      results: menuResults,
+      sellPromo: menuSellPromo,
+    },
     navActivity,
   ] = await Promise.all([loadCachedMegaMenu(), loadNavActivity()]);
   const laxProductLinks = loadBidProductDirectoryLinks();
@@ -60,6 +66,7 @@ export async function BidSiteChrome({
                       menuArtists={menuArtists}
                       menuAuctions={menuAuctions}
                       menuResults={menuResults}
+                      menuSellPromo={menuSellPromo}
                       laxProductLinks={laxProductLinks}
                       familyLinks={familyLinks}
                     />

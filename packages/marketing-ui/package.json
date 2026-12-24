@@ -162,6 +162,10 @@
       "types": "./dist/header/load-menu-asides.d.ts",
       "default": "./dist/header/load-menu-asides.js"
     },
+    "./header/marketing-mega-menu-link-column": {
+      "types": "./dist/header/marketing-mega-menu-link-column.d.ts",
+      "default": "./dist/header/marketing-mega-menu-link-column.js"
+    },
     "./header/marketing-mega-menu-tile-row": {
       "types": "./dist/header/marketing-mega-menu-tile-row.d.ts",
       "default": "./dist/header/marketing-mega-menu-tile-row.js"

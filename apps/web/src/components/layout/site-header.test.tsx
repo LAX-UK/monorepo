@@ -440,4 +440,22 @@ describe("SiteHeader first paint", () => {
     expect(results2?.aside).toBeUndefined();
     expect(results2?.linkHref).toBe("/results");
   });
+
+  it("hands the Sell promo to the Sell section as its aside, and leaves it a plain list with none", () => {
+    const promo = {
+      href: "/selling/new",
+      title: "Start a submission",
+      line: "Free valuation from our specialists",
+      picture: { kind: "cover" as const, src: "covers/sell.jpg", focal: { x: 0.5, y: 0.5 } },
+    };
+    const withPromo = SiteHeader({ nav: getMarketingMegaMenuSections(), menuSellPromo: promo });
+    for (const section of (withPromo.props as { nav: MegaMenuSection[] }).nav) {
+      if (section.id === "sell") expect(section.aside).toBeDefined();
+      else expect(section.aside).toBeUndefined();
+    }
+    const plain = SiteHeader({ nav: getMarketingMegaMenuSections() });
+    const sell = (plain.props as { nav: MegaMenuSection[] }).nav.find((s) => s.id === "sell");
+    expect(sell?.aside).toBeUndefined();
+    expect(sell?.items.length).toBeGreaterThan(0);
+  });
 });
