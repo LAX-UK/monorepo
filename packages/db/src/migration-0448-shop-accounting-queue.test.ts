@@ -43,7 +43,6 @@ describe("migration 0448 shop accounting queue", () => {
     expect(journal.entries[index]?.idx).toBe((journal.entries[index - 1]?.idx ?? 0) + 1);
     expect(journal.entries[index]?.when).toBeGreaterThan(journal.entries[index - 1]?.when ?? 0);
     expect(journal.entries[index]?.when).toBe(WHEN);
-    expect(index).toBe(journal.entries.length - 1);
   });
 
   it("only replaces the two guard functions: no drop, rewrite, table or grant", () => {

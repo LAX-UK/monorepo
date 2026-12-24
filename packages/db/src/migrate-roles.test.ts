@@ -14,6 +14,7 @@ import {
   API_ACCOUNTING_REQUEUE_TABLES,
   API_ACCOUNTING_SETTING_TABLES,
   API_BANK_SOURCE_UPDATE_COLUMNS,
+  API_BID_BIDDING_SETTING_TABLES,
   API_COLLECTION_STORAGE_AUDIT_TABLES,
   API_DELIVERY_REFUND_TABLES,
   API_DENY_TABLES,
@@ -41,6 +42,7 @@ import {
   AUTH_LEGAL_ACCEPTANCE_TABLES,
   AUTH_POLICY_TABLES,
   AUTH_READ_TABLES,
+  BID_LARGE_CONFIRMATION_USE_TABLES,
   FINANCE_SETTING_READ_TABLES,
   LAX_AUCTIONS_USE_TABLES,
   LIFT_ZOHO_CAMPAIGNS_OPT_OUT_ROLES,
@@ -1184,6 +1186,28 @@ describe("migrate-roles invariants", () => {
     const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
     expect(source).toMatch(
       /API_DIRECT_BANK_REFUND_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT"\);/,
+    );
+  });
+
+  it("lets the Bid API read and update the bidding settings and only add and read used confirmation tokens; the worker reads the settings and purges the tokens", async () => {
+    expect([...API_BID_BIDDING_SETTING_TABLES]).toEqual(["bid_bidding_setting"]);
+    expect([...BID_LARGE_CONFIRMATION_USE_TABLES]).toEqual(["bid_large_confirmation_use"]);
+    for (const name of [...API_BID_BIDDING_SETTING_TABLES, ...BID_LARGE_CONFIRMATION_USE_TABLES]) {
+      expect([...API_DENY_TABLES]).not.toContain(name);
+      expect([...WORKER_DENY_TABLES]).not.toContain(name);
+      expect([...WORKER_FULL_TABLES]).not.toContain(name);
+    }
+    expect([...WORKER_READ_TABLES]).toContain("bid_bidding_setting");
+    expect([...WORKER_READ_TABLES]).not.toContain("bid_large_confirmation_use");
+    const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
+    expect(source).toMatch(
+      /API_BID_BIDDING_SETTING_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT, UPDATE"\);\s+await revokeIfExists\(client, "api_app", tableName, "DELETE, TRUNCATE"\);/,
+    );
+    expect(source).toMatch(
+      /BID_LARGE_CONFIRMATION_USE_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT"\);\s+await revokeIfExists\(client, "api_app", tableName, "UPDATE, DELETE, TRUNCATE"\);/,
+    );
+    expect(source).toMatch(
+      /for \(const tableName of BID_LARGE_CONFIRMATION_USE_TABLES\) \{\s+await grantIfExists\(client, "worker_app", tableName, "SELECT, DELETE"\);/,
     );
   });
 
