@@ -94,11 +94,11 @@ test("the report covers the budgeted apps then Shop Admin, and leaves out apps w
   const report = sizeReport({ root, apps: sizeApps(config), config, label: "abc" });
   assert.deepEqual(Object.keys(report.apps), ["apps/one"]);
   assert.equal(report.label, "abc");
-  assert.equal(report.version, 1);
+  assert.equal(report.version, 2);
 });
 
 const report = (routes, digest = "d") => ({
-  version: 1,
+  version: 2,
   label: "x",
   apps: { "apps/web": { routes, clientScripts: 1, clientDigest: digest } },
 });
@@ -282,4 +282,77 @@ test("main --require-unchanged: the self-check passes only when the two builds a
   assert.equal(run(["--base", a, "--head", c]), 1);
   assert.match(logs.at(-1), /^error: apps\/web \/a\/page differs between two builds/);
   assert.equal(run(["--base", a, "--head", d]), 1);
+});
+
+test("main: the route-js-gzip-noise label waives gzip-only growth and nothing else", () => {
+  const dir = path.join(root, "gzip-noise");
+  mkdirSync(dir, { recursive: true });
+  const basePath = path.join(dir, "base.json");
+  const headPath = path.join(dir, "head.json");
+  const logs = [];
+  const run = (env) => {
+    logs.length = 0;
+    return compareMain(["--base", basePath, "--head", headPath], {
+      env,
+      log: (line) => logs.push(line),
+    });
+  };
+  const write = (file, routes, version = 2) =>
+    writeFileSync(file, JSON.stringify({ ...report(routes), version }));
+  const raw = (gzipBytes, rawBytes) => ({ gzipBytes, rawBytes, files: 1 });
+  const motion = { PR_TITLE: "Card motion", PR_LABELS: '["route-js-gzip-noise"]' };
+
+  // Label plus raw-equal growth: pass, and the summary says why.
+  write(basePath, { "/a/page": raw(1000, 3000), "/b/page": raw(500, 900) });
+  write(headPath, { "/a/page": raw(1003, 3000), "/b/page": raw(499, 900) });
+  assert.equal(run(motion), 0);
+  const text = logs.join("\n");
+  assert.match(text, /1 route\(s\) grew by gzip only and are waived by the route-js-gzip-noise label/);
+  assert.match(text, /`\/a\/page` \(apps\/web\): gzip \+3 B, raw bytes unchanged\. Waived as gzip-only noise/);
+
+  // Raw bytes smaller is also waived.
+  write(headPath, { "/a/page": raw(1003, 2990), "/b/page": raw(500, 900) });
+  assert.equal(run(motion), 0);
+
+  // Label plus raw growth: fail.
+  write(headPath, { "/a/page": raw(1003, 3001), "/b/page": raw(500, 900) });
+  assert.equal(run(motion), 1);
+  assert.match(logs.join("\n"), /error: apps\/web \/a\/page grew by 3 bytes/);
+
+  // One waived route does not excuse another that really grew.
+  write(headPath, { "/a/page": raw(1003, 3000), "/b/page": raw(510, 950) });
+  assert.equal(run(motion), 1);
+  assert.match(logs.join("\n"), /1 route\(s\) grew by gzip only and are waived/);
+  assert.match(logs.join("\n"), /error: apps\/web \/b\/page grew by 10 bytes/);
+
+  // Label plus a new route: fail, even when the rest is gzip-only noise.
+  write(headPath, { "/a/page": raw(1003, 3000), "/b/page": raw(500, 900), "/c/page": raw(5, 9) });
+  assert.equal(run(motion), 1);
+  assert.match(logs.join("\n"), /error: apps\/web \/c\/page is a new route/);
+
+  // No label plus raw-equal growth on a motion PR: fails as today.
+  write(headPath, { "/a/page": raw(1003, 3000), "/b/page": raw(500, 900) });
+  assert.equal(run({ PR_TITLE: "Card motion" }), 1);
+  assert.doesNotMatch(logs.join("\n"), /waived/);
+  // A different label does not waive.
+  assert.equal(run({ PR_TITLE: "Card motion", PR_LABELS: "motion,other" }), 1);
+
+  // A route without raw sizes in a report is not waivable, with a clear message.
+  write(basePath, { "/a/page": { gzipBytes: 1000, files: 1 } });
+  write(headPath, { "/a/page": { gzipBytes: 1003, files: 1 } });
+  assert.equal(run(motion), 1);
+  assert.match(logs.join("\n"), /no raw size in one of the reports, so the route-js-gzip-noise label cannot waive it/);
+
+  // An old-version base report (no raw sizes) is refused with a clear message, not misread.
+  write(basePath, { "/a/page": { gzipBytes: 1000, files: 1 } }, 1);
+  write(headPath, { "/a/page": raw(1003, 3000) });
+  const errors = [];
+  const original = console.error;
+  console.error = (line) => errors.push(line);
+  try {
+    assert.equal(run(motion), 2);
+  } finally {
+    console.error = original;
+  }
+  assert.match(errors.join("\n"), /report version 1, expected 2: .*no raw sizes/);
 });

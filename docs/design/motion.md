@@ -79,6 +79,7 @@ Fix the sign-in blink (layout hides server content then fades it back; done in P
 
 ## Proof for every motion PR (MO14)
 - Route JS: no growth on any route (`scripts/check-route-js-budget.mjs`; never raise budgets/baselines; motion PRs must not use the 1 KB noise allowance; the build job's **Route JS: base vs head** table must show no route growth and no new route, and fails the job for a PR labelled or titled motion or perf, or one that changes a motion source file, see `docs/engineering/route-js-budgets.md`, "Base vs head").
+  - Gzip-only noise: when a PR changes no shipped code on a route but module ids, chunk hashes or the Sentry debug-id UUID move gzip by a few bytes, a maintainer may apply the label `route-js-gzip-noise` to that one PR. It waives only routes whose raw (uncompressed) start-up bytes did not grow; any route whose raw bytes grew, and any new route, still fails, so real growth can never be waived. The label is per PR and never a general bypass.
 - Lighthouse mobile (4x CPU, slow 4G), median of 5 runs, before and after deploy on test: Bid home, sales list, sale, lot; Shop home, print; lax.art home, artwork; Account overview. LCP not worse (within 100ms/5%), CLS ≤ 0.1 and not higher.
 - INP: scripted menu open, dialog open, card press, page change paint within 200ms at 4x CPU slowdown; no new long frames > 50ms.
 - Compositor-only lint: rejects `transition-all` and new keyframes on layout/paint properties; Chrome non-composited animation list must not grow.
