@@ -4,47 +4,59 @@ import {
   bidParty,
   closingSoonCloseAt,
   closingSoonEmailKey,
+  closingSoonRunClaimKey,
   closingSoonSkipReason,
   closingSoonStanding,
   groupClosingSoonLots,
+  notificationSilencedByMute,
 } from "@auction/domain";
 import type { RecipientClock, TemplateVarsByName } from "@auction/email";
 import type {
   IBidRepository,
+  IClosingSoonEmailLotRepository,
   ILotRepository,
+  INotificationAccountMuteReader,
   ISaleRepository,
   IWatchlistReminderRepository,
 } from "@auction/persistence/interfaces";
 import type { Lot, Sale } from "@auction/types";
 import { isSaleroomDeliveryMode } from "@auction/validators";
+import type { IIdempotencyStore } from "../interfaces/idempotency-store.js";
 import type { IMediaUrlResolver } from "../interfaces/media-url-resolver.js";
 import { buildClosingSoonLot } from "./closing-soon-lot.builder.js";
 
-/** Remembers which lots were already emailed to a person, alone or inside a list. */
-export interface IClosingSoonSentLedger {
-  has(key: string): Promise<boolean>;
-  mark(keys: readonly string[]): Promise<void>;
-}
+/**
+ * How long a run's claim lasts. The claim only has to cover the time between the first row's
+ * check and the durable record of the lots it covered; after that the record answers. Long enough
+ * for the rows of a run and an outbox retry, short enough that a crash does not hold the run long.
+ */
+const RUN_CLAIM_TTL_SECONDS = 3_600;
 
 export type ClosingSoonPlan =
   | { kind: "skip"; reason: ClosingSoonSkipReason }
   | {
       kind: "send";
       vars: Omit<TemplateVarsByName["lot-closing-soon"], "unsubscribeUrl" | "manageUrl">;
-      /** The outbox key of the email: the lead lot's key. */
+      /** The outbox key of the email: the key of the lot whose row claimed the run. */
       idempotencyKey: string;
-      /** Every lot the email covers, to be marked sent once it is queued. */
-      coveredKeys: string[];
+      /** Every lot the email covers, to be recorded once it is queued. */
+      coveredLotIds: string[];
+      /** The run's claim, held by this row; release it if the email cannot be queued. */
+      claimKey: string;
     };
 
 export type ClosingSoonPlanInput = {
   userId: string;
   /** The account the alert is for; null for a watcher. */
   legalEntityId: string | null;
+  /** The type of the alert row, which decides whether a mute silences it. */
+  notificationType: string;
   /** The lot of the alert row being processed. */
   lotId: string;
   /** Every lot alerted for the person in the same run. */
   runLotIds: readonly string[];
+  /** The account each lot's alert is for (null for a watcher), to apply the person's mutes. */
+  accountByLot?: Readonly<Record<string, string | null>>;
   clock: RecipientClock;
   lotUrl: (lot: Pick<Lot, "id" | "title">) => string;
   now: Date;
@@ -60,16 +72,26 @@ export class ClosingSoonEmailPlanner {
     private readonly deps: {
       lots: Pick<ILotRepository, "findByIds">;
       sales: Pick<ISaleRepository, "findByIds">;
-      bids: Pick<IBidRepository, "findHighestForLot" | "listForBidder">;
+      bids: Pick<IBidRepository, "findHighestForLot" | "listForBidderOnLots">;
       reminders: Pick<IWatchlistReminderRepository, "listForUser">;
       images: Pick<IMediaUrlResolver, "resolve">;
-      sent: IClosingSoonSentLedger;
+      /** The durable record of the lots a person was already emailed about. */
+      sent: IClosingSoonEmailLotRepository;
+      /** The same mute reader the dispatcher uses, so a muted lot is never led or listed. */
+      mutes: INotificationAccountMuteReader;
+      /** Atomic claim on a person's run (SET NX), so one row of the run sends the email. */
+      claims: Pick<IIdempotencyStore, "tryClaim" | "delete">;
     },
   ) {}
 
-  /** Marks lots as emailed, once the email is queued. */
-  markSent(keys: readonly string[]): Promise<void> {
-    return this.deps.sent.mark(keys);
+  /** Records the lots an email covered, once it is queued. */
+  markSent(userId: string, lotIds: readonly string[], emailKey: string): Promise<void> {
+    return this.deps.sent.markCovered(userId, lotIds, emailKey);
+  }
+
+  /** Gives the run back, when the email that held it could not be queued. */
+  releaseClaim(claimKey: string): Promise<void> {
+    return this.deps.claims.delete(claimKey);
   }
 
   async plan(input: ClosingSoonPlanInput): Promise<ClosingSoonPlan> {
@@ -89,24 +111,36 @@ export class ClosingSoonEmailPlanner {
         .map((r) => r.lotId),
     );
 
+    const covered = await this.deps.sent.coveredLotIds(input.userId, ids);
+    const accountOf = (lotId: string): string | null =>
+      input.accountByLot?.[lotId] ?? (lotId === input.lotId ? input.legalEntityId : null);
+    // Read only when some lot's alert is about an account; a watcher's alert has none to mute.
+    const mutedAccounts = ids.some((id) => accountOf(id) !== null)
+      ? await this.deps.mutes.listMutedAccountIds(input.userId)
+      : [];
+    const isMuted = (lotId: string) =>
+      notificationSilencedByMute(
+        { type: input.notificationType, legalEntityId: accountOf(lotId) },
+        mutedAccounts,
+      );
+
     const reasons = new Map<string, ClosingSoonSkipReason | null>();
     for (const lot of lots) {
       const sale = lot.saleId ? (sales.get(lot.saleId) ?? null) : null;
-      reasons.set(
-        lot.id,
-        closingSoonSkipReason(
-          {
-            status: lot.status,
-            endTime: lot.endTime ?? null,
-            extendedUntil: lot.extendedUntil,
-            inRoom: isInRoom(lot, sale),
-            saleRunning: sale ? sale.status === "active" || sale.status === "scheduled" : true,
-            hasHourReminder: hourReminders.has(lot.id),
-            alreadySent: await this.deps.sent.has(closingSoonEmailKey(lot.id, input.userId)),
-          },
-          input.now,
-        ),
+      const reason = closingSoonSkipReason(
+        {
+          status: lot.status,
+          endTime: lot.endTime ?? null,
+          extendedUntil: lot.extendedUntil,
+          inRoom: isInRoom(lot, sale),
+          saleRunning: sale ? sale.status === "active" || sale.status === "scheduled" : true,
+          hasHourReminder: hourReminders.has(lot.id),
+          alreadySent: covered.has(lot.id),
+        },
+        input.now,
       );
+      // A muted lot is ineligible both to lead and to be listed: the dispatcher never delivers it.
+      reasons.set(lot.id, reason ?? (isMuted(lot.id) ? "muted" : null));
     }
 
     const ownReason = reasons.get(input.lotId) ?? null;
@@ -119,49 +153,60 @@ export class ClosingSoonEmailPlanner {
     const ranked = groupClosingSoonLots(
       eligible.map((lot) => ({ lot, closeAt: closingSoonCloseAt(lot) as Date })),
     );
-    const lead = ranked.listed[0]?.lot;
-    // One row per run speaks for the whole list; the others have nothing to send.
-    if (lead && lead.id !== input.lotId) return { kind: "skip", reason: "grouped" };
 
-    const history = await this.deps.bids.listForBidder(input.userId, 500);
-    const rows: TemplateVarsByName["lot-closing-soon"]["lots"] = [];
-    for (const { lot } of ranked.listed) {
-      const sale = lot.saleId ? (sales.get(lot.saleId) ?? null) : null;
-      const leader = await this.deps.bids.findHighestForLot(lot.id);
-      const mine = history.filter((b) => b.lotId === lot.id);
-      rows.push(
-        buildClosingSoonLot({
-          lot,
-          closeAt: closingSoonCloseAt(lot) as Date,
-          saleTimeZone: sale?.timeZone,
-          clock: input.clock,
-          lotUrl: input.lotUrl(lot),
-          imageUrl: await this.deps.images.resolve(lot.images?.[0]),
-          currentBid: leader ? lot.currentPrice : null,
-          yourBidAmounts: mine.map((b) => b.amount),
-          standing: closingSoonStanding({
-            hasBid: mine.length > 0,
-            leads:
-              bidLeadership(bidParty(leader), {
-                userId: input.userId,
-                legalEntityId: input.legalEntityId,
-              }) === "same_account",
-          }),
-        }),
-      );
+    // One row of the run speaks for the whole list: the first row that gets here claims it, so a
+    // row the dispatcher silenced (it never reaches the channel) can never be the one that was
+    // counted on. Rows that lose the claim have nothing left to send.
+    const claimKey = closingSoonRunClaimKey(input.userId, [...ids]);
+    if (!(await this.deps.claims.tryClaim(claimKey, RUN_CLAIM_TTL_SECONDS))) {
+      return { kind: "skip", reason: "grouped" };
     }
+    try {
+      const listedIds = ranked.listed.map(({ lot }) => lot.id);
+      const history = await this.deps.bids.listForBidderOnLots(input.userId, listedIds);
+      const rows: TemplateVarsByName["lot-closing-soon"]["lots"] = [];
+      for (const { lot } of ranked.listed) {
+        const sale = lot.saleId ? (sales.get(lot.saleId) ?? null) : null;
+        const leader = await this.deps.bids.findHighestForLot(lot.id);
+        const mine = history.filter((b) => b.lotId === lot.id);
+        rows.push(
+          buildClosingSoonLot({
+            lot,
+            closeAt: closingSoonCloseAt(lot) as Date,
+            saleTimeZone: sale?.timeZone,
+            clock: input.clock,
+            lotUrl: input.lotUrl(lot),
+            imageUrl: await this.deps.images.resolve(lot.images?.[0]),
+            currentBid: leader ? lot.currentPrice : null,
+            yourBidAmounts: mine.map((b) => b.amount),
+            standing: closingSoonStanding({
+              hasBid: mine.length > 0,
+              // The same member leading through another of their own accounts still leads.
+              leads:
+                bidLeadership(bidParty(leader), {
+                  userId: input.userId,
+                  legalEntityId: input.legalEntityId,
+                }) !== "none",
+            }),
+          }),
+        );
+      }
 
-    const covered = ranked.listed.map(({ lot }) => lot.id);
-    return {
-      kind: "send",
-      vars: {
-        lots: rows,
-        ...(ranked.moreCount ? { moreCount: ranked.moreCount } : {}),
-        ...(input.clock.zoneNote ? { zoneNote: input.clock.zoneNote } : {}),
-      },
-      idempotencyKey: closingSoonEmailKey(input.lotId, input.userId),
-      coveredKeys: covered.map((id) => closingSoonEmailKey(id, input.userId)),
-    };
+      return {
+        kind: "send",
+        vars: {
+          lots: rows,
+          ...(ranked.moreCount ? { moreCount: ranked.moreCount } : {}),
+          ...(input.clock.zoneNote ? { zoneNote: input.clock.zoneNote } : {}),
+        },
+        idempotencyKey: closingSoonEmailKey(input.lotId, input.userId),
+        coveredLotIds: listedIds,
+        claimKey,
+      };
+    } catch (err) {
+      await this.deps.claims.delete(claimKey);
+      throw err;
+    }
   }
 }
 

@@ -31,7 +31,9 @@ export type ClosingSoonSkipReason =
   /** Already sent to this person, alone or in a list. */
   | "already_sent"
   /** Listed in another lot's email in the same run. */
-  | "grouped";
+  | "grouped"
+  /** The person muted the account the alert is about; the dispatcher silences it. */
+  | "muted";
 
 export type ClosingSoonLotFacts = {
   status: "draft" | "scheduled" | "active" | "ended" | "cancelled" | "voided";
@@ -120,4 +122,45 @@ export function closingSoonRunLotIds(
   return [...entries]
     .sort((a, b) => a.closeAt.getTime() - b.closeAt.getTime() || a.lotId.localeCompare(b.lotId))
     .map((e) => e.lotId);
+}
+
+/** One person's lots in a run, and the account each alert is about (null for a watcher). */
+export type ClosingSoonRun = {
+  /** Soonest close first, ties by id. */
+  runLotIds: string[];
+  /** The account each lot's alert is for; the planner needs it to apply the person's mutes. */
+  accountByLot: Record<string, string | null>;
+};
+
+/**
+ * Groups the lots staged in one run into a run per person: which lots they are alerted about and
+ * the account of each alert. `recipients` maps each person to the account of their alert on the
+ * lot, or null for a watcher who has not bid.
+ */
+export function groupClosingSoonRuns(
+  staged: readonly {
+    lotId: string;
+    closeAt: Date;
+    recipients: ReadonlyMap<string, string | null>;
+  }[],
+): Map<string, ClosingSoonRun> {
+  const entries = new Map<string, { lotId: string; closeAt: Date }[]>();
+  const accounts = new Map<string, Record<string, string | null>>();
+  for (const { lotId, closeAt, recipients } of staged) {
+    for (const [userId, account] of recipients) {
+      entries.set(userId, [...(entries.get(userId) ?? []), { lotId, closeAt }]);
+      accounts.set(userId, { ...(accounts.get(userId) ?? {}), [lotId]: account });
+    }
+  }
+  return new Map(
+    [...entries].map(([userId, list]) => [
+      userId,
+      { runLotIds: closingSoonRunLotIds(list), accountByLot: accounts.get(userId) ?? {} },
+    ]),
+  );
+}
+
+/** The one claim a person's run takes, so exactly one row of the run sends the shared email. */
+export function closingSoonRunClaimKey(userId: string, runLotIds: readonly string[]): string {
+  return `closing_soon_run:${userId}:${[...runLotIds].sort().join(",")}`;
 }

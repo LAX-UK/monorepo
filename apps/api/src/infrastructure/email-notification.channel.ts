@@ -137,7 +137,7 @@ export class EmailNotificationChannel implements INotificationChannel {
 
   /**
    * The closing-soon email, built now from the lot and the person's own bids. A skip is not an
-   * error: the row is done and nothing retries it. Once queued, every lot it covers is marked sent.
+   * error: the row is done and nothing retries it. Once queued, every lot it covers is recorded durably as sent.
    */
   private async sendClosingSoon(
     userId: string,
@@ -149,8 +149,12 @@ export class EmailNotificationChannel implements INotificationChannel {
     const plan = await this.closingSoon.plan({
       userId,
       legalEntityId: payload.legalEntityId,
+      notificationType: payload.type,
       lotId: payload.lotId,
       runLotIds: payload.meta?.closingSoon?.runLotIds ?? [payload.lotId],
+      ...(payload.meta?.closingSoon?.accountByLot
+        ? { accountByLot: payload.meta.closingSoon.accountByLot }
+        : {}),
       clock,
       lotUrl: (lot) => `${this.baseUrl()}${lotPath(lot)}`,
       now: this.now(),
@@ -160,20 +164,26 @@ export class EmailNotificationChannel implements INotificationChannel {
       console.info("[closing-soon-email] skipped", { lotId: payload.lotId, reason: plan.reason });
       return;
     }
-    await this.email.enqueue({
-      template: "lot-closing-soon",
-      to: recipient.email,
-      userId,
-      category: "transactional",
-      idempotencyKey: plan.idempotencyKey,
-      vars: {
-        ...plan.vars,
-        userName: firstName(recipient.name),
-        unsubscribeUrl: this.unsubscribeUrl(userId, payload.type),
-        manageUrl: this.manageUrl(),
-      },
-    });
-    await this.closingSoon.markSent(plan.coveredKeys);
+    try {
+      await this.email.enqueue({
+        template: "lot-closing-soon",
+        to: recipient.email,
+        userId,
+        category: "transactional",
+        idempotencyKey: plan.idempotencyKey,
+        vars: {
+          ...plan.vars,
+          userName: firstName(recipient.name),
+          unsubscribeUrl: this.unsubscribeUrl(userId, payload.type),
+          manageUrl: this.manageUrl(),
+        },
+      });
+    } catch (err) {
+      // Nothing was queued: give the run back so a later row of it can send the email.
+      await this.closingSoon.releaseClaim(plan.claimKey);
+      throw err;
+    }
+    await this.closingSoon.markSent(userId, plan.coveredLotIds, plan.idempotencyKey);
   }
 
   /**

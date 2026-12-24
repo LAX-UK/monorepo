@@ -169,6 +169,22 @@ describe("WorkerLotLifecycleNotifications ending soon", () => {
     expect(forKim[0]?.payload.meta).toMatchObject({ closingSoon: { runLotIds: ["c"] } });
   });
 
+  it("marks each row with the account of every alert in the run, so mutes can apply per lot", async () => {
+    const { stage, notifications } = buildRun(
+      [lotAt("a", 59), lotAt("b", 60)],
+      { a: ["sam"] },
+      { b: ["sam"] },
+    );
+    await notifications.notifyEndingSoonBuckets(NOW);
+    const rows = stage.mock.calls.map(([input]) => input);
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row.payload.meta).toMatchObject({
+        closingSoon: { runLotIds: ["a", "b"], accountByLot: { a: "acct", b: null } },
+      });
+    }
+  });
+
   it("keeps the in-app alert keys and types as they were", async () => {
     const { stage, notifications } = buildRun([lotAt("a", 60)], { a: ["sam"] }, { a: ["kim"] });
     await notifications.notifyEndingSoonBuckets(NOW);

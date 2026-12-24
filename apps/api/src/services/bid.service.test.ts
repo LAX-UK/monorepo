@@ -114,6 +114,7 @@ function baseBidRepo(overrides: Partial<IBidRepository> = {}): IBidRepository {
     listForLot: vi.fn().mockResolvedValue([]),
     countForLot: vi.fn().mockResolvedValue(1),
     listForBidder: vi.fn(),
+    listForBidderOnLots: vi.fn(),
     listForBuyerAccount: vi.fn(),
     findWinningBid: vi.fn().mockResolvedValue(null),
     listDistinctBidderIds: vi.fn().mockResolvedValue([]),

@@ -90,7 +90,11 @@ export type NotificationPayload = {
      * On a closing-soon alert: every lot alerted for this person in the same run, soonest close
      * first, so the email can list them together.
      */
-    closingSoon?: { runLotIds: string[] };
+    closingSoon?: {
+      runLotIds: string[];
+      /** The account each lot's alert is for (null for a watcher), so mutes can be applied. */
+      accountByLot?: Record<string, string | null>;
+    };
     /** Keeps an email for one fulfilment step from being queued twice. */
     emailIdempotencyKey?: string;
     /** Outbox idempotency key — used by in-app channel to skip duplicate retries. */

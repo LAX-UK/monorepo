@@ -309,6 +309,12 @@ export const API_PAYMENT_TRANSFER_REFERENCE_TABLES = ["payment_transfer_referenc
  */
 export const API_REFUND_REVERSAL_TABLES = ["stripe_refund_reversal"] as const;
 /**
+ * Each lot a "closing soon" email covered for a person (migration 0449), the durable once-only
+ * guard for the lots in a digest. Append-only, so api_app (which builds and queues the email)
+ * gets INSERT and SELECT only; worker_app and every other role have no access.
+ */
+export const API_CLOSING_SOON_EMAIL_LOT_TABLES = ["closing_soon_email_lot"] as const;
+/**
  * Staff courier refund requests on a combined payment (migration 0395): written before Stripe is
  * asked and updated with Stripe's answer. api_app gets INSERT, SELECT and UPDATE, never DELETE (the
  * rows are the finance record of each request); the worker has no access.
@@ -2137,7 +2143,8 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
             (API_COLLECTION_STORAGE_AUDIT_TABLES as readonly string[]).includes(tableName) ||
             (API_PAYMENT_REFUND_TABLES as readonly string[]).includes(tableName) ||
             (API_PAYMENT_TRANSFER_REFERENCE_TABLES as readonly string[]).includes(tableName) ||
-            (API_REFUND_REVERSAL_TABLES as readonly string[]).includes(tableName)
+            (API_REFUND_REVERSAL_TABLES as readonly string[]).includes(tableName) ||
+            (API_CLOSING_SOON_EMAIL_LOT_TABLES as readonly string[]).includes(tableName)
           ) {
             await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
             continue;

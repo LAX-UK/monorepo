@@ -73,6 +73,7 @@ function repos(overrides: {
     listForLot: vi.fn(),
     countForLot: vi.fn().mockResolvedValue(0),
     listForBidder: vi.fn(),
+    listForBidderOnLots: vi.fn(),
     listForBuyerAccount: vi.fn(),
     findWinningBid: vi.fn().mockResolvedValue(null),
     listDistinctBidderIds: vi.fn(),

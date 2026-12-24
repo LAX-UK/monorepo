@@ -8,6 +8,7 @@ import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Notice } from "@auction/ui/lax/notice";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { labelForNotification } from "./unsubscribe-copy";
 
 export const metadata: Metadata = metadataForPrivate(
   "Unsubscribe",
@@ -70,13 +71,4 @@ export default async function UnsubscribePage({
 /** The essential email's name as Settings shows it. */
 function essentialEmailName(type: string | null): string {
   return type === "lot_won" ? ALERT_ROW_COPY.won.label : ALERT_ROW_COPY.outbid.label;
-}
-
-function labelForNotification(type: string | null): string {
-  switch (type) {
-    case "lot_ended_seller":
-      return "seller lot ended";
-    default:
-      return "this type of";
-  }
 }

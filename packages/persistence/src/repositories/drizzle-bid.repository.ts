@@ -415,6 +415,19 @@ export class DrizzleBidRepository implements IBidRepository {
     return rows.map(mapBidRow);
   }
 
+  async listForBidderOnLots(bidderId: string, lotIds: readonly string[]) {
+    if (lotIds.length === 0) return [];
+    // Bounded by the lots asked for, not by how many bids the person has placed elsewhere. Served
+    // by bid_lot_id_amount_idx (lot_id leads) with the bidder as a filter on one lot's bids, or by
+    // bid_bidder_id_idx; no new index is needed.
+    const rows = await this.db
+      .select()
+      .from(bid)
+      .where(and(eq(bid.bidderId, bidderId), inArray(bid.lotId, [...lotIds])))
+      .orderBy(desc(bid.createdAt));
+    return rows.map(mapBidRow);
+  }
+
   async listForBuyerAccount(
     buyerLegalEntityId: string,
     bidderId: string | null,

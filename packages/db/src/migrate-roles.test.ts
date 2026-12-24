@@ -14,6 +14,7 @@ import {
   API_ACCOUNTING_REQUEUE_TABLES,
   API_ACCOUNTING_SETTING_TABLES,
   API_BANK_SOURCE_UPDATE_COLUMNS,
+  API_CLOSING_SOON_EMAIL_LOT_TABLES,
   API_COLLECTION_STORAGE_AUDIT_TABLES,
   API_DELIVERY_REFUND_TABLES,
   API_DENY_TABLES,
@@ -1231,6 +1232,13 @@ describe("migrate-roles invariants", () => {
     expect([...API_DENY_TABLES]).not.toContain("stripe_refund_reversal");
     expect([...WORKER_FULL_TABLES]).not.toContain("stripe_refund_reversal");
     expect([...WORKER_READ_TABLES]).not.toContain("stripe_refund_reversal");
+  });
+
+  it("keeps the closing-soon email record append-only for the Bid API and away from every other role", () => {
+    expect([...API_CLOSING_SOON_EMAIL_LOT_TABLES]).toEqual(["closing_soon_email_lot"]);
+    expect([...API_DENY_TABLES]).not.toContain("closing_soon_email_lot");
+    expect([...WORKER_FULL_TABLES]).not.toContain("closing_soon_email_lot");
+    expect([...WORKER_READ_TABLES]).not.toContain("closing_soon_email_lot");
   });
 
   it("keeps accounting history append-only, lets the Bid API requeue by state columns only, and keeps Shop away", () => {

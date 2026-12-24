@@ -1,6 +1,6 @@
 import type { ILotEndedSellerNotice } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
-import { closingSoonRunLotIds } from "@auction/domain";
+import { groupClosingSoonRuns } from "@auction/domain";
 import type { LotCloseOutcome } from "@auction/lot-lifecycle-app";
 import type { ISaleRepository } from "@auction/persistence/interfaces";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
@@ -52,7 +52,11 @@ export class LotLifecycleNotificationCoordinator {
     const almostEnding = await lots.findActiveByEndTimeBetween(windowStart, windowEnd);
     // Lots first, then rows: a person with several lots closing in this run gets each row marked
     // with the whole list, so the closing-soon email can list them together.
-    const staged: { lot: Lot; accounts: Map<string, string>; recipients: Set<string> }[] = [];
+    const staged: {
+      lot: Lot;
+      accounts: Map<string, string>;
+      recipients: Map<string, string | null>;
+    }[] = [];
     for (const a of almostEnding) {
       const cacheKey = `endingSoonLot:${a.id}`;
       const sent = await this.cache.get(cacheKey);
@@ -62,16 +66,16 @@ export class LotLifecycleNotificationCoordinator {
         (await bids.listDistinctBidderAccounts(a.id)).map((b) => [b.userId, b.legalEntityId]),
       );
       const watchers = await this.watchlist.listUserIdsForLot(a.id);
-      staged.push({ lot: a, accounts, recipients: new Set([...accounts.keys(), ...watchers]) });
+      // Bidders first (with their account), then watchers who have not bid.
+      const recipients = new Map<string, string | null>(accounts);
+      for (const uid of watchers) if (!recipients.has(uid)) recipients.set(uid, null);
+      staged.push({ lot: a, accounts, recipients });
     }
-    const runLots = new Map<string, { lotId: string; closeAt: Date }[]>();
-    for (const { lot, recipients } of staged) {
-      for (const uid of recipients) {
-        runLots.set(uid, [...(runLots.get(uid) ?? []), { lotId: lot.id, closeAt: lot.endTime }]);
-      }
-    }
+    const runs = groupClosingSoonRuns(
+      staged.map(({ lot, recipients }) => ({ lotId: lot.id, closeAt: lot.endTime, recipients })),
+    );
     for (const { lot: a, accounts, recipients } of staged) {
-      for (const uid of recipients) {
+      for (const uid of recipients.keys()) {
         const account = accounts.get(uid);
         const row =
           account === undefined
@@ -82,7 +86,7 @@ export class LotLifecycleNotificationCoordinator {
           ...payload,
           meta: {
             ...payload.meta,
-            closingSoon: { runLotIds: closingSoonRunLotIds(runLots.get(uid) ?? []) },
+            closingSoon: runs.get(uid) ?? { runLotIds: [a.id], accountByLot: {} },
           },
         });
       }

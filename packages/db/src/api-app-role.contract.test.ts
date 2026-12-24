@@ -1154,6 +1154,17 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
     });
   });
 
+  it("appends the closing-soon email record and reads it, never changing or removing a row", async () => {
+    await withApiClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        ["closing_soon_email_lot"],
+        ["SELECT", "INSERT", "UPDATE", "DELETE"],
+      );
+      expectTablePrivileges(rows, (row) => ["SELECT", "INSERT"].includes(row.privilege));
+    });
+  });
+
   it("creates, reads, changes and removes re-offers and seller answers", async () => {
     await withApiClient(async (client) => {
       const rows = await readTablePrivileges(

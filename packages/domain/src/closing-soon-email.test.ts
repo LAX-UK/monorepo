@@ -4,10 +4,12 @@ import {
   type ClosingSoonLotFacts,
   closingSoonCloseAt,
   closingSoonEmailKey,
+  closingSoonRunClaimKey,
   closingSoonRunLotIds,
   closingSoonSkipReason,
   closingSoonStanding,
   groupClosingSoonLots,
+  groupClosingSoonRuns,
 } from "./closing-soon-email.js";
 
 const NOW = new Date("2026-11-12T17:00:00Z");
@@ -110,5 +112,33 @@ describe("closingSoonRunLotIds and keys", () => {
 
   it("keys the email once per lot and person", () => {
     expect(closingSoonEmailKey("lot1", "user1")).toBe("ending_soon_email:lot1:user1");
+  });
+});
+
+describe("groupClosingSoonRuns", () => {
+  it("groups the lots staged in a run per person, soonest close first, with each alert's account", () => {
+    const runs = groupClosingSoonRuns([
+      {
+        lotId: "late",
+        closeAt: inMinutes(61),
+        recipients: new Map<string, string | null>([
+          ["u1", "org-1"],
+          ["u2", null],
+        ]),
+      },
+      { lotId: "soon", closeAt: inMinutes(60), recipients: new Map([["u1", null]]) },
+    ]);
+    expect(runs.get("u1")).toEqual({
+      runLotIds: ["soon", "late"],
+      accountByLot: { late: "org-1", soon: null },
+    });
+    expect(runs.get("u2")).toEqual({ runLotIds: ["late"], accountByLot: { late: null } });
+    expect(runs.has("u3")).toBe(false);
+  });
+
+  it("claims a run by person and lots, whatever the order the lots are given in", () => {
+    expect(closingSoonRunClaimKey("u1", ["b", "a"])).toBe(closingSoonRunClaimKey("u1", ["a", "b"]));
+    expect(closingSoonRunClaimKey("u1", ["a"])).not.toBe(closingSoonRunClaimKey("u2", ["a"]));
+    expect(closingSoonRunClaimKey("u1", ["a"])).not.toBe(closingSoonRunClaimKey("u1", ["a", "b"]));
   });
 });

@@ -9,6 +9,7 @@ import {
 import {
   DrizzleBidMembershipReader,
   DrizzleBidRepository,
+  DrizzleClosingSoonEmailLotRepository,
   DrizzleInvoiceDetailsRepository,
   DrizzleRecipientZoneReader,
   DrizzleSaleRepository,
@@ -20,13 +21,13 @@ import { InAppNotificationChannel } from "../infrastructure/in-app-notification.
 import { NoOpPushSender } from "../infrastructure/no-op-push.sender.js";
 import { PaymentInvoiceDetailsReader } from "../infrastructure/payment-invoice-details.reader.js";
 import { PushNotificationChannel } from "../infrastructure/push-notification.channel.js";
+import { RedisIdempotencyStore } from "../infrastructure/redis-idempotency.store.js";
 import { RedisNotificationSender } from "../infrastructure/redis-notification.sender.js";
 import { RedisUserNotificationPublisher } from "../infrastructure/redis-user-notification.publisher.js";
 import { WebPushSender } from "../infrastructure/web-push.sender.js";
 import { WhatsappNotificationChannel } from "../infrastructure/whatsapp-notification.channel.js";
 import { createAppLogger, createBaseLogger } from "../lib/logger.js";
 import { recordMoneyPathEvent } from "../middleware/metrics.js";
-import { CacheClosingSoonSentLedger } from "../services/closing-soon/cache-closing-soon-sent-ledger.js";
 import { ClosingSoonEmailPlanner } from "../services/closing-soon/closing-soon-email.planner.js";
 import type { IPushSender } from "../services/interfaces/push.js";
 import type { InvoiceAddressingService } from "../services/invoice-addressing.js";
@@ -133,7 +134,10 @@ export function createPlatformNotificationServices(
         env.STORAGE_READ_MODE,
         new StableSigningPolicy(Math.max(env.SIGNED_GET_TTL_SEC, 86_400)),
       ),
-      sent: new CacheClosingSoonSentLedger(infra.cache),
+      sent: new DrizzleClosingSoonEmailLotRepository(input.db),
+      // The dispatcher's own mute reader: one rule for who is silenced.
+      mutes: notificationAccountMuteRepository,
+      claims: new RedisIdempotencyStore(redis),
     }),
   );
   const channels = env.ENABLE_WHATSAPP_CHANNEL

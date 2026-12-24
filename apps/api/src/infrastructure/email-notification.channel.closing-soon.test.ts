@@ -39,8 +39,13 @@ function setup(plan: ClosingSoonEmailPlanner["plan"]) {
       return { outboxId: "3c2b1a09-8d7e-4f6a-9b5c-4d3e2f1a0b9c" };
     },
   };
-  const markSent = vi.fn(async () => {});
-  const planner = { plan: vi.fn(plan), markSent } as unknown as ClosingSoonEmailPlanner;
+  const markSent = vi.fn(async (..._args: unknown[]) => {});
+  const releaseClaim = vi.fn(async (..._args: unknown[]) => {});
+  const planner = {
+    plan: vi.fn(plan),
+    markSent,
+    releaseClaim,
+  } as unknown as ClosingSoonEmailPlanner;
   const channel = new EmailNotificationChannel(
     email,
     {
@@ -56,14 +61,15 @@ function setup(plan: ClosingSoonEmailPlanner["plan"]) {
     () => NOW,
     planner,
   );
-  return { channel, enqueued, planner, markSent };
+  return { channel, enqueued, planner, markSent, releaseClaim };
 }
 
 const sendPlan = {
   kind: "send" as const,
   vars: { lots: [] },
   idempotencyKey: `ending_soon_email:${LOT_ID}:${USER_ID}`,
-  coveredKeys: [`ending_soon_email:${LOT_ID}:${USER_ID}`],
+  coveredLotIds: [LOT_ID],
+  claimKey: `closing_soon_run:${USER_ID}:${LOT_ID}`,
 };
 
 describe("EmailNotificationChannel closing soon", () => {
@@ -89,7 +95,7 @@ describe("EmailNotificationChannel closing soon", () => {
     expect(vars.userName).toBe("Sam");
     expect(vars.unsubscribeUrl).toContain("https://test.lax.bid/unsubscribe/one-click?t=");
     expect(vars.manageUrl).toBe("https://test.lax.bid/settings#alerts");
-    expect(markSent).toHaveBeenCalledWith(sendPlan.coveredKeys);
+    expect(markSent).toHaveBeenCalledWith(USER_ID, sendPlan.coveredLotIds, sendPlan.idempotencyKey);
   });
 
   it("gives a watcher's alert the same email with a watcher opt-out token", async () => {
@@ -116,9 +122,9 @@ describe("EmailNotificationChannel closing soon", () => {
     info.mockRestore();
   });
 
-  it("never marks a lot sent when queuing fails, so the retry can still send it", async () => {
+  it("never marks a lot sent when queuing fails, and gives the run back so a later row can send", async () => {
     gate.open = true;
-    const { channel, markSent } = setup(async () => sendPlan as never);
+    const { channel, markSent, releaseClaim } = setup(async () => sendPlan as never);
     (channel as unknown as { email: IEmailService }).email = {
       enqueue: async () => {
         throw new Error("outbox down");
@@ -126,5 +132,24 @@ describe("EmailNotificationChannel closing soon", () => {
     };
     await expect(channel.send(USER_ID, payload("lot_ending_soon"))).rejects.toThrow("outbox down");
     expect(markSent).not.toHaveBeenCalled();
+    expect(releaseClaim).toHaveBeenCalledWith(sendPlan.claimKey);
+  });
+
+  it("passes the alert's type and each lot's account to the planner so mutes can apply", async () => {
+    gate.open = true;
+    const { channel, planner } = setup(async () => sendPlan as never);
+    await channel.send(USER_ID, {
+      ...payload("lot_ending_soon"),
+      meta: {
+        lotTitle: "Blue Vase",
+        closingSoon: { runLotIds: [LOT_ID], accountByLot: { [LOT_ID]: "org-1" } },
+      },
+    });
+    expect(planner.plan).toHaveBeenCalledWith(
+      expect.objectContaining({
+        notificationType: "lot_ending_soon",
+        accountByLot: { [LOT_ID]: "org-1" },
+      }),
+    );
   });
 });

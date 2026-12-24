@@ -326,7 +326,9 @@ describe("LotLifecycleNotificationCoordinator ending soon", () => {
     for (const [userId, payload] of dispatch.mock.calls) {
       expect(userId).toBe("sam");
       expect(payload.type).toBe("lot_ending_soon");
-      expect(payload.meta).toMatchObject({ closingSoon: { runLotIds: ["a", "b"] } });
+      expect(payload.meta).toMatchObject({
+        closingSoon: { runLotIds: ["a", "b"], accountByLot: { a: "acct", b: "acct" } },
+      });
     }
   });
 });
