@@ -531,8 +531,11 @@
   height: 1.25rem;
 }
 
-.shop-gallery__expand {
+.shop-gallery__expand.shop-gallery__expand {
   position: absolute;
+  z-index: 1;
+  /* The shared button is an outline; on a photograph it needs the page surface behind it. */
+  background: var(--color-surface);
   top: var(--shop-space-3);
   right: var(--shop-space-3);
 }

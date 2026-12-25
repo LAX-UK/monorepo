@@ -33,13 +33,15 @@ describe("toViewerCaption", () => {
         title: "Warm Basket",
         artist: "Emmett King",
         year: 2021,
-        details: "Giclée print",
+        material: "Giclée print on cotton rag",
+        size: "60 × 45 cm",
       }),
     ).toEqual({
       title: "Warm Basket",
       artist: "Emmett King",
       year: "2021",
-      medium: "Giclée print",
+      medium: "Giclée print on cotton rag",
+      size: "60 × 45 cm",
     });
   });
 });

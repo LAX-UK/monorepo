@@ -112,6 +112,10 @@ export type ArtworkProductPageVm = {
   eyebrow: string | null;
   /** "Giclée print on cotton rag · 60 × 45 cm (23.6 × 17.7 in)". */
   metaLine: string | null;
+  /** "Giclée print on cotton rag", the material half of the meta line. */
+  material: string | null;
+  /** "60 × 45 cm (23.6 × 17.7 in)", the size half of the meta line. */
+  sizeText: string | null;
   gallery: ArtworkGalleryVm;
   /** Null when the edition has no price yet, so it cannot be bought. */
   purchase: ArtworkPurchaseVm | null;
@@ -309,15 +313,18 @@ function buildAbout(artwork: PublicArtworkDetail): ArtworkAboutVm {
 }
 
 /** "Giclée print on cotton rag · 60 × 45 cm (23.6 × 17.7 in)": whatever of the two is known. */
-function buildMetaLine(artwork: PublicArtworkDetail): string | null {
+function buildMeta(artwork: PublicArtworkDetail): {
+  material: string | null;
+  sizeText: string | null;
+  metaLine: string | null;
+} {
   const material =
     artwork.medium && artwork.printPaper
       ? `${artwork.medium} on ${artwork.printPaper}`
       : (artwork.medium ?? artwork.printPaper ?? null);
-  const parts = [material, artworkSizeText(artwork)].filter((part): part is string =>
-    Boolean(part),
-  );
-  return parts.length > 0 ? parts.join(" · ") : null;
+  const sizeText = artworkSizeText(artwork) || null;
+  const parts = [material, sizeText].filter((part): part is string => Boolean(part));
+  return { material, sizeText, metaLine: parts.length > 0 ? parts.join(" · ") : null };
 }
 
 export function buildArtworkProductPage(input: {
@@ -348,7 +355,7 @@ export function buildArtworkProductPage(input: {
     artistName: artwork.artistName,
     artistHref,
     eyebrow,
-    metaLine: buildMetaLine(artwork),
+    ...buildMeta(artwork),
     gallery: {
       alt: artworkImageAlt(artwork),
       images: buildGalleryImages(artwork),

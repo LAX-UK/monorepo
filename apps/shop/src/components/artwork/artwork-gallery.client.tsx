@@ -14,8 +14,8 @@ import { SHOP_MEDIA_LABELS } from "@/lib/media/shop-media-labels";
 import {
   MarketingCarouselNextIcon,
   MarketingCarouselPreviousIcon,
-  MarketingExpandIcon,
   MarketingRulerIcon,
+  ViewLargerButton,
 } from "@auction/marketing-ui";
 import {
   ArtworkViewerLazy,
@@ -61,6 +61,7 @@ export function ArtworkGallery({
   const viewer = useArtworkViewer();
   const viewerSlides = useMemo(() => toViewerSlides(gallery.images), [gallery.images]);
   const viewerCaption = useMemo(() => toViewerCaption({ title, ...caption }), [title, caption]);
+  const matRef = useRef<HTMLDivElement | null>(null);
   const thumbRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const slide = slides[active] ?? slides[0];
@@ -151,6 +152,7 @@ export function ArtworkGallery({
       >
         {activeImage ? (
           <div
+            ref={matRef}
             className="shop-gallery__mat"
             {...(framedWhole && framedFrame ? { "data-frame": framedFrame } : {})}
           >
@@ -179,22 +181,16 @@ export function ArtworkGallery({
         )}
 
         {activeImage ? (
-          <Button
-            type="button"
-            variant="ghost"
-            className="shop-gallery__control shop-gallery__expand shop-focus-ring"
-            aria-label="View larger"
-            aria-haspopup="dialog"
+          <ViewLargerButton
+            className="shop-gallery__expand shop-focus-ring"
             onClick={(event) =>
               viewer.open(
                 slide.kind === "image" ? slide.imageIndex : 0,
-                event.currentTarget.closest(".shop-gallery__stage")?.querySelector("img"),
+                matRef.current?.querySelector("img") ?? matRef.current,
                 event.currentTarget,
               )
             }
-          >
-            <MarketingExpandIcon />
-          </Button>
+          />
         ) : null}
 
         {count > 1 ? (

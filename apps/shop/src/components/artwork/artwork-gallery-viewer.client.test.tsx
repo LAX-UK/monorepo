@@ -2,7 +2,7 @@
 import { ArtworkGallery } from "@/components/artwork/artwork-gallery.client";
 import type { ArtworkGalleryVm } from "@/lib/artwork/artwork-product-page.vm";
 import { presentArtworkScale } from "@/lib/presenters/artwork-scale.presenter";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ImgHTMLAttributes } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -74,10 +74,14 @@ describe("ArtworkGallery with the shared viewer", () => {
     ).toBe("true");
   });
 
-  it("shows the Zoom in button; zooming itself is the kit viewer's own, and tested there", async () => {
+  it("zooms from the viewer's Zoom in button, which then reads Fit to screen", async () => {
     render(<ArtworkGallery title="Warm Basket" gallery={gallery} />);
-    await openViewer();
-    expect(screen.getAllByRole("button", { name: "Zoom in" }).length).toBeGreaterThan(0);
+    const { dialog } = await openViewer();
+    for (const image of within(dialog).getAllByRole("img")) fireEvent.load(image);
+    fireEvent.click(screen.getAllByRole("button", { name: "Zoom in" })[0] as HTMLElement);
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: "Fit to screen" }).length).toBeGreaterThan(0),
+    );
   });
 
   it("offers no viewer for the to-scale view, which stays on the page", () => {

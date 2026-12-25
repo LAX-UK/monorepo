@@ -173,7 +173,12 @@ export default async function ArtworkDetailPage({ params }: ArtworkPageProps) {
               <ArtworkGallery
                 title={vm.title}
                 gallery={vm.gallery}
-                caption={{ artist: vm.artistName, year: vm.year, details: vm.metaLine }}
+                caption={{
+                  artist: vm.artistName,
+                  year: vm.year,
+                  material: vm.material,
+                  size: vm.sizeText,
+                }}
               />
             </div>
 
