@@ -13,13 +13,13 @@ export const HOME_PAGE_FRAME = "bg-page-bg pt-[var(--header-height)]";
 export function HomeSkeleton() {
   return (
     <div aria-hidden className="flex flex-col">
-      <div className="lax-skeleton h-[420px] w-full bg-surface-container-low md:h-[640px] min-[1600px]:h-[720px]" />
+      <div className="lax-skeleton h-[340px] w-full bg-surface-container-low md:h-[640px] min-[1600px]:h-[720px]" />
       <MarketingHangSkeleton />
       <div className="mx-auto w-full max-w-[var(--container-inner,1376px)] px-4 py-12 md:px-6 lg:px-10">
         <Skeleton className="mb-8 h-10 w-64" />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
           {["a", "b", "c", "d", "e", "f"].map((slot) => (
-            <Skeleton key={slot} className="aspect-[3/4] w-full rounded-sm" />
+            <Skeleton key={slot} className="aspect-[4/5] w-full rounded-sm" />
           ))}
         </div>
       </div>
@@ -64,13 +64,16 @@ export function HomeSkeleton() {
           ))}
         </div>
       </div>
-      <div className="mx-auto flex w-full max-w-[var(--container-inner,1376px)] flex-col gap-8 px-4 pt-10 md:px-6 lg:flex-row lg:items-center lg:gap-14 lg:px-10">
-        <div className="flex max-w-xl flex-1 flex-col gap-4">
-          <Skeleton className="h-12 w-[min(100%,340px)] rounded-sm" />
-          <Skeleton className="h-24 w-full rounded-sm" />
-          <Skeleton className="h-12 w-56 rounded-sm" />
+      <div className="mx-auto w-full max-w-[var(--container-inner,1376px)] px-4 pt-10 md:px-6 lg:px-10">
+        {/* The selling band: a media panel (5fr) beside the text (7fr), as MarketingGalleryTeamBand. */}
+        <div className="grid overflow-hidden rounded-[var(--radius-card,0.75rem)] md:grid-cols-[5fr_7fr]">
+          <Skeleton className="min-h-56 w-full rounded-none md:min-h-[22rem]" />
+          <div className="flex flex-col justify-center gap-4 bg-surface-container-low p-6 sm:p-10 lg:p-14">
+            <Skeleton className="h-12 w-[min(100%,340px)] rounded-sm" />
+            <Skeleton className="h-24 w-full rounded-sm" />
+            <Skeleton className="h-12 w-56 rounded-sm" />
+          </div>
         </div>
-        <Skeleton className="aspect-[676/400] w-full max-w-[676px] shrink-0 rounded-sm" />
       </div>
     </div>
   );
