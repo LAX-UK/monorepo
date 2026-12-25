@@ -5,6 +5,16 @@ import {
   formatWorkItemAmount,
 } from "./drizzle-admin-work-items.reader.js";
 
+const ceilingsByLot = vi.hoisted(() => new Map<string, string>());
+
+vi.mock("./drizzle-bid-ceiling.reader.js", () => ({
+  DrizzleBidCeilingReader: class {
+    async forLots() {
+      return ceilingsByLot;
+    }
+  },
+}));
+
 describe("formatWorkItemAmount", () => {
   it("shows a stored decimal amount as pounds", () => {
     expect(formatWorkItemAmount("83750.00")).toBe("£83,750.00");
@@ -51,6 +61,57 @@ describe("DrizzleAdminWorkItemsReader.listMarketingEnquiries", () => {
         sourceUpdatedAt: createdAt,
         assignedToUserId: null,
       },
+    ]);
+  });
+});
+
+describe("DrizzleAdminWorkItemsReader.listSoldLotsWithoutInvoice", () => {
+  const endTime = new Date("2026-07-27T10:00:00.000Z");
+
+  function lotRow(lotId: string, currentPrice: string) {
+    return {
+      lotId,
+      lotTitle: "Vase",
+      lotNumber: "12",
+      endTime,
+      currentPrice,
+      sellerLegalEntityId: "seller-1",
+      buyerLegalEntityId: "buyer-1",
+    };
+  }
+
+  async function subtitlesFor(rows: ReturnType<typeof lotRow>[]) {
+    const chain = {
+      from: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      orderBy: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue(rows),
+    };
+    const db = { select: vi.fn().mockReturnValue(chain) } as unknown as Database;
+    const items = await new DrizzleAdminWorkItemsReader(db).listSoldLotsWithoutInvoice(10);
+    return items.map((item) => item.subtitle);
+  }
+
+  it("tells staff the hammer is above the lot's bid ceiling", async () => {
+    ceilingsByLot.clear();
+    ceilingsByLot.set("lot-1", "5000.00");
+    expect(await subtitlesFor([lotRow("lot-1", "5000.01")])).toEqual([
+      "Hammer above the lot's bid ceiling",
+    ]);
+  });
+
+  it("does not say so when the hammer equals the ceiling", async () => {
+    ceilingsByLot.clear();
+    ceilingsByLot.set("lot-1", "5000.00");
+    expect(await subtitlesFor([lotRow("lot-1", "5000.00")])).toEqual([
+      "The invoice could not be raised; check the lot total",
+    ]);
+  });
+
+  it("measures a lot with no ceiling against the platform default", async () => {
+    ceilingsByLot.clear();
+    expect(await subtitlesFor([lotRow("lot-1", "100000000.01")])).toEqual([
+      "Hammer above the lot's bid ceiling",
     ]);
   });
 });

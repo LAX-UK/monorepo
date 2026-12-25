@@ -1329,6 +1329,7 @@ export {
   bidReference,
   decideBidAmount,
   effectiveCeiling,
+  hammerExceedsCeiling,
   isLargeBidAmount,
   maxAllowedBidAmount,
   type IncrementAt,
