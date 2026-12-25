@@ -18,11 +18,10 @@ const esbuild = require("esbuild");
 const postcss = require("postcss");
 const tailwind = require("@tailwindcss/postcss");
 const { chromium } = require("playwright");
-const stubs = join(root, "docs/design/screenshots/bid-home-notable-results/harness/stubs");
 const map = {
   "next/link": join(here, "stubs/next-link.tsx"),
-  "next/image": join(stubs, "next-image.tsx"),
-  "next/navigation": join(stubs, "next-navigation.ts"),
+  "next/image": join(here, "stubs/next-image.tsx"),
+  "next/navigation": join(here, "stubs/next-navigation.ts"),
 };
 const mode = process.argv[2] ?? "after";
 const after = mode === "after";
@@ -77,7 +76,8 @@ const browser = await chromium.launch(
   process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
 );
 mkdirSync(out, { recursive: true });
-for (const kind of ["info", "art"]) {
+// The Bid info page is the same on main and on the branch, so only `after` is kept for it.
+for (const kind of mode === "before" ? ["art"] : ["info", "art"]) {
   const html = renderPage(kind, after);
   for (const theme of ["light", "dark"]) {
     writeFileSync(

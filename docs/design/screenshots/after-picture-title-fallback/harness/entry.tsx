@@ -7,9 +7,11 @@ import { cn } from "@auction/ui";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const { AFTER_PICTURE_TITLE, MarketingPageTitle } = marketingUi;
-// `afterTitleSpace` does not exist on main, so it is read off the namespace.
-const afterTitleSpace = (marketingUi as unknown as { afterTitleSpace?: (s: string) => string })
-  .afterTitleSpace as (s: string) => string;
+// `AFTER_LIVE_PICTURE_TITLE` does not exist on main, where the `before` run falls back to the constant.
+const afterLive =
+  "AFTER_LIVE_PICTURE_TITLE" in marketingUi
+    ? marketingUi.AFTER_LIVE_PICTURE_TITLE
+    : AFTER_PICTURE_TITLE;
 
 // A picture that renders (a data URI); the runner then turns it into the failed state.
 const PICTURE =
@@ -34,7 +36,7 @@ function BidInfo() {
 }
 
 // lax.art artworks landing: the real photo title, then the page's content wrapper with the same
-// class composition as art-artworks-catalogue-page.tsx (main: the constant; after: the helper).
+// class composition as art-artworks-catalogue-page.tsx (main: the constant; after: the live-picture rule).
 function ArtLanding({ after }: { after: boolean }) {
   return (
     <>
@@ -49,7 +51,7 @@ function ArtLanding({ after }: { after: boolean }) {
         className={cn(
           MARKETING_PAGE_SHELL,
           "flex flex-col gap-8",
-          `${after ? afterTitleSpace("picture") : AFTER_PICTURE_TITLE} pb-6 lg:pb-10`,
+          `${after ? afterLive : AFTER_PICTURE_TITLE} pb-6 lg:pb-10`,
         )}
       >
         <div className="rounded border border-dashed p-6">Object type tiles and catalogue</div>

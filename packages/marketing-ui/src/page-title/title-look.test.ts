@@ -9,7 +9,6 @@ import {
   OBJECT_TEXT,
   TITLE_LOOKS,
   UNDER_HEADER,
-  afterTitleSpace,
 } from "./title-look.js";
 
 const source = (file: string) =>
@@ -50,22 +49,7 @@ describe("page title state classes", () => {
   });
 });
 
-describe("afterTitleSpace", () => {
-  it("keeps the shared space only for a live picture", () => {
-    expect(afterTitleSpace("picture")).toBe(AFTER_LIVE_PICTURE_TITLE);
-    expect(afterTitleSpace("picture", "pt-4")).toBe(AFTER_LIVE_PICTURE_TITLE);
-  });
-
-  it("adds no space after a failed picture, whatever the page's no-picture look", () => {
-    expect(afterTitleSpace("failed")).toBe("");
-    expect(afterTitleSpace("failed", AFTER_PICTURE_TITLE)).toBe("");
-  });
-
-  it("keeps the page's own no-picture look when there is no picture", () => {
-    expect(afterTitleSpace("none")).toBe("");
-    expect(afterTitleSpace("none", AFTER_PICTURE_TITLE)).toBe(AFTER_PICTURE_TITLE);
-  });
-
+describe("AFTER_LIVE_PICTURE_TITLE", () => {
   it("carries the same values as AFTER_PICTURE_TITLE, written out for Tailwind", () => {
     const [mobile, desktop] = AFTER_PICTURE_TITLE.split(" ") as [string, string];
     const [m, d] = AFTER_LIVE_PICTURE_TITLE.split(" ") as [string, string];

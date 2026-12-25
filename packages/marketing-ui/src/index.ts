@@ -585,12 +585,7 @@ export {
   type MarketingPageTitleCredit,
   type MarketingPageTitleProps,
 } from "./marketing-page-title.js";
-export {
-  AFTER_LIVE_PICTURE_TITLE,
-  AFTER_PICTURE_TITLE,
-  afterTitleSpace,
-  type TitleCoverState,
-} from "./page-title/title-look.js";
+export { AFTER_LIVE_PICTURE_TITLE, AFTER_PICTURE_TITLE } from "./page-title/title-look.js";
 export {
   MarketingSubNav,
   type MarketingSubNavLinkItem,

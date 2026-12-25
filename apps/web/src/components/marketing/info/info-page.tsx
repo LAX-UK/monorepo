@@ -1,5 +1,5 @@
 import { MARKETING_PAGE_SHELL } from "@/lib/marketing/chrome";
-import { afterTitleSpace } from "@auction/marketing-ui/page-title/title-look";
+import { AFTER_LIVE_PICTURE_TITLE } from "@auction/marketing-ui/page-title/title-look";
 import { cn } from "@auction/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -24,7 +24,7 @@ export function InfoPage({ title, children, className }: Props) {
         className={cn(
           MARKETING_PAGE_SHELL,
           "flex flex-col gap-12 pb-12 lg:gap-16 lg:pb-20",
-          afterTitleSpace("picture"),
+          AFTER_LIVE_PICTURE_TITLE,
           className,
         )}
       >
