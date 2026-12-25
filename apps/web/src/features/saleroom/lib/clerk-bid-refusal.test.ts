@@ -1,6 +1,7 @@
 import {
   type ClerkBidLimitRefusal,
   clerkBidRefusalNotice,
+  genericCeilingRefusalMessage,
   isDefiniteBidRefusalCode,
   readClerkBidLimitRefusal,
 } from "@/features/saleroom/lib/clerk-bid-refusal";
@@ -169,5 +170,31 @@ describe("a definite refusal that is not a limit", () => {
       title: "Paddle 142's bid wasn't placed",
       body: "This lot cannot take bids online because its estimate is not in pounds.",
     });
+  });
+});
+
+describe("a ceiling refusal without a readable ceiling", () => {
+  it("is a definite refusal, not an outcome unknown", () => {
+    expect(isDefiniteBidRefusalCode("bid_above_ceiling")).toBe(true);
+    expect(isDefiniteBidRefusalCode("lot_at_ceiling")).toBe(true);
+  });
+
+  it("says the design's tone without naming an amount", () => {
+    expect(
+      clerkBidRefusalNotice({
+        message: genericCeilingRefusalMessage("bid_above_ceiling"),
+        bidder: "Paddle 142",
+        amount: 150000000,
+        currency: "GBP",
+      }),
+    ).toEqual({
+      title: "Paddle 142's bid wasn't placed",
+      body: "This amount is over the lot's bid ceiling. A sales manager can raise it in the lot's bidding settings.",
+    });
+    expect(genericCeilingRefusalMessage("lot_at_ceiling")).toBe(
+      "The next bid would be over this lot's bid ceiling. A sales manager can raise it in the lot's bidding settings.",
+    );
+    expect(genericCeilingRefusalMessage("lot_closed")).toBeUndefined();
+    expect(genericCeilingRefusalMessage(undefined)).toBeUndefined();
   });
 });

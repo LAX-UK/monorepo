@@ -73,7 +73,20 @@ const DEFINITE_REFUSAL_CODES: ReadonlySet<string> = new Set([
   "account_suspended",
   "bidding_not_allowed_for_role",
   "english_only_catalogue",
+  // A ceiling refusal whose answer carries no readable ceiling: still final, with generic words.
+  "bid_above_ceiling",
+  "lot_at_ceiling",
 ]);
+
+/**
+ * The clerk's words for a ceiling refusal that came without a readable ceiling, or `undefined` for
+ * any other code. The server's own message is not used: it is written for the bidder.
+ */
+export function genericCeilingRefusalMessage(code: string | undefined): string | undefined {
+  if (code === "bid_above_ceiling") return CLERK_BID_REFUSAL_COPY.genericCeiling.ceiling;
+  if (code === "lot_at_ceiling") return CLERK_BID_REFUSAL_COPY.genericCeiling.lot_at_ceiling;
+  return undefined;
+}
 
 /** Whether an API error code is a known definite refusal of a bid (see `DEFINITE_REFUSAL_CODES`). */
 export function isDefiniteBidRefusalCode(code: string | undefined): boolean {

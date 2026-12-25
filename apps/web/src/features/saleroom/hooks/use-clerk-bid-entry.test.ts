@@ -7,6 +7,13 @@ import { notify } from "@/lib/ui/notify";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const mocks = vi.hoisted(() => ({ clerkPlacePaddleBid: vi.fn() }));
+
+vi.mock("@/features/saleroom/lib/clerk-commands.client", () => ({
+  clerkPlacePaddleBid: mocks.clerkPlacePaddleBid,
+  clerkPlaceTelephoneBid: vi.fn(),
+}));
+
 vi.mock("@/lib/ui/notify", () => ({
   notify: {
     error: vi.fn(),
@@ -928,6 +935,111 @@ describe("useClerkBidEntry", () => {
       });
       expect(result.current.pendingCheck).toBeNull();
       expect(notify.error).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the first commit after the lot changes", () => {
+    it("returns no refusal or check left from the last lot", async () => {
+      const refusal = { kind: "paddle" as const, limit: "5000.00", available: null };
+      const placePaddleBid = vi
+        .fn()
+        .mockResolvedValue({ ok: false as const, error: "Over", refusal });
+      const seen: Array<{ lotId: string; limitRefusal: unknown; pendingCheck: unknown }> = [];
+      const hook = renderHook(
+        ({ currentLotId }) => {
+          const entry = useClerkBidEntry({ ...baseOptions, currentLotId, placePaddleBid });
+          seen.push({
+            lotId: currentLotId,
+            limitRefusal: entry.limitRefusal,
+            pendingCheck: entry.pendingCheck,
+          });
+          return entry;
+        },
+        { initialProps: { currentLotId: "lot-1" } },
+      );
+      act(() => {
+        hook.result.current.setPaddleNumber("142");
+        hook.result.current.setPaddleAmount("6000");
+      });
+      await act(async () => {
+        hook.result.current.placePaddleBid();
+        await Promise.resolve();
+      });
+      expect(hook.result.current.limitRefusal?.lotId).toBe("lot-1");
+
+      seen.length = 0;
+      hook.rerender({ currentLotId: "lot-2" });
+
+      // Every render for lot-2, the first one included, is free of lot-1's refusal and check.
+      expect(seen[0]?.lotId).toBe("lot-2");
+      for (const render of seen) {
+        expect(render.limitRefusal).toBeNull();
+        expect(render.pendingCheck).toBeNull();
+      }
+    });
+
+    it("returns no check asked about the last lot", async () => {
+      const placePaddleBid = vi.fn();
+      const seen: unknown[] = [];
+      const hook = renderHook(
+        ({ currentLotId }) => {
+          const entry = useClerkBidEntry({
+            ...baseOptions,
+            currentLotId,
+            estimateHigh: "1000.00",
+            placePaddleBid,
+          });
+          seen.push(entry.pendingCheck);
+          return entry;
+        },
+        { initialProps: { currentLotId: "lot-1" } },
+      );
+      act(() => {
+        hook.result.current.setPaddleNumber("142");
+        hook.result.current.setPaddleAmount("60000");
+      });
+      act(() => {
+        hook.result.current.placePaddleBid();
+      });
+      expect(hook.result.current.pendingCheck?.lotId).toBe("lot-1");
+
+      seen.length = 0;
+      hook.rerender({ currentLotId: "lot-2" });
+      expect(seen.length).toBeGreaterThan(0);
+      expect(seen.every((check) => check === null)).toBe(true);
+    });
+  });
+
+  describe("a ceiling refusal with no readable ceiling", () => {
+    it.each([
+      ["bid_above_ceiling", "This amount is over the lot's bid ceiling."],
+      ["lot_at_ceiling", "The next bid would be over this lot's bid ceiling."],
+    ])("keeps %s by the form as a definite refusal in generic words", async (code, words) => {
+      vi.mocked(notify.error).mockClear();
+      mocks.clerkPlacePaddleBid.mockResolvedValue({
+        ok: false,
+        error: "Server words for the bidder",
+        errorCode: code,
+      });
+      const { result } = renderHook(() => useClerkBidEntry({ ...baseOptions }));
+      act(() => {
+        result.current.setPaddleNumber("142");
+        result.current.setPaddleAmount("150");
+      });
+      await act(async () => {
+        result.current.placePaddleBid();
+        await Promise.resolve();
+      });
+      expect(result.current.limitRefusal).toEqual({
+        channel: "paddle",
+        lotId: "lot-1",
+        message: `${words} A sales manager can raise it in the lot's bidding settings.`,
+        bidder: "Paddle 142",
+        amount: 150,
+      });
+      expect(result.current.pendingCheck).toBeNull();
+      expect(notify.error).not.toHaveBeenCalled();
+      expect(notify.loading).not.toHaveBeenCalledWith(expect.stringContaining("Outcome unknown"));
     });
   });
 });
