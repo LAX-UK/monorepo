@@ -89,6 +89,7 @@ export function LotTemplate({
                   images={lot.images}
                   displayStyle={media.style}
                   pairsTwoFaces={media.pairsTwoFaces}
+                  artist={artist?.name}
                 />
                 <div className="min-w-0 lg:sticky lg:top-[calc(var(--header-offset,var(--header-height,4rem))+1.5rem)]">
                   <LotIdentity

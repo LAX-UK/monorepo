@@ -1,20 +1,19 @@
 "use client";
 
+import { toImageSlides } from "@/components/artwork-viewer/image-slides";
+import { pagePictureWithin } from "@/components/artwork-viewer/page-picture";
+import { usePageViewer } from "@/components/artwork-viewer/use-page-viewer";
+import { viewerIntent } from "@/components/artwork-viewer/viewer-intent";
 import { type LotMediaLayout, lotMediaPlan } from "@/lib/lot-page/lot-media-plan";
 import type { DepartmentDisplayStyle } from "@auction/domain";
+import { ArtworkViewerLazy } from "@auction/marketing-ui/artwork-viewer";
 import type { NamedGalleryImage } from "@auction/types";
-import dynamic from "next/dynamic";
-import { type ComponentType, useState } from "react";
+import { type ComponentType, useMemo, useRef, useState } from "react";
 import { AnglesView } from "./angles-view";
 import type { LotMediaViewProps } from "./lot-media-parts";
 import { SideBySideView } from "./side-by-side-view";
 import { SingleView } from "./single-view";
 import { SwipeView } from "./swipe-view";
-
-const GalleryLightbox = dynamic(
-  () => import("@/components/gallery/engine/gallery-lightbox").then((m) => m.GalleryLightbox),
-  { ssr: false },
-);
 
 /** One presentation per layout: a layout is added here, not in an if-chain. */
 const VIEWS: Record<LotMediaLayout, ComponentType<LotMediaViewProps>> = {
@@ -33,6 +32,8 @@ type Props = {
   displayStyle?: DepartmentDisplayStyle;
   /** Two pictures are the two faces of one piece (coins and medals). */
   pairsTwoFaces?: boolean;
+  /** Who made the work; named in the viewer's caption. */
+  artist?: string | undefined;
 };
 
 /**
@@ -40,32 +41,45 @@ type Props = {
  * presented (see `lotMediaPlan`); every presentation shares the strip of thumbnails and the
  * full-screen viewer with zoom.
  */
-export function LotMedia({ title, images, displayStyle = "wall", pairsTwoFaces = false }: Props) {
+export function LotMedia({
+  title,
+  images,
+  displayStyle = "wall",
+  pairsTwoFaces = false,
+  artist,
+}: Props) {
   const [index, setIndex] = useState(0);
-  const [viewerOpen, setViewerOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const viewer = usePageViewer(setIndex);
+  const slides = useMemo(() => toImageSlides(images), [images]);
   const plan = lotMediaPlan(displayStyle, images.length, { pairsTwoFaces });
   const View = VIEWS[plan.layout];
 
   return (
-    <div className="min-w-0" data-media-layout={plan.layout}>
+    <div
+      ref={rootRef}
+      className="min-w-0"
+      data-media-layout={plan.layout}
+      {...(images.length > 0 ? viewerIntent : {})}
+    >
       <View
         title={title}
         images={images}
         index={index}
         onIndexChange={setIndex}
         onOpenViewer={(at) => {
-          if (at !== undefined) setIndex(at);
-          setViewerOpen(true);
+          const target = at ?? index;
+          setIndex(target);
+          viewer.open(target, pagePictureWithin(rootRef.current));
         }}
         stripLabel={plan.stripLabel}
       />
-      {viewerOpen ? (
-        <GalleryLightbox
-          images={images}
-          index={index}
-          open={viewerOpen}
-          onIndexChange={setIndex}
-          onClose={() => setViewerOpen(false)}
+      {images.length > 0 ? (
+        <ArtworkViewerLazy
+          {...viewer.viewerProps}
+          slides={slides}
+          caption={{ title, ...(artist ? { artist } : {}) }}
+          label={title}
         />
       ) : null}
     </div>
