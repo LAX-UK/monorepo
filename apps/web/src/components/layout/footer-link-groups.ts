@@ -53,7 +53,7 @@ export function buildBidFooterColumns(
   if (crossProductLinks.length > 0) {
     columns.push({
       id: "lax-products",
-      title: "LAX products",
+      title: "lax products",
       links: crossProductLinks.map((link) => ({ href: link.href, label: link.label })),
     });
   }

@@ -34,8 +34,8 @@ export function KycPreparationCard({ compact = false }: { compact?: boolean }) {
         ))}
       </ul>
       <p className="mt-6 text-center font-body text-sm leading-6 text-on-surface-variant">
-        Veriff guides each check. LAX receives the verification result, not a copy of your identity
-        document in this browser flow.
+        Veriff guides each check. Only the verification result reaches lax, not a copy of your
+        identity document in this browser flow.
       </p>
     </section>
   );

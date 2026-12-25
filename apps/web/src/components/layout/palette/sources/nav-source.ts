@@ -39,7 +39,7 @@ function buildMarketingSections(activity: NavActivity, signedIn: boolean): Palet
     { id: "m-results", href: "/results", label: "Results", kind: "page" },
     { id: "m-artists", href: "/artists", label: "Browse artists", kind: "page" },
     { id: "m-search", href: "/search", label: "Search lots", kind: "page" },
-    { id: "m-sell", href: "/sell", label: "Sell with LAX", hint: "Sell", kind: "page" },
+    { id: "m-sell", href: "/sell", label: "Sell with lax", hint: "Sell", kind: "page" },
     {
       id: "m-private-sales",
       href: PRIVATE_SALES_PATH,

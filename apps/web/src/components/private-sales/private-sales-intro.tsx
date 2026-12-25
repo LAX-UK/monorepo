@@ -17,7 +17,7 @@ const POINTS: readonly { icon: ReactNode; title: string; body: string }[] = [
   },
   {
     icon: <ShieldCheck aria-hidden className="size-[18px]" strokeWidth={1.75} />,
-    title: "Handled like any LAX sale",
+    title: "Handled like any lax sale",
     body: "Identity checks, a proper invoice and secure payment, then payment to the seller with a statement.",
   },
 ];

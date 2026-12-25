@@ -62,10 +62,10 @@ describe("AccountMenuItems", () => {
     expect(names).not.toContain("Dashboard");
   });
 
-  it("offers Sell with LAX to a buyer who has never consigned", () => {
+  it("offers Sell with lax to a buyer who has never consigned", () => {
     withContext();
     render(<Menu />);
-    expect(screen.getByRole("menuitem", { name: "Sell with LAX" })).toHaveAttribute(
+    expect(screen.getByRole("menuitem", { name: "Sell with lax" })).toHaveAttribute(
       "href",
       "/selling/new",
     );
@@ -98,7 +98,7 @@ describe("AccountMenuItems", () => {
   it("falls back to safe defaults until the person's facts load", () => {
     contextMock.mockReturnValue(null);
     render(<Menu />);
-    expect(screen.getByRole("menuitem", { name: "Sell with LAX" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Sell with lax" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "lax account" })).toBeInTheDocument();
   });
 

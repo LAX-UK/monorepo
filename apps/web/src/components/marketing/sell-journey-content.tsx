@@ -54,7 +54,7 @@ export const SELL_MARKETING_JOURNEY_STEPS: readonly MarketingProcessStep[] = [
     id: "sold",
     title: "Sold & settled",
     icon: Gavel,
-    description: "When your lot sells, the buyer is invoiced and settles with LAX.",
+    description: "When your lot sells, the buyer is invoiced and settles with lax.",
   },
   {
     id: "payout",

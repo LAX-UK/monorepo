@@ -108,7 +108,7 @@ export function resolveIdentityOnboardingPresentation(
     return {
       title: "One step from bidding on",
       message:
-        "LAX verifies every bidder — it’s what keeps the room trusted and your bids protected.",
+        "Every bidder is verified by lax — it’s what keeps the room trusted and your bids protected.",
       detail: "~2 minutes · you’ll need your photo ID and a quick selfie",
       showPreparation: true,
       showProgress: true,
