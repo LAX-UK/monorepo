@@ -134,14 +134,46 @@ describe("coercedBidMoneyAmount (staff bodies)", () => {
     expect(coercedBidMoneyAmount.safeParse("Infinity").success).toBe(false);
   });
 
-  // Intentional, pinned: z.coerce uses Number(), so these staff-body inputs coerce to a valid amount.
-  // Staff tools send machine-built strings; the amount that lands is the one shown back to them.
-  it("accepts exponent notation, read as the number it means", () => {
-    expect(coercedBidMoneyAmount.parse("1e3")).toBe(1000);
+  it("reads a number or a plain decimal string", () => {
+    expect(coercedBidMoneyAmount.parse("1000")).toBe(1000);
+    expect(coercedBidMoneyAmount.parse("12.5")).toBe(12.5);
+    expect(coercedBidMoneyAmount.parse("0.05")).toBe(0.05);
+    expect(coercedBidMoneyAmount.parse(250.75)).toBe(250.75);
   });
 
-  it("accepts true, which coerces to 1 (pinned, not a feature)", () => {
-    expect(coercedBidMoneyAmount.parse(true)).toBe(1);
+  it.each([
+    true,
+    false,
+    "0x10",
+    "1e3",
+    "1E3",
+    ["5"],
+    [5],
+    {},
+    { valueOf: () => 5 },
+    "",
+    "   ",
+    " 5",
+    "5 ",
+    "+5",
+    "-5",
+    ".5",
+    "5.",
+    "1,000",
+    "1_000",
+    "1..2",
+    null,
+    undefined,
+  ])("refuses %j", (input) => {
+    expect(coercedBidMoneyAmount.safeParse(input).success).toBe(false);
+  });
+
+  it("gives a string with more than two decimals the two-decimals message", () => {
+    const result = coercedBidMoneyAmount.safeParse("5.123");
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toBe("Amount must have at most 2 decimal places");
+    }
   });
 
   it("still holds the technical maximum on a string", () => {
