@@ -23,6 +23,11 @@ export const CLERK_BID_REFUSAL_COPY = {
   titleWithoutAmount: (bidder: string) => `${bidder}'s bid wasn't placed`,
   /** A definite refusal that came with no words of its own. */
   generic: "The bid was refused. Nothing was placed.",
+  /** A ceiling refusal that came without the ceiling, so no amount can be named. */
+  genericCeiling: {
+    ceiling: `This amount is over the lot's bid ceiling. ${RAISE_CEILING}`,
+    lot_at_ceiling: `The next bid would be over this lot's bid ceiling. ${RAISE_CEILING}`,
+  },
   /** The telephone bidder, when the booking has no name. */
   unnamedTelephoneBidder: "The telephone bidder",
   room: (available: string) => `They can bid up to ${available} on this lot.`,
