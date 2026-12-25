@@ -391,7 +391,7 @@ describe("LotQuickLookTrigger", () => {
       render(<QuickLookHarness vm={vm} />);
       fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
       const dialog = await screen.findByRole("dialog");
-      fireEvent.click(screen.getByRole("button", { name: /expand image for blue horizon/i }));
+      fireEvent.click(screen.getByRole("button", { name: /view larger, blue horizon/i }));
       expect(await screen.findByTestId("viewer")).toBeInTheDocument();
 
       fireEvent.keyDown(dialog, { key: "Escape" });

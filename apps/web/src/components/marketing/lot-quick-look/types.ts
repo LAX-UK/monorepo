@@ -28,6 +28,8 @@ export type LotQuickLookVM = {
   href: string;
   title: string;
   subtitle: string;
+  /** Who made the work, when the source names them; named in the full-screen viewer's caption. */
+  artist?: string;
   imageUrl: string | null;
   imageAlt: string;
   /** The alt text of each picture in `images`, for the full-screen viewer; one per picture. */

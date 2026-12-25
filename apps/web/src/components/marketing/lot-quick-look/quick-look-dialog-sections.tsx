@@ -187,7 +187,7 @@ export function QuickLookBody({
           }
           {...viewerIntent}
           className="absolute inset-0 z-0 h-full min-h-0 w-full cursor-zoom-in rounded-none border-0 p-0 in-data-[lax-density=client]:px-0 hover:bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-0 focus-visible:ring-offset-0"
-          aria-label={`Expand image for ${vm.title}`}
+          aria-label={`View larger, ${vm.title}`}
         >
           <MediaImage
             key={`${vm.id}-${heroSrc ?? "empty"}`}

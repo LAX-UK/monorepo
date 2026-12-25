@@ -1,3 +1,4 @@
+import { lotViewerCaption } from "@/components/artwork-viewer/lot-viewer-caption";
 import type { ArtworkViewerBinding } from "@auction/marketing-ui/artwork-viewer";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -52,6 +53,26 @@ describe("LotQuickLookViewer", () => {
       size: "120 × 90 cm",
     });
     expect(viewer).toHaveAttribute("data-label", "Blue horizon");
+  });
+
+  it("names the maker too, the same way the lot page does", () => {
+    const lot = {
+      title: "Blue horizon",
+      artist: "Ada Moreau",
+      medium: "Oil on canvas",
+      dimensions: "120 x 90 cm",
+    };
+    render(
+      <LotQuickLookViewer vm={{ ...vm, ...lot }} images={["/a.jpg"]} viewer={binding(false)} />,
+    );
+    const caption = JSON.parse(screen.getByTestId("artwork-viewer").dataset.caption ?? "{}");
+    expect(caption).toEqual({
+      title: "Blue horizon",
+      artist: "Ada Moreau",
+      medium: "Oil on canvas",
+      size: "120 × 90 cm",
+    });
+    expect(caption).toEqual(lotViewerCaption(lot));
   });
 
   it("draws nothing for a lot without pictures", () => {
