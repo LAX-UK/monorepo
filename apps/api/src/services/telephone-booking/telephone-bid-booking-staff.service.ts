@@ -3,6 +3,7 @@ import type { ITelephoneBidBookingStaffService } from "../interfaces/telephone-b
 import type { TelephoneBidBookingContext } from "./telephone-bid-booking-context.js";
 import { notifyBestEffort, publishTelephoneBookingEvent } from "./telephone-booking-events.js";
 import {
+  assertBookingLimitWithinCeiling,
   assertCanBidFor,
   getBookingForSaleOrErr,
   getBookingOrErr,
@@ -90,6 +91,13 @@ export class TelephoneBidBookingStaffService implements ITelephoneBidBookingStaf
     if (!found.value.limitIncreaseRequestedAt || !found.value.limitIncreaseAmount) {
       return telephoneBookingErr("No pending limit increase request", 400);
     }
+    // The ceiling may have been lowered, or the lots changed, since the bidder asked.
+    const ceilingCheck = await assertBookingLimitWithinCeiling(deps, {
+      saleId: found.value.saleId,
+      lotIds: found.value.lotIds,
+      amount: Number.parseFloat(found.value.limitIncreaseAmount),
+    });
+    if (ceilingCheck.isErr()) return err(ceilingCheck.error);
 
     const updated = await repo.update(input.bookingId, {
       authorizedMax: found.value.limitIncreaseAmount,

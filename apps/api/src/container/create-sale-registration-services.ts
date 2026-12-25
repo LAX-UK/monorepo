@@ -2,6 +2,7 @@ import type { IBidAuthority, ISalePaddleEnsurer } from "@auction/bidding-runtime
 import type { Database } from "@auction/db";
 import { Sentry } from "@auction/observability";
 import {
+  DrizzleBidCeilingReader,
   DrizzlePaddleBidWindowReader,
   DrizzleSaleRegistrationCheckInReader,
   DrizzleTelephoneBidBookingDetailReader,
@@ -97,6 +98,7 @@ export function createSaleRegistrationServices(
     domainEventSink,
     notifier: telephoneBookingNotifier,
     paddles: salePaddleEnsurer,
+    ceilings: new DrizzleBidCeilingReader(db),
   });
 
   const paddleBidWindowReader = new DrizzlePaddleBidWindowReader(db);

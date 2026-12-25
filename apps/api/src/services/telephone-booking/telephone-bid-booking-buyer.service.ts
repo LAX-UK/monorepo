@@ -6,6 +6,7 @@ import type { TelephoneBidBookingContext } from "./telephone-bid-booking-context
 import { notifyBestEffort, publishTelephoneBookingEvent } from "./telephone-booking-events.js";
 import {
   EDITABLE_LOT_STATUSES,
+  assertBookingLimitWithinCeiling,
   assertBuyerEligible,
   assertCanBidFor,
   assertOnsiteSaleOpen,
@@ -47,6 +48,15 @@ export class TelephoneBidBookingBuyerService implements ITelephoneBidBookingBuye
     const lotIds = [...new Set(input.lotIds ?? [])];
     const lotsCheck = await validateLotIds(deps, input.saleId, lotIds);
     if (lotsCheck.isErr()) return err(lotsCheck.error);
+
+    if (input.authorizedMax !== undefined) {
+      const ceilingCheck = await assertBookingLimitWithinCeiling(deps, {
+        saleId: input.saleId,
+        lotIds,
+        amount: input.authorizedMax,
+      });
+      if (ceilingCheck.isErr()) return err(ceilingCheck.error);
+    }
 
     const existing = await repo.findActiveForSaleUserEntity({
       saleId: input.saleId,
@@ -136,7 +146,7 @@ export class TelephoneBidBookingBuyerService implements ITelephoneBidBookingBuye
   }
 
   async requestLimitIncrease(input: { bookingId: string; userId: string; amount: number }) {
-    const { repo, eventsDeps } = this.ctx;
+    const { repo, eventsDeps, validationDeps: deps } = this.ctx;
     const found = await repo.findByIdForUser(input.bookingId, input.userId);
     if (!found) {
       return telephoneBookingErr("Telephone booking not found", 404, "booking_not_found");
@@ -159,6 +169,12 @@ export class TelephoneBidBookingBuyerService implements ITelephoneBidBookingBuye
     if (currentCap != null && input.amount <= currentCap) {
       return telephoneBookingErr("New limit must be higher than your current authorization", 400);
     }
+    const ceilingCheck = await assertBookingLimitWithinCeiling(deps, {
+      saleId: found.saleId,
+      lotIds: found.lotIds,
+      amount: input.amount,
+    });
+    if (ceilingCheck.isErr()) return err(ceilingCheck.error);
 
     const updated = await repo.update(input.bookingId, {
       limitIncreaseRequestedAt: new Date(),

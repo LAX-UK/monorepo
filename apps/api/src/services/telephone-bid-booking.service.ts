@@ -3,7 +3,10 @@ import type {
   IBidIdentityEligibilityGate,
   ISalePaddleEnsurer,
 } from "@auction/bidding-runtime";
-import type { ITelephoneBookingUserPhoneReader } from "@auction/persistence/interfaces";
+import type {
+  IBidCeilingReader,
+  ITelephoneBookingUserPhoneReader,
+} from "@auction/persistence/interfaces";
 import type { ITelephoneBidBookingDetailReader } from "@auction/persistence/interfaces";
 import type { ITelephoneBidBookingRepository } from "@auction/persistence/interfaces";
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
@@ -41,6 +44,8 @@ export type TelephoneBidBookingServiceDeps = {
   domainEventSink?: IDomainEventSink | null;
   notifier?: ITelephoneBookingNotifier | null;
   paddles?: ISalePaddleEnsurer | null;
+  /** The effective bid ceiling per lot. Booking limits above it are refused; `null` skips the check. */
+  ceilings?: IBidCeilingReader | null;
 };
 
 /** Container/test wiring: builds sub-services from ports; only construction site for `new TelephoneBid*`. */
@@ -60,6 +65,7 @@ export function buildTelephoneBidBookingService(
     domainEventSink: deps.domainEventSink ?? null,
     notifier: deps.notifier ?? null,
     paddles: deps.paddles ?? null,
+    ceilings: deps.ceilings ?? null,
   });
   return new TelephoneBidBookingService(
     new TelephoneBidBookingBuyerService(ctx),

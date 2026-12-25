@@ -145,6 +145,7 @@ export type {
   ConfirmLot,
   LargeBidConfirmMode,
 } from "./bid/bid-amount-guard.decision.js";
+export { checkBookingLimitCeiling } from "./bid/booking-limit-ceiling.js";
 export { decideConfirmStage } from "./bid/bid-amount-guard.decision.js";
 export {
   HmacLargeBidConfirmationTokens,
