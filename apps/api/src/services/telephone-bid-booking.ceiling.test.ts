@@ -167,4 +167,68 @@ describe("telephone booking limits and the bid ceiling", () => {
     expect(result.isOk()).toBe(true);
     expect(repo.update).toHaveBeenCalledOnce();
   });
+
+  it("accepts staff approval of an amount exactly equal to the ceiling", async () => {
+    const { service, repo } = setup(
+      booking({ limitIncreaseRequestedAt: new Date(), limitIncreaseAmount: CEILING }),
+    );
+    const result = await service.approveLimitIncrease({
+      bookingId: "booking-1",
+      staffUserId: "staff-1",
+    });
+    expect(result.isOk()).toBe(true);
+    expect(repo.update).toHaveBeenCalledOnce();
+  });
+
+  it("gives staff the clerk copy, not the bidder copy, when approval is refused", async () => {
+    const { service } = setup(
+      booking({ limitIncreaseRequestedAt: new Date(), limitIncreaseAmount: "50000.00" }),
+    );
+    const result = await service.approveLimitIncrease({
+      bookingId: "booking-1",
+      staffUserId: "staff-1",
+    });
+    expect(result.isErr() && result.error.message).toBe(
+      "£50,000 is over this lot's bid ceiling of £10,000. A sales manager can raise it in the lot's bidding settings.",
+    );
+  });
+
+  it("names the scope in the copy: this lot, these lots, or this sale", async () => {
+    const one = setup();
+    const r1 = await create(one.service, 20_000, ["lot-1"]);
+    expect(r1.isErr() && r1.error.message).toContain("up to £10,000 on this lot.");
+    expect(r1.isErr() && r1.error.message).toContain("The highest you can set is £10,000.");
+
+    const many = setup();
+    many.lotRepo.findByIds.mockResolvedValue([lotRow("lot-1"), lotRow("lot-2")]);
+    const r2 = await create(many.service, 20_000, ["lot-1", "lot-2"]);
+    expect(r2.isErr() && r2.error.message).toContain("up to £10,000 on these lots.");
+
+    const sale = setup();
+    const r3 = await create(sale.service, 20_000);
+    expect(r3.isErr() && r3.error.message).toContain("up to £10,000 in this sale.");
+  });
+
+  it("refuses adding lots to a whole-sale booking when its maximum is above their ceiling", async () => {
+    const { service, repo, ceilings } = setup(booking({ lotIds: [], authorizedMax: "20000.00" }));
+    const result = await service.addLotsOfInterest({
+      bookingId: "booking-1",
+      userId: "user-1",
+      lotIds: ["lot-1"],
+    });
+    expect(result.isErr() && result.error.code).toBe("bid_above_ceiling");
+    expect(ceilings.forLots).toHaveBeenCalled();
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it("allows adding lots to a whole-sale booking when its maximum is within their ceiling", async () => {
+    const { service, repo } = setup(booking({ lotIds: [], authorizedMax: "5000.00" }));
+    const result = await service.addLotsOfInterest({
+      bookingId: "booking-1",
+      userId: "user-1",
+      lotIds: ["lot-1"],
+    });
+    expect(result.isOk()).toBe(true);
+    expect(repo.update).toHaveBeenCalledOnce();
+  });
 });

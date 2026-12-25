@@ -219,15 +219,33 @@ function pounds(amount: string): string {
   return POUNDS.format(value).replace(/\.00$/, "");
 }
 
+/** Where a booking's limit applies: one lot, several lots, or the whole sale (no lots named). */
+function bookingScope(lotCount: number): { bidder: string; staff: string } {
+  if (lotCount === 0) {
+    return {
+      bidder: "in this sale",
+      staff: "the bid ceiling of the lots in this sale",
+    };
+  }
+  if (lotCount === 1) return { bidder: "on this lot", staff: "this lot's bid ceiling" };
+  return { bidder: "on these lots", staff: "the bid ceiling of these lots" };
+}
+
 /**
  * A telephone booking's maximum may not be above the bid ceiling of the lots it covers (the lots
  * of interest, or every lot of the sale when none are named). The decision is the one a bid gets:
- * the ceiling reader and `decideBidAmount`. The bidder sees the refusal copy from the bid-limits
- * design. Read on `conn` when the caller holds a lock in a transaction.
+ * the ceiling reader and `decideBidAmount`. The bidder sees the bidder refusal copy from the
+ * bid-limits design; staff (client services) see the clerk copy, which says who can raise the
+ * ceiling. Both name the scope: this lot, these lots, or this sale.
  */
 export async function assertBookingLimitWithinCeiling(
   deps: TelephoneBookingValidationDeps,
-  input: { saleId: string; lotIds: readonly string[]; amount: number; conn?: unknown },
+  input: {
+    saleId: string;
+    lotIds: readonly string[];
+    amount: number;
+    audience?: "bidder" | "staff";
+  },
 ): Promise<Result<void, TelephoneBidBookingServiceError>> {
   if (!deps.ceilings) return ok(undefined);
   const rows =
@@ -238,13 +256,17 @@ export async function assertBookingLimitWithinCeiling(
   const refusal = await checkBookingLimitCeiling(deps.ceilings, {
     lots,
     amount: input.amount,
-    ...(input.conn !== undefined ? { conn: input.conn } : {}),
   });
   if (!refusal) return ok(undefined);
   const ceiling = refusal.details?.ceiling ?? "";
   const highest = refusal.details?.maxAllowed ?? ceiling;
+  const scope = bookingScope(input.lotIds.length);
+  const message =
+    input.audience === "staff"
+      ? `${pounds(String(input.amount))} is over ${scope.staff} of ${pounds(ceiling)}. A sales manager can raise it in the lot's bidding settings.`
+      : `This amount is too high to bid online. lax bid accepts bids up to ${pounds(ceiling)} ${scope.bidder}. The highest you can set is ${pounds(highest)}. To bid more, contact client services.`;
   return err({
-    message: `This amount is too high to bid online. lax bid accepts bids up to ${pounds(ceiling)} on this lot. The highest you can set is ${pounds(highest)}. To bid more, contact client services.`,
+    message,
     status: refusal.status,
     code: refusal.code ?? "bid_above_ceiling",
     ...(refusal.details ? { details: refusal.details } : {}),

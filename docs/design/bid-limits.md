@@ -308,6 +308,8 @@ The step replaces the dialog's summary step. It is used for the next bid, a type
 | `lot_at_ceiling` | This lot is at its online bidding limit | The next bid would be above £100,000,000, the most lax bid accepts on this lot. Contact client services to bid. | Contact client services |
 | `amount_capped_at_ceiling` (notification) | Your maximum on lot 12 was lowered | Your maximum was above £100,000,000, the most lax bid accepts on this lot, so we bid up to £100,000,000 for you. | View lot |
 
+**Telephone booking variant.** A booking limit uses the `bid_above_ceiling` copy with "set" for "bid" ("The highest you can set is …"), and it names the booking's scope: "on this lot" for one lot, "on these lots" for several, and "in this sale" for a whole-sale booking. The staff approval path uses the clerk copy instead, with the same scope wording: "£X is over this lot's bid ceiling of £Y. A sales manager can raise it in the lot's bidding settings."
+
 ### Clerk console (Bid admin)
 
 | Moment | Copy |

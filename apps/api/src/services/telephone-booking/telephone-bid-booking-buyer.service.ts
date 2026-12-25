@@ -138,6 +138,20 @@ export class TelephoneBidBookingBuyerService implements ITelephoneBidBookingBuye
     const lotsCheck = await validateLotIds(deps, found.saleId, merged);
     if (lotsCheck.isErr()) return err(lotsCheck.error);
 
+    // A booking with no lots covers the whole sale; naming lots narrows it, which can leave a
+    // maximum that was within the sale's highest ceiling above the ceiling of the chosen lots.
+    if (found.lotIds.length === 0) {
+      const cap = parseAuthorizedMaxCap(found.authorizedMax);
+      if (cap != null) {
+        const ceilingCheck = await assertBookingLimitWithinCeiling(deps, {
+          saleId: found.saleId,
+          lotIds: merged,
+          amount: cap,
+        });
+        if (ceilingCheck.isErr()) return err(ceilingCheck.error);
+      }
+    }
+
     const updated = await repo.update(input.bookingId, { lotIds: merged });
     if (!updated) {
       return telephoneBookingErr("Could not update booking", 500);

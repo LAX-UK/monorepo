@@ -96,6 +96,7 @@ export class TelephoneBidBookingStaffService implements ITelephoneBidBookingStaf
       saleId: found.value.saleId,
       lotIds: found.value.lotIds,
       amount: Number.parseFloat(found.value.limitIncreaseAmount),
+      audience: "staff",
     });
     if (ceilingCheck.isErr()) return err(ceilingCheck.error);
 
