@@ -145,11 +145,11 @@ describe("clerk saleroom commands", () => {
       paddleNumber: 42,
       amount: 56000,
       largeBidConfirmation: "tok-1",
-      idempotencyKey: "key-12345678",
+      idempotencyKey: "first-attempt",
     });
     expect(body(1)).toMatchObject({
       largeBidConfirmation: "tok-1",
-      idempotencyKey: "key-12345678",
+      idempotencyKey: "first-attempt",
     });
 
     await clerkPlaceTelephoneBid({
@@ -159,11 +159,11 @@ describe("clerk saleroom commands", () => {
       amount: 56000,
       telephoneBookingId: "44444444-4444-4444-8444-444444444444",
       largeBidConfirmation: "tok-2",
-      idempotencyKey: "key-87654321",
+      idempotencyKey: "second-attempt",
     });
     expect(body(2)).toMatchObject({
       largeBidConfirmation: "tok-2",
-      idempotencyKey: "key-87654321",
+      idempotencyKey: "second-attempt",
     });
   });
 
