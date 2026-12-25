@@ -39,6 +39,7 @@ const NOTIFICATION_TYPES = [
   "delivery_quote_declined",
   "payout_problem",
   "bid_refused_limit",
+  "bid_amount_capped",
   "access_requested",
   "access_request_decided",
   "watchlist_reminder",
@@ -210,6 +211,13 @@ const EXPECTED: Record<(typeof NOTIFICATION_TYPES)[number], ExpectedRow> = {
     template: "watched-lot-reminder",
   },
   bid_refused_limit: {
+    email: null,
+    whatsapp: null,
+    inApp: "outbidInApp",
+    push: null,
+    template: null,
+  },
+  bid_amount_capped: {
     email: null,
     whatsapp: null,
     inApp: "outbidInApp",

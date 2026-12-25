@@ -3102,6 +3102,13 @@
       "when": 1817121600000,
       "tag": "0450_closing_soon_email_lot",
       "breakpoints": true
+    },
+    {
+      "idx": 443,
+      "version": "7",
+      "when": 1817208000000,
+      "tag": "0451_bid_amount_capped_notice",
+      "breakpoints": true
     }
   ]
 }

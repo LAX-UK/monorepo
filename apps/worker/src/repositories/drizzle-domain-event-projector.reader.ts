@@ -43,6 +43,7 @@ export class DrizzleDomainEventProjectorReader implements IDomainEventProjectorR
         aggregateId: domainEvent.aggregateId,
         payload: domainEvent.payload,
         actorUserId: domainEvent.actorUserId,
+        actingLegalEntityId: domainEvent.actingLegalEntityId,
         producer: domainEvent.producer,
         occurredAt: domainEvent.occurredAt,
       })

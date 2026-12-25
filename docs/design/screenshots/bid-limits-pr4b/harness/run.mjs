@@ -1,0 +1,107 @@
+// Draws the notification list, at 1440 and 375, light and dark, and writes
+// `{prefix}-notification-list-{width}-{theme}.png` to the folder above. It bundles the real row (see
+// entry.tsx) with esbuild, compiles `globals.css` with Tailwind 4 and drives it in Chromium.
+//
+//   node docs/design/screenshots/bid-limits-pr4b/harness/run.mjs [--web <apps/web>] [--domain <packages/domain/src>] [--prefix after] [state ...]
+//
+// For "before" shots, check out the base commit in a worktree and point --web and --domain at it;
+// the kit and the other packages stay as they are here (this change does not touch them).
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, "../../../../..");
+const out = resolve(here, "..");
+const args = process.argv.slice(2);
+const flag = (name, fallback) => {
+  const at = args.indexOf(`--${name}`);
+  return at >= 0 ? args.splice(at, 2)[1] : fallback;
+};
+const web = resolve(flag("web", join(root, "apps/web")));
+const domainSrc = flag("domain", null);
+const prefix = flag("prefix", "after");
+
+const require = createRequire(join(root, "package.json"));
+const esbuild = require("esbuild");
+const postcss = require("postcss");
+const tailwind = require("@tailwindcss/postcss");
+const { chromium } = require("playwright");
+
+const alias = { "@": join(web, "src"), "next/link": join(here, "stubs/next-link.tsx") };
+const aliasPlugin = {
+  name: "alias",
+  setup(build) {
+    build.onResolve({ filter: /^next\/link$/ }, () => ({ path: alias["next/link"] }));
+    build.onResolve({ filter: /^@\// }, (args) =>
+      build.resolve(`./${args.path.slice(2)}`, { resolveDir: alias["@"], kind: args.kind }),
+    );
+    if (domainSrc) {
+      build.onResolve({ filter: /^@auction\/domain$/ }, () => ({
+        path: join(resolve(domainSrc), "index.ts"),
+      }));
+    }
+  },
+};
+
+const work = mkdtempSync(join(tmpdir(), "bid-limits-pr4b-harness-"));
+await esbuild.build({
+  entryPoints: [join(here, "entry.tsx")],
+  outfile: join(work, "bundle.js"),
+  bundle: true,
+  platform: "browser",
+  format: "iife",
+  jsx: "automatic",
+  tsconfig: join(web, "tsconfig.json"),
+  loader: { ".css": "empty" },
+  define: { "process.env.NODE_ENV": '"production"' },
+  nodePaths: [
+    join(root, "apps/web/node_modules"),
+    join(root, "packages/domain/node_modules"),
+    join(root, "node_modules"),
+  ],
+  plugins: [aliasPlugin],
+  logLevel: "warning",
+});
+
+const globals = join(root, "apps/web/src/app/globals.css");
+const css = (
+  await postcss([tailwind({ base: join(root, "apps/web") })]).process(
+    readFileSync(globals, "utf8"),
+    {
+      from: globals,
+    },
+  )
+).css;
+
+const browser = await chromium.launch(
+  process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
+);
+mkdirSync(out, { recursive: true });
+for (const theme of ["light", "dark"]) {
+  const html = `<!doctype html><html lang="en" class="${theme === "dark" ? "dark" : ""}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body><div id="root"></div><script src="bundle.js"></script></body></html>`;
+  writeFileSync(join(work, "page.html"), html);
+  for (const width of [1440, 375]) {
+    const ctx = await browser.newContext({
+      viewport: { width, height: width === 375 ? 520 : 360 },
+      deviceScaleFactor: 1,
+      colorScheme: theme,
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    await page.goto(pathToFileURL(join(work, "page.html")).href);
+    await page.evaluate(() => window.mountList());
+    await page.getByRole("listitem").first().waitFor();
+    await page.waitForTimeout(200);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    if (overflow > 0) console.warn(`  ${width} ${theme}: scrolls sideways by ${overflow}px`);
+    await page.screenshot({ path: join(out, `${prefix}-notification-list-${width}-${theme}.png`) });
+    await ctx.close();
+  }
+  console.log(prefix, theme);
+}
+await browser.close();

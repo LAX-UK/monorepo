@@ -1336,6 +1336,13 @@ export {
   type BidAmountFacts,
   type BidReferenceKind,
 } from "./bid-amount-rules.js";
+export {
+  BID_AMOUNT_CAPPED_NOTIFICATION_TYPE,
+  bidAmountCappedDedupeKey,
+  bidAmountCappedNotice,
+  type BidAmountCappedNotice,
+  type CappedMoneyWords,
+} from "./bid-amount-capped-notice.js";
 export * from "./lot-page/index.js";
 export {
   HOME_SELLING_IMAGES,
