@@ -1,8 +1,12 @@
 "use client";
 
 import { useFramedPreview } from "@/components/artwork/artwork-framing-context.client";
-import { ArtworkImageViewer } from "@/components/artwork/artwork-image-viewer.client";
 import { ArtworkScaleFigure } from "@/components/artwork/artwork-scale-figure";
+import {
+  type ArtworkViewerCaptionInput,
+  toViewerCaption,
+  toViewerSlides,
+} from "@/components/artwork/artwork-viewer-slides";
 import { ShopMediaImage } from "@/components/media/shop-media-image";
 import { FRAMING_COPY } from "@/content/framing-copy";
 import type { ArtworkGalleryVm } from "@/lib/artwork/artwork-product-page.vm";
@@ -13,9 +17,14 @@ import {
   MarketingExpandIcon,
   MarketingRulerIcon,
 } from "@auction/marketing-ui";
+import {
+  ArtworkViewerLazy,
+  preloadArtworkViewer,
+  useArtworkViewer,
+} from "@auction/marketing-ui/artwork-viewer";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
-import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useMemo, useRef, useState } from "react";
 
 const SWIPE_THRESHOLD_PX = 48;
 
@@ -31,7 +40,16 @@ type Slide = { kind: "image"; imageIndex: number } | { kind: "missing" } | { kin
  * only when there is more than one view; the stage swipes on touch; a photograph opens full
  * screen with zoom.
  */
-export function ArtworkGallery({ title, gallery }: { title: string; gallery: ArtworkGalleryVm }) {
+export function ArtworkGallery({
+  title,
+  gallery,
+  caption,
+}: {
+  title: string;
+  gallery: ArtworkGalleryVm;
+  /** Maker, year and print details for the viewer's caption; the title alone when left out. */
+  caption?: Omit<ArtworkViewerCaptionInput, "title">;
+}) {
   const slides: Slide[] = [
     // A work with no photograph still has a whole view: the hatch on the mat.
     ...(gallery.images.length === 0
@@ -40,7 +58,9 @@ export function ArtworkGallery({ title, gallery }: { title: string; gallery: Art
     ...(gallery.scale ? [{ kind: "scale" as const }] : []),
   ];
   const [active, setActive] = useState(0);
-  const [viewerOpen, setViewerOpen] = useState(false);
+  const viewer = useArtworkViewer();
+  const viewerSlides = useMemo(() => toViewerSlides(gallery.images), [gallery.images]);
+  const viewerCaption = useMemo(() => toViewerCaption({ title, ...caption }), [title, caption]);
   const thumbRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const slide = slides[active] ?? slides[0];
@@ -49,6 +69,12 @@ export function ArtworkGallery({ title, gallery }: { title: string; gallery: Art
   const primaryImageUrl = gallery.images[0]?.url ?? null;
 
   const select = (index: number) => setActive((index + count) % count);
+  // Starts loading the viewer when someone reaches for a picture or its button.
+  const viewerIntent = {
+    onPointerEnter: () => void preloadArtworkViewer(),
+    onFocus: () => void preloadArtworkViewer(),
+    onTouchStart: () => void preloadArtworkViewer(),
+  };
 
   function onThumbKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const next =
@@ -121,6 +147,7 @@ export function ArtworkGallery({ title, gallery }: { title: string; gallery: Art
         onPointerCancel={() => {
           swipe.current = null;
         }}
+        {...viewerIntent}
       >
         {activeImage ? (
           <div
@@ -156,9 +183,15 @@ export function ArtworkGallery({ title, gallery }: { title: string; gallery: Art
             type="button"
             variant="ghost"
             className="shop-gallery__control shop-gallery__expand shop-focus-ring"
-            aria-label="View full screen"
+            aria-label="View larger"
             aria-haspopup="dialog"
-            onClick={() => setViewerOpen(true)}
+            onClick={(event) =>
+              viewer.open(
+                slide.kind === "image" ? slide.imageIndex : 0,
+                event.currentTarget.closest(".shop-gallery__stage")?.querySelector("img"),
+                event.currentTarget,
+              )
+            }
           >
             <MarketingExpandIcon />
           </Button>
@@ -246,13 +279,17 @@ export function ArtworkGallery({ title, gallery }: { title: string; gallery: Art
       ) : null}
 
       {gallery.images.length > 0 ? (
-        <ArtworkImageViewer
-          title={title}
-          images={gallery.images}
-          index={activeImage && slide.kind === "image" ? slide.imageIndex : 0}
-          open={viewerOpen}
-          onOpenChange={setViewerOpen}
-          onIndexChange={(imageIndex) => setActive(imageIndex)}
+        <ArtworkViewerLazy
+          {...viewer.viewerProps}
+          // The viewer's picture and the page's stage move together: a change in either shows
+          // the same photograph in the other.
+          onIndexChange={(imageIndex) => {
+            viewer.viewerProps.onIndexChange(imageIndex);
+            setActive(imageIndex);
+          }}
+          slides={viewerSlides}
+          caption={viewerCaption}
+          label={title}
         />
       ) : null}
     </section>
