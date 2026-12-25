@@ -232,3 +232,34 @@ jobs:
         run: |
           echo "Terraform plan generated for ${{ matrix.layer }}/${{ matrix.env }}." >> "$GITHUB_STEP_SUMMARY"
           echo "Infra ref: ${INFRA_REF}" >> "$GITHUB_STEP_SUMMARY"
+  # The Cloudflare cache rules layer has its own state and provider version, outside the
+  # <layer>/<env> matrix above.
+  plan-cloudflare-cache:
+    runs-on: ubuntu-latest
+    environment: prod
+    timeout-minutes: 20
+    env:
+      DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/checkout-infra
+        with:
+          ref: ${{ inputs.infra_ref }}
+          app-id: ${{ vars.INFRA_REPO_APP_ID }}
+          private-key: ${{ secrets.INFRA_REPO_APP_PRIVATE_KEY }}
+      - uses: ./.github/actions/terraform-setup
+        with:
+          working-directory: .infra-config/terraform/persistent/cloudflare-cache
+          spaces-access-key-id: ${{ secrets.SPACES_ACCESS_KEY_ID }}
+          spaces-secret-access-key: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
+      - name: Terraform quality gates
+        working-directory: .infra-config/terraform/persistent/cloudflare-cache
+        run: |
+          terraform fmt -check
+          terraform validate
+      - uses: ./.github/actions/terraform-plan
+        with:
+          working-directory: .infra-config/terraform/persistent/cloudflare-cache
+          plan-name: terraform-persistent-cloudflare-cache
+          state-key: persistent-cloudflare-cache
