@@ -107,3 +107,15 @@ describe("toLotTemplateData: the room", () => {
     expect(data().source.room).toBeNull();
   });
 });
+
+describe("toLotTemplateData: the viewer's slides", () => {
+  it("builds one slide for each picture on the server, named by the same alt text", () => {
+    const auction = {
+      ...AUCTION,
+      images: ["/img/a.jpg", "/img/b.jpg"],
+    } as unknown as WithSaleZone<Lot>;
+    const { lot } = data({ auction });
+    expect(lot.slides.map((slide) => slide.alt)).toEqual(lot.images.map((image) => image.alt));
+    expect(lot.slides.map((slide) => slide.kind)).toEqual(["image", "image"]);
+  });
+});

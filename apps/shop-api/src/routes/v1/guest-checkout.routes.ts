@@ -91,7 +91,7 @@ export function throwRefusal(reply: FastifyReply, refusal: GuestCheckoutRefusal)
     case "sign_in_required":
       throw new ShopApiError(
         SHOP_API_ERROR_CODES.ACCOUNT_EXISTS,
-        "This email has a LAX account. Sign in to continue.",
+        "This email has a lax account. Sign in to continue.",
         409,
       );
   }

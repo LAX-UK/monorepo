@@ -47,7 +47,7 @@ export const PRODUCT_DISCLOSURES: Readonly<Record<SubjectExportProduct, ProductD
     ],
     sources: [
       "You: what you typed, chose or uploaded.",
-      "Your use of LAX Bid: bids, registrations and sign-ins.",
+      "Your use of lax bid: bids, registrations and sign-ins.",
       "Our team: decisions and statuses such as an approved registration.",
     ],
   },
@@ -70,7 +70,7 @@ export const PRODUCT_DISCLOSURES: Readonly<Record<SubjectExportProduct, ProductD
     ],
     sources: [
       "You: what you typed, chose or uploaded.",
-      "Your use of LAX Shop and lax.art: orders, saved works and enquiries.",
+      "Your use of lax shop and lax art: orders, saved works and enquiries.",
       "Our team: statuses such as an approved application.",
     ],
   },
@@ -115,14 +115,14 @@ const ENTITY_ADDRESS = LEGAL_ENTITIES["london-auction-xchange"].registeredAddres
 /** Who to write to, by product: each company answers for its own data. */
 export const RIGHTS_CONTACTS: readonly RightsContact[] = [
   {
-    heading: "LAX Bid",
+    heading: "lax bid",
     company: LEGAL_ENTITIES["london-auction-xchange"].name,
     address: ENTITY_ADDRESS,
     email: SITE_SUPPORT_EMAIL,
     phone: null,
   },
   {
-    heading: "LAX Shop and lax.art",
+    heading: "lax shop and lax art",
     company: LEGAL_ENTITIES["london-art-exchange"].name,
     address: LEGAL_ENTITIES["london-art-exchange"].registeredAddress.inline,
     email: GALLERY_CONTACT.email,

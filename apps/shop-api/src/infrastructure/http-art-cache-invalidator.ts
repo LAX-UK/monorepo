@@ -50,7 +50,7 @@ export function createHttpArtCacheInvalidator(
       signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
     });
     if (!response.ok) {
-      throw new Error(`lax.art revalidation responded ${response.status}`);
+      throw new Error(`lax art revalidation responded ${response.status}`);
     }
   }
 

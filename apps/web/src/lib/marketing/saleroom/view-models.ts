@@ -3,6 +3,7 @@ import type { LotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import type { MediaPreview } from "@/lib/media/lot-image-preview";
 import type { StreamPresentation } from "@/lib/sale-stream-policy";
 import type { DepartmentDisplayStyle } from "@auction/domain";
+import type { ViewerSlide } from "@auction/marketing-ui/artwork-viewer";
 import type { LotCardTimingVM, Sale, SaleDayMedia } from "@auction/types";
 
 /** View-models for the saleroom page (ISP).
@@ -180,6 +181,8 @@ export type DayGalleryVM = {
   saleTitle: string;
   /** Resolved media items — photos and/or video clips in presentation order. */
   items: SaleDayMedia[];
+  /** The same items as the full-screen viewer draws them, built on the server. */
+  slides: ViewerSlide[];
 };
 
 /** View-model for a single curated press/news item. */

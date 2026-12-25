@@ -9,7 +9,7 @@ import type { ArtListingGateway } from "../services/inventory/return-lot-to-lax-
 
 const NOT_SET_UP = {
   error: "not_configured",
-  message: "Moving artworks to lax.art is not set up in this environment yet.",
+  message: "Moving artworks to lax art is not set up in this environment yet.",
 } as const;
 
 /** Asks LAX Shop to reopen a listing. Without its address and credential the move is closed. */

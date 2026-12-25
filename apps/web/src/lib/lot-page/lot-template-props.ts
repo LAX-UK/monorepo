@@ -1,4 +1,3 @@
-import { lotViewerCaption } from "@/components/artwork-viewer/lot-viewer-caption";
 import {
   type LotDetailsView,
   buildLotDetails,
@@ -8,16 +7,18 @@ import {
 import { lotImageAlts } from "@/lib/lot-page/lot-image-alts";
 import { lotMediaPlan } from "@/lib/lot-page/lot-media-plan";
 import type { LotViewerView } from "@/lib/lot-page/lot-viewer";
+import { lotViewerCaption } from "@/lib/lot-page/lot-viewer-caption";
 import type { RoomContext } from "@/lib/lot-page/room-strip";
 import type { LotPageLot, LotPageViewSource } from "@/lib/lot-page/use-lot-page-view";
 import { lotBuyerPremiumCopy, termsBuyerPremiumCopy } from "@/lib/lot/buyer-premium-copy";
+import { toImageSlides } from "@/lib/media/image-slides";
 import { salePath } from "@/lib/seo/url";
 import {
   type BuyersPremiumTerms,
   DEFAULT_LOT_MEDIA_TREATMENT,
   type LotMediaTreatment,
 } from "@auction/domain";
-import type { ViewerCaption } from "@auction/marketing-ui/artwork-viewer";
+import type { ImageSlide, ViewerCaption } from "@auction/marketing-ui/artwork-viewer";
 import { FACE_CAPTIONS } from "@auction/marketing-ui/face-captions";
 import type { Lot, NamedGalleryImage, PublicLotView, Sale, WithSaleZone } from "@auction/types";
 import { toGalleryImages } from "@auction/types";
@@ -34,6 +35,8 @@ export type LotTemplateData = {
     title: string;
     lotNumber: number | null;
     images: NamedGalleryImage[];
+    /** The same pictures as the viewer draws them, built on the server (fitted copy and original). */
+    slides: ImageSlide[];
     path: string;
     shareUrl: string;
   };
@@ -135,6 +138,11 @@ export function toLotTemplateData(input: LotTemplateInput): LotTemplateData {
   const faces =
     lotMediaPlan(media.style, auction.images.length, { pairsTwoFaces: media.pairsTwoFaces })
       .layout === "faces";
+  const images = toGalleryImages(
+    auction.images,
+    lotImageAlts(auction, input.artist?.name, faces ? FACE_CAPTIONS : undefined),
+    auction.imageAssets,
+  );
   return {
     source: {
       lot: pageLotOf(auction),
@@ -147,11 +155,8 @@ export function toLotTemplateData(input: LotTemplateInput): LotTemplateData {
       id: auction.id,
       title: auction.title,
       lotNumber: auction.lotNumber,
-      images: toGalleryImages(
-        auction.images,
-        lotImageAlts(auction, input.artist?.name, faces ? FACE_CAPTIONS : undefined),
-        auction.imageAssets,
-      ),
+      images,
+      slides: toImageSlides(images),
       path: input.lotPath,
       shareUrl: input.shareUrl,
     },

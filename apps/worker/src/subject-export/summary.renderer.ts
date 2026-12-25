@@ -197,7 +197,7 @@ export function renderSummary(input: SummaryInput): string {
 <body>
 <a class="skip" href="#main">Skip to the summary</a>
 <header>
-<p class="brand">LAX Account</p>
+<p class="brand">lax account</p>
 <h1>Your LAX data</h1>
 <p>Prepared${who ? ` for ${escapeHtml(who)}` : ""} on ${escapeHtml(londonDateTime(input.preparedAt))} (London time). This copy covers ${escapeHtml(coveredProductNames(productIds))}.</p>
 </header>

@@ -1,4 +1,4 @@
-import { lotViewerCaption } from "@/components/artwork-viewer/lot-viewer-caption";
+import { lotViewerCaption } from "@/lib/lot-page/lot-viewer-caption";
 import type { ArtworkViewerBinding } from "@auction/marketing-ui/artwork-viewer";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";

@@ -266,7 +266,7 @@ export function OfferAtAuctionDialogView({
           {ready.assessment.onLaxArt ? (
             <Notice tone="info" title="This takes the artwork off lax art">
               The lax art listing is withdrawn once the draft lot exists. Publishing the lot in lax
-              Bid puts it on sale there.
+              bid puts it on sale there.
             </Notice>
           ) : null}
           {ready.assessment.laxArtDraft ? (

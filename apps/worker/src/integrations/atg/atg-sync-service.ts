@@ -81,7 +81,7 @@ type UpsertedAuction = {
 };
 
 const SALE_ON_LAX_MESSAGE =
-  "This sale is published on lax.bid. Unpublish it there before pushing to ATG.";
+  "This sale is published on lax bid. Unpublish it there before pushing to ATG.";
 
 export const AWAITING_ATG_APPROVAL_MESSAGE =
   "ATG did not publish the auction. ATG staff must approve it in Toolbox first; once they confirm, publish again.";

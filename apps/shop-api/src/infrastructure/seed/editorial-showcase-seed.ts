@@ -53,7 +53,7 @@ const STORY_BODY = blocks([
   {
     type: "richText",
     spans: [
-      { text: "lax.art is the London Art Exchange’s home for " },
+      { text: "lax art is the London Art Exchange’s home for " },
       { text: "original works", marks: ["bold"] },
       { text: ", each one sold directly by our gallery team. Browse the " },
       { text: "full collection", marks: ["link"], href: "/artworks" },
@@ -317,7 +317,7 @@ const PAGES: readonly SeedPage[] = [
     title: "How to buy",
     body: blocks([
       prose(
-        "Every original on lax.art is sold directly by the London Art Exchange gallery team, by enquiry and invoice.",
+        "Every original on lax art is sold directly by the London Art Exchange gallery team, by enquiry and invoice.",
       ),
       { type: "heading", level: 2, text: "Three steps" },
       {
@@ -623,7 +623,7 @@ export async function seedEditorialShowcase(db: Database): Promise<void> {
     {
       slug: STORY_SLUG,
       kind: "article",
-      title: "Welcome to lax.art",
+      title: "Welcome to lax art",
       standfirst: "Gallery-led originals, sold directly by the London Art Exchange.",
       cover: SEED_COVER.story,
       body: STORY_BODY,
@@ -733,7 +733,7 @@ export async function seedEditorialShowcase(db: Database): Promise<void> {
       position: 0,
       refKind: "story",
       refId: storyId,
-      headline: "Welcome to lax.art",
+      headline: "Welcome to lax art",
       linkUrl: null,
     },
     {

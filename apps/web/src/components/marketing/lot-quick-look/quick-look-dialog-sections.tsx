@@ -131,8 +131,11 @@ type QuickLookBodyProps = {
   deckDirection: DeckDirection;
   imageIndex: number;
   onImageIndexChange: (index: number) => void;
-  /** Opens the full-screen viewer, growing from the hero picture. */
-  onHeroClick: (hero: HTMLElement) => void;
+  /**
+   * Opens the full-screen viewer, growing from the hero picture; also given the hero button, which
+   * focus returns to when the viewer closes.
+   */
+  onHeroClick: (hero: HTMLElement, opener: HTMLElement) => void;
   deckNav?: ReactNode;
 };
 
@@ -183,7 +186,10 @@ export function QuickLookBody({
           type="button"
           variant="ghost"
           onClick={(event) =>
-            onHeroClick(event.currentTarget.querySelector("img") ?? event.currentTarget)
+            onHeroClick(
+              event.currentTarget.querySelector("img") ?? event.currentTarget,
+              event.currentTarget,
+            )
           }
           {...viewerIntent}
           className="absolute inset-0 z-0 h-full min-h-0 w-full cursor-zoom-in rounded-none border-0 p-0 in-data-[lax-density=client]:px-0 hover:bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-0 focus-visible:ring-offset-0"

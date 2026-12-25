@@ -98,7 +98,7 @@ function saleActionConflict(
   if (!canPushOrPublishSaleOnAtg(view.sellingPlatform)) {
     return {
       code: "sale_on_lax",
-      message: "This sale is published on lax.bid. Unpublish it there before pushing to ATG.",
+      message: "This sale is published on lax bid. Unpublish it there before pushing to ATG.",
     };
   }
   return null;
@@ -118,7 +118,7 @@ function settingsConflict(
     return {
       code: "sale_on_lax",
       message:
-        "This sale is published on lax.bid. Unpublish it there before changing ATG settings.",
+        "This sale is published on lax bid. Unpublish it there before changing ATG settings.",
     };
   }
   if (
@@ -163,7 +163,7 @@ function saleLinkConflict(view: AtgSaleSyncView): Pick<AtgAdminError, "code" | "
   if (!canPushOrPublishSaleOnAtg(view.sellingPlatform)) {
     return {
       code: "sale_on_lax",
-      message: "This sale is bid on lax.bid, so it has no LAX Auctions link.",
+      message: "This sale is bid on lax bid, so it has no LAX Auctions link.",
     };
   }
   return null;

@@ -278,7 +278,7 @@ const ACCOUNT_CATEGORIES = [
       f("country", "The country the sign-in came from, as the network edge reported it."),
       f(
         "products",
-        "The LAX products this browser was signed in to: LAX Account, LAX Bid, LAX Shop or lax.art.",
+        "The LAX products this browser was signed in to: lax account, lax bid, lax shop or lax art.",
       ),
       f("lastActiveAt", "When this browser last used its sign-in, in any LAX product."),
       f("startedAt", "When the session or activity started."),
@@ -353,11 +353,11 @@ const BID_CATEGORIES = [
       ),
       f(
         "laxAuctionsFirstSignedInAt",
-        "The first time you signed in to LAX Auctions with your LAX account, or null.",
+        "The first time you signed in to LAX Auctions with your lax account, or null.",
       ),
       f(
         "laxAuctionsLastSignedInAt",
-        "The latest time you signed in to LAX Auctions with your LAX account, or null.",
+        "The latest time you signed in to LAX Auctions with your lax account, or null.",
       ),
     ],
   ),
@@ -623,9 +623,9 @@ const SHOP_CATEGORIES = [
     ["provided", "observed"],
     "Your orders with their lines, delivery address used, status history, returns and cancellations. Guest orders appear once linked to your account.",
     [
-      f("kind", "An order placed online, or an original work sold to you on lax.art."),
+      f("kind", "An order placed online, or an original work sold to you on lax art."),
       f("reference", "The order reference to quote when you contact us."),
-      f("site", "Whether the order came from LAX Shop or lax.art."),
+      f("site", "Whether the order came from lax shop or lax art."),
       f("placedAt", "When the order was placed."),
       f("lines", "The works ordered, each with edition, number and price."),
       f("total", "The order total as minor units and currency."),
@@ -680,10 +680,10 @@ const SHOP_CATEGORIES = [
     "enquiries",
     "Enquiries",
     ["provided"],
-    "Enquiries you made on LAX Shop and lax.art. Replies were sent by email and are not stored with the enquiry.",
+    "Enquiries you made on lax shop and lax art. Replies were sent by email and are not stored with the enquiry.",
     [
       f("reference", "The enquiry reference to quote when you contact us."),
-      f("site", "Whether the enquiry came from LAX Shop or lax.art."),
+      f("site", "Whether the enquiry came from lax shop or lax art."),
       f("topic", "What the enquiry was about, for an enquiry not tied to one work."),
       f("work", "The work the enquiry was about."),
       f("message", "Your message, or a note that it was erased."),
@@ -720,7 +720,7 @@ const SHOP_CATEGORIES = [
     "selling-payouts",
     "Selling payouts",
     ["made_by_us"],
-    "Payouts for your sales on LAX Shop and lax.art, with the gross amount, fees, amount refunded to the buyer and net amount of each sale. Present only if you sold.",
+    "Payouts for your sales on lax shop and lax art, with the gross amount, fees, amount refunded to the buyer and net amount of each sale. Present only if you sold.",
     [
       f(
         "source",

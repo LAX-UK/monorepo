@@ -39,7 +39,8 @@ export type ViewerChromeProps = {
   onSelect: (index: number) => void;
 };
 
-const ROUND = "rounded-full";
+/** The 44px round chrome buttons: the outline on a page-colour fill, so the edge holds over a photograph. */
+const ROUND = "rounded-full bg-lax-canvas";
 
 type ActionsProps = Pick<
   ViewerChromeProps,
