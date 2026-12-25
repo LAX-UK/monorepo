@@ -54,11 +54,11 @@ describe("SecondaryTabNav", () => {
       />,
     );
     expect(screen.getByText("0", { selector: "span.bg-lax-neutral-bg" })).toHaveClass(
-      "text-lax-subtle",
+      "text-lax-muted",
     );
-    expect(screen.getByText("2")).not.toHaveClass("text-lax-subtle");
+    expect(screen.getByText("2")).not.toHaveClass("text-lax-muted");
     expect(screen.getByText("0", { selector: "span.bg-lax-ink" })).not.toHaveClass(
-      "text-lax-subtle",
+      "text-lax-muted",
     );
   });
 

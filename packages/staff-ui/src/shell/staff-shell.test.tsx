@@ -158,6 +158,37 @@ describe("StaffShell", () => {
     expect(inner).toHaveFocus();
   });
 
+  it("moves focus to the page when it was on the body", () => {
+    const nav = renderShell("/orders");
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.body).toHaveFocus();
+    nav.rerenderAt?.("/staff");
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  it("leaves focus in a field outside the page", () => {
+    const nav = renderShell("/orders");
+    const input = document.createElement("input");
+    document.body.append(input);
+    input.focus();
+    nav.rerenderAt?.("/staff");
+    expect(input).toHaveFocus();
+    input.remove();
+  });
+
+  it("leaves focus inside an open dialog", () => {
+    const nav = renderShell("/orders");
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    const button = document.createElement("button");
+    dialog.append(button);
+    document.body.append(dialog);
+    button.focus();
+    nav.rerenderAt?.("/staff");
+    expect(button).toHaveFocus();
+    dialog.remove();
+  });
+
   it("has one main landmark, a skip link and the active page marked", () => {
     renderShell();
     expect(screen.getByRole("main")).toHaveTextContent("Page body");
