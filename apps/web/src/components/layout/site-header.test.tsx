@@ -115,7 +115,7 @@ beforeEach(() => {
 describe("SiteHeader", () => {
   it("uses the Bid lockup: Bid's bare mark below 400px, mark and .BID tag from 400px (28px), the full lockup from 1024px (40px)", () => {
     render(<SiteHeader familyLinks={FAMILY} />);
-    const lockups = screen.getAllByRole("img", { hidden: true, name: "lax bid" });
+    const lockups = screen.getAllByRole("img", { hidden: true, name: "LAX Bid" });
     expect(lockups).toHaveLength(3);
     const [mark, phone, desktop] = lockups;
     expect(mark?.getAttribute("class")).toContain("h-7");

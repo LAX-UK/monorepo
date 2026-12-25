@@ -6,7 +6,7 @@ import { cn } from "@auction/ui";
 export type LaxMarkKind = "bid" | "lax";
 
 const MARKS = {
-  bid: { geometry: BID_MARK, label: "lax bid" },
+  bid: { geometry: BID_MARK, label: "LAX Bid" },
   lax: { geometry: LAX_MARK, label: "LAX" },
 } as const satisfies Record<LaxMarkKind, unknown>;
 

@@ -501,6 +501,12 @@ export const PRODUCT_NAME_EXCEPTIONS = [
     reason:
       "OIDC client display names are identifiers the hosted sign-in matches on (hosted-auth/brand.ts); they never change.",
   },
+  {
+    path: "packages/marketing-ui/src/lax-mark.tsx",
+    string: "LAX Bid",
+    reason:
+      "Accessible name of Bid's mark; it matches the Bid lockup images' own names, which are logos and do not follow the text rule.",
+  },
 ];
 
 /** The strings a product name may be read in: copy strings, attribute values and bare hosts. */
