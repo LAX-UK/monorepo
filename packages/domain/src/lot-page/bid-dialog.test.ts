@@ -405,3 +405,47 @@ describe("announcements", () => {
     expect(positionAnnouncement({ ...change, from: "maximum_set", to: "leading" })).toBeNull();
   });
 });
+
+describe("bid ceiling refusals", () => {
+  const refusal = (details: Record<string, string>) =>
+    ({ kind: "refused", refusal: { code: "above_ceiling", details } }) as const;
+
+  it("names the limit and the highest amount, and offers a change and client services", () => {
+    const notice = bidFailureNotice(
+      refusal({ ceiling: "100000000.00", maxAllowed: "99999000.00" }),
+      { mode: "maximum", format },
+    );
+    expect(notice.title).toBe("This amount is too high to bid online");
+    expect(notice.detail).toBe(
+      "lax bid accepts bids up to £100,000,000 on this lot. The highest you can bid is £99,999,000. To bid more, contact client services.",
+    );
+    expect(notice.remedy).toEqual({ kind: "contact_client_services", canChange: true });
+    expect(noticeBlocksConfirm(notice)).toBe(true);
+  });
+
+  it("offers no change when the next bid is what is being placed", () => {
+    const notice = bidFailureNotice(
+      refusal({ ceiling: "100000000.00", maxAllowed: "99999000.00" }),
+      { mode: "next", format },
+    );
+    expect(notice.remedy).toEqual({ kind: "contact_client_services", canChange: false });
+  });
+
+  it("says the lot is at its limit when no step fits under it", () => {
+    const notice = bidFailureNotice(refusal({ ceiling: "100000000.00" }), {
+      mode: "maximum",
+      format,
+    });
+    expect(notice.title).toBe("This lot is at its online bidding limit");
+    expect(notice.detail).toBe(
+      "The next bid would be above £100,000,000, the most lax bid accepts on this lot. Contact client services to bid.",
+    );
+    expect(notice.remedy).toEqual({ kind: "contact_client_services", canChange: false });
+  });
+
+  it("still reads when the limit is missing from the answer", () => {
+    const notice = bidFailureNotice(refusal({}), { mode: "maximum", format });
+    expect(notice.title).toBe("This lot is at its online bidding limit");
+    expect(notice.detail).not.toContain("undefined");
+  });
+});

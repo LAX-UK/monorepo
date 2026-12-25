@@ -1,5 +1,6 @@
 "use client";
 
+import { largeBidCheckFor } from "@/lib/lot-page/bid-dialog/bid-dialog-check";
 import { openBidDialog, reduceBidDialog } from "@/lib/lot-page/bid-dialog/bid-dialog-state";
 import {
   type BidDialogView,
@@ -12,6 +13,7 @@ import {
   type BuyersPremiumTerms,
   type NextBidLot,
   amountsWithinLimit,
+  moneyEq,
   moneyGte,
   nextBidAmount,
   validBidAmounts,
@@ -58,7 +60,10 @@ export type BidDialogController = {
   chooseMaximum: (maximum: string) => void;
   chooseEntry: (entry: "choose" | "type") => void;
   typeMaximum: (text: string) => void;
-  confirmLarge: () => void;
+  /** "Change amount" in the check: back to the amount, which is chosen again. */
+  changeAmount: () => void;
+  /** Clears a notice that asked for a different amount. */
+  dismissNotice: () => void;
   applyAmount: (amount: string) => void;
   confirm: () => void;
   mode: BidMode;
@@ -128,17 +133,56 @@ export function useBidDialog(input: UseBidDialogInput): BidDialogController {
     if (view.confirm.kind === "disabled") return;
     const amount = current.mode === "maximum" ? view.amount : current.shownNextBid;
     if (amount === null) return;
+    // An amount far above the estimate is checked with the bidder before anything is sent. The
+    // server asks again for itself (with a token), so this only shows the check without a round trip.
+    if (current.check === null) {
+      const check = largeBidCheckFor({
+        amount,
+        nextBid: current.shownNextBid,
+        startingPrice: lot.startingPrice,
+        estimateHigh: input.estimateHigh,
+      });
+      if (check) {
+        dispatch({ type: "asked_check", check });
+        return;
+      }
+    }
     dispatch({ type: "submitted" });
-    const outcome = await submitter.submit({
+    const submission = {
       lotId: lot.id,
       mode: current.mode,
       amount: current.shownNextBid,
       maximum: current.mode === "maximum" ? view.amount : null,
       seenNextBid: current.shownNextBid,
-      idempotencyKey: keyFor(current.attempt),
       scheduled: input.scheduled,
       legalEntityId: input.legalEntityId,
+    };
+    const token = current.check?.token ?? undefined;
+    let sentToken = token !== undefined;
+    let outcome = await submitter.submit({
+      ...submission,
+      idempotencyKey: keyFor(current.attempt),
+      largeBidConfirmation: token,
     });
+    // The bidder said yes to this amount here, and the server asks for its token: hand it over once,
+    // when it names the same amount, so one yes is one yes.
+    const asked = !outcome.ok ? outcome.failure : null;
+    if (
+      asked?.kind === "refused" &&
+      asked.refusal.code === "large_bid_confirm" &&
+      current.check !== null &&
+      token === undefined
+    ) {
+      const { confirmationToken, amount: askedAmount } = asked.refusal.details;
+      if (confirmationToken && askedAmount && moneyEq(askedAmount, current.check.amount)) {
+        sentToken = true;
+        outcome = await submitter.submit({
+          ...submission,
+          idempotencyKey: newKey(),
+          largeBidConfirmation: confirmationToken,
+        });
+      }
+    }
     if (outcome.ok) {
       dispatch({ type: "placed" });
       onPlaced({
@@ -149,13 +193,16 @@ export function useBidDialog(input: UseBidDialogInput): BidDialogController {
       });
       return;
     }
-    dispatch({ type: "failed", failure: outcome.failure, ladder });
+    dispatch({ type: "failed", failure: outcome.failure, ladder, sentToken });
   }, [
     view.confirm.kind,
     view.amount,
     submitter,
     lot.id,
     keyFor,
+    newKey,
+    lot.startingPrice,
+    input.estimateHigh,
     input.scheduled,
     input.legalEntityId,
     ladder,
@@ -169,7 +216,8 @@ export function useBidDialog(input: UseBidDialogInput): BidDialogController {
     chooseMode: useCallback((mode) => dispatch({ type: "chose_mode", mode, ladder }), [ladder]),
     chooseEntry: useCallback((entry) => dispatch({ type: "chose_entry", entry }), []),
     typeMaximum: useCallback((text) => dispatch({ type: "typed", text }), []),
-    confirmLarge: useCallback(() => dispatch({ type: "confirmed_large" }), []),
+    dismissNotice: useCallback(() => dispatch({ type: "dismissed_notice" }), []),
+    changeAmount: useCallback(() => dispatch({ type: "changed_amount" }), []),
     chooseMaximum: useCallback((maximum) => dispatch({ type: "chose_maximum", maximum }), []),
     applyAmount: useCallback((amount) => dispatch({ type: "used_amount", amount }), []),
     confirm: () => void submit(),

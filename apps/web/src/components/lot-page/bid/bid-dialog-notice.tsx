@@ -15,7 +15,12 @@ type RemedyContext = {
   format: { money(amount: string): string };
   registerHref: string | null;
   onUseAmount: (amount: string) => void;
+  /** Back to the amount field, for the remedies that ask for a different amount. */
+  onChangeAmount: () => void;
 };
+
+/** Where a bidder goes to bid above what lax bid accepts online. */
+const CLIENT_SERVICES_HREF = "/contact";
 
 /**
  * One row per remedy, so a new way forward is a new row. A remedy that the confirm button already
@@ -51,6 +56,19 @@ const REMEDY_ACTIONS: Readonly<{
     >
       Cancel deletion
     </ButtonLink>
+  ),
+  contact_client_services: (remedy, ctx) => (
+    // Stacked on a phone, so two labelled buttons never push the notice wider than the sheet.
+    <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+      {remedy.canChange ? (
+        <Button size="sm" variant="secondary" onClick={ctx.onChangeAmount}>
+          Change amount
+        </Button>
+      ) : null}
+      <ButtonLink href={CLIENT_SERVICES_HREF} Link={Link} size="sm" variant="secondary">
+        Contact client services
+      </ButtonLink>
+    </div>
   ),
   limit_help: () => (
     <ButtonLink href={ORGANISATIONS_HREF} Link={Link} size="sm" variant="secondary">

@@ -23,6 +23,8 @@ export type BidSubmission = {
   scheduled: boolean;
   /** The account the maximum is left for; needed before a lot opens. */
   legalEntityId: string | null;
+  /** The token the server gave for this exact amount, sent once the bidder has confirmed it. */
+  largeBidConfirmation?: string | undefined;
 };
 
 /** Set when a maximum left before the lot opened was placed live because the lot had opened. */
@@ -74,6 +76,9 @@ export function createBidSubmitter(ports: {
             maxAmount: Number.parseFloat(submission.maximum),
             buyerLegalEntityId: submission.legalEntityId,
             idempotencyKey: submission.idempotencyKey,
+            ...(submission.largeBidConfirmation
+              ? { largeBidConfirmation: submission.largeBidConfirmation }
+              : {}),
           });
           if (!result.ok) return { ok: false, failure: failureOf(result) };
           return result.position === "outbid" && result.currentPrice !== undefined
@@ -88,6 +93,9 @@ export function createBidSubmitter(ports: {
             : {}),
           idempotencyKey: submission.idempotencyKey,
           seenNextBid: submission.seenNextBid,
+          ...(submission.largeBidConfirmation
+            ? { largeBidConfirmation: submission.largeBidConfirmation }
+            : {}),
         });
         return result.ok
           ? { ok: true, bid: result.bid }

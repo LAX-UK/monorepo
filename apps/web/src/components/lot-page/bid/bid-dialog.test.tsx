@@ -329,23 +329,224 @@ describe("LotBidDialog", () => {
     );
   });
 
-  it("a very large amount asks first, and sends the snapped maximum once confirmed", async () => {
-    const { submitter } = setup();
+  const askedDetails = (over: Record<string, string> = {}) => ({
+    amount: "125000.00",
+    reference: "9000.00",
+    referenceKind: "estimate_high",
+    factor: "10",
+    confirmationToken: "tok-1",
+    expiresAt: "2026-12-21T12:05:00Z",
+    ...over,
+  });
+
+  /** Typing takes focus a frame after the field appears; let it settle, as a person's pause would. */
+  async function typeLargeMaximum(value = "125,100") {
     click(screen.getByRole("radio", { name: /set a maximum bid/i }));
     click(screen.getByRole("button", { name: "Type an amount" }));
-    fireEvent.change(screen.getByLabelText("Your maximum"), { target: { value: "125,100" } });
-    expect(screen.getByText("That's a very large maximum")).toBeInTheDocument();
-    expect(screen.getByText(/more than ten times the (high estimate|next bid) of £/)).toBeVisible();
-    expect(screen.getByRole("button", { name: /Confirm maximum of/ })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
-    click(screen.getByRole("button", { name: /Yes, use £125,000/ }));
-    click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
-    await waitFor(() => expect(submitter.submit).toHaveBeenCalled());
-    expect(submitter.submit.mock.calls[0]?.[0]).toMatchObject({
-      mode: "maximum",
-      maximum: "125000.00",
+    const field = screen.getByLabelText("Your maximum");
+    await waitFor(() => expect(field).toHaveFocus());
+    fireEvent.change(field, { target: { value } });
+  }
+
+  describe("a large amount", () => {
+    it("shows the check before anything is sent, with focus on it and no old inline notice", async () => {
+      const { submitter } = setup();
+      await typeLargeMaximum();
+      expect(screen.queryByText("That's a very large maximum")).toBeNull();
+      click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
+      expect(submitter.submit).not.toHaveBeenCalled();
+      const step = await screen.findByRole("group", { name: "Check this amount" });
+      await waitFor(() => expect(step).toHaveFocus());
+      expect(
+        within(step).getByText("£125,000 is more than ten times the high estimate of £9,000."),
+      ).toBeInTheDocument();
+      expect(
+        within(step).getByText(
+          "We bid for you up to £125,000, only as much as needed to keep you in the lead.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Change amount" })).toBeEnabled();
+      expect(screen.queryByText("Buyer's premium (25%)")).toBeNull();
+    });
+
+    it("names the next bid when the lot has no estimate", async () => {
+      setup(undefined, { estimateHigh: null });
+      await typeLargeMaximum("125,100");
+      click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
+      expect(
+        screen.getByText("£125,000 is more than ten times the next bid of £7,250."),
+      ).toBeInTheDocument();
+    });
+
+    it("sends the snapped maximum once the bidder says yes, and places it", async () => {
+      const { submitter, onPlaced } = setup();
+      await typeLargeMaximum();
+      click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
+      click(screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" }));
+      await waitFor(() => expect(onPlaced).toHaveBeenCalled());
+      expect(submitter.submit).toHaveBeenCalledTimes(1);
+      expect(submitter.submit.mock.calls[0]?.[0]).toMatchObject({
+        mode: "maximum",
+        maximum: "125000.00",
+      });
+      expect(submitter.submit.mock.calls[0]?.[0].largeBidConfirmation).toBeUndefined();
+    });
+
+    it("hands the server's token back once, when it asks for the amount the bidder confirmed", async () => {
+      let calls = 0;
+      const { submitter, onPlaced } = setup(async () => {
+        calls += 1;
+        return calls === 1
+          ? { ok: false, failure: refused("large_bid_confirm", askedDetails()) }
+          : { ok: true, bid: null };
+      });
+      await typeLargeMaximum();
+      click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
+      click(screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" }));
+      await waitFor(() => expect(onPlaced).toHaveBeenCalled());
+      expect(submitter.submit).toHaveBeenCalledTimes(2);
+      expect(submitter.submit.mock.calls[1]?.[0]).toMatchObject({ largeBidConfirmation: "tok-1" });
+      expect(submitter.submit.mock.calls[1]?.[0].idempotencyKey).not.toBe(
+        submitter.submit.mock.calls[0]?.[0].idempotencyKey,
+      );
+    });
+
+    it("shows the check the server asks for when the dialog did not expect one", async () => {
+      const { submitter, onPlaced } = setup(
+        async (submission) =>
+          submission.largeBidConfirmation
+            ? { ok: true, bid: null }
+            : {
+                ok: false,
+                failure: refused(
+                  "large_bid_confirm",
+                  askedDetails({
+                    amount: "7250.00",
+                    reference: "720.00",
+                    referenceKind: "next_bid",
+                  }),
+                ),
+              },
+        { estimateHigh: null },
+      );
+      click(screen.getByRole("button", { name: "Confirm bid of £7,250" }));
+      const step = await screen.findByRole("group", { name: "Check this amount" });
+      expect(
+        within(step).getByText("£7,250 is more than ten times the next bid of £720."),
+      ).toBeInTheDocument();
+      click(screen.getByRole("button", { name: "Yes, bid £7,250" }));
+      await waitFor(() => expect(onPlaced).toHaveBeenCalled());
+      expect(submitter.submit.mock.calls[1]?.[0]).toMatchObject({ largeBidConfirmation: "tok-1" });
+    });
+
+    it("says the check timed out when the token was no longer good, with a fresh one to use", async () => {
+      let calls = 0;
+      const { submitter } = setup(async (submission) => {
+        calls += 1;
+        return submission.largeBidConfirmation === "tok-1" || calls === 1
+          ? {
+              ok: false,
+              failure: refused(
+                "large_bid_confirm",
+                askedDetails({ confirmationToken: calls === 1 ? "tok-1" : "tok-2" }),
+              ),
+            }
+          : { ok: true, bid: null };
+      });
+      await typeLargeMaximum();
+      click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
+      click(screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" }));
+      expect(
+        await screen.findByText("This check timed out. Look at the amount again and confirm it."),
+      ).toBeInTheDocument();
+      click(screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" }));
+      await waitFor(() => expect(submitter.submit).toHaveBeenCalledTimes(3));
+      expect(submitter.submit.mock.calls[2]?.[0]).toMatchObject({ largeBidConfirmation: "tok-2" });
+    });
+
+    it("goes back to the amount from Change amount, with focus on the field", async () => {
+      const { submitter } = setup();
+      await typeLargeMaximum();
+      click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
+      click(screen.getByRole("button", { name: "Change amount" }));
+      expect(screen.queryByRole("group", { name: "Check this amount" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Confirm maximum of £125,000" })).toBeEnabled();
+      await waitFor(() => expect(screen.getByLabelText("Your maximum")).toHaveFocus());
+      expect(submitter.submit).not.toHaveBeenCalled();
+    });
+
+    it("does not confirm on Enter by default: focus starts on the step, not the button", async () => {
+      setup();
+      await typeLargeMaximum();
+      click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
+      const step = await screen.findByRole("group", { name: "Check this amount" });
+      await waitFor(() => expect(step).toHaveFocus());
+      expect(
+        screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" }),
+      ).not.toHaveFocus();
+    });
+
+    it("keeps the check on screen with a busy button while the bid is on its way", async () => {
+      let release: (outcome: BidSubmitOutcome) => void = () => undefined;
+      setup(
+        () =>
+          new Promise<BidSubmitOutcome>((resolve) => {
+            release = resolve;
+          }),
+      );
+      await typeLargeMaximum();
+      click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
+      click(screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" }));
+      expect(
+        await screen.findByRole("button", { name: /Setting your maximum/ }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Check this amount" })).toBeInTheDocument();
+      release({ ok: true, bid: null });
+    });
+  });
+
+  describe("above the lot's bidding limit", () => {
+    const ceiling = { ceiling: "100000000.00", maxAllowed: "99999000.00" };
+
+    it("explains the limit, the highest amount, and offers Change amount and client services", async () => {
+      setup(async () => ({ ok: false, failure: refused("above_ceiling", ceiling) }));
+      click(screen.getByRole("radio", { name: /set a maximum bid/i }));
+      click(screen.getByRole("button", { name: /Confirm maximum of/ }));
+      const alert = await screen.findByRole("alert");
+      expect(within(alert).getByText("This amount is too high to bid online")).toBeInTheDocument();
+      expect(
+        within(alert).getByText(
+          "lax bid accepts bids up to £100,000,000 on this lot. The highest you can bid is £99,999,000. To bid more, contact client services.",
+        ),
+      ).toBeInTheDocument();
+      expect(within(alert).getByRole("link", { name: "Contact client services" })).toHaveAttribute(
+        "href",
+        "/contact",
+      );
+      click(within(alert).getByRole("button", { name: "Change amount" }));
+      expect(screen.queryByRole("alert")).toBeNull();
+      await waitFor(() => expect(screen.getByRole("combobox")).toHaveFocus());
+    });
+
+    it("says the lot is at its limit, with client services as the only way on", async () => {
+      setup(async () => ({
+        ok: false,
+        failure: refused("above_ceiling", { ceiling: "100000000.00" }),
+      }));
+      click(screen.getByRole("button", { name: "Confirm bid of £7,250" }));
+      const alert = await screen.findByRole("alert");
+      expect(
+        within(alert).getByText("This lot is at its online bidding limit"),
+      ).toBeInTheDocument();
+      expect(within(alert).queryByRole("button", { name: "Change amount" })).toBeNull();
+      expect(
+        within(alert).getByRole("link", { name: "Contact client services" }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Confirm bid of £7,250/ })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
     });
   });
 

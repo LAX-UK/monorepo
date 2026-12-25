@@ -64,6 +64,7 @@ export type RpcApp = {
         maxAutoBidAmount?: number;
         autoBidStepAmount?: number;
         seenNextBid?: string;
+        largeBidConfirmation?: string;
       };
       header?: Record<string, string>;
     }) => Promise<Response>;

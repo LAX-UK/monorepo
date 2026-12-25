@@ -2,6 +2,7 @@
 
 import { BidDialogNotice } from "@/components/lot-page/bid/bid-dialog-notice";
 import { BidMaximumField } from "@/components/lot-page/bid/bid-maximum-field";
+import type { BidDialogCheck } from "@/lib/lot-page/bid-dialog/bid-dialog-check";
 import type { BidDialogConfirm, BidDialogSummary } from "@/lib/lot-page/bid-dialog/bid-dialog-view";
 import {
   type BidDialogController,
@@ -30,6 +31,32 @@ export type LotBidDialogProps = Omit<UseBidDialogInput, "start" | "onPlaced"> & 
   /** Where focus goes on closing if the button that opened the dialog has been replaced. */
   returnFocusFallback?: () => HTMLElement | null;
 };
+
+/**
+ * The second yes for an amount far above what the lot is expected to make: why it is being asked,
+ * what saying yes means, and nothing else. The buttons are the dialog's footer. Focus lands on the
+ * step as it opens, so a screen reader hears it and Enter does not confirm by default.
+ */
+function CheckStep({ check }: { check: BidDialogCheck }) {
+  const ref = useRef<HTMLFieldSetElement | null>(null);
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+  return (
+    <fieldset
+      ref={ref}
+      tabIndex={-1}
+      aria-label={check.title}
+      className="m-0 min-w-0 border-0 p-0 rounded-lax-card outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus"
+    >
+      <Notice tone="warning" title={check.title} titleAs="h3">
+        {check.expiredLine ? <p className="m-0 mb-1.5 font-medium">{check.expiredLine}</p> : null}
+        <p className="m-0 tabular-nums">{check.body}</p>
+        <p className="m-0 mt-1.5 tabular-nums">{check.consequence}</p>
+      </Notice>
+    </fieldset>
+  );
+}
 
 function SummaryBlock({ summary }: { summary: BidDialogSummary }) {
   return (
@@ -120,6 +147,10 @@ function BidDialogSession({
 }: Omit<LotBidDialogProps, "session">) {
   const noticeId = useId();
   const focusRef = useRef<HTMLElement | null>(null);
+  /** The amount field, where "Change amount" returns focus; the option picker when there is none. */
+  const amountRef = useRef<HTMLElement | null>(null);
+  const focusAmount = () =>
+    requestAnimationFrame(() => (amountRef.current ?? focusRef.current)?.focus());
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const controller: BidDialogController = useBidDialog({ ...input, start, onPlaced });
   const { view } = controller;
@@ -146,11 +177,27 @@ function BidDialogSession({
       {...(returnFocusFallback ? { returnFocusFallback } : {})}
       footer={
         <>
-          <DialogClose asChild>
-            <Button ref={cancelRef} variant="secondary" size="md" disabled={busy}>
+          {view.cancelKind === "change_amount" ? (
+            // Back to the amount, not out of the dialog.
+            <Button
+              ref={cancelRef}
+              variant="secondary"
+              size="md"
+              disabled={busy}
+              onClick={() => {
+                controller.changeAmount();
+                focusAmount();
+              }}
+            >
               {view.cancelLabel}
             </Button>
-          </DialogClose>
+          ) : (
+            <DialogClose asChild>
+              <Button ref={cancelRef} variant="secondary" size="md" disabled={busy}>
+                {view.cancelLabel}
+              </Button>
+            </DialogClose>
+          )}
           <ConfirmButton
             confirm={view.confirm}
             onConfirm={controller.confirm}
@@ -167,6 +214,10 @@ function BidDialogSession({
             format={input.format}
             registerHref={registerHref}
             onUseAmount={controller.applyAmount}
+            onChangeAmount={() => {
+              controller.dismissNotice();
+              focusAmount();
+            }}
           />
         ) : null}
         {view.accountNote ? (
@@ -195,20 +246,21 @@ function BidDialogSession({
           <div
             ref={(node) => {
               // With no choice of bid type, focus opens on the maximum itself.
-              if (!view.options) focusRef.current = node?.querySelector("select") ?? null;
+              const field = node?.querySelector<HTMLElement>("select, input") ?? null;
+              amountRef.current = field;
+              if (!view.options) focusRef.current = field;
             }}
           >
             <BidMaximumField
               maximum={view.maximum}
               busy={busy}
-              money={input.format.money}
               onChoose={controller.chooseMaximum}
               onEntry={controller.chooseEntry}
               onType={controller.typeMaximum}
-              onConfirmLarge={controller.confirmLarge}
             />
           </div>
         ) : null}
+        {view.check ? <CheckStep check={view.check} /> : null}
         {view.summary ? <SummaryBlock summary={view.summary} /> : null}
         {view.confirm.kind !== "none" ? (
           <p className="m-0 -mt-1 text-lax-12 leading-4 text-lax-muted">

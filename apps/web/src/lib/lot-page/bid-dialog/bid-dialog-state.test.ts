@@ -17,7 +17,7 @@ describe("bid dialog state", () => {
       maximum: "7250.00",
       entry: "choose",
       typedText: "",
-      largeConfirmed: false,
+      check: null,
       failure: null,
       attempt: 0,
     });
@@ -116,5 +116,95 @@ describe("bid dialog state", () => {
       ladder,
     });
     expect(reduceBidDialog(failed, { type: "dismissed_notice" }).failure).toBeNull();
+  });
+
+  describe("the check for a large amount", () => {
+    const check = {
+      amount: "95000.00",
+      reference: "9000.00",
+      referenceKind: "estimate_high" as const,
+      token: null,
+      expired: false,
+    };
+    const asked = () => reduceBidDialog(opened(), { type: "asked_check", check });
+
+    it("holds the check until the amount changes, then drops it", () => {
+      expect(asked().check).toEqual(check);
+      const picking = reduceBidDialog(asked(), { type: "chose_mode", mode: "maximum", ladder });
+      expect(picking.check).toBeNull();
+      const typed = reduceBidDialog(asked(), { type: "typed", text: "1" });
+      expect(typed.check).toBeNull();
+      expect(reduceBidDialog(asked(), { type: "changed_amount" }).check).toBeNull();
+    });
+
+    it("drops the check when the next bid moves under the bidder", () => {
+      const moved = reduceBidDialog(asked(), { type: "price_moved", nextBid: "7500.00", ladder });
+      expect(moved.check).toBeNull();
+    });
+
+    it("takes the token the server gives when it asks for the check", () => {
+      const state = reduceBidDialog(opened(), {
+        type: "failed",
+        ladder,
+        failure: {
+          kind: "refused",
+          refusal: {
+            code: "large_bid_confirm",
+            details: {
+              amount: "56000.00",
+              reference: "5000.00",
+              referenceKind: "estimate_high",
+              factor: "10",
+              confirmationToken: "tok-1",
+              expiresAt: "2026-12-21T12:05:00Z",
+            },
+          },
+        },
+      });
+      expect(state.phase).toBe("choosing");
+      expect(state.failure).toBeNull();
+      expect(state.check).toEqual({
+        amount: "56000.00",
+        reference: "5000.00",
+        referenceKind: "estimate_high",
+        token: "tok-1",
+        expired: false,
+      });
+    });
+
+    it("marks the check as timed out when the server asks again after a token was sent", () => {
+      const state = reduceBidDialog(opened(), {
+        type: "failed",
+        ladder,
+        sentToken: true,
+        failure: {
+          kind: "refused",
+          refusal: {
+            code: "large_bid_confirm",
+            details: {
+              amount: "56000.00",
+              reference: "5000.00",
+              referenceKind: "next_bid",
+              confirmationToken: "tok-2",
+            },
+          },
+        },
+      });
+      expect(state.check).toMatchObject({
+        token: "tok-2",
+        expired: true,
+        referenceKind: "next_bid",
+      });
+    });
+
+    it("drops the check on any other refusal, so the notice is what the bidder sees", () => {
+      const state = reduceBidDialog(asked(), {
+        type: "failed",
+        ladder,
+        failure: { kind: "refused", refusal: { code: "over_limit", details: {} } },
+      });
+      expect(state.check).toBeNull();
+      expect(state.failure).not.toBeNull();
+    });
   });
 });
