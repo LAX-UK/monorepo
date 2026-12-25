@@ -9,7 +9,9 @@ import {
   isOpenPaymentUniqueViolation,
 } from "@auction/finance-runtime";
 import {
+  DrizzleBidCeilingReader,
   DrizzleBidInvoiceRepository,
+  DrizzleInvoiceRefusalRecorder,
   DrizzleLotRepository,
   DrizzlePaymentRepository,
 } from "@auction/persistence/repositories";
@@ -293,6 +295,8 @@ describe.skipIf(!HAS_DB)("raising an invoice (integration)", () => {
         findById: async () => ({ id: buyerId, email: `${buyerId}@integration.test`, name: "B" }),
       } as never,
       { forInvoice: async ({ winnerUserId }) => [winnerUserId] },
+      new DrizzleBidCeilingReader(db),
+      new DrizzleInvoiceRefusalRecorder(db, "apps/api"),
     );
     const priced = await raiser.price(l);
     const checkoutDeps = { invoiceRaiser: raiser } as unknown as PaymentServiceDeps;

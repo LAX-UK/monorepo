@@ -454,11 +454,10 @@ export function createPaymentsServices(
     legalEntityRepository,
     userRepo,
     invoiceRecipients,
-    { record: recordMoneyPathEvent },
-    createBaseLogger(env).child({ component: "lot_invoice" }),
-    undefined,
     new DrizzleBidCeilingReader(db),
     new DrizzleInvoiceRefusalRecorder(db, "apps/api"),
+    { record: recordMoneyPathEvent },
+    createBaseLogger(env).child({ component: "lot_invoice" }),
   );
 
   const stalePaymentMaintenance = createStalePaymentExpiry({

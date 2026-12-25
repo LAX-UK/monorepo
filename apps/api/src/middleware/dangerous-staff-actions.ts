@@ -373,6 +373,11 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
   // A private sale's price, buyer fee, commission and costs set what the buyer pays and the seller
   // gets. The route asks only when one of those changes; VAT, disclosure and expiry do not.
   a("amount_change", "private-sale.terms", "PATCH", "/admin/private-sales/:ref", "route"),
+  // A bid ceiling sets the most any bid can be: the platform default, a sale's and a lot's. Each
+  // needs a reason, which the route reads; the sign-in check comes first.
+  a("amount_change", "bid-ceiling.lot", "PUT", "/admin/lots/:lotId/bid-ceiling"),
+  a("amount_change", "bid-ceiling.sale", "PUT", "/admin/sales/:saleId/bid-ceiling"),
+  a("amount_change", "bid-ceiling.platform-default", "PUT", "/admin/settings/bidding/ceiling"),
   a("goods_release", "fulfilment.release", "POST", "/admin/lot-fulfilment/:lotId/release"),
   // Personal data leaving the system
   a("personal_data_export", "export.create", "POST", "/exports", "route"),

@@ -34,6 +34,7 @@ export const AUDIT_LOG_VIEW_PREFIXES: Readonly<Record<AuditLogView, readonly str
     "condition_report.",
     "item_submission.",
     "saleroom.",
+    "bidding_setting.",
   ],
   people: [
     "auth.",

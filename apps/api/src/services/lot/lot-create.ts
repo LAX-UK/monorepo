@@ -8,6 +8,7 @@ import {
 } from "../../lib/emergency-lot-add.js";
 import { LotError } from "../../lib/errors.js";
 import { publishSingleLot } from "../../lib/publish-single-lot.js";
+import { assertPricesWithinCeiling } from "./lot-ceiling-guard.js";
 import { publishSingleLotDeps, recordLifecycle, txLot } from "./lot-mutation-context.js";
 import { mapLotNumberConstraintError } from "./lot-number.js";
 import { assertLotFormatAllowedInSale } from "./lot-sale-format.js";
@@ -29,6 +30,16 @@ export async function createLot(
   if (lockMsg) {
     return err(new LotError(lockMsg));
   }
+  const ceilingResult = await assertPricesWithinCeiling(deps, {
+    saleId: input.saleId ?? null,
+    prices: {
+      startingPrice: input.startingPrice,
+      reservePrice: input.reservePrice,
+      buyNowPrice: input.buyNowPrice,
+      estimateHigh: input.marketingDetails?.estimate?.high,
+    },
+  });
+  if (ceilingResult.isErr()) return err(ceilingResult.error);
   const timingResult = await applySaleTimingPolicyToInput(deps, input.saleId ?? null, input);
   if (timingResult.isErr()) {
     return err(timingResult.error);

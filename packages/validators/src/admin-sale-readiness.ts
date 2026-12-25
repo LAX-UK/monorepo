@@ -50,6 +50,8 @@ export const adminSaleReadinessRowSchema = z.object({
   lotsDraft: z.number().int().nonnegative(),
   lotsMissingPhotos: z.number().int().nonnegative(),
   lotsMissingEstimates: z.number().int().nonnegative(),
+  /** Lots whose high estimate is above a tenth of their bid ceiling; 0 when the API predates it. */
+  lotsEstimateAboveCeiling: z.number().int().nonnegative().default(0),
   pendingRegistrations: z.number().int().nonnegative(),
   pendingTelephoneBookings: z.number().int().nonnegative(),
   sessionStatus: z.string().nullable(),

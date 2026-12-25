@@ -11,6 +11,7 @@ import { type Result, err, ok } from "neverthrow";
 import { canManageCatalogue } from "../../lib/catalogue-auth.js";
 import { type AuthzError, LotError, missingCatalogueCapabilityError } from "../../lib/errors.js";
 import { assertLotMovableOnAtg } from "../sale-channel-guards.js";
+import { type LotPriceFields, assertPricesWithinCeiling } from "./lot-ceiling-guard.js";
 import { announceLotCloseChange } from "./lot-close-change.js";
 import {
   isLotStatusChanged,
@@ -62,6 +63,12 @@ export async function updateLot(
   if (lockMsg) {
     return err(new LotError(lockMsg));
   }
+  const ceilingResult = await assertPricesWithinCeiling(deps, {
+    lotId,
+    saleId: input.saleId !== undefined ? input.saleId : a.saleId,
+    prices: changedPrices(a, input),
+  });
+  if (ceilingResult.isErr()) return err(ceilingResult.error);
   const patchResult = await prepareSaleAssignmentPatch(deps, lotId, a, input);
   if (patchResult.isErr()) {
     return err(patchResult.error);
@@ -279,6 +286,14 @@ export async function updateLotMarketingDetails(
   if (a.status === "cancelled" || a.status === "ended") {
     return err(new LotError("Cannot update marketing details for this lot", 400));
   }
+  if (patch.estimate !== undefined && !sameEstimate(a.marketingDetails?.estimate, patch.estimate)) {
+    const ceilingResult = await assertPricesWithinCeiling(deps, {
+      lotId,
+      saleId: a.saleId,
+      prices: { estimateHigh: patch.estimate?.high },
+    });
+    if (ceilingResult.isErr()) return err(ceilingResult.error);
+  }
   const updated = await deps.lotRepo.updateMarketingDetails(lotId, patch);
   if (patch.estimate !== undefined && !sameEstimate(a.marketingDetails?.estimate, patch.estimate)) {
     // A Bid item's Zoho `LAX_Estimate` follows the estimate (systems in sync, PR 5 review).
@@ -297,4 +312,19 @@ type EstimateLike = { low?: string; high?: string; currency?: string } | null | 
 function sameEstimate(a: EstimateLike, b: EstimateLike): boolean {
   if (!a || !b) return !a && !b;
   return a.low === b.low && a.high === b.high && (a.currency ?? null) === (b.currency ?? null);
+}
+
+/** The price fields an edit changes, so a lot saved above the ceiling can still be edited elsewhere. */
+function changedPrices(before: Lot, input: Partial<CreateLotInput>): LotPriceFields {
+  const changed = (next: string | undefined, current: string | null | undefined) =>
+    next !== undefined && (next ?? "") !== (current ?? "") ? next : undefined;
+  return {
+    startingPrice: changed(input.startingPrice, before.startingPrice),
+    reservePrice: changed(input.reservePrice, before.reservePrice),
+    buyNowPrice: changed(input.buyNowPrice, before.buyNowPrice),
+    estimateHigh: changed(
+      input.marketingDetails?.estimate?.high,
+      before.marketingDetails?.estimate?.high,
+    ),
+  };
 }

@@ -27,6 +27,7 @@ import {
 import { attachAdminAtgRoutes } from "./admin/atg.routes.js";
 import { attachAdminAuditRoutes } from "./admin/audit.routes.js";
 import { attachAdminBankRefundRoutes } from "./admin/bank-refunds.routes.js";
+import { attachAdminBidCeilingRoutes } from "./admin/bid-ceilings.routes.js";
 import { attachAdminCatalogRoutes } from "./admin/catalog.routes.js";
 import { attachAdminCollectionDeskRoutes } from "./admin/collection-desk.routes.js";
 import {
@@ -194,6 +195,7 @@ export function createAdminRoutes(
   attachAdminDataRequestsRoutes(platform, container);
 
   attachAdminCollectionSettingsRoutes(platform, container);
+  attachAdminBidCeilingRoutes(platform, container);
   attachAdminCollectionDeskRoutes(platform, container, guards);
 
   attachAdminMarketingEnquiryRoutes(platform, container);

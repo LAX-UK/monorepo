@@ -57,6 +57,7 @@ function sale(over: SaleOverrides): AdminSaleReadinessRow {
     lotsDraft: 0,
     lotsMissingPhotos: 0,
     lotsMissingEstimates: 0,
+    lotsEstimateAboveCeiling: 0,
     pendingRegistrations: 0,
     pendingTelephoneBookings: 0,
     sessionStatus: null,

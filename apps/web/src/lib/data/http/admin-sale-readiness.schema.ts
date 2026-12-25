@@ -75,6 +75,8 @@ export function parseAdminSaleReadinessRow(raw: unknown): AdminSaleReadinessRow 
     lotsDraft: typeof o.lotsDraft === "number" ? o.lotsDraft : 0,
     lotsMissingPhotos: typeof o.lotsMissingPhotos === "number" ? o.lotsMissingPhotos : 0,
     lotsMissingEstimates: typeof o.lotsMissingEstimates === "number" ? o.lotsMissingEstimates : 0,
+    lotsEstimateAboveCeiling:
+      typeof o.lotsEstimateAboveCeiling === "number" ? o.lotsEstimateAboveCeiling : 0,
     pendingRegistrations: typeof o.pendingRegistrations === "number" ? o.pendingRegistrations : 0,
     pendingTelephoneBookings:
       typeof o.pendingTelephoneBookings === "number" ? o.pendingTelephoneBookings : 0,

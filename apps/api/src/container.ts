@@ -8,6 +8,7 @@ import {
   DrizzleAdminHomeQueueAgesReader,
   DrizzleAdminHomeTodayReader,
   DrizzleAdminSavedViewRepository,
+  DrizzleBidCeilingSettingsStore,
   DrizzleBiddingExposureReader,
   DrizzleBuyerAgentAuthorisationRepository,
   DrizzleCollectionBookingRepository,
@@ -114,6 +115,7 @@ import { createHomePersonCounters } from "./services/admin/home-summary/home-per
 import { StaffAccessAdminService } from "./services/admin/staff-access-admin.service.js";
 import { AuctionsBidderProfileService } from "./services/auctions-sign-in/auctions-bidder-profile.service.js";
 import { ProfileAuctionsSignInAccounts } from "./services/auctions-sign-in/profile-accounts.adapter.js";
+import { BidCeilingSettingsService } from "./services/bid-ceiling/bid-ceiling-settings.service.js";
 import { OrganisationBiddingLimitsService } from "./services/bidding-limits/organisation-bidding-limits.service.js";
 import { BidLimitRefusalNotifier } from "./services/bidding/bid-limit-refusal.notifier.js";
 import { LotViewerStateService } from "./services/bidding/lot-viewer-state.service.js";
@@ -598,6 +600,11 @@ export function createContainer(env: Env): Container {
     log: appLog,
   });
 
+  const bidCeilings = new BidCeilingSettingsService({
+    store: new DrizzleBidCeilingSettingsStore(db),
+    events: platform.domainEventSink,
+  });
+
   const collectionSettingsRepository = new DrizzleCollectionSettingsRepository(db);
   const collectionSettings = new CollectionSettingsAdminService({
     settings: collectionSettingsRepository,
@@ -1013,6 +1020,7 @@ export function createContainer(env: Env): Container {
       homeSummary,
       homeToday,
       inventoryMoves,
+      bidCeilings,
       collectionSettings,
       collectionStorage,
       collectionStorageFollowUp,
