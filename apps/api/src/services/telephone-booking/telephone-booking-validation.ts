@@ -110,7 +110,12 @@ export async function assertOnsiteSaleOpen(
  */
 export async function assertCanBidFor(
   deps: TelephoneBookingValidationDeps,
-  input: { userId: string; buyerLegalEntityId: string; saleId: string; authorizedMax?: number },
+  input: {
+    userId: string;
+    buyerLegalEntityId: string;
+    saleId: string;
+    authorizedMax?: number;
+  },
 ): Promise<Result<void, TelephoneBidBookingServiceError>> {
   const authority = await deps.bidAuthority.resolve({
     userId: input.userId,
@@ -220,15 +225,29 @@ function pounds(amount: string): string {
 }
 
 /** Where a booking's limit applies: one lot, several lots, or the whole sale (no lots named). */
-function bookingScope(lotCount: number): { bidder: string; staff: string } {
+function bookingScope(lotCount: number): {
+  bidder: string;
+  staff: (amount: string, ceiling: string) => string;
+} {
   if (lotCount === 0) {
     return {
       bidder: "in this sale",
-      staff: "the bid ceiling of the lots in this sale",
+      staff: (amount, ceiling) =>
+        `${amount} is over the highest bid ceiling in this sale, ${ceiling}. A sales manager can raise it in the sale's or a lot's bidding settings.`,
     };
   }
-  if (lotCount === 1) return { bidder: "on this lot", staff: "this lot's bid ceiling" };
-  return { bidder: "on these lots", staff: "the bid ceiling of these lots" };
+  if (lotCount === 1) {
+    return {
+      bidder: "on this lot",
+      staff: (amount, ceiling) =>
+        `${amount} is over this lot's bid ceiling of ${ceiling}. A sales manager can raise it in the lot's bidding settings.`,
+    };
+  }
+  return {
+    bidder: "on these lots",
+    staff: (amount, ceiling) =>
+      `${amount} is over the highest bid ceiling of these lots, ${ceiling}. A sales manager can raise it in the lots' bidding settings.`,
+  };
 }
 
 /**
@@ -263,7 +282,10 @@ export async function assertBookingLimitWithinCeiling(
   const scope = bookingScope(input.lotIds.length);
   const message =
     input.audience === "staff"
-      ? `${pounds(String(input.amount))} is over ${scope.staff} of ${pounds(ceiling)}. A sales manager can raise it in the lot's bidding settings.`
+      ? scope.staff(
+          pounds(String(input.amount)),
+          pounds(input.lotIds.length === 1 ? ceiling : highest),
+        )
       : `This amount is too high to bid online. lax bid accepts bids up to ${pounds(ceiling)} ${scope.bidder}. The highest you can set is ${pounds(highest)}. To bid more, contact client services.`;
   return err({
     message,

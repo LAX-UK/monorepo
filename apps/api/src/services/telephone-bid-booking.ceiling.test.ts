@@ -193,6 +193,40 @@ describe("telephone booking limits and the bid ceiling", () => {
     );
   });
 
+  it("gives staff the several-lots copy when the booking names several lots", async () => {
+    const { service } = setup(
+      booking({
+        lotIds: ["lot-1", "lot-2"],
+        limitIncreaseRequestedAt: new Date(),
+        limitIncreaseAmount: "50000.00",
+      }),
+    );
+    const result = await service.approveLimitIncrease({
+      bookingId: "booking-1",
+      staffUserId: "staff-1",
+    });
+    expect(result.isErr() && result.error.message).toBe(
+      "£50,000 is over the highest bid ceiling of these lots, £10,000. A sales manager can raise it in the lots' bidding settings.",
+    );
+  });
+
+  it("gives staff the whole-sale copy when the booking names no lots", async () => {
+    const { service } = setup(
+      booking({
+        lotIds: [],
+        limitIncreaseRequestedAt: new Date(),
+        limitIncreaseAmount: "50000.00",
+      }),
+    );
+    const result = await service.approveLimitIncrease({
+      bookingId: "booking-1",
+      staffUserId: "staff-1",
+    });
+    expect(result.isErr() && result.error.message).toBe(
+      "£50,000 is over the highest bid ceiling in this sale, £10,000. A sales manager can raise it in the sale's or a lot's bidding settings.",
+    );
+  });
+
   it("names the scope in the copy: this lot, these lots, or this sale", async () => {
     const one = setup();
     const r1 = await create(one.service, 20_000, ["lot-1"]);
