@@ -128,7 +128,7 @@ export class RecordSignedAgreementService {
       throw new SellerProceedsError(
         "no_consignment",
         409,
-        "This lot wasn't consigned through LAX, so there is no consignment to keep the agreement with.",
+        "This lot wasn't consigned through lax, so there is no consignment to keep the agreement with.",
       );
     }
     await this.assertSignedPdf(command.uploadObjectId, command.actor.userId);

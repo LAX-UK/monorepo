@@ -520,7 +520,7 @@ describe("AtgSyncService", () => {
       expect(gateway.ops()).toEqual([]);
       expect(store.auctionLinks.get("sale-1")).toMatchObject({
         lastSyncedAt: NOW,
-        lastError: "Sale is cancelled in LAX, so it is no longer pushed. Close it on ATG.",
+        lastError: "Sale is cancelled in lax, so it is no longer pushed. Close it on ATG.",
       });
     });
 
@@ -535,7 +535,7 @@ describe("AtgSyncService", () => {
       await expect(service.pushSale("sale-1")).rejects.toBeInstanceOf(AtgSyncPreconditionError);
 
       expect(store.auctionLinks.get("sale-1")?.lastError).toBe(
-        `${feeMismatch} Sale is cancelled in LAX, so it is no longer pushed. Close it on ATG.`,
+        `${feeMismatch} Sale is cancelled in lax, so it is no longer pushed. Close it on ATG.`,
       );
     });
 

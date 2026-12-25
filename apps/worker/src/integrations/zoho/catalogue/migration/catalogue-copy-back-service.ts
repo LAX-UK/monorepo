@@ -285,5 +285,5 @@ export function copyBackPending(input: {
     input.lastCopyBack.finishedAt !== null &&
     input.lastCopyBack.finishedAt.getTime() >= input.lastLiveAt.getTime();
   if (copied) return null;
-  return "The inbound print sync ran live (the flip): copy Zoho's edits into LAX first with zoho:catalogue-master-revert --copy-back --apply (group mirror still shadowed), then lift the shadow and run the revert";
+  return "The inbound print sync ran live (the flip): copy Zoho's edits into lax first with zoho:catalogue-master-revert --copy-back --apply (group mirror still shadowed), then lift the shadow and run the revert";
 }

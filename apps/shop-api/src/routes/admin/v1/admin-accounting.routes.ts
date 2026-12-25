@@ -51,7 +51,7 @@ export function referenceOf(raw: string | undefined): string | null {
   if (reference.length < 5 || reference.length > 128 || !REFERENCE.test(reference)) {
     throw new ShopApiError(
       SHOP_API_ERROR_CODES.VALIDATION,
-      "Enter a LAX reference, e.g. LAX-SHOP-INV-….",
+      "Enter a lax reference, e.g. LAX-SHOP-INV-….",
       400,
     );
   }
