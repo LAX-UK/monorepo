@@ -9,12 +9,12 @@ describe("SectionsPageSkeleton", () => {
     const { container } = render(
       <SectionsPageSkeleton
         title="Delivery regions"
-        description="Where LAX delivers."
+        description="Where lax delivers."
         sections={[{ title: "Regions" }]}
       />,
     );
     expect(screen.getByRole("heading", { name: "Delivery regions" })).toBeTruthy();
-    expect(screen.getByText("Where LAX delivers.")).toBeTruthy();
+    expect(screen.getByText("Where lax delivers.")).toBeTruthy();
     expect(container.querySelector("[aria-busy='true']")).toBeTruthy();
     expect(document.body.textContent).not.toContain("Loading…");
   });

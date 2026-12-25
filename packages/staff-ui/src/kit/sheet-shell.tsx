@@ -143,7 +143,7 @@ export function SheetShell() {
           <SidebarNav groups={NAV} pathname="/invoices/1042" Link={Link} collapsed />
         </div>
       </KitState>
-      <KitState label="Product switcher, LAX (open to see)">
+      <KitState label="Product switcher, lax (open to see)">
         <div className="w-60">
           <Switcher current="lax-admin" />
         </div>

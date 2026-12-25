@@ -85,7 +85,7 @@ export function AccountingDetailsSheet({
               { label: "Amount", value: row.amount, numeric: true },
               { label: "Attempts", value: row.attempts, numeric: true },
               {
-                label: "LAX reference",
+                label: "lax reference",
                 value: row.reference,
                 copyValue: row.reference,
               },

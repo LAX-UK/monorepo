@@ -299,7 +299,7 @@ export function SettlementBreakdown({
       </div>
       {premium ? (
         <p className="border-t border-staff-line-subtle px-4 py-2.5 text-staff-xs text-staff-muted">
-          Buyer's premium {premium.rateLabel} is kept by LAX and isn't part of the seller's
+          Buyer's premium {premium.rateLabel} is kept by lax and isn't part of the seller's
           proceeds. The buyer paid {formatStaffMoney(premium.buyerPaidPence, currency)}.
         </p>
       ) : null}

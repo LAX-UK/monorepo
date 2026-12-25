@@ -10,7 +10,7 @@ const RouterLink: LinkComponent = ({ href, children, ...rest }) => (
 );
 
 describe("TextLink", () => {
-  it("is the LAX text link, not a second one", () => {
+  it("is the lax text link, not a second one", () => {
     expect(TextLink).toBe(LaxTextLink);
   });
 
