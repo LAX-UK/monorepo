@@ -161,6 +161,7 @@ large     = committed > 10 × reference  AND  committed > £1,000
 - **The £1,000 floor.** It stops the confirm step from firing on low-value lots (for example a £10 lot and a £150 maximum), where a slip costs little. The floor is a code constant, not a setting.
 - **Raising a maximum.** A leader raising their own maximum is checked on the new maximum, against the same reference.
 - **Server first, client mirror.** The server's answer decides. The client runs the same pure function (from `@auction/domain`) only to show the confirm before the first request, and the server confirms it.
+- **Order seen by the bidder.** The lot page does not know the ceiling, so it asks for the confirm first. An amount that is both large and above the ceiling is confirmed, and then refused with `bid_above_ceiling`. The client is not given the ceiling in this change.
 
 ### R4. Order of checks
 
@@ -222,6 +223,8 @@ When R3 says "large" and the request carries no valid token, the server refuses:
 A token that fails any of these gets `large_bid_confirmation_invalid` (409), with a fresh token in the details so the client can ask again.
 
 **Why not a boolean flag.** A boolean `confirmed: true` is trivial to send from a script, and an old client can keep sending it forever. The token proves that this person was shown this amount for this lot in the last ten minutes, and it cannot be replayed. The existing idempotency key (`Idempotency-Key`, `place-bid-idempotency.ts`) still collapses transport retries of the same request. A retry of a committed bid returns the stored result and does not touch the token again.
+
+**After a lost answer.** The promise that the bidder is not asked a second time covers the open-lot place-bid path: the dialog keeps the yes, the token and the idempotency key, so "Try again" resends the same request and the server replays what it did. The scheduled-maximum path (absentee schedule) may ask again after a lost answer. That has no money effect: the maximum is replaced by the new one and never doubled. Tracked as a follow-up.
 
 **Stale threshold.** The token is about the amount, not the threshold. When the reference rises between the refusal and the retry (a new bid, or a raised estimate) and the amount is no longer "large", no token is needed and any token is ignored. When the amount is still large, the token is valid only if it is for the same amount.
 

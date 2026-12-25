@@ -68,7 +68,6 @@ Some surfaces intentionally use fixed light-on-dark styling (photo overlays, her
 | Component | Reason |
 |-----------|--------|
 | [`watchlist-heart.tsx`](../apps/web/src/components/marketing/watchlist-heart.tsx) | White glass on artwork |
-| [`thumb-pile-3-plus-n.tsx`](../apps/web/src/components/gallery/parts/thumb-pile-3-plus-n.tsx) | White glass on artwork |
 | [`hero-progress-bar.tsx`](../apps/web/src/components/sections/home/hero/hero-progress-bar.tsx) | Decorative hero scrim |
 | [`live-indicator.tsx`](../apps/web/src/components/sections/home/live-indicator.tsx) | Explicit `tone` prop, not site theme |
 | [`media-placeholder.tsx`](../apps/web/src/components/ui/media-placeholder.tsx) | `light` / `dark` / `auto` variants |

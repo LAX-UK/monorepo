@@ -23,6 +23,8 @@ export type BidSubmission = {
   scheduled: boolean;
   /** The account the maximum is left for; needed before a lot opens. */
   legalEntityId: string | null;
+  /** The token the server gave for this exact amount, sent once the bidder has confirmed it. */
+  largeBidConfirmation?: string | undefined;
 };
 
 /** Set when a maximum left before the lot opened was placed live because the lot had opened. */
@@ -53,6 +55,13 @@ function failureOf(refusal: {
   return { kind: "rejected", message: refusal.error };
 }
 
+/** The confirmation token goes in the request only when there is one. */
+function confirmationOf(submission: { largeBidConfirmation?: string | undefined }) {
+  return submission.largeBidConfirmation
+    ? { largeBidConfirmation: submission.largeBidConfirmation }
+    : {};
+}
+
 /**
  * Sends a confirmed bid through the right port: a bid or a maximum on an open lot is one bid
  * request; a maximum on a lot that has not opened is left as an absentee bid. A request that
@@ -74,6 +83,7 @@ export function createBidSubmitter(ports: {
             maxAmount: Number.parseFloat(submission.maximum),
             buyerLegalEntityId: submission.legalEntityId,
             idempotencyKey: submission.idempotencyKey,
+            ...confirmationOf(submission),
           });
           if (!result.ok) return { ok: false, failure: failureOf(result) };
           return result.position === "outbid" && result.currentPrice !== undefined
@@ -88,6 +98,7 @@ export function createBidSubmitter(ports: {
             : {}),
           idempotencyKey: submission.idempotencyKey,
           seenNextBid: submission.seenNextBid,
+          ...confirmationOf(submission),
         });
         return result.ok
           ? { ok: true, bid: result.bid }

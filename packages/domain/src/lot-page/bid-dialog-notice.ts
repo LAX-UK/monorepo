@@ -22,6 +22,11 @@ export type BidRemedy =
   | { kind: "retry" }
   /** Nothing more can be done here; the dialog offers to close. */
   | { kind: "close" }
+  /**
+   * The amount is above the lot's online bidding limit: bidding more goes through client services.
+   * `canChange` is true when a lower amount can still be chosen.
+   */
+  | { kind: "contact_client_services"; canChange: boolean }
   /** The server gave its own words; the bidder can change the bid and try again. */
   | { kind: "none" };
 
@@ -125,6 +130,34 @@ const REFUSAL_NOTICES: Readonly<Record<string, NoticeBuilder>> = {
     detail: "This lot takes bids as they are placed.",
     remedy: { kind: "close" },
   }),
+  [PLACE_BID_ERROR_CODES.above_ceiling]: (refusal, ctx) => {
+    const ceiling = detailOf(refusal, "ceiling");
+    const highest = detailOf(refusal, "maxAllowed");
+    const limit = ceiling ? ctx.format.money(ceiling) : null;
+    // The server says when the lot's next bid is itself above the limit: nothing can be chosen.
+    if (detailOf(refusal, "reason") === "lot_at_ceiling") {
+      return {
+        tone: "warning",
+        title: "This lot is at its online bidding limit",
+        detail: limit
+          ? `The next bid would be above ${limit}, the most lax bid accepts on this lot. Contact client services to bid.`
+          : "The next bid would be above the most lax bid accepts on this lot. Contact client services to bid.",
+        remedy: { kind: "contact_client_services", canChange: false },
+      };
+    }
+    return {
+      tone: "warning",
+      title: "This amount is too high to bid online",
+      detail: [
+        limit ? `lax bid accepts bids up to ${limit} on this lot.` : null,
+        highest ? `The highest you can bid is ${ctx.format.money(highest)}.` : null,
+        "To bid more, contact client services.",
+      ]
+        .filter(Boolean)
+        .join(" "),
+      remedy: { kind: "contact_client_services", canChange: ctx.mode === "maximum" },
+    };
+  },
   [PLACE_BID_ERROR_CODES.amount_invalid]: (refusal, ctx) => {
     const nearest = detailOf(refusal, "nearestValidAmount");
     return nearest
@@ -211,6 +244,7 @@ export function noticeBlocksConfirm(notice: BidNotice): boolean {
     case "limit_help":
     case "register":
     case "cancel_deletion":
+    case "contact_client_services":
     case "close":
       return true;
     default:

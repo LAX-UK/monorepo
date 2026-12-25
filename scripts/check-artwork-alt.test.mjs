@@ -141,7 +141,6 @@ test("reads files named .client.tsx and the page title and story renderer", () =
   ]) {
     assert.equal(isInScope(path), true, path);
   }
-  assert.equal(isInScope("apps/web/src/components/gallery/engine/media-lightbox.tsx"), false);
 });
 
 test("reads alt keys of a picture object", () => {

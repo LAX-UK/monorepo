@@ -23,7 +23,13 @@ export function createHttpAbsenteeBidWriter(actingEntityId?: string): AbsenteeBi
       if (actingEntityId) header[X_LEGAL_ENTITY_ID_HEADER] = actingEntityId;
       const res = await client.lots[":id"]["absentee-bids"].$post({
         param: { id: input.lotId },
-        json: { buyerLegalEntityId: input.buyerLegalEntityId, maxAmount: input.maxAmount },
+        json: {
+          buyerLegalEntityId: input.buyerLegalEntityId,
+          maxAmount: input.maxAmount,
+          ...(input.largeBidConfirmation
+            ? { largeBidConfirmation: input.largeBidConfirmation }
+            : {}),
+        },
         ...(Object.keys(header).length > 0 ? { header } : {}),
       });
       if (res.ok) return placedResult(await res.json().catch(() => ({})));
