@@ -15,7 +15,7 @@ type ArtDoorCopy = {
 
 /** The "Across LAX" section that closes the home page and Art Hub. */
 export const ART_PRODUCT_DOORS_SECTION = {
-  title: "Across LAX",
+  title: "Across lax",
   description: "Limited editions and live auctions from the gallery’s family.",
 } as const;
 

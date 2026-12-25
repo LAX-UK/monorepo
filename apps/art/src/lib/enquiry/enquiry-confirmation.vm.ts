@@ -49,7 +49,7 @@ const ANSWER_STEPS: Record<EnquirySubjectKind, MarketingEnquiryStep> = {
   },
   selling: {
     title: "We point you to the right route",
-    body: "Collectors sell through lax bid's Sell with LAX; artists apply to be represented.",
+    body: "Collectors sell through lax bid's Sell with lax; artists apply to be represented.",
   },
   exhibition: {
     title: "We answer your questions",

@@ -6,7 +6,7 @@ export const ART_GENERAL_ENQUIRY_TOPICS = [
   { value: "general", label: "General enquiry" },
   { value: "private_viewing", label: "Private viewing" },
   { value: "art_advisory", label: "Art advisory" },
-  { value: "selling", label: "Selling with LAX" },
+  { value: "selling", label: "Selling with lax" },
   { value: "exhibition", label: "Exhibition" },
 ] as const;
 

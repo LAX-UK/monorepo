@@ -178,7 +178,7 @@ export const ARTWORK_FAQS: readonly ArtworkFaqVm[] = [
   },
   {
     id: "selling",
-    question: "How can I sell a work through LAX?",
+    question: "How can I sell a work through lax?",
     answer:
       "The gallery does not take works on consignment. Collectors sell at auction with lax bid; artists can apply to be represented.",
     link: { label: "How to sell", href: "/how-to-sell" },

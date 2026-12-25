@@ -244,7 +244,7 @@ export function ArtEnquiryForm({
         {pending ? "Sending…" : "Send enquiry"}
       </Button>
       <p className="text-sm leading-5 text-on-surface-variant">
-        We will never pass your personal information to anyone outside LAX for their own marketing
+        We will never pass your personal information to anyone outside lax for their own marketing
         purposes without your consent. See our{" "}
         <Link
           href="/legal/privacy"

@@ -67,7 +67,7 @@ function HomeSection({
     case "whats-on":
       return (
         <Shell>
-          <ArtSection id="home-whats-on" title="What's on across LAX" viewAllHref="/exhibitions">
+          <ArtSection id="home-whats-on" title="What's on across lax" viewAllHref="/exhibitions">
             <ArtHomeWhatsOn cards={vm.whatsOn} />
           </ArtSection>
         </Shell>
