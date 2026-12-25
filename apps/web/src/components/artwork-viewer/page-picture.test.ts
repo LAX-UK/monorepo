@@ -38,21 +38,23 @@ describe("pictureFor", () => {
 
   it("is the pressed picture itself, or the one inside the pressed control", () => {
     const el = frame('<button id="b"><img alt="inside"></button><img id="i" alt="other">');
-    expect(pictureFor(el.querySelector("#i"))?.getAttribute("alt")).toBe("other");
-    expect(pictureFor(el.querySelector("#b"))?.getAttribute("alt")).toBe("inside");
+    expect(pictureFor(el.querySelector<HTMLElement>("#i"))?.getAttribute("alt")).toBe("other");
+    expect(pictureFor(el.querySelector<HTMLElement>("#b"))?.getAttribute("alt")).toBe("inside");
   });
 
   it("is the picture beside a corner button, the slide on show in a gallery", () => {
     const pair = frame('<img alt="page 1"><img alt="page 2"><button id="b"></button>');
-    expect(pictureFor(pair.querySelector("#b"))?.getAttribute("alt")).toBe("page 1");
+    expect(pictureFor(pair.querySelector<HTMLElement>("#b"))?.getAttribute("alt")).toBe("page 1");
     const gallery = frame(
       '<ul><li><img alt="one"></li><li data-current-slide><img alt="two"></li></ul><button id="b"></button>',
     );
-    expect(pictureFor(gallery.querySelector("#b"))?.getAttribute("alt")).toBe("two");
+    expect(pictureFor(gallery.querySelector<HTMLElement>("#b"))?.getAttribute("alt")).toBe("two");
   });
 
   it("is null when nothing was pressed or no picture is near", () => {
     expect(pictureFor(null)).toBeNull();
-    expect(pictureFor(frame('<button id="b"></button>').querySelector("#b"))).toBeNull();
+    expect(
+      pictureFor(frame('<button id="b"></button>').querySelector<HTMLElement>("#b")),
+    ).toBeNull();
   });
 });
