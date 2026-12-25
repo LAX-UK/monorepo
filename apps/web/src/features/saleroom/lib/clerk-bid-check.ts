@@ -1,6 +1,11 @@
 import { CLERK_BID_CHECK_COPY } from "@/features/saleroom/lib/clerk-command-copy";
 import { formatSaleroomMoney } from "@/features/saleroom/lib/format-saleroom-money";
-import { type LargeBidCheck, largeBidCheckFor, largeBidCheckFromDetails } from "@auction/domain";
+import {
+  type LargeBidCheck,
+  largeBidCheckFor,
+  largeBidCheckFromDetails,
+  minorUnitsToMoneyString,
+} from "@auction/domain";
 
 /**
  * The second yes for a paddle or telephone amount far above what the lot is expected to make. The
@@ -13,6 +18,11 @@ const ASKS = {
   large_bid_confirmation_required: false,
   large_bid_confirmation_invalid: true,
 } as const;
+
+/** A typed amount in pounds as the money string the rules compare ("56000.00"). */
+export function poundsToMoneyString(pounds: number): string {
+  return minorUnitsToMoneyString(BigInt(Math.round(pounds * 100)));
+}
 
 /** The money as the design writes it in the console: whole pounds carry no pence. */
 export function formatClerkAmount(amount: string | number, currency: string): string {
@@ -32,8 +42,8 @@ export function clerkBidCheckBeforeSend(input: {
 }): LargeBidCheck | null {
   if (!Number.isFinite(input.amount) || input.nextBid === null) return null;
   return largeBidCheckFor({
-    amount: input.amount.toFixed(2),
-    nextBid: input.nextBid.toFixed(2),
+    amount: poundsToMoneyString(input.amount),
+    nextBid: poundsToMoneyString(input.nextBid),
     startingPrice: input.startingPrice || "0",
     estimateHigh: input.estimateHigh || null,
   });

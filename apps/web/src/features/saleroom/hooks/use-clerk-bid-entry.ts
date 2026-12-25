@@ -4,6 +4,7 @@ import { bidIncrementOptions, validateBidAmount } from "@/features/saleroom/lib/
 import {
   clerkBidCheckBeforeSend,
   clerkBidCheckFromAnswer,
+  poundsToMoneyString,
 } from "@/features/saleroom/lib/clerk-bid-check";
 import {
   type ClerkBidLimitRefusal,
@@ -460,7 +461,7 @@ export function useClerkBidEntry<T extends SaleroomRegisteredPaddle = SaleroomRe
     const { channel, check } = pendingCheck;
     const target = bidTarget(channel);
     // The form changed under the check (or the price moved past it): it no longer holds.
-    if (!target || !moneyEq(check.amount, target.amount.toFixed(2))) {
+    if (!target || !moneyEq(check.amount, poundsToMoneyString(target.amount))) {
       setPendingCheck(null);
       newAttempt();
       return;
