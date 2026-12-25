@@ -1,0 +1,47 @@
+name: Terraform apply Cloudflare cache
+# Applies auction-infra terraform/persistent/cloudflare-cache: the zone's cache rules only
+# (resized pictures). It has its own state and provider version, so the main persistent
+# layer is untouched. The plan must not delete anything.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        required: true
+        description: Type APPLY-PROD
+      infra_ref:
+        description: auction-infra branch, tag, or commit
+        type: string
+        required: false
+        default: main
+concurrency:
+  group: terraform-prod-cloudflare-cache
+  cancel-in-progress: false
+jobs:
+  apply:
+    if: inputs.confirmation == 'APPLY-PROD'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    environment: prod
+    timeout-minutes: 20
+    env:
+      DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/checkout-infra
+        with:
+          ref: ${{ inputs.infra_ref }}
+          app-id: ${{ vars.INFRA_REPO_APP_ID }}
+          private-key: ${{ secrets.INFRA_REPO_APP_PRIVATE_KEY }}
+      - uses: ./.github/actions/terraform-setup
+        with:
+          working-directory: .infra-config/terraform/persistent/cloudflare-cache
+          spaces-access-key-id: ${{ secrets.SPACES_ACCESS_KEY_ID }}
+          spaces-secret-access-key: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
+      - uses: ./.github/actions/terraform-apply
+        with:
+          working-directory: .infra-config/terraform/persistent/cloudflare-cache
+          state-key: persistent-cloudflare-cache
+          verify-plan-safe: "true"
+          allowed-delete-addresses: "[]"
