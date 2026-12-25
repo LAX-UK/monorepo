@@ -224,6 +224,15 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
     }
   });
 
+  it("does not lock a soft-deleted waiting lot", async () => {
+    await db.update(lot).set({ deletedAt: new Date() }).where(eq(lot.id, lots.inSale));
+    try {
+      expect(await db.transaction(async (tx) => repo.lockScheduledLot(lots.inSale, tx))).toBeNull();
+    } finally {
+      await db.update(lot).set({ deletedAt: null }).where(eq(lot.id, lots.inSale));
+    }
+  });
+
   it("does not replace once the lot has opened", async () => {
     await db.update(lot).set({ status: "active" }).where(eq(lot.id, lots.loose));
     const before = await repo.listScheduledForLot(lots.loose);

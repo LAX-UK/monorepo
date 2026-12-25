@@ -158,9 +158,10 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
     const [waiting] = await conn
       .select()
       .from(lot)
-      .where(and(eq(lot.id, lotId), eq(lot.status, "scheduled")))
+      .where(and(eq(lot.id, lotId), eq(lot.status, "scheduled"), lotNotDeleted()))
       .for("update");
     // The row read under the lock, on the same connection: callers need no second read.
+    // Category ids are not loaded (`mapLotRow` leaves them out), so the returned lot has none.
     return waiting ? mapLotRow(waiting) : null;
   }
 

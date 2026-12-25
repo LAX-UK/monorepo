@@ -8,7 +8,7 @@ export type AbsenteeBidRow = InferSelectModel<typeof absenteeBid>;
 export interface IAbsenteeBidRepository {
   /**
    * Locks a lot that has not opened (`FOR UPDATE`) in the caller's transaction, so the opening
-   * cannot start while a maximum is booked. Returns the locked row, read on `conn`; `null` when the lot has opened or is gone. Callers
+   * cannot start while a maximum is booked. Returns the locked row, read on `conn`; `null` when the lot has opened, is deleted or is gone. The row carries no category ids. Callers
    * that also take an organisation lock take this one first: the bid pipeline orders them the
    * same way (lot, then organisation).
    */
