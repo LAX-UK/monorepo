@@ -131,6 +131,70 @@ describe("clerk saleroom commands", () => {
     expect(fetch.mock.calls[1]?.[0]).toBe("/api/bff/admin/saleroom/telephone-bids");
   });
 
+  it("sends the confirmation token and the idempotency key only when the bid has them", async () => {
+    const fetch = stubFetch(json(201, { data: { id: "bid-9" } }));
+    const body = (call: number) => JSON.parse(String(fetch.mock.calls[call]?.[1]?.body));
+
+    await clerkPlacePaddleBid({ saleId: SALE, lotId: LOT, paddleNumber: 42, amount: 56000 });
+    expect(body(0)).toEqual({ saleId: SALE, lotId: LOT, paddleNumber: 42, amount: 56000 });
+
+    fetch.mockResolvedValue(json(201, { data: { id: "bid-10" } }));
+    await clerkPlacePaddleBid({
+      saleId: SALE,
+      lotId: LOT,
+      paddleNumber: 42,
+      amount: 56000,
+      largeBidConfirmation: "tok-1",
+      idempotencyKey: "key-12345678",
+    });
+    expect(body(1)).toMatchObject({
+      largeBidConfirmation: "tok-1",
+      idempotencyKey: "key-12345678",
+    });
+
+    await clerkPlaceTelephoneBid({
+      lotId: LOT,
+      buyerUserId: "user-1",
+      buyerLegalEntityId: "33333333-3333-4333-8333-333333333333",
+      amount: 56000,
+      telephoneBookingId: "44444444-4444-4444-8444-444444444444",
+      largeBidConfirmation: "tok-2",
+      idempotencyKey: "key-87654321",
+    });
+    expect(body(2)).toMatchObject({
+      largeBidConfirmation: "tok-2",
+      idempotencyKey: "key-87654321",
+    });
+  });
+
+  it("passes on the confirmation the server asks for, and the ceiling it refuses at", async () => {
+    const details = { amount: "56000.00", reference: "5000.00", confirmationToken: "tok-1" };
+    const fetch = stubFetch(
+      json(409, { error: "Confirm", code: "large_bid_confirmation_required", details }),
+    );
+    await expect(
+      clerkPlacePaddleBid({ saleId: SALE, lotId: LOT, paddleNumber: 142, amount: 56000 }),
+    ).resolves.toEqual({
+      ok: false,
+      error: "Confirm",
+      status: 409,
+      errorCode: "large_bid_confirmation_required",
+      meta: { details },
+    });
+
+    const refusal = { kind: "ceiling", limit: "100000000.00", available: "99999000.00" };
+    const ceiling = { ceiling: "100000000.00", maxAllowed: "99999000.00" };
+    fetch.mockResolvedValue(
+      json(400, { error: "Too high", code: "bid_above_ceiling", refusal, details: ceiling }),
+    );
+    await expect(
+      clerkPlacePaddleBid({ saleId: SALE, lotId: LOT, paddleNumber: 142, amount: 150000000 }),
+    ).resolves.toMatchObject({
+      errorCode: "bid_above_ceiling",
+      meta: { refusal, details: ceiling },
+    });
+  });
+
   it("returns the API's refusal as a result instead of throwing", async () => {
     stubFetch(json(409, { error: "No lot on the block", code: "no_current_lot" }));
 

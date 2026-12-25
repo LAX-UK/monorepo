@@ -93,3 +93,37 @@ describe("readClerkBidLimitRefusal", () => {
     expect(readClerkBidLimitRefusal({ kind: "organisation", limit: null })).toBeNull();
   });
 });
+
+describe("the bid ceiling", () => {
+  const ceiling = { kind: "ceiling", limit: "100000000.00", available: "99999000.00" } as const;
+
+  it("reads a ceiling refusal, and tells a lot at its ceiling apart by the answer's code", () => {
+    const wire = { kind: "ceiling", limit: "100000000.00", available: "99999000.00" };
+    expect(readClerkBidLimitRefusal(wire, "bid_above_ceiling")).toEqual(ceiling);
+    expect(readClerkBidLimitRefusal(wire)).toEqual(ceiling);
+    expect(readClerkBidLimitRefusal(wire, "lot_at_ceiling")).toEqual({
+      ...ceiling,
+      kind: "lot_at_ceiling",
+    });
+    expect(
+      readClerkBidLimitRefusal({ kind: "ceiling", limit: "lots", available: null }),
+    ).toBeNull();
+    expect(
+      readClerkBidLimitRefusal({ kind: "ceiling", limit: "100000000.00", available: null }),
+    ).toEqual({ kind: "ceiling", limit: "100000000.00", available: null });
+  });
+
+  it("says the design's words for an amount over the ceiling", () => {
+    const { title, body } = notice(ceiling, "Paddle 142", 150000000);
+    expect(title).toBe("Paddle 142's bid of £150,000,000 wasn't placed");
+    expect(body).toBe(
+      "£150,000,000 is over this lot's bid ceiling of £100,000,000. A sales manager can raise it in the lot's bidding settings.",
+    );
+  });
+
+  it("says the lot is at its ceiling when even the next bid is over it", () => {
+    expect(notice({ ...ceiling, kind: "lot_at_ceiling" }, "Tel buyer", 100000010).body).toBe(
+      "The next bid would be over this lot's bid ceiling of £100,000,000. A sales manager can raise it in the lot's bidding settings.",
+    );
+  });
+});

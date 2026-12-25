@@ -1,3 +1,4 @@
+import { formatClerkAmount } from "@/features/saleroom/lib/clerk-bid-check";
 import { CLERK_BID_REFUSAL_COPY } from "@/features/saleroom/lib/clerk-command-copy";
 import { formatSaleroomMoney } from "@/features/saleroom/lib/format-saleroom-money";
 
@@ -8,7 +9,11 @@ export type ClerkBidLimitKind =
   | "registration"
   | "per_lot"
   | "authorisation_total"
-  | "organisation";
+  | "organisation"
+  /** The amount is over the lot's bid ceiling. */
+  | "ceiling"
+  /** The lot's next bid is itself over the ceiling, so no amount fits. */
+  | "lot_at_ceiling";
 
 /** The limits shared across lots, of which the clerk sees only the room left on this lot. */
 type SharedClerkBidLimitKind = "organisation" | "authorisation_total";
@@ -35,13 +40,20 @@ const KINDS = new Set<string>([
   "per_lot",
   "authorisation_total",
   "organisation",
+  "ceiling",
 ]);
 const MONEY = /^\d+(\.\d{1,2})?$/;
 
 const money = (value: unknown): value is string => typeof value === "string" && MONEY.test(value);
 
-/** The refusal in an API answer, or `null` when the answer is not a limit refusal. */
-export function readClerkBidLimitRefusal(value: unknown): ClerkBidLimitRefusal | null {
+/**
+ * The refusal in an API answer, or `null` when the answer is not a limit refusal. The API calls
+ * both ceiling refusals `ceiling`; pass the answer's `code` to tell the lot at its ceiling apart.
+ */
+export function readClerkBidLimitRefusal(
+  value: unknown,
+  code?: string,
+): ClerkBidLimitRefusal | null {
   if (!value || typeof value !== "object") return null;
   const { kind, limit, available } = value as Record<string, unknown>;
   if (typeof kind !== "string" || !KINDS.has(kind)) return null;
@@ -50,6 +62,13 @@ export function readClerkBidLimitRefusal(value: unknown): ClerkBidLimitRefusal |
     return money(available) ? { kind, limit: null, available } : null;
   }
   if (!money(limit)) return null;
+  if (kind === "ceiling") {
+    return {
+      kind: code === "lot_at_ceiling" ? "lot_at_ceiling" : "ceiling",
+      limit,
+      available: money(available) ? available : null,
+    };
+  }
   return {
     kind: kind as Exclude<ClerkBidLimitKind, SharedClerkBidLimitKind>,
     limit,
@@ -71,9 +90,18 @@ export function clerkBidRefusalNotice(input: {
 }): { title: string; body: string } {
   const { refusal, currency } = input;
   const copy = CLERK_BID_REFUSAL_COPY;
-  const format = (amount: string | number) => formatSaleroomMoney(amount, currency);
+  const isCeiling = refusal.kind === "ceiling" || refusal.kind === "lot_at_ceiling";
+  // The ceiling's words are the design's, which write whole pounds without pence.
+  const format = (amount: string | number) =>
+    isCeiling ? formatClerkAmount(amount, currency) : formatSaleroomMoney(amount, currency);
   let reason: string;
   switch (refusal.kind) {
+    case "ceiling":
+      reason = copy.reason.ceiling(format(input.amount), format(refusal.limit));
+      break;
+    case "lot_at_ceiling":
+      reason = copy.reason.lot_at_ceiling(format(refusal.limit));
+      break;
     case "organisation":
     case "authorisation_total":
       // A shared limit names no amount: only the room it leaves on this lot.
