@@ -78,7 +78,6 @@ describe("Notice", () => {
       expect(notice.className).toContain("flex-col");
       expect(notice.className).not.toContain("sm:flex-row");
       const group = screen.getByRole("button").parentElement;
-      expect(group).toHaveAttribute("data-actions-placement", "below");
       expect(group?.className).toContain("pl-6");
       expect(group?.className).not.toContain("sm:pl-0");
     });
