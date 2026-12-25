@@ -42,7 +42,7 @@ export default async function CollectorHubPage() {
     <div className={cn(MARKETING_PAGE_SHELL, "flex flex-col gap-10 pb-10 lg:pb-16")}>
       <MarketingPageTitle
         title="Collecting"
-        subtitle="From discovering your first work to exploring a more established art practice, LAX offers guidance at every stage."
+        subtitle="From discovering your first work to exploring a more established art practice, lax offers guidance at every stage."
       />
       {cards.length === 0 ? (
         <ArtStatusState

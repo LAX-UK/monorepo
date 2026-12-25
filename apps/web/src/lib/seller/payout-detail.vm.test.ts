@@ -62,7 +62,7 @@ describe("payoutLinesVm", () => {
       receive: "£67,240.00",
     });
     expect(vm.notes).toEqual([
-      "Commission is charged on the hammer price at the rate in your signed agreement, plus VAT. The buyer's premium is paid to LAX and isn't part of your proceeds.",
+      "Commission is charged on the hammer price at the rate in your signed agreement, plus VAT. The buyer's premium is paid to lax and isn't part of your proceeds.",
     ]);
   });
 

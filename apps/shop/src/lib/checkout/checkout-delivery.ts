@@ -162,7 +162,7 @@ export function checkoutDeliverySummaryRow(choice: ShopFulfilmentOption): {
       return { label: "Delivery outside the UK", value: "Quoted separately", pence: 0 };
     case "lax_storage":
       return {
-        label: "Storage with LAX",
+        label: "Storage with lax",
         value: priceLabel(fulfilmentSurchargePence(choice)),
         pence: fulfilmentSurchargePence(choice),
       };

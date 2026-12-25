@@ -38,8 +38,8 @@ describe("lax account security emails", () => {
 
   it("renders two-step verification reset by support and says every device was signed out", async () => {
     const rendered = await renderEmail("2fa-reset-by-support", BASE);
-    expect(rendered.subject).toBe("Two-step verification was reset by LAX support");
-    expect(rendered.text).toContain("LAX support reset two-step verification");
+    expect(rendered.subject).toBe("Two-step verification was reset by lax support");
+    expect(rendered.text).toContain("lax support reset two-step verification");
     expect(rendered.text).toContain("set up two-step verification again");
     expectSharedParts(rendered);
   });
@@ -211,7 +211,7 @@ describe("lax account data download emails", () => {
   it("renders the request notice with when and where it came from", async () => {
     const rendered = await renderEmail("data-export-requested", BASE);
     expect(rendered.subject).toBe("A copy of your data was requested");
-    expect(rendered.text).toContain("A copy of the data LAX holds about you was requested");
+    expect(rendered.text).toContain("A copy of the data lax holds about you was requested");
     expectSharedParts(rendered);
   });
 

@@ -36,7 +36,7 @@ test.describe("restricted organisation journey @roles", () => {
 
     await test.step("it says what LAX wrote, what stays open and what is paused", async () => {
       await expect(page.getByTestId("organisation-state-message")).toContainText(
-        "Message from LAX: We need an updated proof of address",
+        "Message from lax: We need an updated proof of address",
       );
       const panel = page.getByTestId("organisation-recovery");
       await expect(panel.getByRole("heading", { name: "What you can do now" })).toBeVisible();

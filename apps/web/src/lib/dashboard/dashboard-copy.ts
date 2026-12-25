@@ -99,7 +99,7 @@ export const DASHBOARD_EMPTY = {
   consignmentsToFollow: {
     title: "No consignments yet",
     description:
-      "Works handed to LAX appear here, from first review to sale, as soon as a colleague sends one.",
+      "Works handed to lax appear here, from first review to sale, as soon as a colleague sends one.",
   },
   seller: {
     title: "Start your first submission",

@@ -192,7 +192,7 @@ describe("MarketingAccountEntry shared menu", () => {
     openMenu();
     expect(screen.getByText("Ana Silva")).toBeInTheDocument();
     expect(screen.getByText("ana@example.com")).toBeInTheDocument();
-    expect(screen.getByText("LAX products")).toBeInTheDocument();
+    expect(screen.getByText("lax products")).toBeInTheDocument();
     const names = screen.getAllByRole("menuitem").map((item) => item.textContent);
     expect(names).toEqual(["Enquiries", "Favourites", "lax shop", "lax account", "Sign out"]);
   });
@@ -217,7 +217,7 @@ describe("MarketingAccountEntry shared menu", () => {
     open(screen.getByRole("button", { name: "Account menu, Ana Silva" }));
     const names = screen.getAllByRole("menuitem").map((item) => item.textContent);
     expect(names).toEqual(["lax account", "Sign out"]);
-    expect(screen.queryByText("LAX products")).toBeNull();
+    expect(screen.queryByText("lax products")).toBeNull();
   });
 
   it("signs out by posting the sign-out form", () => {

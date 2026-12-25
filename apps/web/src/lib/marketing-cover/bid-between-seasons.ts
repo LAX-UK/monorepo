@@ -72,7 +72,7 @@ export function toBidBetweenSeasonsSlide(vm: BidBetweenSeasonsVM, now: Date): Co
     fact: vm.fact,
     primary: { label: "Notify me", href: vm.notifyAction },
     alert: { action: vm.notifyAction, fieldLabel: "Your email address" },
-    link: { label: "Sell with LAX", href: vm.sellHref },
+    link: { label: "Sell with lax", href: vm.sellHref },
     ...(seasons ? { seasons } : {}),
     ...(lot && media.length > 0
       ? {

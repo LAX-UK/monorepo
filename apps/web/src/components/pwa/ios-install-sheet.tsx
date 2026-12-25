@@ -15,8 +15,8 @@ export function IosInstallSheet({ open, onOpenChange }: Props) {
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Add LAX to your home screen"
-      description="On iPhone and iPad, browser push alerts only work when you open LAX from your home screen."
+      title="Add lax to your home screen"
+      description="On iPhone and iPad, browser push alerts only work when you open lax from your home screen."
       footer={
         <Button type="button" variant="primary" onClick={() => onOpenChange(false)}>
           Got it
@@ -34,7 +34,7 @@ export function IosInstallSheet({ open, onOpenChange }: Props) {
           Choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.
         </li>
         <li>
-          Open LAX from the new icon on your home screen, then return here to enable push alerts.
+          Open lax from the new icon on your home screen, then return here to enable push alerts.
         </li>
       </ol>
     </Dialog>

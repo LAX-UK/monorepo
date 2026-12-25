@@ -267,7 +267,7 @@ describe("AbsenteeBidService", () => {
   });
 
   it.each([
-    ["restricted", "Bidding is paused for this organisation. Contact LAX to find out why."],
+    ["restricted", "Bidding is paused for this organisation. Contact lax to find out why."],
     ["under_review", "Bidding opens once we've finished checking the organisation's documents."],
     ["archived", "This organisation is closed and can't bid."],
   ] as const)("refuses a %s organisation with a message that says why", async (status, message) => {

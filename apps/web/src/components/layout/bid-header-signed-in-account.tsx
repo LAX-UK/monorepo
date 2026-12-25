@@ -43,7 +43,7 @@ function StaffMenuBody({
     <div className={dropdown ? "py-1" : "flex flex-col py-2"}>
       {otherProducts.length > 0 ? (
         <div className="border-b border-nav-border px-3 py-2 dark:border-border-hairline">
-          <p className="font-label text-xs font-medium text-on-surface-variant">LAX products</p>
+          <p className="font-label text-xs font-medium text-on-surface-variant">lax products</p>
           <div className="mt-2 flex flex-col gap-1">
             {otherProducts.map((item) => {
               const link = (

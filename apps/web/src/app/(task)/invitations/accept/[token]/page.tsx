@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(
   "Accept invitation",
-  "Accept access to LAX products with your lax account.",
+  "Accept access to lax products with your lax account.",
 );
 
 const UNAVAILABLE_COPY = {

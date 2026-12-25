@@ -102,7 +102,7 @@ export function MarketingAccountMenuRows({
           <>
             {items.length > 0 ? <DropdownMenuSeparator /> : null}
             <DropdownMenuLabel className="px-3 py-1.5 font-label text-xs font-medium text-on-surface-variant">
-              LAX products
+              lax products
             </DropdownMenuLabel>
             {otherProducts.map((link) => (
               <MenuLink

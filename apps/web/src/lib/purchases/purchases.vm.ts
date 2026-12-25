@@ -261,7 +261,7 @@ function noteFor(
     case "collected":
       return fulfilment?.collectedAt
         ? `Collected ${longDayMonth(new Date(fulfilment.collectedAt))}`
-        : "Collected from LAX";
+        : "Collected from lax";
     case "refunded":
       return "Your payment has been refunded";
     case "cancelled":

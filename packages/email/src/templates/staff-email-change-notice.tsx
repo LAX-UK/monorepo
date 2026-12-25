@@ -13,12 +13,12 @@ export default function StaffEmailChangeNoticeEmail({
   return (
     <SecurityNotice
       {...vars}
-      preview="LAX client services are changing the email address on your lax account."
+      preview="Client services at lax are changing the email address on your lax account."
       title="Your email address is being changed"
       details={[{ label: "New email", value: newEmail }]}
     >
       <TextBlock>
-        At your request, LAX client services are changing the email address on your lax account to
+        At your request, lax client services are changing the email address on your lax account to
         the address below. This happens only after we have checked who is asking. You were signed
         out on every device.
       </TextBlock>

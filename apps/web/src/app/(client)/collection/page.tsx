@@ -66,7 +66,7 @@ export default async function CollectionPage({ searchParams }: PageProps) {
     >
       <SetMobileShellTitle title="Collection" />
       <p className="text-lax-13 text-lax-muted">
-        Your collection across LAX lives in{" "}
+        Your collection across lax lives in{" "}
         <a
           href={laxAccountHomeUrl()}
           className="text-lax-fg underline underline-offset-4 lax-focus"

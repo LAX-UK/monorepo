@@ -94,7 +94,7 @@ export default async function AboutPage() {
         </p>
         <p>
           The development of {SITE_NAME} has followed a considered and extended timeline. As with
-          the LAX client platform, <ProductCopy text="lax art" own="bid" hrefs={productCopyHrefs} />
+          the lax client platform, <ProductCopy text="lax art" own="bid" hrefs={productCopyHrefs} />
           , which required over two years of design and implementation, the auction platform has
           been built through a similarly rigorous process of research, structural planning, and
           operational refinement.

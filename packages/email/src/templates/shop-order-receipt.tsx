@@ -36,7 +36,7 @@ export default function ShopOrderReceiptEmail({
       <Button href={orderUrl}>View your order</Button>
       {guest ? (
         <TextBlock>
-          Create a LAX account with this email and your orders move into it, so you can follow them
+          Create a lax account with this email and your orders move into it, so you can follow them
           any time.
         </TextBlock>
       ) : null}

@@ -11,8 +11,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = metadataForPrivate(
-  "Your LAX access",
-  "Open the LAX products you now have access to.",
+  "Your lax access",
+  "Open the lax products you now have access to.",
 );
 
 export default async function StaffAccessWelcomePage({

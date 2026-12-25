@@ -23,7 +23,7 @@ describe("staff-assisted email change emails", () => {
     const rendered = await renderEmail("staff-email-change-cancelled-notice", vars);
     expect(rendered.subject).toBe("Your email address change was cancelled");
     for (const body of [rendered.html, rendered.text]) {
-      expect(body).toContain("A pending change of your email address was cancelled by LAX staff");
+      expect(body).toContain("A pending change of your email address was cancelled by lax staff");
       expect(body).toContain("https://account.lax.bid/account/security");
       expect(body).toContain("support@lax.bid");
     }
@@ -32,7 +32,7 @@ describe("staff-assisted email change emails", () => {
 
   it("tells the old address who is changing it, to what, and how to stop it", async () => {
     const rendered = await renderEmail("staff-email-change-notice", NOTICE);
-    expect(rendered.subject).toBe("LAX client services are changing your account email");
+    expect(rendered.subject).toBe("Your account email is being changed by lax client services");
     for (const body of [rendered.html, rendered.text]) {
       expect(body).toContain("ada.new@example.com");
       expect(body).toContain("signed out on every device");
