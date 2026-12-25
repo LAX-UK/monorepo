@@ -25,7 +25,7 @@ function checkLine(advice: Extract<AtgCloseAdvice, { kind: "check" }>): string {
   const parts: string[] = [];
   if (unknown.length > 0) {
     parts.push(
-      `${lotNames(unknown)} ${unknown.length === 1 ? "shows" : "show"} a status LAX doesn't recognise.`,
+      `${lotNames(unknown)} ${unknown.length === 1 ? "shows" : "show"} a status lax doesn't recognise.`,
     );
   }
   if (overdue.length > 0) {

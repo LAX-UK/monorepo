@@ -94,12 +94,12 @@ export function rowMenuActions(
       : []),
     {
       id: "copy",
-      label: "Copy LAX reference",
+      label: "Copy lax reference",
       onSelect: () => {
         void navigator.clipboard
           ?.writeText(row.reference)
-          .then(() => notify.success("LAX reference copied"))
-          .catch(() => notify.error("Could not copy the LAX reference"));
+          .then(() => notify.success("lax reference copied"))
+          .catch(() => notify.error("Could not copy the lax reference"));
       },
     },
   ];

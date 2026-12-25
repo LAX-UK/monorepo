@@ -797,7 +797,7 @@ export function ArtworkEditor({
               }
             : {})}
         >
-          LAX can't stop this artwork being offered twice, and Zoho doesn't see where it is.
+          lax can't stop this artwork being offered twice, and Zoho doesn't see where it is.
         </Notice>
       ) : null}
       {priceOnly ? (
@@ -856,7 +856,7 @@ export function ArtworkEditor({
                   htmlFor="artwork-kind-prints"
                   control={<StaffRadio id="artwork-kind-prints" value="editions" />}
                   label="Prints"
-                  description="A run of prints of one image: LAX standard, a custom limited edition or an open edition."
+                  description="A run of prints of one image: lax standard, a custom limited edition or an open edition."
                 />
                 <ChoiceRow
                   htmlFor="artwork-kind-original"
@@ -961,7 +961,7 @@ export function ArtworkEditor({
               <Field
                 label="Description"
                 optional
-                description="Shown on lax art. Kept in LAX; Zoho doesn't hold it."
+                description="Shown on lax art. Kept in lax; Zoho doesn't hold it."
                 error={errors.description}
                 id={artworkFieldId("description")}
               >

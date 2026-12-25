@@ -24,7 +24,7 @@ describe("Bid admin loading screens", () => {
     ["Page picture", PagePictureLoading],
     ["Security", SecurityLoading],
     ["Unlinked originals", UnlinkedLoading],
-    ["LAX system components", KitLoading],
+    ["lax system components", KitLoading],
   ])("%s has its own real title", (title, Loading) => {
     render(<Loading />);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();

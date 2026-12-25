@@ -57,7 +57,7 @@ describe("people list rows", () => {
     expect(plain?.holdsLaxAdminRole).toBe(false);
   });
 
-  it("names a staff member's role and the LAX tools they use", () => {
+  it("names a staff member's role and the lax tools they use", () => {
     const [row] = toStaffDirectoryRows(
       [user({ role: "staff", staffRole: "finance" })],
       {

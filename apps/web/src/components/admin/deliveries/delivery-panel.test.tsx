@@ -39,9 +39,9 @@ function renderPanel(row = deliveryFixture(), canWork = true) {
 }
 
 describe("DeliveryPanel", () => {
-  it("shows a declined request as Declined by LAX, with the reason the buyer was told", () => {
+  it("shows a declined request as Declined by lax, with the reason the buyer was told", () => {
     const panel = renderPanel(DECLINED);
-    expect(panel.getAllByText("Declined by LAX").length).toBeGreaterThanOrEqual(2);
+    expect(panel.getAllByText("Declined by lax").length).toBeGreaterThanOrEqual(2);
     expect(panel.getByText("Reason given to the buyer")).toBeVisible();
     expect(panel.getByText("We can't insure a framed work of this size to Lyon.")).toBeVisible();
     expect(panel.queryByText("Withdrawn by buyer")).toBeNull();
@@ -104,7 +104,7 @@ describe("DeliveryPanel", () => {
     expect(panel.getByText("Example Couriers")).toBeVisible();
     expect(panel.getByText("EX123456789GB")).toBeVisible();
     expect(panel.getByText("In transit")).toBeVisible();
-    expect(panel.getByText("LAX sent a quote of £180.00")).toBeVisible();
+    expect(panel.getByText("lax sent a quote of £180.00")).toBeVisible();
     expect(panel.getByText("Handed to the courier")).toBeVisible();
   });
 

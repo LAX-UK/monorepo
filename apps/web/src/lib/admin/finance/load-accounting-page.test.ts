@@ -61,7 +61,7 @@ describe("loadAdminAccountingPage", () => {
     });
   });
 
-  it("passes a valid LAX reference to the API and marks the list filtered", async () => {
+  it("passes a valid lax reference to the API and marks the list filtered", async () => {
     getPage.mockResolvedValue(page());
     const loaded = await loadAdminAccountingPage({ reference: "  LAX-BID-INV-01hx3 " });
     expect(getPage).toHaveBeenCalledWith(
@@ -74,11 +74,11 @@ describe("loadAdminAccountingPage", () => {
     });
   });
 
-  it("rejects a search that is not a LAX reference without troubling the API", async () => {
+  it("rejects a search that is not a lax reference without troubling the API", async () => {
     const loaded = await loadAdminAccountingPage({ reference: "not a reference" });
     expect(getPage).not.toHaveBeenCalled();
     expect(loaded.rows).toEqual([]);
-    expect(loaded.referenceError).toMatch(/LAX reference/);
+    expect(loaded.referenceError).toMatch(/lax reference/);
     expect(loaded.filtered).toBe(true);
   });
 

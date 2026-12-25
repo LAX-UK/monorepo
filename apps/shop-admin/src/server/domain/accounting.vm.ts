@@ -27,7 +27,7 @@ const EMPTY_COUNTS: Record<AccountingQueueTab, number> = {
 export const ACCOUNTING_LOAD_ERROR =
   "We could not reach the accounting service. Try again in a moment.";
 /** Shown under the search box when what was typed is not a LAX reference. */
-export const ACCOUNTING_BAD_REFERENCE = "Enter a LAX reference, e.g. LAX-SHOP-INV-….";
+export const ACCOUNTING_BAD_REFERENCE = "Enter a lax reference, e.g. LAX-SHOP-INV-….";
 
 /** The same rule as the API's reference check: trimmed, `LAX-` and letters, digits and dashes. */
 const REFERENCE = /^LAX-[A-Za-z0-9-]+$/;

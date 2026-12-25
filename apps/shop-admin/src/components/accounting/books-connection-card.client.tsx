@@ -19,7 +19,7 @@ export function BooksConnectionCard({ model }: { model: BooksCardModel }) {
   return (
     <Section
       title={BOOKS_CARD_TITLE}
-      description="The Zoho Books organisation documents are sent to, and whether LAX can still reach it."
+      description="The Zoho Books organisation documents are sent to, and whether lax can still reach it."
     >
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">

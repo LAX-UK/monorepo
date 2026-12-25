@@ -41,7 +41,7 @@ describe("assessOriginal, a LAX-owned change the field holds miss", () => {
         zohoValue: "LAX-ORI-QZ-GAC-26-0099",
         laxValue: existing.stockCode,
         waitsFor: "zoho_edit",
-        message: `Reference_Stock_Code is kept by LAX and cannot change in Zoho. LAX keeps ${existing.stockCode}. Change it back.`,
+        message: `Reference_Stock_Code is kept by lax and cannot change in Zoho. lax keeps ${existing.stockCode}. Change it back.`,
       },
     ]);
     expect(result.detail.laxSyncIssue).toBe(result.holds[0]?.message);

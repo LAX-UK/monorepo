@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 export const metadata: Metadata = metadataForPrivate(
-  "LAX system components",
+  "lax system components",
   "The client workspace's elements in every state.",
 );
 

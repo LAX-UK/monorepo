@@ -64,7 +64,7 @@ export function ConflictCard({
       title={`Needs a decision: ${fieldLabel.toLowerCase()}`}
       description={
         <>
-          Zoho changed this on <StaffDate value={zohoModifiedAt} />. LAX keeps its own value until
+          Zoho changed this on <StaffDate value={zohoModifiedAt} />. lax keeps its own value until
           someone decides.
         </>
       }
@@ -72,7 +72,7 @@ export function ConflictCard({
       <div className="flex flex-col gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Side label="In Zoho" value={zohoValue} />
-          <Side label="In LAX" value={laxValue} />
+          <Side label="In lax" value={laxValue} />
         </div>
         {canAcceptZoho || !setInLaxLine ? null : (
           <p className="text-staff-sm text-staff-muted">{setInLaxLine}</p>

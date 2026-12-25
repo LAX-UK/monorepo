@@ -37,7 +37,7 @@ describe("guest erasure view model", () => {
 
   it("keeps a quiet, dated line once the guest is erased", () => {
     expect(guestErasedLine("2026-10-30T12:00:00.000Z")).toBe(
-      "Guest data erased on Fri 30 Oct by LAX",
+      "Guest data erased on Fri 30 Oct by lax",
     );
   });
 

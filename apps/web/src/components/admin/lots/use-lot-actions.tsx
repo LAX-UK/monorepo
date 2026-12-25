@@ -172,7 +172,7 @@ export function useLotActions(
       ask({
         title: `Return ${lot.title} to lax art?`,
         description:
-          "If the artwork has a lax art listing, it is reopened as a draft, and nothing goes live until you publish it in lax admin. If it was never listed there, only the LAX register is updated and no draft is made. This lot stays here as it is.",
+          "If the artwork has a lax art listing, it is reopened as a draft, and nothing goes live until you publish it in lax admin. If it was never listed there, only the lax register is updated and no draft is made. This lot stays here as it is.",
         confirmLabel: "Return to lax art",
         run: async () => {
           const result = await adminReturnLotToLaxArtResultAction(lot.id);

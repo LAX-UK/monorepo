@@ -33,7 +33,7 @@ export function LaxComponentSheet({
     <SheetDensitiesProvider densities={densities}>
       <div className="flex flex-col gap-6">
         <PageHeader
-          title="LAX system components"
+          title="lax system components"
           description={
             densities.length > 1
               ? "The shared elements of the staff tools and the client workspace, in every state. Each appears at the staff density and at the client density."

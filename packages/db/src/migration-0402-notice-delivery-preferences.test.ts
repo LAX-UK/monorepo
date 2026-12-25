@@ -63,7 +63,7 @@ describe("migration 0402 notice delivery preferences", () => {
   it("allows every type the schema declares up to its own", () => {
     const allowed = new Set(checkTypes(migration));
     // Later migrations add their own types; notification-type-check.test.ts keeps the final list whole.
-    const LATER = ["delivery_quote_declined"];
+    const LATER = ["delivery_quote_declined", "bid_amount_capped"];
     expect(
       NOTIFICATION_TYPES.filter((type) => !allowed.has(type) && !LATER.includes(type)),
     ).toEqual([]);

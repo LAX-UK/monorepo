@@ -196,7 +196,7 @@ export function LiftEmailBlockDialog({
     ? undefined
     : complaint
       ? `${who} marked an email as spam. Only administrators can lift this.`
-      : `LAX will email ${email} again, starting with the next email.`;
+      : `lax will email ${email} again, starting with the next email.`;
 
   return (
     <StaffDialog
@@ -243,7 +243,7 @@ export function LiftEmailBlockDialog({
                 tone="warning"
                 title="Mailing someone who complained can hurt delivery for every client."
               >
-                Mailbox providers count complaints against LAX. Lift only when {who} has asked, in
+                Mailbox providers count complaints against lax. Lift only when {who} has asked, in
                 writing, to receive email again.
               </Notice>
               <Notice tone="info" title="Alert emails stay off">

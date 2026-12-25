@@ -337,7 +337,7 @@ export function ClientRecordPage({
           <>
             <StatusBadge tone="neutral">{kind}</StatusBadge>
             {party.identitySubjectId ? null : (
-              <StatusBadge tone="warning">No LAX login</StatusBadge>
+              <StatusBadge tone="warning">No lax login</StatusBadge>
             )}
           </>
         }
@@ -409,7 +409,7 @@ export function ClientRecordPage({
           <RelatedRecordsSection<Limit>
             id="sale-limits"
             title="Sale limits"
-            description="How many of their editions of each artwork they may sell through LAX."
+            description="How many of their editions of each artwork they may sell through lax."
             columns={limitColumns}
             data={detail.saleAuthority}
             getRowId={(row) => row.artworkId}

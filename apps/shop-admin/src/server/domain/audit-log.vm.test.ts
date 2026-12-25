@@ -23,7 +23,7 @@ describe("an audit event", () => {
 
   it("reads the return and outside-refund actions in words", () => {
     expect(auditActionLabel("refund_settled_outside")).toBe(
-      "Refund marked as refunded outside LAX",
+      "Refund marked as refunded outside lax",
     );
     expect(auditActionLabel("return_in_transit")).toBe("Return marked in transit");
     expect(auditActionLabel("return_received")).toBe("Return received");
@@ -65,7 +65,7 @@ describe("an audit event", () => {
       kind: "system",
       source: "Operations script, run by sam@lax.art",
     });
-    expect(auditActor({ actorSubjectId: "system:identity-purge" }).name).toBe("LAX scheduler");
+    expect(auditActor({ actorSubjectId: "system:identity-purge" }).name).toBe("lax scheduler");
   });
 
   it("lists what changed in words, with ids as copyable facts", () => {

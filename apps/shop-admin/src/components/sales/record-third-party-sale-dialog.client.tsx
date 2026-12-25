@@ -242,7 +242,7 @@ function useGallerySaleForm(onDone: () => void): SaleForm {
       <>
         <Field
           label="Print"
-          description="Search by artwork or artist. LAX gives the buyer the next print of the run, as online."
+          description="Search by artwork or artist. lax gives the buyer the next print of the run, as online."
           id={ids.print}
           error={errors.print?.message}
         >
@@ -471,8 +471,8 @@ export function RecordThirdPartySaleDialog({
               <ChoiceRow
                 htmlFor={`${kindId}-gallery`}
                 control={<StaffRadio id={`${kindId}-gallery`} value="gallery" />}
-                label="Sold by LAX in the gallery"
-                description="A print sold in person at a LAX gallery."
+                label="Sold by lax in the gallery"
+                description="A print sold in person at a lax gallery."
               />
               <ChoiceRow
                 htmlFor={`${kindId}-third-party`}

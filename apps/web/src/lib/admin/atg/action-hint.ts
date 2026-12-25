@@ -10,17 +10,17 @@ export function actionHint(view: AtgSaleSyncView): string {
   }
   if (view.saleCancelled) {
     return view.linked
-      ? "This sale is cancelled in LAX, so it can't be pushed or published. Close the ATG auction if it is still open."
-      : "This sale is cancelled in LAX, so it can't be sent to ATG.";
+      ? "This sale is cancelled in lax, so it can't be pushed or published. Close the ATG auction if it is still open."
+      : "This sale is cancelled in lax, so it can't be sent to ATG.";
   }
   if (!view.linked) {
     return "Pushing creates the auction on ATG as a draft. Bidders only see it after you publish.";
   }
   if (view.remoteStatus === "published") {
-    return "Live on ATG. Catalogue changes in LAX re-sync automatically within a few minutes. Once a lot has bids, ATG won't accept changes to its description, reserve, estimates or opening price.";
+    return "Live on ATG. Catalogue changes in lax re-sync automatically within a few minutes. Once a lot has bids, ATG won't accept changes to its description, reserve, estimates or opening price.";
   }
   if (view.approvedAt) {
-    return "On ATG as a draft, approved by ATG staff. Publish when you are ready. Changes in LAX re-sync automatically.";
+    return "On ATG as a draft, approved by ATG staff. Publish when you are ready. Changes in lax re-sync automatically.";
   }
-  return "On ATG as a draft, awaiting ATG approval. Ask ATG staff to approve it in Toolbox, then publish. Changes in LAX re-sync automatically.";
+  return "On ATG as a draft, awaiting ATG approval. Ask ATG staff to approve it in Toolbox, then publish. Changes in lax re-sync automatically.";
 }

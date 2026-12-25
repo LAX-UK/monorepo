@@ -134,6 +134,15 @@ export class DrizzleNotificationFanoutReader implements INotificationFanoutReade
     return row?.title ?? null;
   }
 
+  async getLotNumber(lotId: string): Promise<number | null> {
+    const [row] = await this.db
+      .select({ lotNumber: lot.lotNumber })
+      .from(lot)
+      .where(eq(lot.id, lotId))
+      .limit(1);
+    return row?.lotNumber ?? null;
+  }
+
   async getSaleTitle(saleId: string): Promise<string | null> {
     const [row] = await this.db
       .select({ title: sale.title })

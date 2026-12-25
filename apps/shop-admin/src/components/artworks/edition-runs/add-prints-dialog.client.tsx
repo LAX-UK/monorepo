@@ -126,7 +126,7 @@ export function AddPrintsDialog({
     const held =
       heldForBuyerCount > 0 ? `, ${heldForBuyerCount} held for the buyer of the original` : "";
     toast.success(
-      `Added ${quantity === 1 ? "1 print" : `${quantity} prints`}. ${laxPrintsOnSale} of LAX's on sale now${held}.`,
+      `Added ${quantity === 1 ? "1 print" : `${quantity} prints`}. ${laxPrintsOnSale} of lax's on sale now${held}.`,
     );
     onOpenChange(false);
     onAdded();

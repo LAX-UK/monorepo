@@ -3,7 +3,7 @@ import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(
-  "LAX system components",
+  "lax system components",
   "Every shared element in every state, at the staff and client densities.",
 );
 

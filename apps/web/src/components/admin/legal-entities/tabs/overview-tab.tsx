@@ -136,7 +136,7 @@ export function LegalEntityOverviewTab({
                 />
               ) : null,
             },
-            { label: "Managed by LAX", value: entity.isLaxManaged ? "Yes" : "No" },
+            { label: "Managed by lax", value: entity.isLaxManaged ? "Yes" : "No" },
             ...(documentCount !== null
               ? [{ label: "Documents", value: documentsOnFile(documentCount, pendingDocCount) }]
               : []),

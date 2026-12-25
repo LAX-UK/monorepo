@@ -156,7 +156,7 @@ export function SheetWhereItIs() {
             chip={CHIPS.sold}
             lead="Sold in the gallery"
             trail=", per Zoho · Wed 4 Nov"
-            note="Zoho's Status changed to Sold. Anything LAX had offered was closed."
+            note="Zoho's Status changed to Sold. Anything lax had offered was closed."
           />
           <WhereItIsSection
             chip={CHIPS.notOffered}

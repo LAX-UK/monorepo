@@ -249,6 +249,14 @@ const NOTIFICATION_TYPE_CONFIG: Record<string, NotificationTypeConfig> = {
     whatsapp: null,
     template: null,
   },
+  /** A maximum lowered to the bid ceiling: told in the product only, under the outbid switch. */
+  bid_amount_capped: {
+    inApp: "outbidInApp",
+    push: null,
+    email: null,
+    whatsapp: null,
+    template: null,
+  },
   /** A maximum bid that stopped at a bidding limit: told in the product only. */
   bid_refused_limit: {
     inApp: "outbidInApp",

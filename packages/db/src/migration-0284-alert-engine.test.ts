@@ -84,6 +84,7 @@ describe("migration 0284 alert engine", () => {
           "sale_registration_decided",
           "bidding_limit_changed",
           "delivery_quote_declined",
+          "bid_amount_capped",
         ].includes(t),
     );
     expect(typesIn(migration)).toEqual(asOf0284);

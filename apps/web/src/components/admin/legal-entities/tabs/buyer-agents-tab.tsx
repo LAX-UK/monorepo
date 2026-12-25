@@ -161,7 +161,7 @@ export function LegalEntityBuyerAgentsTab({ entityId, entityName, overview, canM
       <RelatedRecordsSection
         id="buyer-agents"
         title="Buyer agents"
-        description={`Owners and admins can always bid for ${entityName}. Buyer agents need an authorisation from them or from LAX.`}
+        description={`Owners and admins can always bid for ${entityName}. Buyer agents need an authorisation from them or from lax.`}
         action={
           <StaffButton
             size="sm"

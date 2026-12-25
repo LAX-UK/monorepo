@@ -133,7 +133,11 @@ import { DrizzleZohoCampaignsSuppressionRepository } from "../repositories/drizz
 import type { WorkerDb } from "../workers/types.js";
 
 /** In-app notice types the person's own app switch decides, beyond the mute every notice follows. */
-const PREFERENCE_GOVERNED_NOTICE_TYPES = ["sale_registration_decided", "bidding_limit_changed"];
+const PREFERENCE_GOVERNED_NOTICE_TYPES = [
+  "sale_registration_decided",
+  "bidding_limit_changed",
+  "bid_amount_capped",
+];
 
 export type WorkerRepositories = {
   uploadValidationRepo: IUploadValidationRepository;

@@ -11,7 +11,7 @@ export const adminAccountingReferenceSchema = z
   .trim()
   .min(5)
   .max(128)
-  .regex(/^LAX-[A-Za-z0-9-]+$/, "Enter a LAX reference, e.g. LAX-BID-INV-….");
+  .regex(/^LAX-[A-Za-z0-9-]+$/, "Enter a lax reference, e.g. LAX-BID-INV-….");
 
 /**
  * Finance › Accounting: one tab, an optional reference, a page of documents. The company is not a

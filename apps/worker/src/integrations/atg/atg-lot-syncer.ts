@@ -38,7 +38,7 @@ export type AtgLotSyncerDeps = {
 };
 
 const BID_LOCKED_MESSAGE =
-  "The lot has bids on ATG, so its description, reserve, estimates and opening price can't change. Undo the edit in LAX.";
+  "The lot has bids on ATG, so its description, reserve, estimates and opening price can't change. Undo the edit in lax.";
 
 /**
  * Brings the lots of one sale in line with ATG: creates, updates, adopts and deletes lots and

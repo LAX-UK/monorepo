@@ -48,7 +48,7 @@ export function UserDetailContextRail({
     confirm.ask({
       title: `Impersonate ${entity.displayName}?`,
       description:
-        "You will use LAX as this organisation until you stop impersonating. Do it only to help the client.",
+        "You will use lax as this organisation until you stop impersonating. Do it only to help the client.",
       confirmLabel: "Impersonate",
       stepUpAction: "impersonate a seller",
       run: async () => {
@@ -74,7 +74,7 @@ export function UserDetailContextRail({
     <>
       <Section
         title="Organisations"
-        description="Organisations this client belongs to, with their role. Impersonate one to see LAX as that organisation does."
+        description="Organisations this client belongs to, with their role. Impersonate one to see lax as that organisation does."
         bodyClassName="p-0"
       >
         {organisationsDenied ? (

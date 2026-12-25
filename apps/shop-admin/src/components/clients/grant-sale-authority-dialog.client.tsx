@@ -75,7 +75,7 @@ export function GrantSaleAuthorityDialog({
         open={open}
         onOpenChange={onOpenChange}
         title="Grant sale authority"
-        description="Lets this person sell editions of an artwork through LAX. The grant is recorded with your evidence note."
+        description="Lets this person sell editions of an artwork through lax. The grant is recorded with your evidence note."
         submitLabel={grantButtonLabel(count === null ? null : Number(count))}
         pending={action.pending}
         onSubmit={() => void submit()}

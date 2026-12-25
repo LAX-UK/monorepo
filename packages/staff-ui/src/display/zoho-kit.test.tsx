@@ -102,7 +102,7 @@ const holds: HoldReason[] = [
     id: "size",
     field: "Total_Edition_Quantity",
     message:
-      "Edition size 20 is below the 24 numbers already allocated. LAX keeps 25. Change Total_Edition_Quantity to 24 or more.",
+      "Edition size 20 is below the 24 numbers already allocated. lax keeps 25. Change Total_Edition_Quantity to 24 or more.",
     zohoValue: "20",
     laxValue: "25",
     waitsFor: "zoho_edit",
@@ -111,14 +111,14 @@ const holds: HoldReason[] = [
   {
     id: "frame",
     field: "Frames_Offered",
-    message: "FRN was removed while a basket uses it. LAX keeps offering it to that basket only.",
+    message: "FRN was removed while a basket uses it. lax keeps offering it to that basket only.",
     waitsFor: "basket_closed",
     openedAt: "2026-11-21T10:00:00.000Z",
   },
   {
     id: "original",
     field: "Linked_Original_Artwork",
-    message: "The original is not in LAX yet.",
+    message: "The original is not in lax yet.",
     waitsFor: "original_in_register",
     openedAt: "2026-11-22T10:00:00.000Z",
   },
@@ -127,7 +127,7 @@ const holds: HoldReason[] = [
 describe("HoldCard", () => {
   it("lists every open reason with its Zoho field, and offers only Open in Zoho", () => {
     render(<HoldCard holds={holds} zoho={{ kind: "ready", href: HREF }} />);
-    expect(screen.getByText("Held: LAX is still using its earlier values")).toBeInTheDocument();
+    expect(screen.getByText("Held: lax is still using its earlier values")).toBeInTheDocument();
     const list = screen.getByRole("region", { name: "3 reasons" });
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(3);
@@ -151,16 +151,16 @@ describe("HoldCard", () => {
   it("sends staff to Zoho only when every hold waits for a Zoho edit", () => {
     const zohoOnly = holds.filter((hold) => hold.waitsFor === "zoho_edit");
     expect(holdCardIntro(zohoOnly)).toBe(
-      "Zoho has a change LAX can't apply. Change it in Zoho and the hold clears by itself.",
+      "Zoho has a change lax can't apply. Change it in Zoho and the hold clears by itself.",
     );
     expect(holdCardIntro([...zohoOnly, ...zohoOnly])).toMatch(/^Zoho has 2 changes/);
   });
 
-  it("says there is nothing to do in Zoho for a hold that waits on LAX", () => {
+  it("says there is nothing to do in Zoho for a hold that waits on lax", () => {
     const laxOnly = holds.filter((hold) => hold.id === "frame");
     render(<HoldCard holds={laxOnly} zoho={{ kind: "ready", href: HREF }} />);
     expect(
-      screen.getByText(/LAX is waiting for its own state to change; nothing to do in Zoho\./),
+      screen.getByText(/lax is waiting for its own state to change; nothing to do in Zoho\./),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Change it in Zoho/)).toBeNull();
     expect(screen.getByText("Clears by itself when the basket closes.")).toBeInTheDocument();
@@ -210,7 +210,7 @@ describe("ConflictCard", () => {
     requires: "artwork_register.review",
   };
 
-  it("offers Keep LAX value only, with why, for a code LAX issued", () => {
+  it("offers Keep lax value only, with why, for a code lax issued", () => {
     const onChoose = vi.fn();
     render(
       <StaffTooltipProvider>
@@ -218,16 +218,16 @@ describe("ConflictCard", () => {
           <ConflictCard
             {...base}
             canAcceptZoho={false}
-            setInLaxLine="LAX issued this code, so it stays."
+            setInLaxLine="lax issued this code, so it stays."
             onChoose={onChoose}
           />
         </StaffAccessProvider>
       </StaffTooltipProvider>,
     );
     expect(screen.getByRole("heading", { name: "Needs a decision: stock code" })).toBeVisible();
-    expect(screen.getByText("LAX issued this code, so it stays.")).toBeInTheDocument();
+    expect(screen.getByText("lax issued this code, so it stays.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Accept Zoho value" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Keep LAX value" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keep lax value" }));
     expect(onChoose).toHaveBeenCalledWith("kept_lax");
   });
 
@@ -287,7 +287,7 @@ describe("CatalogueChanges", () => {
 
 describe("the kit's shared words", () => {
   it("are the one copy of the decision labels and the field-list join", () => {
-    expect(KEEP_LAX_LABEL).toBe("Keep LAX value");
+    expect(KEEP_LAX_LABEL).toBe("Keep lax value");
     expect(ACCEPT_ZOHO_LABEL).toBe("Accept Zoho value");
     expect(joinLabels([])).toBe("");
     expect(joinLabels(["Title"])).toBe("title");

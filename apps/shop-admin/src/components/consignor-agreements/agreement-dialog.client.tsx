@@ -172,7 +172,7 @@ export function AgreementDialog({
         description={
           agreement
             ? `Saves version ${agreement.version + 1} with these terms. Version ${agreement.version} is kept in the history.`
-            : `What ${consignorName} agreed LAX may sell, where and on what terms.`
+            : `What ${consignorName} agreed lax may sell, where and on what terms.`
         }
         submitLabel={agreement ? "Save new version" : "Add agreement"}
         pending={write.pending || upload.state === "uploading"}
@@ -183,7 +183,7 @@ export function AgreementDialog({
         <ChoiceFieldset
           id={fieldId("places")}
           legend={AGREEMENT_FIELD_LABELS.places}
-          description="Where LAX may offer their works."
+          description="Where lax may offer their works."
           error={errors.places}
         >
           {CONSIGNMENT_PLACES.map((place) => (

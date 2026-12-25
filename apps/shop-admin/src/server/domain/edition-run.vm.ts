@@ -36,7 +36,7 @@ type MainSpec = Exclude<AdminEditionRunSpec, { type: "proof" | "companion" | "se
 function mainLabel(spec: MainSpec): string {
   switch (spec.type) {
     case "lax_standard":
-      return "LAX standard 24";
+      return "lax standard 24";
     case "custom_limited":
       return `Custom ${spec.size}`;
     case "open":
@@ -60,7 +60,7 @@ function count(value: number, one: string, many: string): string {
 export function openRatioText(ratio: { buyer: number; artist: number; lax: number }): string {
   const total = ratio.buyer + ratio.artist + ratio.lax;
   const every = total === 1 ? "every new print" : `every ${total} new prints`;
-  return `${ratio.buyer} buyer of the original, ${ratio.artist} artist, ${ratio.lax} LAX in ${every}`;
+  return `${ratio.buyer} buyer of the original, ${ratio.artist} artist, ${ratio.lax} lax in ${every}`;
 }
 
 function mainSummary(spec: MainSpec): string {
@@ -69,26 +69,26 @@ function mainSummary(spec: MainSpec): string {
   const size = spec.type === "lax_standard" ? 24 : spec.size;
   const name =
     spec.type === "lax_standard"
-      ? `LAX standard: limited edition of ${size}`
+      ? `lax standard: limited edition of ${size}`
       : `Custom limited edition of ${size}`;
   if (!allocation) return name;
   return [
     name,
     count(allocation.buyer, "buyer", "buyers"),
     `${allocation.artist} artist`,
-    `${allocation.lax} LAX`,
+    `${allocation.lax} lax`,
   ].join(" · ");
 }
 
 /** "Custom limited edition of 40 · 0 buyers · 30 artist · 10 LAX", for the editor. */
 export function runSummaryText(spec: AdminEditionRunSpec): string {
   if (spec.type === "proof") {
-    const owner = spec.owner === "artist" ? "the artist" : "LAX";
+    const owner = spec.owner === "artist" ? "the artist" : "lax";
     return `${PROOF_PLURAL[spec.proofType]}, ${spec.size} · owned by ${owner}`;
   }
   if (spec.type === "companion") return `Companion listing · ${mainSummary(spec.run)}`;
   if (spec.type === "set_apart") {
-    return `One print sold on its own · owned by ${spec.owner === "artist" ? "the artist" : "LAX"}`;
+    return `One print sold on its own · owned by ${spec.owner === "artist" ? "the artist" : "lax"}`;
   }
   return mainSummary(spec);
 }
@@ -162,7 +162,7 @@ export function printStatus(status: AdminRunPrint["status"]): {
 
 const PRINT_OWNER: Record<AdminRunPrint["owner"], string> = {
   artist: "Artist",
-  lax: "LAX",
+  lax: "lax",
   buyer: "Buyer entitlement",
 };
 
@@ -219,7 +219,7 @@ function collectorFacts(stock: Stock): StatItem[] {
             id: "held-for-collector",
             label: "Held for the collector",
             value: held,
-            hint: "LAX's until the original sells",
+            hint: "lax's until the original sells",
           },
         ]
       : []),
@@ -241,7 +241,7 @@ function collectorFacts(stock: Stock): StatItem[] {
 export function batchSplitInFull(
   batch: Pick<AdminStockBatch, "buyerCount" | "artistCount" | "laxCount">,
 ): string {
-  return `${batch.buyerCount} buyer of the original, ${batch.artistCount} artist, ${batch.laxCount} LAX`;
+  return `${batch.buyerCount} buyer of the original, ${batch.artistCount} artist, ${batch.laxCount} lax`;
 }
 
 /**
@@ -254,7 +254,7 @@ export function batchHeldText(
   collectorKnown: boolean,
 ): string | null {
   if (batch.heldForBuyerCount === 0) return null;
-  return `${batch.heldForBuyerCount} ${collectorKnown ? "held at the time" : "held by LAX"}`;
+  return `${batch.heldForBuyerCount} ${collectorKnown ? "held at the time" : "held by lax"}`;
 }
 
 /** "2 prints on sale", shown while 3 or fewer are on sale; null otherwise. */
@@ -341,7 +341,7 @@ export function factsListLabel(run: AdminArtworkRunSummary | null): string | nul
 const HOLDER_NAMES = {
   original_buyer_entitlement: "the buyer of the original",
   artist: "the artist",
-  lax: "LAX",
+  lax: "lax",
 } as const;
 
 /**

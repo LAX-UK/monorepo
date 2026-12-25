@@ -515,6 +515,8 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
   ]),
   /** an absentee maximum bid at the ceiling: the channel and money only. */
   "bid.amount_capped_at_ceiling": new Set(["channel", "ceiling"]),
+  /** an invoice held back because the hammer is above the lot's ceiling: money and ids only. */
+  "bid.invoice_refused_above_ceiling": new Set(["lot_id", "hammer", "ceiling"]),
   /** Automatic or self-service status progression (Stripe, KYC, org submit, etc.). */
   "legal_entity.lifecycle_progressed": new Set([
     "from_status",

@@ -242,7 +242,7 @@ export function usePersonActions(access: PersonActionAccess) {
       ask({
         title: `Reset ${person.name}'s two-step verification?`,
         description:
-          "Only after you have checked who they are. Their authenticator app and backup codes stop working, they are signed out on every device, and we email them that LAX support reset it.",
+          "Only after you have checked who they are. Their authenticator app and backup codes stop working, they are signed out on every device, and we email them that lax support reset it.",
         confirmLabel: "Reset two-step verification",
         tone: "danger",
         reason: {
@@ -263,7 +263,7 @@ export function usePersonActions(access: PersonActionAccess) {
       ask({
         title: `Cancel ${person.name}'s email change?`,
         description:
-          "The link already emailed to the new address stops working and the address stays as it is. Any sessions ended when the change started stay ended. We tell them by email that LAX staff cancelled it.",
+          "The link already emailed to the new address stops working and the address stays as it is. Any sessions ended when the change started stay ended. We tell them by email that lax staff cancelled it.",
         confirmLabel: "Cancel email change",
         cancelLabel: "Keep it",
         reason: {

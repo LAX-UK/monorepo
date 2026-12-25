@@ -92,7 +92,7 @@ describe("staff tokens", () => {
     for (const name of colours) expect(token(`color-staff-${name}`)).toMatch(/^light-dark\(/);
   });
 
-  it("reads every shared value from the LAX system layer", () => {
+  it("reads every shared value from the lax system layer", () => {
     const refs = [...css.matchAll(/var\(--(lax-[\w-]+)\)/g)].map((m) => m[1] ?? "");
     expect(refs.length).toBeGreaterThan(60);
     for (const ref of refs) expect(declared(laxRoot, ref), ref).toBeDefined();
@@ -227,7 +227,7 @@ describe("the staff colour bridge (TCM-7)", () => {
     }
   });
 
-  it("aliases the LAX system layer only: no colour of its own", () => {
+  it("aliases the lax system layer only: no colour of its own", () => {
     expect(scoped.size).toBeGreaterThan(30);
     for (const [name, value] of scoped) {
       const ref = /^var\(--(lax-[\w-]+)\)$/.exec(value)?.[1];

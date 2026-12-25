@@ -205,7 +205,7 @@ export function LeadList({
   return (
     <ListPage<AdminLeadSummary>
       title="Leads"
-      description="People who checked out or enquired without a lax account. A lead moves to Joined LAX when they open an account with the same email."
+      description="People who checked out or enquired without a lax account. A lead moves to Joined lax when they open an account with the same email."
       Link={ListLink}
       listKey="leads"
       {...releaseAlertMetricStrip(releaseAlerts)}

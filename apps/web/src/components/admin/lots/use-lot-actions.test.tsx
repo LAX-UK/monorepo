@@ -519,7 +519,7 @@ describe("useLotActions", () => {
       render(<Harness target={{ ...lot, status: "ended", laxArtReturn: linked }} />);
       fireEvent.click(screen.getByRole("button", { name: "Return to lax art…" }));
       expect(
-        screen.getByText(/If it was never listed there, only the LAX register is updated/),
+        screen.getByText(/If it was never listed there, only the lax register is updated/),
       ).toBeVisible();
     });
 
@@ -532,7 +532,7 @@ describe("useLotActions", () => {
       fireEvent.click(screen.getByRole("button", { name: "Return to lax art…" }));
       fireEvent.click(screen.getByRole("button", { name: "Return to lax art" }));
       await waitFor(() =>
-        expect(notifySuccess).toHaveBeenCalledWith("Blue Interior is back in the LAX register"),
+        expect(notifySuccess).toHaveBeenCalledWith("Blue Interior is back in the lax register"),
       );
       expect(notifySuccess).not.toHaveBeenCalledWith(expect.stringContaining('draft"'));
       expect(notifySuccessDescription).toHaveBeenCalledWith(

@@ -219,7 +219,7 @@ export function ProofListingDialog({
                 <ChoiceRow
                   htmlFor="proof-owner-lax"
                   control={<StaffRadio id="proof-owner-lax" value="lax" />}
-                  label="LAX"
+                  label="lax"
                 />
               </StaffRadioGroup>
             </ChoiceFieldset>

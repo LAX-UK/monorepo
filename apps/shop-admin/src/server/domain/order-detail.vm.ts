@@ -50,7 +50,7 @@ const FULFILMENT_OPTION_LABELS: Record<string, string> = {
   uk_insured_delivery: "UK insured delivery",
   collect_new_cavendish: "Collect from New Cavendish Street",
   collect_brunswick: "Collect from Brunswick",
-  lax_storage: "LAX storage",
+  lax_storage: "lax storage",
   international_quotation: "International (quoted)",
 };
 
@@ -443,7 +443,7 @@ export function refundRowContext(
   line: OrderLine | undefined,
   printLabel: string | null = null,
 ): string {
-  const origin = refund.settledOutside ? "Refunded outside LAX" : refundSourceLabel(refund.source);
+  const origin = refund.settledOutside ? "Refunded outside lax" : refundSourceLabel(refund.source);
   const subject = line
     ? [orderLineLabel(line), printLabel].filter(Boolean).join(" for ")
     : refund.purpose === "delivery"
@@ -618,7 +618,7 @@ function describeActivity(entry: AdminOrderDetail["activity"][number]): {
       const reference = text(detail.reference);
       const reason = text(detail.reason);
       return {
-        title: `Refund of ${money(detail.amountPence) ?? "an amount"} marked as refunded outside LAX`,
+        title: `Refund of ${money(detail.amountPence) ?? "an amount"} marked as refunded outside lax`,
         ...(reference || reason
           ? {
               detail: [reference ? `Reference ${reference}` : null, reason]

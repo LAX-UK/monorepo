@@ -62,8 +62,8 @@ export type LotSellerProceedsModel =
 export const NOTES = {
   recalculated:
     "Recalculated under the signed agreement. This payment was raised before the change. The seller is paid under the agreement; the buyer's invoice is unchanged.",
-  atg: "Sold through ATG. LAX doesn't pay ATG sales automatically. Follow the ATG settlement runbook with these figures.",
-  laxOwned: "LAX's own stock. The whole hammer stays with LAX and nothing is paid out.",
+  atg: "Sold through ATG. lax doesn't pay ATG sales automatically. Follow the ATG settlement runbook with these figures.",
+  laxOwned: "lax's own stock. The whole hammer stays with lax and nothing is paid out.",
   reawarded:
     "Re-awarded to the next bidder at a new hammer. The seller is paid on the new sale under the same agreement.",
   refunded:
@@ -192,7 +192,7 @@ export function buildLotSellerProceeds(facts: LotSellerProceedsDto | null): LotS
   let action: ProceedsAction = null;
   let note = noteFor(status, terms);
   if (status.kind === "settle_by_hand" && facts.settledOutsideAt) {
-    note = `${NOTES.atg} Marked as settled outside LAX ${formatStaffDateTime(facts.settledOutsideAt)}.`;
+    note = `${NOTES.atg} Marked as settled outside lax ${formatStaffDateTime(facts.settledOutsideAt)}.`;
   } else if (status.kind === "settle_by_hand") action = "mark_settled_outside";
   else if (
     status.kind === "held" &&

@@ -16,7 +16,7 @@ const ACTION_LABELS: Record<string, string> = {
   full_refund_edition_reversal: "Edition returned after a full refund",
   retry_refund: "Refund sent again",
   retry_checkout_cleanup: "Held order put back in the checkout clean-up",
-  refund_settled_outside: "Refund marked as refunded outside LAX",
+  refund_settled_outside: "Refund marked as refunded outside lax",
   cancel_after_possession: "Order cancelled after delivery",
   return_in_transit: "Return marked in transit",
   return_received: "Return received",
@@ -196,10 +196,10 @@ export type AuditActor = {
 };
 
 const SYSTEM_ACTORS: Record<string, string> = {
-  "system:shop-scheduler": "LAX scheduler",
+  "system:shop-scheduler": "lax scheduler",
   "system:stripe-webhook": "Payment provider",
   "system:stripe-connect": "Payment provider",
-  "system:identity-purge": "LAX scheduler",
+  "system:identity-purge": "lax scheduler",
 };
 
 /** Subject prefixes written by scripts, seeds and the ops CLI: none of them is a person's account. */

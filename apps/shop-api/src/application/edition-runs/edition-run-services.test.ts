@@ -635,7 +635,7 @@ describe("Open editions: the collector's share", () => {
       newRun(context, "stray", {
         spec: { type: "lax_standard", ratio: { buyer: 1, artist: 1, lax: 1 } } as never,
       }),
-    ).rejects.toThrow("A LAX standard run takes no ratio");
+    ).rejects.toThrow("A lax standard run takes no ratio");
     await expect(
       newRun(context, "stray-open", {
         spec: { type: "open", ratio: { buyer: 1, artist: 1, lax: 1 }, size: 10 } as never,

@@ -179,7 +179,7 @@ describe("granting sale authority", () => {
       within(screen.getByRole("listbox")).getByRole("option", { name: /^3 editions/ }),
     );
     expect(within(dialog()).getByRole("status")).toHaveTextContent(
-      "Ada Lovelace may list up to 3 editions of Vessel Study for sale through LAX.",
+      "Ada Lovelace may list up to 3 editions of Vessel Study for sale through lax.",
     );
   });
 });

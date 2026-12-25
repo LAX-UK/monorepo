@@ -159,7 +159,7 @@ describe("presentZohoMirror", () => {
       name: "Zoho: Zoho dry run, details",
     });
     expect(line(view)).toBe(
-      "Zoho dry run · LAX worked out what it would send and wrote nothing to Zoho.",
+      "Zoho dry run · lax worked out what it would send and wrote nothing to Zoho.",
     );
   });
 

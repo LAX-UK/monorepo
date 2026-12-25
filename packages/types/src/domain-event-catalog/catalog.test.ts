@@ -159,6 +159,25 @@ describe("DOMAIN_EVENT_REGISTRY", () => {
     ]);
   });
 
+  it("records an invoice held back above the ceiling, from the API or the worker", () => {
+    const payload = { lot_id: "lot-1", hammer: "100000000.01", ceiling: "100000000.00" };
+    expect(parseDomainEventPayload("bid.invoice_refused_above_ceiling", 1, payload).ok).toBe(true);
+    const { hammer: _hammer, ...withoutHammer } = payload;
+    expect(parseDomainEventPayload("bid.invoice_refused_above_ceiling", 1, withoutHammer).ok).toBe(
+      false,
+    );
+    expect(
+      parseDomainEventPayload("bid.invoice_refused_above_ceiling", 1, {
+        ...payload,
+        buyer_email: "x@example.com",
+      }).ok,
+    ).toBe(false);
+    expect(DOMAIN_EVENT_REGISTRY["bid.invoice_refused_above_ceiling"]?.producers).toEqual([
+      "apps/api",
+      "apps/worker",
+    ]);
+  });
+
   it.each(["organisation", "authorisation_total"] as const)(
     "records only the room left on the lot for a shared %s limit, never its total",
     (kind) => {

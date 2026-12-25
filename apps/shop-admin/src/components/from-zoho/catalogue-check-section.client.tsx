@@ -51,7 +51,7 @@ function CatalogueRun({ title, run }: { title: string; run: AdminCatalogueCheckR
       {run.wouldIssue.length > 0 ? (
         <div className="flex min-w-0 flex-col gap-2">
           <h4 className="font-staff text-staff-sm font-semibold text-staff-fg">
-            Codes LAX would issue
+            Codes lax would issue
           </h4>
           <ul className="divide-y divide-staff-line-subtle rounded-staff-md border border-staff-line-subtle">
             {run.wouldIssue.map((row) => (
@@ -98,8 +98,8 @@ export function CatalogueCheckSection({
           Print runs and originals from Zoho
         </h2>
         <p className="max-w-prose text-staff-sm text-staff-muted">
-          A dry run of Zoho as the catalogue master: what LAX would add, update or hold, and the
-          codes it would issue. Nothing is applied in LAX or written to Zoho.
+          A dry run of Zoho as the catalogue master: what lax would add, update or hold, and the
+          codes it would issue. Nothing is applied in lax or written to Zoho.
         </p>
       </div>
       {incremental || nightly ? (

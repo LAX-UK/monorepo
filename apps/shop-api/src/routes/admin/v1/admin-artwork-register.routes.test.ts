@@ -241,7 +241,7 @@ describe("From Zoho queue routes", () => {
     );
     expect(response.json().consignors).toEqual([
       { value: "none", label: "Not set", count: 2 },
-      { value: "lax", label: "LAX owns this work", count: 1 },
+      { value: "lax", label: "lax owns this work", count: 1 },
     ]);
     const unknown = await app.inject({
       method: "GET",
@@ -301,7 +301,7 @@ describe("From Zoho queue routes", () => {
       expect(countConsignors).toHaveBeenCalledWith(scope);
       expect(response.json().consignors).toEqual([
         { value: "none", label: "Not set", count: 2 },
-        { value: "lax", label: "LAX owns this work", count: 1 },
+        { value: "lax", label: "lax owns this work", count: 1 },
         { value: MINE, label: "Ivo Marren", count: 1 },
       ]);
       await app.close();
@@ -419,7 +419,7 @@ describe("From Zoho queue routes", () => {
       payload: { resolution: "accepted_zoho" },
     });
     expect(response.statusCode).toBe(status);
-    expect(response.json().message).toMatch(/stock code|LAX/);
+    expect(response.json().message).toMatch(/stock code|lax/);
     await app.close();
   });
 

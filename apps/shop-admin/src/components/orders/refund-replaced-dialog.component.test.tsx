@@ -152,7 +152,7 @@ describe("RefundReplacedDialog", () => {
 describe("a failed refund's actions", () => {
   afterEach(cleanup);
 
-  it("lists Replaced by another refund beside Retry and Mark as refunded outside LAX", () => {
+  it("lists Replaced by another refund beside Retry and Mark as refunded outside lax", () => {
     render(
       <FailedRefundActions
         refundId={FAILED}
@@ -163,7 +163,7 @@ describe("a failed refund's actions", () => {
       />,
     );
     expect(screen.getByRole("button", { name: /Retry refund of £60\.00/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /as refunded outside LAX/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /as refunded outside lax/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /as replaced by another refund/ }));
     expect(screen.getByRole("dialog", { name: "Replaced by another refund" })).toBeInTheDocument();
   });

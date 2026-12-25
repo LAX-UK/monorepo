@@ -158,7 +158,7 @@ export function OrderDetailView({
           The customer has not been refunded. The artist's payout for a cancelled item stays held
           until its refund goes through.
           {permissions.refund
-            ? " Retry it from the Refunds list below, mark it as refunded outside LAX if the customer was refunded another way, or close it as replaced if you refunded them again here."
+            ? " Retry it from the Refunds list below, mark it as refunded outside lax if the customer was refunded another way, or close it as replaced if you refunded them again here."
             : ""}
         </Notice>
       ) : null}
@@ -332,7 +332,7 @@ export function OrderDetailView({
                         </div>
                         <div className="flex shrink-0 items-center">
                           {refund.settledOutside ? (
-                            <StatusBadge tone="success">Refunded outside LAX</StatusBadge>
+                            <StatusBadge tone="success">Refunded outside lax</StatusBadge>
                           ) : refund.replacedBy ? (
                             <StatusBadge tone="neutral">Replaced by another refund</StatusBadge>
                           ) : (

@@ -260,7 +260,7 @@ export function tryAgainCopy(row: Pick<AccountingStaffRow, "reference" | "locked
   description: string;
   confirmLabel: string;
 } {
-  const same = `It is sent again as the same document, under the same LAX reference ${row.reference}. No new document is made.`;
+  const same = `It is sent again as the same document, under the same lax reference ${row.reference}. No new document is made.`;
   return {
     title: `Try ${row.reference} again?`,
     description: row.lockedPeriod ? `${ACCOUNTING_LOCKED_PERIOD_TEXT} ${same}` : same,
@@ -283,7 +283,7 @@ export function releaseCopy(
 } {
   return {
     title: `Release ${row.reference}?`,
-    description: `Release it once the reason it is parked is settled. It is checked against what ${source} holds now and queued for Books under the same LAX reference ${row.reference}. If the reason is not settled, nothing changes.`,
+    description: `Release it once the reason it is parked is settled. It is checked against what ${source} holds now and queued for Books under the same lax reference ${row.reference}. If the reason is not settled, nothing changes.`,
     confirmLabel: "Release",
   };
 }

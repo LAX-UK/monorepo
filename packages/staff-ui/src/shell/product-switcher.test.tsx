@@ -88,7 +88,7 @@ describe("ProductMark in the switcher", () => {
     expect(screen.getByTestId("staff-mark")).toHaveAttribute("height", "18");
   });
 
-  it("draws Bid's own mark for Bid admin and the plain LAX mark for lax admin", () => {
+  it("draws Bid's own mark for Bid admin and the plain lax mark for lax admin", () => {
     const bid = productFor("bid-admin");
     const { unmount } = render(<ProductMark product={bid} />);
     const bidMark = screen.getByTestId("staff-mark");
@@ -102,7 +102,7 @@ describe("ProductMark in the switcher", () => {
     expect(laxMark).toHaveAttribute("viewBox", LAX_MARK.viewBox);
   });
 
-  it("names lax admin 'Admin' visibly, because the mark already says LAX, and keeps the full accessible name", () => {
+  it("names lax admin 'Admin' visibly, because the mark already says lax, and keeps the full accessible name", () => {
     const lax = productFor("lax-admin");
     render(<ProductSwitcher current={lax} products={[lax]} />);
 

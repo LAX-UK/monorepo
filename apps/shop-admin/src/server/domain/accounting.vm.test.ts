@@ -64,7 +64,7 @@ describe("accounting URL state", () => {
     });
   });
 
-  it("flags text that is not a LAX reference", () => {
+  it("flags text that is not a lax reference", () => {
     expect(accountingRequest({ reference: "hello" }).referenceError).toBe(true);
     expect(isLaxReference("LAX-ART-INV-9")).toBe(true);
     expect(isLaxReference("LAX-")).toBe(false);
