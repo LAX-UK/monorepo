@@ -1,14 +1,18 @@
+import { LARGE_BID_CONFIRMATION_TTL_MS } from "@auction/bidding-runtime";
 import type { ITransactionRunner } from "@auction/persistence/interfaces";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BID_LARGE_CONFIRMATION_PURGE_MARGIN_MS,
-  LARGE_BID_CONFIRMATION_TTL_MS,
   bidLargeConfirmationPurgeCutoff,
   purgeBidLargeConfirmations,
 } from "./purge-bid-large-confirmations.js";
 
 const log = { info: vi.fn(), warn: vi.fn() };
 const DAY_MS = 86_400_000;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 /** A runner whose transactions each delete the next number of rows in `batches`. */
 function runnerDeleting(batches: number[]) {
@@ -32,20 +36,24 @@ describe("bidLargeConfirmationPurgeCutoff", () => {
     );
   });
 
-  it("keeps a token for at least a day after it expires", () => {
+  it("puts the default cut-off more than a day behind the token expiry", () => {
     expect(BID_LARGE_CONFIRMATION_PURGE_MARGIN_MS).toBeGreaterThanOrEqual(DAY_MS);
     const usedAt = new Date(now.getTime() - LARGE_BID_CONFIRMATION_TTL_MS - DAY_MS + 1);
     expect(usedAt < bidLargeConfirmationPurgeCutoff(now)).toBe(false);
   });
 
-  it("treats only rows strictly older than the cut-off as due", () => {
-    const cutoff = bidLargeConfirmationPurgeCutoff(now);
-    expect(new Date(cutoff.getTime() - 1) < cutoff).toBe(true);
-  });
-
   it("refuses a margin under one day or one that is not a number", () => {
     expect(() => bidLargeConfirmationPurgeCutoff(now, DAY_MS - 1)).toThrow(RangeError);
     expect(() => bidLargeConfirmationPurgeCutoff(now, Number.NaN)).toThrow(RangeError);
+  });
+
+  it("refuses a TTL that is negative or not a finite number", () => {
+    expect(() => bidLargeConfirmationPurgeCutoff(now, DAY_MS, -1)).toThrow(RangeError);
+    expect(() => bidLargeConfirmationPurgeCutoff(now, DAY_MS, Number.NaN)).toThrow(RangeError);
+    expect(() => bidLargeConfirmationPurgeCutoff(now, DAY_MS, Number.POSITIVE_INFINITY)).toThrow(
+      RangeError,
+    );
+    expect(() => bidLargeConfirmationPurgeCutoff(now, DAY_MS, 0)).not.toThrow();
   });
 
   it("uses the TTL given, so a longer TTL moves the cut-off back", () => {
