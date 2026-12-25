@@ -20,6 +20,11 @@ export type ImageSlide = {
   src: string;
   /** The original file; swapped in once the picture is zoomed past its fitted size. */
   zoomSrc?: string;
+  /**
+   * A small copy for the strip of thumbnails. Without it the strip draws `src`, so a page with
+   * many pictures should pass one: every thumbnail is requested as soon as the viewer opens.
+   */
+  thumbSrc?: string;
   /** Read to screen readers on every change. Empty only for a decorative picture. */
   alt: string;
   /** The picture's own pixels; lets the stage lay out before the file arrives. */
