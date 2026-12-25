@@ -28,7 +28,7 @@ export type ArtworkViewerBinding = {
 
 /**
  * The page's side of the viewer: which picture is open, and the call that opens it. It holds
- * only state, so it is safe in a page's own code (the morph loads with the viewer's chunk); the viewer itself stays in its
+ * only state, so it is safe in a page's own code: the viewer and its opening morph stay in the
  * lazy chunk. `open` loads that chunk if it is not already there (`preloadArtworkViewer` on hover,
  * focus or touch does it ahead of time) and waits for the viewer to be on the page, so the morph
  * starts with the viewer ready to draw.

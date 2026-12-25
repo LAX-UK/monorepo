@@ -50,7 +50,7 @@ function useElementSize(): [Size, (node: HTMLElement | null) => void] {
 /**
  * The surface the picture lives on: a labelled region that the engine turns pointer movement on
  * into zoom, pan and swipes. The picture sits in a box between the chrome's top and bottom, on one
- * transformed layer; the box clips, so a zoomed picture stays between the chrome and the caption and strip and never runs under them. What it shows is its slide kind's own `Content`.
+ * transformed layer; the box clips (nothing focusable sits inside it, so no focus outline is cut off), so a zoomed picture stays between the chrome and the caption and strip and never runs under them. What it shows is its slide kind's own `Content`.
  */
 export function ViewerStage({
   slide,

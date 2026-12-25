@@ -131,8 +131,10 @@ type QuickLookBodyProps = {
   deckDirection: DeckDirection;
   imageIndex: number;
   onImageIndexChange: (index: number) => void;
-  /** Opens the full-screen viewer, growing from the hero picture. */
-  /** The picture to grow from, and the hero button, which focus returns to when the viewer closes. */
+  /**
+   * Opens the full-screen viewer, growing from the hero picture; also given the hero button, which
+   * focus returns to when the viewer closes.
+   */
   onHeroClick: (hero: HTMLElement, opener: HTMLElement) => void;
   deckNav?: ReactNode;
 };

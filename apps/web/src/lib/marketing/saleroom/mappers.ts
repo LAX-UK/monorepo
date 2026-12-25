@@ -14,7 +14,6 @@ import type {
   SaleLotCardVM,
   SaleOverviewVM,
 } from "@/lib/marketing/saleroom/view-models";
-import { toDayMediaSlides } from "@/lib/media/day-media-slides";
 import { lotImagePreview } from "@/lib/media/lot-image-preview";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
 import { formatSaleLotsLabel } from "@/lib/sale-list-row";
@@ -406,7 +405,11 @@ function buildDayGalleryItems(sale: Sale): SaleDayMedia[] {
   });
 }
 
-export function mapSaleToDayGalleryVM(sale: Sale): DayGalleryVM | null {
+/**
+ * The day gallery's items. The viewer's slides are added by the page's loader (`saleroom-page.vm`),
+ * not here: this module is re-exported to client code, which must not pick up the slide builders.
+ */
+export function mapSaleToDayGalleryVM(sale: Sale): Omit<DayGalleryVM, "slides"> | null {
   if (sale.status !== "ended" || !isSaleroomDeliveryMode(sale.deliveryMode)) {
     return null;
   }
@@ -422,6 +425,5 @@ export function mapSaleToDayGalleryVM(sale: Sale): DayGalleryVM | null {
       alt: item.alt?.trim() ? item.alt.trim() : `${sale.title} — auction day photo ${photoN}`,
     };
   });
-  const slides = toDayMediaSlides(items, (i) => `${sale.title} — auction day photo ${i + 1}`);
-  return { saleTitle: sale.title, items, slides };
+  return { saleTitle: sale.title, items };
 }

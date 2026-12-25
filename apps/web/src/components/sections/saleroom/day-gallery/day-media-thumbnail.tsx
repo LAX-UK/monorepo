@@ -17,7 +17,10 @@ export type DayMediaThumbnailProps = {
   variant?: DayMediaThumbnailVariant;
   /** Pointer or focus arrives: a chance to fetch what opening will need. */
   onIntent?: () => void;
-  /** Receives the thumbnail's picture, which the viewer grows from, and its button, which focus returns to. */
+  /**
+   * Receives the thumbnail's picture, which the viewer grows from, and its button, which focus
+   * returns to.
+   */
   onClick: (picture: HTMLElement | null, opener: HTMLElement) => void;
 };
 

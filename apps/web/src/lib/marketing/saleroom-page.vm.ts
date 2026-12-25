@@ -63,6 +63,7 @@ import type {
   SaleLotCardVM,
   SaleOverviewVM,
 } from "@/lib/marketing/saleroom/view-models";
+import { toDayMediaSlides } from "@/lib/media/day-media-slides";
 import type { PublicSaleroomSessionStatus } from "@/lib/saleroom/public-session-status";
 import { salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
@@ -256,7 +257,15 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
         ...(atgMarker ? { platformMarker: atgMarker } : {}),
       }
     : heroBase;
-  const dayGalleryVM = mapSaleToDayGalleryVM(bundle.sale);
+  const dayGallery = mapSaleToDayGalleryVM(bundle.sale);
+  // The viewer's slides are built here, on the server, so no slide code ships to the sale page.
+  const dayGalleryVM: DayGalleryVM | null = dayGallery && {
+    ...dayGallery,
+    slides: toDayMediaSlides(
+      dayGallery.items,
+      (i) => `${dayGallery.saleTitle} — auction day photo ${i + 1}`,
+    ),
+  };
   const showDayGallery = dayGalleryVM !== null;
   const pressCoverageItems = mapSaleToPressCoverageVM(bundle.sale);
   const showPressSection = pressCoverageItems !== null && pressCoverageItems.length > 0;
