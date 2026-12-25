@@ -110,6 +110,14 @@ export const UNDER_HEADER =
  */
 export const AFTER_PICTURE_TITLE = "pt-8 md:pt-10";
 
+/**
+ * `AFTER_PICTURE_TITLE`, but only while the title band just before the element is a photo or
+ * object band whose picture has not failed. Written out in full so Tailwind finds it; the
+ * values must stay equal to `AFTER_PICTURE_TITLE`.
+ */
+export const AFTER_LIVE_PICTURE_TITLE =
+  "[header:is([data-variant=photo],[data-variant=object]):not(:has([data-title-picture-failed]))~&]:pt-8 md:[header:is([data-variant=photo],[data-variant=object]):not(:has([data-title-picture-failed]))~&]:pt-10";
+
 /** The picture frames: the photo fills the band, the object sits whole on the mat. */
 export const PHOTO_FRAME = "absolute inset-0 -z-10";
 export const MEDIA_FRAME = "absolute inset-0 -z-20 size-full";
