@@ -1,4 +1,5 @@
 import { LAX_IMAGE_ROUTE_HOSTS } from "@/lib/media/bid-image-hosts";
+import { isOptimisable, nextImageUrl } from "@auction/marketing-ui/media/next-image-src-set";
 
 /**
  * The picture the viewer shows while fitted to the screen. The original file can be many
@@ -9,16 +10,14 @@ import { LAX_IMAGE_ROUTE_HOSTS } from "@/lib/media/bid-image-hosts";
 /** One of the app's `images.deviceSizes`, wide enough for a full-screen picture. */
 const FITTED_WIDTH = 1920;
 
-/** The image route's default quality. */
-const FITTED_QUALITY = 75;
-
 /**
- * A source the image route will serve: a path on this site, or a picture on a host LAX hosts
- * pictures on. Any other host is refused by the route (see `images.remotePatterns` in
- * `next.config.ts`), so such a picture is shown as it is rather than risk a broken one.
+ * A source to resize: a path on this site, or a picture on a host LAX hosts pictures on. The
+ * route also serves the other hosts it allows (`images.remotePatterns` in `next.config.ts`), but
+ * those pictures belong to others and are shown as they are; only LAX's own are resized here.
  */
 function canResize(src: string): boolean {
-  if (src.startsWith("/")) return !src.startsWith("//") && !src.endsWith(".svg");
+  if (!isOptimisable(src)) return false;
+  if (src.startsWith("/")) return true;
   try {
     const url = new URL(src);
     return url.protocol === "https:" && LAX_IMAGE_ROUTE_HOSTS.has(url.hostname);
@@ -34,5 +33,5 @@ function canResize(src: string): boolean {
  */
 export function fittedSrc(original: string, width: number | undefined): string | null {
   if (width === undefined || width <= FITTED_WIDTH || !canResize(original)) return null;
-  return `/_next/image?url=${encodeURIComponent(original)}&w=${FITTED_WIDTH}&q=${FITTED_QUALITY}`;
+  return nextImageUrl(original, FITTED_WIDTH);
 }

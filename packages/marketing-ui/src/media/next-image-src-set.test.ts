@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextImageSrcSet } from "./next-image-src-set.js";
+import { isOptimisable, nextImageSrcSet, nextImageUrl } from "./next-image-src-set.js";
 
 const WIDTHS = [256, 384, 640, 828] as const;
 
@@ -52,5 +52,26 @@ describe("nextImageSrcSet", () => {
     ]) {
       expect(nextImageSrcSet(src, WIDTHS)).toBe("");
     }
+  });
+});
+
+describe("nextImageUrl", () => {
+  it("names one resized file, at the default quality unless told otherwise", () => {
+    expect(nextImageUrl("/uploads/a b.jpg", 1920)).toBe(
+      "/_next/image?url=%2Fuploads%2Fa%20b.jpg&w=1920&q=75",
+    );
+    expect(nextImageUrl("https://cdn.example/a.jpg", 640, { quality: 60 })).toBe(
+      "/_next/image?url=https%3A%2F%2Fcdn.example%2Fa.jpg&w=640&q=60",
+    );
+  });
+});
+
+describe("isOptimisable", () => {
+  it("accepts http(s) addresses and site paths, and refuses the rest", () => {
+    expect(isOptimisable("https://cdn.example/a.jpg")).toBe(true);
+    expect(isOptimisable("/uploads/a.jpg")).toBe(true);
+    expect(isOptimisable("//cdn.example/a.jpg")).toBe(false);
+    expect(isOptimisable("/logo.svg")).toBe(false);
+    expect(isOptimisable("data:image/png;base64,AAAA")).toBe(false);
   });
 });
