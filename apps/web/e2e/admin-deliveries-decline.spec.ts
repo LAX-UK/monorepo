@@ -253,13 +253,13 @@ test.describe("deliveries: can't deliver @smoke @journey", () => {
       await expect(panel.getByText("Waiting for a price").first()).toBeVisible();
     });
 
-    await test.step("declining the request as it is now closes it as Declined by LAX", async () => {
+    await test.step("declining the request as it is now closes it as Declined by lax", async () => {
       await action.click();
       await reason.fill(`  ${REASON}  `);
       await submit.click();
       await expect(decline).toHaveCount(0);
       await expect(page.getByText(/Declined the delivery request for Lot 963/)).toBeVisible();
-      await expect(panel.getByText("Declined by LAX").first()).toBeVisible();
+      await expect(panel.getByText("Declined by lax").first()).toBeVisible();
       await expect(panel.getByText(REASON, { exact: true })).toBeVisible();
       await expect(panel.getByRole("button", { name: "Can't deliver" })).toHaveCount(0);
       await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
