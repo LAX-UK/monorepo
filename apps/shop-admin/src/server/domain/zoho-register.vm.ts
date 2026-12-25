@@ -321,7 +321,7 @@ export function presentConflictValue(
 }
 
 export const RESOLUTION_LABEL = {
-  kept_lax: "Kept the LAX value",
+  kept_lax: "Kept the lax value",
   accepted_zoho: "Accepted the Zoho value",
 } as const satisfies Record<ConflictDecision, string>;
 
@@ -384,16 +384,16 @@ const SKIPPED_REASON_LABEL: Record<string, string> = {
   missing_title: "No title",
   missing_stock_code: "No stock code",
   invalid_stock_code:
-    "Stock code is not in the LAX format: LAX-ORI or LAX-PRT, artist, collection, year, number",
+    "Stock code is not in the lax format: LAX-ORI or LAX-PRT, artist, collection, year, number",
   missing_artist: "No artist",
   missing_artist_code: "Artist has no code",
   duplicate_stock_code: "Stock code already belongs to another artwork",
   not_found_in_zoho: "Deleted in Zoho",
-  register_entry_missing: "Not in LAX yet",
+  register_entry_missing: "Not in lax yet",
 };
 
 export function skippedReasonLabel(reason: string): string {
-  if (reason.startsWith("register_refused_")) return "LAX could not add it";
+  if (reason.startsWith("register_refused_")) return "lax could not add it";
   return SKIPPED_REASON_LABEL[reason] ?? "Left out for another reason";
 }
 
@@ -437,7 +437,7 @@ export function checkFootnote(run: CheckRun): string | null {
       ? `${run.outcomes.update} ${dry ? "would be updated" : "updated"}`
       : null,
     run.outcomes.unchanged > 0 ? `${run.outcomes.unchanged} unchanged` : null,
-    run.outcomes.stale > 0 ? `${run.outcomes.stale} older than what LAX has` : null,
+    run.outcomes.stale > 0 ? `${run.outcomes.stale} older than what lax has` : null,
   ].filter((part): part is string => part !== null);
   return parts.length > 0 ? `${parts.join(", ")}.` : null;
 }
@@ -465,8 +465,8 @@ export function listingFigures(run: ListingRun): CheckFigure[] {
 const LISTING_FAILURE_LABEL: Record<string, string> = {
   product_not_found: "Deleted in Zoho",
   INVALID_DATA: "Zoho refused the value",
-  NO_PERMISSION: "The LAX integration may not write these fields",
-  OAUTH_SCOPE_MISMATCH: "The LAX integration may not write these fields",
+  NO_PERMISSION: "The lax integration may not write these fields",
+  OAUTH_SCOPE_MISMATCH: "The lax integration may not write these fields",
   TOO_MANY_REQUESTS: "Zoho was busy",
   lax_art_unavailable: "lax art could not be reached",
   lax_art_refused: "lax art refused the request",
@@ -489,8 +489,8 @@ export function failedDeliveriesNote(count: number): string | null {
 
 const ACTOR_LABEL: Record<AdminRegisterEvent["actor"], string> = {
   zoho: "Zoho",
-  system: "LAX",
-  staff: "LAX staff",
+  system: "lax",
+  staff: "lax staff",
 };
 
 function changedFields(payload: Record<string, unknown>): string[] {
@@ -549,7 +549,7 @@ function describeEvent(
       // A Status set as Zoho's integration user is a workflow or blueprint, not a person.
       const who = payload.cause === "zoho_automation" ? "Zoho automation changed" : "Zoho changed";
       return {
-        title: `${who} ${what}; LAX kept its own until someone decides`,
+        title: `${who} ${what}; lax kept its own until someone decides`,
         ...(zoho ? { detail: `Zoho now has ${zoho}` } : {}),
         tone: "warning",
       };
@@ -561,7 +561,7 @@ function describeEvent(
         title:
           payload.resolution === "accepted_zoho"
             ? `Accepted the Zoho value for ${what}`
-            : `Kept the LAX value for ${what}`,
+            : `Kept the lax value for ${what}`,
         ...appliedDetail(payload),
         tone: "success",
       };
@@ -678,24 +678,24 @@ export function conflictDecisionCopy(
   if (conflict.field === "catalogueStatus") {
     return {
       title: "Close this Status difference?",
-      description: `Zoho shows ${zoho}, which staff set, and LAX would set ${lax ?? "nothing"}. LAX has left Zoho as it is. Closing this does not change Zoho. It comes back at the next check unless Zoho shows Available or the Status LAX wrote, so change the Status in Zoho to let LAX update it.`,
+      description: `Zoho shows ${zoho}, which staff set, and lax would set ${lax ?? "nothing"}. lax has left Zoho as it is. Closing this does not change Zoho. It comes back at the next check unless Zoho shows Available or the Status lax wrote, so change the Status in Zoho to let lax update it.`,
       confirmLabel: "Close",
       success: RESOLUTION_LABEL.kept_lax,
     };
   }
   if (decision === "kept_lax") {
     return {
-      title: `Keep the LAX value for ${what}?`,
+      title: `Keep the lax value for ${what}?`,
       description: lax
-        ? `LAX keeps ${lax}. LAX will set Zoho back to ${lax}. The decision is added to the artwork's history.`
-        : "LAX keeps it empty. LAX will clear it in Zoho. The decision is added to the artwork's history.",
+        ? `lax keeps ${lax}. lax will set Zoho back to ${lax}. The decision is added to the artwork's history.`
+        : "lax keeps it empty. lax will clear it in Zoho. The decision is added to the artwork's history.",
       confirmLabel: KEEP_LAX_LABEL,
       success: RESOLUTION_LABEL.kept_lax,
     };
   }
   return {
     title: `Accept the Zoho value for ${what}?`,
-    description: `LAX changes ${what} to ${zoho} straight away, and the decision is added to the artwork's history. If another artwork already uses ${zoho}, nothing changes and you will be told.`,
+    description: `lax changes ${what} to ${zoho} straight away, and the decision is added to the artwork's history. If another artwork already uses ${zoho}, nothing changes and you will be told.`,
     confirmLabel: ACCEPT_ZOHO_LABEL,
     success: RESOLUTION_LABEL.accepted_zoho,
   };
@@ -709,13 +709,13 @@ export function setInLaxLine(
   if (conflict.field === "catalogueStatus") {
     const zoho = presentConflictValue(conflict.field, conflict.zohoValue ?? null) ?? "nothing";
     const lax = presentConflictValue(conflict.field, conflict.laxValue) ?? "nothing";
-    return `Zoho Status is ${zoho}, LAX would set ${lax}. LAX has left Zoho as it is.`;
+    return `Zoho Status is ${zoho}, lax would set ${lax}. lax has left Zoho as it is.`;
   }
   const label = CONFLICT_FIELD_LABEL[conflict.field];
   const lax = presentConflictValue(conflict.field, conflict.laxValue);
   return lax
-    ? `${label} is set in LAX. LAX will set Zoho back to ${lax}.`
-    : `${label} is set in LAX. LAX will clear it in Zoho.`;
+    ? `${label} is set in lax. lax will set Zoho back to ${lax}.`
+    : `${label} is set in lax. lax will clear it in Zoho.`;
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -85,7 +85,7 @@ beforeEach(() => {
 describe("recording a sale made outside the shop, with gallery sales on", () => {
   it("asks who made the sale first, starting on the gallery", () => {
     const dialog = renderDialog();
-    expect(within(dialog).getByRole("radio", { name: /Sold by LAX in the gallery/ })).toBeChecked();
+    expect(within(dialog).getByRole("radio", { name: /Sold by lax in the gallery/ })).toBeChecked();
     expect(within(dialog).getByRole("radio", { name: /Sold by someone else/ })).not.toBeChecked();
     expect(within(dialog).getByRole("combobox", { name: "Print" })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Record gallery sale" })).toBeInTheDocument();

@@ -12,7 +12,7 @@ import {
 const zero = { create: 0, update: 0, unchanged: 0, hold: 0, skipped: 0, stale: 0 };
 
 describe("catalogue check view model", () => {
-  it("adds both modules' outcomes and words every figure as what LAX would do", () => {
+  it("adds both modules' outcomes and words every figure as what lax would do", () => {
     const run = {
       readProducts: 4,
       readPrintProducts: 2,
@@ -33,7 +33,7 @@ describe("catalogue check view model", () => {
 
   it("words the conventions' reasons and falls back for one it does not know", () => {
     expect(catalogueReasonLabel("stock_code_typed")).toBe(
-      "Stock code typed in Zoho (LAX issues it)",
+      "Stock code typed in Zoho (lax issues it)",
     );
     expect(catalogueReasonLabel("collection_code_missing")).toBe(
       "No Collection_Code to issue the stock code",
@@ -56,15 +56,15 @@ describe("catalogue check view model", () => {
       "Item type changed after a lot was created",
     );
     expect(catalogueReasonLabel("restricted_material")).toBe(
-      "Restricted material not cleared in LAX",
+      "Restricted material not cleared in lax",
     );
     expect(catalogueReasonLabel("identity_code_conflict")).toBe(
-      "Stock code changed in Zoho (LAX keeps its own)",
+      "Stock code changed in Zoho (lax keeps its own)",
     );
   });
 
   it("labels the skip and create reasons, which are not holds", () => {
-    expect(catalogueReasonLabel("would_issue_stock_code")).toBe("LAX would issue the stock code");
+    expect(catalogueReasonLabel("would_issue_stock_code")).toBe("lax would issue the stock code");
     expect(catalogueReasonLabel("not_found_in_zoho")).toBe("Deleted in Zoho");
     expect(catalogueReasonLabel("not_an_original")).toBe("A print in Products, not an original");
     for (const reason of Object.keys(CATALOGUE_OTHER_REASON_LABEL)) {

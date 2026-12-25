@@ -132,7 +132,7 @@ describe("the Consignor section", () => {
     expect(screen.getByText("Expired")).toBeInTheDocument();
   });
 
-  it("needs no agreement line when LAX owns the work, and shows the reason in the history", () => {
+  it("needs no agreement line when lax owns the work, and shows the reason in the history", () => {
     const lax = change({
       id: "77777777-7777-4777-8777-777777777777",
       consignor: { kind: "lax" },
@@ -140,11 +140,11 @@ describe("the Consignor section", () => {
       setByName: null,
     });
     show(loaded(view({ current: lax, history: [lax, change()] })));
-    expect(screen.getAllByText("LAX owns this work").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("lax owns this work").length).toBeGreaterThan(0);
     expect(screen.queryByText("Agreement")).toBeNull();
-    expect(screen.getByText("Changed to LAX owns this work")).toBeInTheDocument();
+    expect(screen.getByText("Changed to lax owns this work")).toBeInTheDocument();
     expect(screen.getByText("Bought outright")).toBeInTheDocument();
-    expect(screen.getAllByText(/LAX staff/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/lax staff/).length).toBeGreaterThan(0);
   });
 
   it("says no consignor is set yet, and offers Set consignor to keepers only", () => {
@@ -222,10 +222,10 @@ describe("setting the consignor", () => {
     expect(setArtworkConsignor).not.toHaveBeenCalled();
   });
 
-  it("changes to LAX with a reason, against the change the page read", async () => {
+  it("changes to lax with a reason, against the change the page read", async () => {
     setArtworkConsignor.mockResolvedValue({ ok: true, data: view() });
     const dialog = await open(loaded(view()), "Change consignor…", "Change consignor");
-    fireEvent.click(dialog.getByRole("radio", { name: /LAX owns this work/ }));
+    fireEvent.click(dialog.getByRole("radio", { name: /lax owns this work/ }));
     fireEvent.change(dialog.getByLabelText("Reason for the change"), {
       target: { value: "Bought outright" },
     });
@@ -251,7 +251,7 @@ describe("setting the consignor", () => {
       currentVersion: "88888888-8888-4888-8888-888888888888",
     });
     const dialog = await open(loaded(view()), "Change consignor…", "Change consignor");
-    fireEvent.click(dialog.getByRole("radio", { name: /LAX owns this work/ }));
+    fireEvent.click(dialog.getByRole("radio", { name: /lax owns this work/ }));
     fireEvent.change(dialog.getByLabelText("Reason for the change"), {
       target: { value: "Bought outright" },
     });

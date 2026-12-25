@@ -155,7 +155,7 @@ export function tokenFigures(token: AdminZohoSyncHealth["token"], format: Format
       id: "expires",
       label: "Current token runs out",
       value: token.expiresAt ? format(token.expiresAt) : NONE,
-      hint: "LAX gets a new one before then",
+      hint: "lax gets a new one before then",
     },
     {
       id: "failures",
@@ -182,13 +182,13 @@ const TOKEN_NOTICE: Record<ZohoTokenStatus, TokenNotice | null> = {
     tone: "warning",
     title: "Zoho's access token needs attention",
     description:
-      "LAX could not refresh its access to Zoho, or has not refreshed it for a day. It tries again by itself; if this stays, ask whoever manages the Zoho connection to check it.",
+      "lax could not refresh its access to Zoho, or has not refreshed it for a day. It tries again by itself; if this stays, ask whoever manages the Zoho connection to check it.",
   },
   failing: {
     tone: "danger",
-    title: "LAX cannot get into Zoho",
+    title: "lax cannot get into Zoho",
     description:
-      "Refreshing LAX's access to Zoho has failed twice in a row, so nothing syncs with Zoho until it is fixed. Ask whoever manages the Zoho connection to renew the authorisation.",
+      "Refreshing lax's access to Zoho has failed twice in a row, so nothing syncs with Zoho until it is fixed. Ask whoever manages the Zoho connection to renew the authorisation.",
   },
 };
 
@@ -199,7 +199,7 @@ export function tokenNotice(status: ZohoTokenStatus): TokenNotice | null {
 export const SYNC_OFF_COPY = {
   title: "Zoho sync is off",
   description:
-    "LAX is not reading from or writing to Zoho Products on this environment, so there is nothing to report. Turn the sync on in the worker's settings to see its health here.",
+    "lax is not reading from or writing to Zoho Products on this environment, so there is nothing to report. Turn the sync on in the worker's settings to see its health here.",
 };
 
 type DriftListSpec = {
@@ -217,23 +217,23 @@ type DriftListSpec = {
 export const DRIFT_LISTS: Record<ZohoDriftList, DriftListSpec> = {
   register_without_product: {
     id: "register_without_product",
-    title: "In LAX, deleted in Zoho",
+    title: "In lax, deleted in Zoho",
     description:
-      "Artworks LAX still holds whose Zoho Product has been deleted. Nothing is withdrawn for them; decide each one in Zoho or on its record.",
+      "Artworks lax still holds whose Zoho Product has been deleted. Nothing is withdrawn for them; decide each one in Zoho or on its record.",
     empty: {
       title: "No artwork has lost its Zoho Product",
-      description: "Every artwork in LAX still has its Product in Zoho.",
+      description: "Every artwork in lax still has its Product in Zoho.",
     },
     count: (counts) => counts.registerWithoutProduct,
     apiPath: "artwork-register/sync-health/register-without-product",
   },
   product_without_register: {
     id: "product_without_register",
-    title: "In Zoho, not in LAX",
+    title: "In Zoho, not in lax",
     description:
-      "Zoho Products (originals) the nightly check could not bring into LAX. Fix the Product in Zoho and the next check adds it.",
+      "Zoho Products (originals) the nightly check could not bring into lax. Fix the Product in Zoho and the next check adds it.",
     empty: {
-      title: "Every Zoho Product is in LAX",
+      title: "Every Zoho Product is in lax",
       description: "The nightly check has brought in every original it found.",
     },
     count: (counts) => counts.productsWithoutRegister,
@@ -243,10 +243,10 @@ export const DRIFT_LISTS: Record<ZohoDriftList, DriftListSpec> = {
     id: "status_mismatch",
     title: "Place and Zoho Status disagree",
     description:
-      "Artworks whose Zoho Status is not the one their place in LAX calls for. LAX writes the Status itself, so a row here usually clears within minutes; one that stays has a failed write.",
+      "Artworks whose Zoho Status is not the one their place in lax calls for. lax writes the Status itself, so a row here usually clears within minutes; one that stays has a failed write.",
     empty: {
       title: "Every Status matches",
-      description: "Zoho shows the right Status for every artwork's place in LAX.",
+      description: "Zoho shows the right Status for every artwork's place in lax.",
     },
     count: (counts) => counts.statusMismatch,
     apiPath: "artwork-register/sync-health/status-mismatch",

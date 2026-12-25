@@ -265,7 +265,7 @@ export function OfferAtAuctionDialogView({
           {formError ? <Notice tone="danger" alert title={formError} /> : null}
           {ready.assessment.onLaxArt ? (
             <Notice tone="info" title="This takes the artwork off lax art">
-              The lax art listing is withdrawn once the draft lot exists. Publishing the lot in LAX
+              The lax art listing is withdrawn once the draft lot exists. Publishing the lot in lax
               Bid puts it on sale there.
             </Notice>
           ) : null}

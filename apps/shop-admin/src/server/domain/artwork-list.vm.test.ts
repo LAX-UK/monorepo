@@ -122,7 +122,7 @@ describe("artwork list columns", () => {
       factsLocked: false,
     });
     const standard = run({ type: "lax_standard" });
-    expect(editionSizeLabel({ run: standard })).toBe("LAX standard 24");
+    expect(editionSizeLabel({ run: standard })).toBe("lax standard 24");
     expect(
       editionSizeLabel({
         run: run({

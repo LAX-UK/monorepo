@@ -16,7 +16,7 @@ import type * as React from "react";
 const ROWS: ReadonlyArray<{ key: keyof AllocationText; label: string }> = [
   { key: "buyer", label: "Buyer of the original" },
   { key: "artist", label: "Artist" },
-  { key: "lax", label: "LAX" },
+  { key: "lax", label: "lax" },
 ];
 
 /**

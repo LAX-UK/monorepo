@@ -94,7 +94,7 @@ export function SetConsignorDialog({
         description={
           current
             ? `${title} is consigned by ${consignorName(current.consignor)}. The change is kept in its history.`
-            : `Who consigned ${title} to LAX.`
+            : `Who consigned ${title} to lax.`
         }
         submitLabel={current ? "Change consignor" : "Set consignor"}
         pending={write.pending}
@@ -116,7 +116,7 @@ export function SetConsignorDialog({
               htmlFor={`${base}-client-kind`}
               control={<StaffRadio id={`${base}-client-kind`} value="client" />}
               label="A client"
-              description="Their agreements decide where LAX may offer the work."
+              description="Their agreements decide where lax may offer the work."
             />
             <ChoiceRow
               htmlFor={`${base}-lax-kind`}

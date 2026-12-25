@@ -343,7 +343,7 @@ describe("OfferOnLaxArtDialog and the consignor agreement", () => {
     expect(screen.queryByRole("link", { name: "Set consignor" })).not.toBeInTheDocument();
   });
 
-  it("shows no line when LAX owns the work", async () => {
+  it("shows no line when lax owns the work", async () => {
     assess.mockResolvedValue(ready);
     open();
     await screen.findByRole("button", { name: "Create lax art draft" });

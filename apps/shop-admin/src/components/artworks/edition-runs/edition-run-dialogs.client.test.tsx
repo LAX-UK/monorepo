@@ -121,12 +121,12 @@ describe("Add prints", () => {
     open();
     expect(screen.getByLabelText("How many")).toHaveValue("10");
     expect(screen.getByTestId("add-prints-split")).toHaveTextContent(
-      "10 prints: 4 buyer of the original (held by LAX until the original sells), 4 artist, 2 LAX. Stock references OE-0041 to OE-0050.",
+      "10 prints: 4 buyer of the original (held by lax until the original sells), 4 artist, 2 lax. Stock references OE-0041 to OE-0050.",
     );
     // Said once, in the split: no hint or footer repeats it.
     expect(screen.getAllByText(/until the original sells/)).toHaveLength(1);
     expect(
-      screen.getByText(/LAX prints go on sale now, those held for the buyer of the original/),
+      screen.getByText(/lax prints go on sale now, those held for the buyer of the original/),
     ).toBeInTheDocument();
     // Who holds each print is never typed.
     expect(screen.queryByLabelText("Artist")).not.toBeInTheDocument();
@@ -137,7 +137,7 @@ describe("Add prints", () => {
     open({ buyer: 1, artist: 1, lax: 0 });
     typeInto("How many", "1");
     expect(screen.getByTestId("add-prints-split")).toHaveTextContent(
-      "1 print: 0 artist, 1 LAX. Stock reference OE-0041.",
+      "1 print: 0 artist, 1 lax. Stock reference OE-0041.",
     );
     expect(screen.getByRole("button", { name: "Add 1 print" })).toBeInTheDocument();
   });
@@ -165,7 +165,7 @@ describe("Add prints", () => {
     expect(addOpenEditionStock).not.toHaveBeenCalled();
   });
 
-  it("adds the batch by how many, and says how many LAX holds for the collector", async () => {
+  it("adds the batch by how many, and says how many lax holds for the collector", async () => {
     addOpenEditionStock.mockResolvedValue({
       ok: true,
       data: {
@@ -190,7 +190,7 @@ describe("Add prints", () => {
       storageLocation: "Plan chest C, drawer 1",
     });
     expect(toastSuccess).toHaveBeenCalledWith(
-      "Added 10 prints. 6 of LAX's on sale now, 4 held for the buyer of the original.",
+      "Added 10 prints. 6 of lax's on sale now, 4 held for the buyer of the original.",
     );
   });
 });
@@ -247,7 +247,7 @@ describe("Create proof listing", () => {
   it("needs a shop admin's approval for hors commerce proofs", () => {
     open({ setPrice: false, approveHorsCommerce: true });
     fireEvent.click(screen.getByLabelText(/^Hors commerce/));
-    expect(screen.getByLabelText("LAX")).toBeChecked();
+    expect(screen.getByLabelText("lax")).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Create proof listing" }));
     const message = "Approve listing a hors commerce proof, or choose another type";
     // Once under the field, once in the summary that takes focus.

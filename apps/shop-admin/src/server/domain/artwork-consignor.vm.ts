@@ -20,10 +20,10 @@ import type { LookupOption } from "./lookup-options.vm";
  * every rule again and names each field it refuses.
  */
 
-export const LAX_OWNS_LABEL = "LAX owns this work";
+export const LAX_OWNS_LABEL = "lax owns this work";
 export const CONSIGNOR_NOT_SET = "Not set";
 /** Who set a consignor, when their name is not known. */
-export const UNNAMED_SETTER = "LAX staff";
+export const UNNAMED_SETTER = "lax staff";
 
 /** The client's name, or "LAX owns this work". */
 export function consignorName(consignor: AdminConsignor): string {

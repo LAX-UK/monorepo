@@ -22,7 +22,7 @@ export const CODE_REGISTRY_ADD_LABEL: Record<CodeRegistryKind, string> = {
 };
 
 export const CODE_REGISTRY_DESCRIPTION =
-  "The codes LAX builds stock codes from. An Administrator adds a code; it is never renamed or reused, because stock codes are issued under it. Zoho offers these codes in its picklists.";
+  "The codes lax builds stock codes from. An Administrator adds a code; it is never renamed or reused, because stock codes are issued under it. Zoho offers these codes in its picklists.";
 
 /** What each registry's empty state says, for those who may add and those who may not. */
 export const CODE_REGISTRY_EMPTY: Record<

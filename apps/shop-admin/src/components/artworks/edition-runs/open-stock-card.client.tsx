@@ -61,7 +61,7 @@ function batchColumns(collectorKnown: boolean): readonly DataColumn<AdminStockBa
       cell: (row) => {
         const held = batchHeldText(row, collectorKnown);
         return (
-          <span title="Buyer of the original / Artist / LAX">
+          <span title="Buyer of the original / Artist / lax">
             <span aria-hidden="true">{`${row.buyerCount} / ${row.artistCount} / ${row.laxCount}`}</span>
             <span className="sr-only">{batchSplitInFull(row)}</span>
             {held ? (
@@ -86,7 +86,7 @@ function batchColumns(collectorKnown: boolean): readonly DataColumn<AdminStockBa
           : "Printed to order",
       mobile: "meta",
     },
-    { id: "by", header: "By", cell: (row) => row.addedByName ?? "LAX staff", hideBelow: "md" },
+    { id: "by", header: "By", cell: (row) => row.addedByName ?? "lax staff", hideBelow: "md" },
   ];
 }
 

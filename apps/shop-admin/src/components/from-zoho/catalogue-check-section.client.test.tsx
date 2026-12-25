@@ -41,9 +41,9 @@ describe("CatalogueCheckSection", () => {
     expect(screen.getByText(/No catalogue check has run yet/)).toBeTruthy();
   });
 
-  it("shows a dry run's figures, why records would be held and the codes LAX would issue", () => {
+  it("shows a dry run's figures, why records would be held and the codes lax would issue", () => {
     render(<CatalogueCheckSection catalogue={{ incremental: null, nightly }} />);
-    expect(screen.getByText(/Nothing is applied in LAX or written to Zoho/)).toBeTruthy();
+    expect(screen.getByText(/Nothing is applied in lax or written to Zoho/)).toBeTruthy();
     const figures = screen.getByRole("region", { name: "Last nightly check" });
     expect(within(figures).getByText("Would be held")).toBeTruthy();
     expect(within(figures).getByText("3")).toBeTruthy();
@@ -64,7 +64,7 @@ describe("CatalogueCheckSection", () => {
       />,
     );
     expect(screen.getByText("Stopped: Zoho API credits are low")).toBeTruthy();
-    expect(screen.getByText("Stopped: LAX may not read Print_Products in Zoho")).toBeTruthy();
+    expect(screen.getByText("Stopped: lax may not read Print_Products in Zoho")).toBeTruthy();
     expect(screen.getByText(/^Started /)).toBeTruthy();
   });
 

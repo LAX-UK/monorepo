@@ -51,7 +51,7 @@ const REGISTER_COLUMNS: DataColumn<RegisterRow>[] = [
   { id: "artwork", header: "Artwork", mobile: "title", cell: artworkCell },
   {
     id: "place",
-    header: "Where it is in LAX",
+    header: "Where it is in lax",
     width: "200px",
     mobile: "badge",
     cell: (row) => row.place,
@@ -79,7 +79,7 @@ const PRODUCT_COLUMNS: DataColumn<ProductRow>[] = [
   },
   {
     id: "reason",
-    header: "Why it is not in LAX",
+    header: "Why it is not in lax",
     width: "320px",
     mobile: "meta",
     truncate: false,
@@ -99,14 +99,14 @@ const MISMATCH_COLUMNS: DataColumn<MismatchRow>[] = [
   { id: "artwork", header: "Artwork", mobile: "title", cell: artworkCell },
   {
     id: "place",
-    header: "Where it is in LAX",
+    header: "Where it is in lax",
     width: "190px",
     mobile: "badge",
     cell: (row) => row.place,
   },
   {
     id: "expected",
-    header: "LAX writes",
+    header: "lax writes",
     width: "130px",
     hideBelow: "md",
     cell: (row) => row.expectedStatus,
@@ -120,7 +120,7 @@ const MISMATCH_COLUMNS: DataColumn<MismatchRow>[] = [
       <>
         <span className="md:hidden">Zoho shows </span>
         {row.zohoStatus ?? NO_ZOHO_STATUS}
-        <span className="md:hidden">, LAX writes {row.expectedStatus}</span>
+        <span className="md:hidden">, lax writes {row.expectedStatus}</span>
       </>
     ),
   },
