@@ -264,6 +264,18 @@ export const bidAmountCappedAtCeilingPayloadSchemaV1 = z
   })
   .strict();
 
+/**
+ * An invoice held back because the lot's hammer is above its effective bid ceiling. Audit only: it
+ * is recorded once per lot, hammer and ceiling, and staff follow it up from the finance inbox.
+ */
+export const bidInvoiceRefusedAboveCeilingPayloadSchemaV1 = z
+  .object({
+    lot_id: z.string().min(1),
+    hammer: moneyMajorString,
+    ceiling: moneyMajorString,
+  })
+  .strict();
+
 export const bidLotWonPayloadSchemaV1 = z.object({
   lotId: z.string().uuid(),
   userId: z.string(),

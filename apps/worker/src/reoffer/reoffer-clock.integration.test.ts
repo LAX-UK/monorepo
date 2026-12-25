@@ -861,6 +861,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       describe.each([
         ["missing_seller_legal_entity"],
         ["invalid_payment_amount"],
+        ["hammer_above_bid_ceiling"],
         ["some_future_reason"],
       ])("when ensureForLot answers %s (recoverable)", (reason) => {
         it("marks it for a retry, lists it again after the back-off, and raises it once fixed", async () => {

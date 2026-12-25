@@ -1,6 +1,9 @@
+import { effectiveCeiling, minorUnitsToMoneyString, parseMoneyToMinorUnits } from "@auction/domain";
 import {
   BidInvoiceLotMovedError,
   type CreateNotificationRow,
+  type IBidCeilingReader,
+  type IInvoiceRefusalRecorder,
   type ILegalEntityRepository,
   type ILotFulfilmentPaymentHook,
   type ILotRepository,
@@ -102,7 +105,26 @@ export class LotInvoiceInitiationService {
     private readonly metrics: IMoneyPathMetrics = noMoneyPathMetrics,
     private readonly log: ILotInvoiceLogger = silentLotInvoiceLogger,
     private readonly staffAlerts: OncePerDay = new OncePerDay(),
+    /**
+     * The finance backstop of the bid ceiling. Both are wired in every running process; a caller
+     * that passes neither (a test of another path) invoices as before.
+     */
+    private readonly bidCeilings: IBidCeilingReader | null = null,
+    private readonly refusals: IInvoiceRefusalRecorder | null = null,
   ) {}
+
+  /**
+   * Whether the lot's hammer is above its effective bid ceiling, compared in whole pence. Such an
+   * amount cannot come from a guarded bid, so it is held back for a person rather than invoiced
+   * and sent to the books. A lot the ceiling reader cannot find falls back to the platform default.
+   */
+  private async hammerAboveCeiling(lot: Lot): Promise<{ hammer: string; ceiling: string } | null> {
+    if (!this.bidCeilings) return null;
+    const ceiling = (await this.bidCeilings.forLot(lot.id)) ?? effectiveCeiling({});
+    const hammer = parseMoneyToMinorUnits(lot.currentPrice);
+    if (hammer <= parseMoneyToMinorUnits(ceiling)) return null;
+    return { hammer: minorUnitsToMoneyString(hammer), ceiling };
+  }
 
   /**
    * Prices the invoice. When the sale cannot be read the job is retried, and every retry is
@@ -187,6 +209,17 @@ export class LotInvoiceInitiationService {
     const priorRefund = await this.payments.findRefundedByLotAndBuyerAccount(lotId, buyerAccountId);
     if (priorRefund) {
       return { created: false, reason: "already_refunded", paymentId: priorRefund.id, lotId };
+    }
+
+    const refused = await this.hammerAboveCeiling(lot);
+    if (refused) {
+      await this.refusals?.recordAboveCeiling({
+        lotId,
+        hammer: refused.hammer,
+        ceiling: refused.ceiling,
+        buyerLegalEntityId: lot.buyerLegalEntityId,
+      });
+      return { created: false, reason: "hammer_above_bid_ceiling", lotId };
     }
 
     // A sale that cannot be read throws: the job is retried rather than raising a wrong total.

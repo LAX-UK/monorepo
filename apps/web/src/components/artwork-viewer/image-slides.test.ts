@@ -37,6 +37,18 @@ describe("toImageSlide", () => {
     expect("plate" in slide).toBe(false);
   });
 
+  it("gives the strip a small copy of every LAX picture, even when its width is not known", () => {
+    const sized = toImageSlide({ src: "https://media.lax.bid/big.jpg", alt: "Big", width: 6000 });
+    expect(sized.thumbSrc).toBe(
+      "/_next/image?url=https%3A%2F%2Fmedia.lax.bid%2Fbig.jpg&w=128&q=75",
+    );
+    const unsized = toImageSlide({ src: "https://media.lax.bid/a.jpg", alt: "A" });
+    expect(unsized.src).toBe("https://media.lax.bid/a.jpg");
+    expect(unsized.thumbSrc).toBe(
+      "/_next/image?url=https%3A%2F%2Fmedia.lax.bid%2Fa.jpg&w=128&q=75",
+    );
+  });
+
   it("maps every picture in order", () => {
     const slides = toImageSlides([
       { src: "https://cdn.example/1.jpg", alt: "One" },

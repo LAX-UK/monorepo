@@ -26,7 +26,7 @@ vi.mock("@/features/saleroom/hooks/use-clerk-bid-entry", () => ({
     registeredPaddle: null,
     paddleRegistrationError: null,
     limitRefusal: refused.current,
-    canPlacePaddleBid: false,
+    canPlacePaddleBid: true,
     canPlaceTelephoneBid: false,
     setPaddleNumber: vi.fn(),
     setPaddleAmount: vi.fn(),

@@ -137,6 +137,8 @@ function ImagePicture({
         alt={slide.alt}
         draggable={false}
         decoding="async"
+        // The picture on show comes before the strip's thumbnails.
+        fetchPriority="high"
         data-viewer-picture=""
         onLoad={handleLoad}
         onError={onError}
@@ -180,7 +182,7 @@ export function ImageSlideContent(props: SlideContentProps<ImageSlide>) {
 export function ImageSlideThumb({ slide }: SlideThumbProps<ImageSlide>) {
   return (
     <ResponsiveImg
-      src={slide.src}
+      src={slide.thumbSrc ?? slide.src}
       alt=""
       loading="lazy"
       draggable={false}
