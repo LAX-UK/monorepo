@@ -30,7 +30,10 @@ export function poundsToMoneyString(pounds: number): string {
  * web app does not depend on it).
  */
 export function formatClerkAmount(amount: string | number, currency: string): string {
-  return formatLotMoney(typeof amount === "number" ? amount.toFixed(2) : amount, currency);
+  return formatLotMoney(
+    typeof amount === "number" ? poundsToMoneyString(amount) : amount,
+    currency,
+  );
 }
 
 /**
