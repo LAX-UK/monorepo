@@ -41,7 +41,7 @@ export function ListingCheckSection({ listing }: { listing: AdminRegisterLastChe
           LAX listing in Zoho
         </h2>
         <p className="max-w-prose text-staff-sm text-staff-muted">
-          Each Zoho Product shows where the artwork is in lax, with a link. Every night lax checks
+          Each Zoho Product shows where the artwork is in LAX, with a link. Every night LAX checks
           them all and corrects any that differ.
         </p>
       </div>

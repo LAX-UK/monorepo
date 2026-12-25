@@ -13,6 +13,12 @@
  * The same scanner also runs the product-name rule (see PRODUCT_NAME_ROOTS below): a LAX product
  * is written "lax bid", "lax shop", "lax art" or "lax account" in text, always in lower case and
  * never as a domain. A string that must keep another form goes in PRODUCT_NAME_EXCEPTIONS.
+ *
+ * Deliberate deviations from the PN8 text, both to avoid flagging non-copy: the domain pattern's
+ * lookahead also accepts `|\.\w`, so a longer host such as "lax.bid.example" is not read as the
+ * product domain "lax.bid"; and BARE_HOST skips a string that is only a host name (configuration,
+ * not copy). Logger calls (`log.*`, `logger.*`) are skipped like `console.*`, since log text feeds
+ * alert searches (PN10).
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -121,14 +127,19 @@ function isCodeToken(text) {
   return text === text.toLowerCase() || /[./:_@#?=&%-]/.test(text);
 }
 
-/** Whether a call is `console.*(…)`, whose strings go to logs, never to the page. */
+/**
+ * Whether a call is `console.*(…)` or a logger call (`log.warn(…)`, `input.log.warn(…)`,
+ * `logger.info(…)`), whose strings go to logs and alerting searches, never to the page.
+ */
 function isConsoleCall(node) {
-  return (
-    ts.isCallExpression(node) &&
-    ts.isPropertyAccessExpression(node.expression) &&
-    ts.isIdentifier(node.expression.expression) &&
-    node.expression.expression.text === "console"
-  );
+  if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return false;
+  const target = node.expression.expression;
+  const name = ts.isIdentifier(target)
+    ? target.text
+    : ts.isPropertyAccessExpression(target)
+      ? target.name.text
+      : "";
+  return name === "console" || name === "log" || name === "logger";
 }
 
 /** Whether a literal sits where its text is code, not copy. */
@@ -322,6 +333,17 @@ export const PRODUCT_NAME_EXCEPTIONS = [
   {
     name: "London Art Exchange Ltd",
     reason: "Registered company name, exactly as registered.",
+  },
+  {
+    path: "apps/shop-api/src/infrastructure/ensure-lax-party.ts",
+    string: "Failed to create LAX shop party",
+    reason: "Thrown-error text that alert searches match (PN10); left as written.",
+  },
+  {
+    path: "apps/worker/src/integrations/zoho/catalogue/catalogue-sync-metrics.ts",
+    string:
+      "Zoho catalogue records refused by LAX Shop in the newest live pass because PRINT_CATALOGUE_MASTER is still lax",
+    reason: "Metric help text that dashboards and alert rules reference (PN10); left as written.",
   },
   {
     path: "apps/api/src/services/inventory/lot-catalogue.service.ts",

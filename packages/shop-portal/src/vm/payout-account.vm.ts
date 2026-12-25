@@ -21,7 +21,7 @@ export function buildPayoutAccountViewModel(
       stage: "not_started",
       title: "Set up your lax art and lax shop payout account",
       description:
-        "Add your details and bank account once to receive payouts from lax art and shop.lax art. " +
+        "Add your details and bank account once to receive payouts from lax art and lax shop. " +
         "This is separate from any lax bid payout account.",
       tone: "neutral",
       statusLabel: "Not set up",

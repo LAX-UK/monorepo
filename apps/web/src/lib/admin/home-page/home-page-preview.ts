@@ -359,7 +359,7 @@ const HEADING: Partial<Record<HomeSectionId, string>> = {
   artists: "Artists",
   selling: "Selling",
   alerts: "Alerts",
-  fromLaxAndPress: "From lax and the press",
+  fromLaxAndPress: "From LAX and the press",
   forYou: "For you",
 };
 
