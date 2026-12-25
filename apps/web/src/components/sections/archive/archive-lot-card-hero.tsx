@@ -1,5 +1,3 @@
-"use client";
-
 import { OwnerBadge } from "@/components/marketing/owner-badge";
 import { MediaImage } from "@/components/ui/media-image";
 import { archiveLotResult } from "@/lib/archive/archive-lot-result";
@@ -29,31 +27,21 @@ type Props = {
   isOwner?: boolean;
 };
 
-function ArchiveHeroCardInner({
-  row,
-  isOwner,
-  img,
-  href,
-}: {
-  row: ArchiveLotHeroRow;
-  isOwner: boolean;
-  img: string | undefined;
-  href: string;
-}) {
+/** Editorial single-column card — distinct from staggered grid `PastAuctionCard`. */
+export function ArchiveLotCardHero({ row, href, isOwner = false }: Props) {
   const a = row.auction;
   const result = archiveLotResult(a);
   const statusPresentation = resolveLotStatusPresentation(a.status, result.statusContext);
+  const img = a.images[0];
+  // The archive lot carries no department style, so the card uses the wall frame (the same table lot-card.tsx reads).
   const frame = lotCardMediaClasses("wall");
   return (
-    <article className="lax-card lax-card-lift overflow-hidden rounded-xl border border-border-hairline bg-surface-container-lowest ring-1 ring-outline-variant/10">
+    <article className="mx-auto w-full max-w-md lax-card lax-card-lift overflow-hidden rounded-xl border border-border-hairline bg-surface-container-lowest ring-1 ring-outline-variant/10">
       <Link href={href} className={cn("group block rounded-xl", FOCUS_RING)}>
-        {/* The shared lot frame: 4:5, the work whole on the mat. Capped so the card fits a laptop screen. */}
+        {/* The shared lot frame: 4:5, the work whole on the mat, edge to edge in a card capped at max-w-md so it fits a laptop screen. */}
         <div
           data-testid="archive-lot-card-media"
-          className={cn(
-            "lax-card-media relative mx-auto w-full max-w-md overflow-hidden",
-            frame.frame,
-          )}
+          className={cn("lax-card-media relative w-full overflow-hidden", frame.frame)}
         >
           <div className="absolute inset-0 block">
             <span aria-hidden className={cn("block size-full", frame.inset)}>
@@ -63,8 +51,9 @@ function ArchiveHeroCardInner({
                   // alt: the link this picture sits in is named by the lot title below it
                   alt=""
                   label="Lot artwork"
+                  placeholderTitle={a.title}
                   className="lax-card-zoom"
-                  sizes="(max-width: 768px) 100vw, 28rem"
+                  sizes="(max-width: 448px) 100vw, 28rem"
                   {...lotImagePreview(a)}
                 />
               </span>
@@ -111,10 +100,4 @@ function ArchiveHeroCardInner({
       </Link>
     </article>
   );
-}
-
-/** Editorial single-column card — distinct from staggered grid `PastAuctionCard`. */
-export function ArchiveLotCardHero({ row, href, isOwner = false }: Props) {
-  const img = row.auction.images[0];
-  return <ArchiveHeroCardInner row={row} isOwner={isOwner} img={img} href={href} />;
 }

@@ -21,6 +21,8 @@ export function HomeSkeleton() {
         <Skeleton className="mt-2 h-9 w-2/3 rounded-sm" />
         <Skeleton className="mt-3 h-[22px] w-4/5 rounded-sm" />
         <Skeleton className="mt-6 h-lax-control-lg w-full rounded-lg" />
+        {/* The common Home slide's text link (min-h-11) above the pager (mt-4). */}
+        <Skeleton className="mt-4 h-11 w-32 rounded-sm" />
       </div>
       <MarketingHangSkeleton />
       <div className="mx-auto w-full max-w-[var(--container-inner,1376px)] px-4 py-12 md:px-6 lg:px-10">
@@ -81,12 +83,12 @@ export function HomeSkeleton() {
       </div>
       <div className="mx-auto w-full max-w-[var(--container-inner,1376px)] px-4 pt-16 md:px-6 md:pt-24 lg:px-10">
         {/* The selling band: a media panel (5fr) beside the text (7fr), as MarketingGalleryTeamBand. */}
-        <div className="grid overflow-hidden rounded-lax-card md:grid-cols-[5fr_7fr]">
-          <Skeleton className="min-h-56 w-full rounded-none md:min-h-[22rem]" />
+        <div className="grid overflow-hidden rounded-lax-card bg-surface-container-low md:grid-cols-[5fr_7fr]">
+          <div className="min-h-56 w-full bg-surface-container md:min-h-[22rem]" />
           <div className="flex flex-col justify-center gap-4 p-6 sm:p-10 lg:p-14">
-            <Skeleton className="h-12 w-[min(100%,340px)] rounded-sm" />
-            <Skeleton className="h-24 w-full rounded-sm" />
-            <Skeleton className="h-12 w-56 rounded-sm" />
+            <Skeleton className="h-12 w-[min(100%,340px)] rounded-sm bg-surface-container-high" />
+            <Skeleton className="h-24 w-full rounded-sm bg-surface-container-high" />
+            <Skeleton className="h-12 w-56 rounded-sm bg-surface-container-high" />
           </div>
         </div>
       </div>
