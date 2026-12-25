@@ -1,3 +1,5 @@
+import { LAX_IMAGE_ROUTE_HOSTS } from "@/lib/media/bid-image-hosts";
+
 /**
  * The picture the viewer shows while fitted to the screen. The original file can be many
  * megabytes, so a larger picture is shown as a resized copy from the image route and the
@@ -10,10 +12,19 @@ const FITTED_WIDTH = 1920;
 /** The image route's default quality. */
 const FITTED_QUALITY = 75;
 
-/** A source the image route can serve: a http(s) address or a path on this site. */
+/**
+ * A source the image route will serve: a path on this site, or a picture on a host LAX hosts
+ * pictures on. Any other host is refused by the route (see `images.remotePatterns` in
+ * `next.config.ts`), so such a picture is shown as it is rather than risk a broken one.
+ */
 function canResize(src: string): boolean {
   if (src.startsWith("/")) return !src.startsWith("//") && !src.endsWith(".svg");
-  return /^https?:\/\//i.test(src);
+  try {
+    const url = new URL(src);
+    return url.protocol === "https:" && LAX_IMAGE_ROUTE_HOSTS.has(url.hostname);
+  } catch {
+    return false;
+  }
 }
 
 /**

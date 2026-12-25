@@ -24,9 +24,9 @@ describe("toImageSlide", () => {
   });
 
   it("shows a resized copy of a large picture and keeps the original for zoom", () => {
-    const slide = toImageSlide({ src: "https://cdn.example/big.jpg", alt: "Big", width: 6000 });
-    expect(slide.src).toBe("/_next/image?url=https%3A%2F%2Fcdn.example%2Fbig.jpg&w=1920&q=75");
-    expect(slide.zoomSrc).toBe("https://cdn.example/big.jpg");
+    const slide = toImageSlide({ src: "https://media.lax.bid/big.jpg", alt: "Big", width: 6000 });
+    expect(slide.src).toBe("/_next/image?url=https%3A%2F%2Fmedia.lax.bid%2Fbig.jpg&w=1920&q=75");
+    expect(slide.zoomSrc).toBe("https://media.lax.bid/big.jpg");
   });
 
   it("shows the original, with no separate zoom file, when the picture's width is not known", () => {

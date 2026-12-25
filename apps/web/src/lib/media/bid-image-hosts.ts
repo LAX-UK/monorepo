@@ -19,6 +19,15 @@ export const LAX_MEDIA_HOSTS: readonly string[] = LAX_MEDIA_BUCKETS.flatMap((buc
   `${bucket}.lon1.digitaloceanspaces.com`,
 ]);
 
+/** LAX's own media domains, which front those Spaces: production and test. */
+export const LAX_MEDIA_DOMAINS: readonly string[] = ["media.lax.bid", "test-media.lax.bid"];
+
+/** Every LAX host Bid's image route fetches pictures from, for the pictures LAX itself hosts. */
+export const LAX_IMAGE_ROUTE_HOSTS: ReadonlySet<string> = new Set([
+  ...LAX_MEDIA_HOSTS,
+  ...LAX_MEDIA_DOMAINS,
+]);
+
 /** A plain DNS name: letters, digits and hyphens in dot-separated labels, never a wildcard. */
 const HOSTNAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
