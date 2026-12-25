@@ -16,12 +16,29 @@ describe("toViewerSlides", () => {
       {
         kind: "image",
         src: "/front.webp",
+        thumbSrc: "/_next/image?url=%2Ffront.webp&w=128&q=75",
         alt: "Front",
         blurDataURL: "data:image/webp;base64,AAA",
         plate: "#aabbcc",
       },
-      { kind: "image", src: "/detail.webp", alt: "Detail" },
+      {
+        kind: "image",
+        src: "/detail.webp",
+        thumbSrc: "/_next/image?url=%2Fdetail.webp&w=128&q=75",
+        alt: "Detail",
+      },
     ]);
+  });
+});
+
+describe("toViewerSlides thumbnails", () => {
+  it("gives the strip a small copy of each picture the image route can serve", () => {
+    const [local, other] = toViewerSlides([
+      { url: "/front.webp", alt: "Front" },
+      { url: "https://cdn.example/a.jpg", alt: "A" },
+    ]);
+    expect(local).toMatchObject({ thumbSrc: "/_next/image?url=%2Ffront.webp&w=128&q=75" });
+    expect(other && "thumbSrc" in other).toBe(false);
   });
 });
 
