@@ -3,10 +3,6 @@
 import { trackQuickLookEnrichmentMs } from "@/lib/analytics/events";
 import { recordRecentlyViewedLot } from "@/lib/marketing/recently-viewed-lots";
 import { useEffect, useState } from "react";
-import {
-  fetchLotQuickLookEnrichment,
-  mergeLotQuickLookEnrichment,
-} from "./fetch-lot-quick-look-enrichment.client";
 import { emitQuickLookOpen } from "./lot-quick-look-analytics";
 import type { LotQuickLookVM } from "./types";
 
@@ -40,18 +36,22 @@ export function useLotQuickLookEnrichment({
     setEnriching(true);
     setEnrichmentAnnounce("");
     const started = performance.now();
-    void fetchLotQuickLookEnrichment(activeVm.id).then((enrichment) => {
-      if (cancelled) return;
-      setDisplayVm((prev) => (prev ? mergeLotQuickLookEnrichment(prev, enrichment) : prev));
-      setEnriching(false);
-      trackQuickLookEnrichmentMs({
-        lotId: activeVm.id,
-        ms: Math.round(performance.now() - started),
+    // The fetcher (lot parse, artist read) loads when a quick look opens, so a page that only
+    // shows lot cards does not carry it.
+    void import("./fetch-lot-quick-look-enrichment.client")
+      .then(async (m) => ({ m, enrichment: await m.fetchLotQuickLookEnrichment(activeVm.id) }))
+      .then(({ m, enrichment }) => {
+        if (cancelled) return;
+        setDisplayVm((prev) => (prev ? m.mergeLotQuickLookEnrichment(prev, enrichment) : prev));
+        setEnriching(false);
+        trackQuickLookEnrichmentMs({
+          lotId: activeVm.id,
+          ms: Math.round(performance.now() - started),
+        });
+        if (enrichment?.medium || enrichment?.images?.length) {
+          setEnrichmentAnnounce("Additional lot details loaded.");
+        }
       });
-      if (enrichment?.medium || enrichment?.images?.length) {
-        setEnrichmentAnnounce("Additional lot details loaded.");
-      }
-    });
     return () => {
       cancelled = true;
     };
