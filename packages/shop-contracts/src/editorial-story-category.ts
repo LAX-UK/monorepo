@@ -54,7 +54,7 @@ export const EDITORIAL_STORY_CATEGORY_LABELS: Readonly<Record<EditorialStoryCate
   studio_visit: "Studio visit",
   film: "Film",
   press: "Press",
-  podcast: "LAX Podcast",
+  podcast: "The lax podcast",
   collecting_guide: "Collecting guide",
   exhibition: "Exhibition",
 };
@@ -64,7 +64,7 @@ export type EditorialStoryTab = "stories_and_films" | "podcast" | "press";
 
 export const EDITORIAL_STORY_TAB_LABELS: Readonly<Record<EditorialStoryTab, string>> = {
   stories_and_films: "Artist stories & films",
-  podcast: "LAX's Podcast",
+  podcast: "The lax podcast",
   press: "Press",
 };
 

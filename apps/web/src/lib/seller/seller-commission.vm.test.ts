@@ -87,7 +87,7 @@ describe("the approved copy", () => {
       '"You receive" is the hammer less your commission and the VAT on it, as set in your signed agreement.',
     );
     expect(SELLER_COMMISSION_COPY.payoutNote).toBe(
-      "Commission is charged on the hammer price at the rate in your signed agreement, plus VAT. The buyer's premium is paid to LAX and isn't part of your proceeds.",
+      "Commission is charged on the hammer price at the rate in your signed agreement, plus VAT. The buyer's premium is paid to lax and isn't part of your proceeds.",
     );
     expect(SELLER_COMMISSION_COPY.noVat).toBe(
       "No VAT: London Auction Xchange LTD is not VAT-registered",

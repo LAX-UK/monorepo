@@ -133,7 +133,7 @@ const BETWEEN: CoverSlide = {
   fact: "New sales are announced here first. Consign by Fri 4 Dec for February.",
   primary: { label: "Notify me", href: "#notify" },
   alert: ALERT,
-  link: { label: "Sell with LAX", href: "#sell" },
+  link: { label: "Sell with lax", href: "#sell" },
   credit: {
     text: "Red Kite (detail) · £1,875, Autumn Works on Paper",
     href: "#lot",
@@ -214,7 +214,7 @@ export const BID_COVER_FIXTURES: readonly CoverFixture[] = [
         title: "September Modern British",
         fact: "All 4 lots sold · £17,125 with buyer’s premium",
         primary: { label: "See the results", href: "#results" },
-        link: { label: "Sell with LAX", href: "#sell" },
+        link: { label: "Sell with lax", href: "#sell" },
         credit: {
           text: "Top lot · Lot 3 · The Lock Keeper’s House (detail) · sold for £7,750",
           href: "#lot-3",
@@ -369,7 +369,7 @@ export const BID_COVER_FIXTURES: readonly CoverFixture[] = [
           { label: "February", value: "Modern British" },
           { label: "March", value: "Works on paper" },
         ],
-        link: { label: "Sell with LAX", href: "#sell" },
+        link: { label: "Sell with lax", href: "#sell" },
         media: [],
       },
     ],

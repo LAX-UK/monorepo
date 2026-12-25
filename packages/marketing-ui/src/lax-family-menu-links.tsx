@@ -35,12 +35,12 @@ export function LaxFamilyMenuLinks({
 
   return (
     <nav
-      aria-label="LAX family menu"
+      aria-label="lax family menu"
       data-testid="lax-family-menu-links"
       className={cn("flex flex-col gap-1", className)}
     >
       <p className="m-0 font-label text-xs font-semibold leading-4 text-on-surface-variant">
-        LAX products
+        lax products
       </p>
       <ul className="m-0 flex list-none flex-col p-0">
         {links.map((link) => (
@@ -81,7 +81,7 @@ function FamilyRow({
   className: string | undefined;
 }) {
   return (
-    <nav aria-label="LAX family menu" data-testid="lax-family-menu-links" className={className}>
+    <nav aria-label="lax family menu" data-testid="lax-family-menu-links" className={className}>
       <ul className="m-0 flex list-none flex-wrap items-center gap-x-5 p-0">
         {links.map((link) => (
           <li

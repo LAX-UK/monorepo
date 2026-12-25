@@ -69,7 +69,7 @@ describe("PayoutDetail", () => {
     expect(screen.queryByText(/premium \+|102,500/)).toBeNull();
     expect(
       screen.getByText(
-        "Commission is charged on the hammer price at the rate in your signed agreement, plus VAT. The buyer's premium is paid to LAX and isn't part of your proceeds.",
+        "Commission is charged on the hammer price at the rate in your signed agreement, plus VAT. The buyer's premium is paid to lax and isn't part of your proceeds.",
       ),
     ).toBeInTheDocument();
   });

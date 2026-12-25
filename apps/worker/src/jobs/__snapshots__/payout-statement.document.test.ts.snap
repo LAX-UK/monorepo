@@ -3,7 +3,7 @@
 exports[`payoutStatementDocument > splits each sale from its snapshot, with the rates, and totals the rows 1`] = `
 {
   "notes": [
-    "Commission is charged on the hammer price at the rate in your signed agreement, plus VAT. The buyer's premium is paid to LAX and isn't part of your proceeds.",
+    "Commission is charged on the hammer price at the rate in your signed agreement, plus VAT. The buyer's premium is paid to lax and isn't part of your proceeds.",
   ],
   "paidOut": "Thu 12 Nov, 04:49 GMT",
   "rows": [

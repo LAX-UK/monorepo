@@ -66,7 +66,7 @@ export const CONSIGNMENT_MOVE_REFUSAL_MESSAGES: Record<ConsignmentMoveRefusal, s
   not_member: "The seller is not a member of this organisation.",
   role_cannot_submit: "The seller's role in this organisation cannot hand in work.",
   organisation_cannot_submit:
-    "This organisation cannot take consignments yet. Only drafts can move until LAX approves it.",
+    "This organisation cannot take consignments yet. Only drafts can move until lax approves it.",
 };
 
 function refuse(reason: ConsignmentMoveRefusal): ConsignmentMoveDecision {
