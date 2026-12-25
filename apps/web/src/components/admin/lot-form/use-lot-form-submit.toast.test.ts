@@ -67,3 +67,45 @@ describe("lot save refused because the lot went live", () => {
     expect(input.router.push).not.toHaveBeenCalled();
   });
 });
+
+describe("lot save over someone else's change", () => {
+  const T1 = "2026-12-01T10:00:00.000Z";
+  const T2 = "2026-12-01T10:05:00.000Z";
+
+  it("sends the version the page loaded", async () => {
+    vi.mocked(adminUpdateLotResultAction).mockClear();
+    await submitLotForm({ title: "Blue" } as AdminLotFormValues, {
+      ...args(),
+      expectedUpdatedAt: T1,
+    });
+    expect(adminUpdateLotResultAction).toHaveBeenCalledWith("lot-1", { expectedUpdatedAt: T1 });
+  });
+
+  it("sends nothing extra when the page loaded none", async () => {
+    vi.mocked(adminUpdateLotResultAction).mockClear();
+    await submitLotForm({ title: "Blue" } as AdminLotFormValues, args());
+    expect(adminUpdateLotResultAction).toHaveBeenCalledWith("lot-1", {});
+  });
+
+  it("hands a stale_version refusal to the notice, with when, instead of a failed-save error", async () => {
+    vi.mocked(adminUpdateLotResultAction).mockResolvedValueOnce({
+      ok: false,
+      error: "This lot was updated by someone else. Reload and try again.",
+      status: 409,
+      errorCode: "stale_version",
+      meta: { code: "stale_version", currentUpdatedAt: T2 },
+    } as never);
+    const onStale = vi.fn();
+    const a = args();
+
+    await submitLotForm({ title: "Blue" } as AdminLotFormValues, {
+      ...a,
+      expectedUpdatedAt: T1,
+      onStale,
+    });
+
+    expect(onStale).toHaveBeenCalledWith({ currentUpdatedAt: T2 });
+    expect(a.form.setError).not.toHaveBeenCalled();
+    expect(a.router.push).not.toHaveBeenCalled();
+  });
+});

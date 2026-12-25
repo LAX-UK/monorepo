@@ -2,7 +2,9 @@
 
 import { FormDirtyGuard } from "@/components/admin/form-dirty-guard";
 import { staffFormSummaryErrors } from "@/components/admin/forms/staff-form-fields";
+import { StaleEditNotice } from "@/components/admin/stale-edit-notice";
 import { useGuardedNavigation } from "@/components/admin/use-guarded-navigation";
+import { useStaleEdit } from "@/components/admin/use-stale-edit";
 import { saleSetupHref } from "@/lib/admin/sale-setup";
 import {
   type AdminSaleFormValues,
@@ -50,6 +52,8 @@ type Props = {
   timeZoneLocked?: boolean;
   /** ATG holds the sale's auction, so its zone is fixed there. */
   timeZoneFixedByAtg?: boolean;
+  /** The sale's `updatedAt` as the edit page loaded it (ISO); a save over a newer one is refused. */
+  loadedUpdatedAt?: string | undefined;
 };
 
 const SUMMARY_ORDER = SALE_STEP_FIELDS.flat().map(String);
@@ -68,6 +72,7 @@ export function AdminSaleForm({
   venues = [],
   timeZoneLocked = false,
   timeZoneFixedByAtg = false,
+  loadedUpdatedAt,
 }: Props) {
   const isDraft = !saleStatus || saleStatus === "draft";
   const streamUrlEditable = isDraft || saleStatus === "scheduled" || saleStatus === "active";
@@ -83,6 +88,8 @@ export function AdminSaleForm({
   const router = useRouter();
   const { guardedPush } = useGuardedNavigation();
 
+  const defaultValuesRef = useRef(defaultValues);
+  defaultValuesRef.current = defaultValues;
   const form = useForm<AdminSaleFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues,
@@ -92,6 +99,7 @@ export function AdminSaleForm({
     shouldFocusError: false,
   });
 
+  const staleEdit = useStaleEdit(loadedUpdatedAt, () => form.reset(defaultValuesRef.current));
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "buyerPremiumTiers",
@@ -142,6 +150,8 @@ export function AdminSaleForm({
                 if (message) failed();
               },
               router,
+              expectedUpdatedAt: staleEdit.expectedUpdatedAt(),
+              onStale: staleEdit.markStale,
               streamUrlGateRef,
               heroVideoUrlGateRef,
             });
@@ -153,6 +163,13 @@ export function AdminSaleForm({
           errors={staffFormSummaryErrors(form.formState.errors, SALE_FORM_ID, SUMMARY_ORDER)}
           focusKey={failedAttempts}
         />
+        {staleEdit.stale ? (
+          <StaleEditNotice
+            record="sale"
+            currentUpdatedAt={staleEdit.stale.currentUpdatedAt}
+            onReload={staleEdit.reload}
+          />
+        ) : null}
         {form.formState.errors.root?.message ? (
           <Notice tone="danger" alert title="The sale was not saved">
             {form.formState.errors.root.message}

@@ -72,6 +72,8 @@ export interface ILotWriteService {
     lotId: string,
     input: Partial<CreateLotInput>,
     userStaffRoles?: StaffRoles | undefined,
+    /** The `updatedAt` a staff form loaded; the edit is refused with a 409 if the lot has moved on. */
+    options?: { expectedUpdatedAt?: Date | undefined },
   ): Promise<Result<Lot, LotError | AuthzError>>;
 
   updateMarketingDetails(

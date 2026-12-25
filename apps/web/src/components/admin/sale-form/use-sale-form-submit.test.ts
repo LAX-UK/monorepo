@@ -143,3 +143,58 @@ describe("submitSaleForm schedule persist gate", () => {
     expect(adminUpdateSaleResultAction).toHaveBeenCalled();
   });
 });
+
+describe("submitSaleForm over someone else's change", () => {
+  const T1 = "2026-12-01T10:00:00.000Z";
+  const T2 = "2026-12-01T10:05:00.000Z";
+  const base = () => ({
+    saleId: "sale-1",
+    isDraft: true,
+    savedTimeZone: "Europe/London",
+    lots: [],
+    form: formStub() as never,
+    formSchema: {} as never,
+    wizardGoTo: vi.fn(),
+    onSaveNotice: vi.fn(),
+    router: { push: vi.fn() },
+  });
+
+  beforeEach(() => adminUpdateSaleResultAction.mockReset());
+
+  it("sends the version the page loaded", async () => {
+    adminUpdateSaleResultAction.mockResolvedValue({ ok: true });
+
+    await submitSaleForm(baseValues(), { ...base(), expectedUpdatedAt: T1 });
+
+    expect(adminUpdateSaleResultAction).toHaveBeenCalledWith(
+      "sale-1",
+      expect.objectContaining({ expectedUpdatedAt: T1 }),
+    );
+  });
+
+  it("sends no version when the page loaded none", async () => {
+    adminUpdateSaleResultAction.mockResolvedValue({ ok: true });
+
+    await submitSaleForm(baseValues(), base());
+
+    expect(adminUpdateSaleResultAction.mock.calls[0]?.[1]).not.toHaveProperty("expectedUpdatedAt");
+  });
+
+  it("hands a stale_version refusal to the notice, with when, instead of a failed-save error", async () => {
+    adminUpdateSaleResultAction.mockResolvedValue({
+      ok: false,
+      error: "This sale was updated by someone else. Reload and try again.",
+      status: 409,
+      errorCode: "stale_version",
+      meta: { code: "stale_version", currentUpdatedAt: T2 },
+    });
+    const onStale = vi.fn();
+    const args = base();
+
+    await submitSaleForm(baseValues(), { ...args, expectedUpdatedAt: T1, onStale });
+
+    expect(onStale).toHaveBeenCalledWith({ currentUpdatedAt: T2 });
+    expect((args.form as unknown as { setError: () => void }).setError).not.toHaveBeenCalled();
+    expect(args.router.push).not.toHaveBeenCalled();
+  });
+});

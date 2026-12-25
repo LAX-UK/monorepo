@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { expectedUpdatedAtSchema } from "../stale-edit.js";
 import {
   type CreateLotBody,
   createLotBodySchema,
@@ -17,7 +18,10 @@ export type CreateLotInput = z.infer<typeof createLotSchema>;
 
 /** Partial update for draft lots (admin). */
 export const updateLotSchema = z
-  .preprocess(normalizeCategoryIdsInput, createLotBodySchema.partial())
+  .preprocess(
+    normalizeCategoryIdsInput,
+    createLotBodySchema.partial().extend({ expectedUpdatedAt: expectedUpdatedAtSchema }),
+  )
   .superRefine((values, ctx) => {
     if (values.saleId === null) {
       ctx.addIssue({

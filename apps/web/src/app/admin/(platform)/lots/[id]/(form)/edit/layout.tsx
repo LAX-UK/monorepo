@@ -68,6 +68,7 @@ export default async function AdminEditLotLayout({ params, children }: Props) {
                   htmlFormId={CATALOG_FORM_IDS.lot}
                   showArtistField={false}
                   lotEditSection="auction"
+                  loadedUpdatedAt={auction.updatedAt.toISOString()}
                   bidCeiling={
                     ceiling?.ok ? (
                       <LotBidCeilingField

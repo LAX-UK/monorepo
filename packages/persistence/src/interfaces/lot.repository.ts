@@ -62,12 +62,14 @@ export interface ILotWriteRepository {
   /**
    * Partial update for editable fields (e.g. draft lots). With `onlyIfStatus` the write applies
    * only while the lot still has that status; otherwise it throws a 409 `LotError` with code
-   * `LOT_STATUS_CHANGED_CODE` and changes nothing.
+   * `LOT_STATUS_CHANGED_CODE` and changes nothing. With `expectedUpdatedAt` it applies only
+   * while the lot still has that `updatedAt` (to the millisecond); otherwise it throws a 409
+   * `LotError` with code `stale_version`.
    */
   update(
     id: string,
     input: Partial<CreateLotInput>,
-    options?: { onlyIfStatus?: Lot["status"] },
+    options?: { onlyIfStatus?: Lot["status"]; expectedUpdatedAt?: Date },
   ): Promise<Lot>;
   /** Merge marketing JSONB for the four managed keys; preserves other marketing keys. */
   updateMarketingDetails(id: string, patch: UpdateLotMarketingDetailsInput): Promise<Lot>;

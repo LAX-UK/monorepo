@@ -14,7 +14,9 @@ import {
   LotEditDirtyReporter,
   type LotEditSectionId,
 } from "@/components/admin/lot-form/lot-edit-form-context";
+import { StaleEditNotice } from "@/components/admin/stale-edit-notice";
 import { useGuardedNavigation } from "@/components/admin/use-guarded-navigation";
+import { useStaleEdit } from "@/components/admin/use-stale-edit";
 import { applyLotTypeFieldReset } from "@/lib/admin/lot-catalogue";
 import { buildLotEditTabFields, buildLotStepFields } from "@/lib/admin/lot-form-field-ownership";
 import { lotFormStepIntro } from "@/lib/admin/lot-form-step-copy";
@@ -80,6 +82,8 @@ type Props = {
   emergencyAddSaleStatus?: "scheduled" | "active" | null;
   /** The "Bid ceiling" field of an existing lot, shown in the Bidding section (edit only). */
   bidCeiling?: ReactNode;
+  /** The lot's `updatedAt` as the edit page loaded it (ISO); a save over a newer one is refused. */
+  loadedUpdatedAt?: string | undefined;
 };
 
 export function AdminLotForm({
@@ -95,6 +99,7 @@ export function AdminLotForm({
   lotEditSection,
   emergencyAddSaleStatus = null,
   bidCeiling,
+  loadedUpdatedAt,
 }: Props) {
   const [pending, startTransition] = useTransition();
   const router = useRouter();
@@ -174,6 +179,7 @@ export function AdminLotForm({
     // The error summary takes focus on a failed submit and links to each field.
     shouldFocusError: false,
   });
+  const staleEdit = useStaleEdit(loadedUpdatedAt, () => form.reset(baselineRef.current));
   const auctionType = form.watch("auctionType");
   const assignedSaleId = form.watch("saleId");
   const saleDeliveryMode = (assignedSaleId && salesById.get(assignedSaleId)?.deliveryMode) || null;
@@ -275,6 +281,8 @@ export function AdminLotForm({
                   onValidationBanner: () => {},
                   router,
                   emergencyAddSaleStatus,
+                  expectedUpdatedAt: mode === "edit" ? staleEdit.expectedUpdatedAt() : undefined,
+                  onStale: staleEdit.markStale,
                 });
               });
             },
@@ -295,6 +303,13 @@ export function AdminLotForm({
             errors={staffFormSummaryErrors(form.formState.errors, LOT_FORM_ID, summaryOrder)}
             focusKey={failedAttempts}
           />
+          {staleEdit.stale ? (
+            <StaleEditNotice
+              record="lot"
+              currentUpdatedAt={staleEdit.stale.currentUpdatedAt}
+              onReload={staleEdit.reload}
+            />
+          ) : null}
           {form.formState.errors.root?.message ? (
             <Notice tone="danger" alert title="The lot was not saved">
               {form.formState.errors.root.message}

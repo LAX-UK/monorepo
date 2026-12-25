@@ -4,12 +4,14 @@ import type { CreateLotInput, Lot, StaffRoles } from "@auction/types";
 import { normalizeUserRoleOrClient } from "@auction/types";
 import type { UpdateLotMarketingDetailsInput } from "@auction/validators";
 import {
+  STALE_EDIT_CODE,
   englishOnlyAdminLotAuctionTypeViolation,
   isStartInFutureForPublish,
 } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import { canManageCatalogue } from "../../lib/catalogue-auth.js";
 import { type AuthzError, LotError, missingCatalogueCapabilityError } from "../../lib/errors.js";
+import { isStaleEdit, staleEditError } from "../../lib/stale-edit.js";
 import { assertLotMovableOnAtg } from "../sale-channel-guards.js";
 import { type LotPriceFields, assertPricesWithinCeiling } from "./lot-ceiling-guard.js";
 import { announceLotCloseChange } from "./lot-close-change.js";
@@ -26,12 +28,19 @@ import { prepareSaleAssignmentPatch } from "./lot-sale-membership.js";
 import { applySaleTimingPolicyToLot } from "./lot-sale-timing.js";
 import type { LotServiceDeps } from "./lot-types.js";
 
+/** What a staff form adds to an edit; other writers send neither. */
+export type UpdateLotOptions = {
+  /** The lot's `updatedAt` as the form loaded it: the edit lands only while it still is. */
+  expectedUpdatedAt?: Date | undefined;
+};
+
 export async function updateLot(
   deps: LotServiceDeps,
   userRole: string,
   lotId: string,
   input: Partial<CreateLotInput>,
   userStaffRoles?: StaffRoles | undefined,
+  options?: UpdateLotOptions,
 ): Promise<Result<Lot, LotError | AuthzError>> {
   const role = normalizeUserRoleOrClient(userRole);
   const staff = userStaffRoles;
@@ -46,13 +55,16 @@ export async function updateLot(
   }
   const a = await deps.lotRepo.findById(lotId);
   if (!a) return err(new LotError("Lot not found", 404));
+  const expectedUpdatedAt = options?.expectedUpdatedAt;
+  // Refused before any work; the repository's compare-and-set below settles a race after this read.
+  if (isStaleEdit(a.updatedAt, expectedUpdatedAt)) return err(staleEditError("lot", a.updatedAt));
 
   if (a.status === "ended" || a.status === "cancelled" || a.status === "voided") {
     return err(new LotError("This lot cannot be edited"));
   }
 
   if (a.status === "active") {
-    return editLiveLot(deps, a, input, "ignoreFrozen");
+    return editLiveLot(deps, a, input, "ignoreFrozen", expectedUpdatedAt);
   }
 
   const lockMsg = englishOnlyAdminLotAuctionTypeViolation({
@@ -100,10 +112,10 @@ export async function updateLot(
   }
   let updated: Lot;
   try {
-    updated = await saveValidatedEdit(deps, a, patch, input);
+    updated = await saveValidatedEdit(deps, a, patch, input, expectedUpdatedAt);
   } catch (error) {
     if (isLotStatusChanged(error)) {
-      return explainLostEdit(deps, lotId, input);
+      return explainLostEdit(deps, lotId, input, expectedUpdatedAt);
     }
     if (error instanceof LotError) return err(error);
     const mapped = mapLotUpdateDbError(error);
@@ -141,6 +153,7 @@ async function editLiveLot(
   live: Lot,
   input: Partial<CreateLotInput>,
   mode: "ignoreFrozen" | "refuseFrozen",
+  expectedUpdatedAt?: Date | undefined,
 ): Promise<Result<Lot, LotError>> {
   const refused = mode === "refuseFrozen" && touchesFieldsFrozenOnLiveLot(input);
   if (refused || input.images === undefined) {
@@ -150,12 +163,13 @@ async function editLiveLot(
     const updated = await deps.lotRepo.update(
       live.id,
       { images: input.images },
-      { onlyIfStatus: "active" },
+      { onlyIfStatus: "active", ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) },
     );
     await deps.imageCleanup?.enqueueRemovedMany(live.images, input.images);
     return ok(updated);
   } catch (error) {
     if (isLotStatusChanged(error)) return err(lotChangedUnderEditError());
+    if (error instanceof LotError && error.code === STALE_EDIT_CODE) return err(error);
     throw error;
   }
 }
@@ -172,8 +186,12 @@ async function saveValidatedEdit(
   before: Lot,
   patch: Partial<CreateLotInput>,
   input: Partial<CreateLotInput>,
+  expectedUpdatedAt?: Date | undefined,
 ): Promise<Lot> {
-  const guard = { onlyIfStatus: before.status };
+  const guard = {
+    onlyIfStatus: before.status,
+    ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+  };
   const saleChanged = patch.saleId !== undefined && patch.saleId !== before.saleId;
   const typeChanged = patch.auctionType !== undefined && patch.auctionType !== before.auctionType;
   const recordSaleChange = async (tx: Database, row: Lot) => {
@@ -251,11 +269,12 @@ async function explainLostEdit(
   deps: LotServiceDeps,
   lotId: string,
   input: Partial<CreateLotInput>,
+  expectedUpdatedAt?: Date | undefined,
 ): Promise<Result<Lot, LotError>> {
   const current = await deps.lotRepo.findById(lotId);
   if (!current) return err(new LotError("Lot not found", 404));
   if (current.status === "active") {
-    return editLiveLot(deps, current, input, "refuseFrozen");
+    return editLiveLot(deps, current, input, "refuseFrozen", expectedUpdatedAt);
   }
   if (current.status === "ended" || current.status === "cancelled" || current.status === "voided") {
     return err(new LotError("This lot cannot be edited"));

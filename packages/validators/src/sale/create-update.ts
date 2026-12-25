@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { expectedUpdatedAtSchema } from "../stale-edit.js";
 import {
   normalizeOptionalCategoryIdsInput,
   refineSaleCreateBody,
@@ -18,6 +19,7 @@ export const updateSaleSchema = z.preprocess(
   saleCreateBodySchema
     .partial()
     .omit({ lots: true })
+    .extend({ expectedUpdatedAt: expectedUpdatedAtSchema })
     .superRefine((data, ctx) => {
       refineSaleUpdateBody(data, ctx);
     }),
