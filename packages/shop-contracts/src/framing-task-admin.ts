@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 
 /** Moves the work on a frame sold with a print to its next step. */

@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 
 export const ADMIN_LEAD_SEARCH_MAX_LENGTH = 120;

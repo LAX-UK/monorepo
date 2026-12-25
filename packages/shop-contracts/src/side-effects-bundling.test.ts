@@ -31,12 +31,26 @@ describe("bundled shop-contracts keeps TypeBox format registration", () => {
   };
 
   beforeAll(async () => {
-    const tsc = require.resolve("typescript/bin/tsc");
-    for (const cwd of [path.join(packageRoot, "../identity-contracts"), packageRoot]) {
-      execFileSync(process.execPath, [tsc, "-p", "tsconfig.json"], { cwd, stdio: "pipe" });
-    }
     const work = mkdtempSync(path.join(tmpdir(), "shop-contracts-bundle-"));
     try {
+      // Compile into the temp dir so the package's own dist is never overwritten.
+      const tsc = require.resolve("typescript/bin/tsc");
+      const distDir = path.join(work, "dist");
+      execFileSync(
+        process.execPath,
+        [
+          tsc,
+          "-p",
+          "tsconfig.json",
+          "--outDir",
+          distDir,
+          "--rootDir",
+          "src",
+          "--incremental",
+          "false",
+        ],
+        { cwd: packageRoot, stdio: "inherit" },
+      );
       const entry = path.join(work, "entry.mjs");
       writeFileSync(
         entry,
@@ -63,7 +77,7 @@ describe("bundled shop-contracts keeps TypeBox format registration", () => {
             devtool: false,
             optimization: { sideEffects: true, usedExports: true, minimize: false },
             resolve: {
-              alias: { "@auction/shop-contracts$": path.join(packageRoot, "dist/index.js") },
+              alias: { "@auction/shop-contracts$": path.join(distDir, "index.js") },
               modules: [
                 path.join(packageRoot, "node_modules"),
                 path.join(packageRoot, "../../node_modules"),
@@ -105,17 +119,20 @@ describe("sideEffects configuration", () => {
     );
   });
 
-  it("imports ./contract-formats.js from every module that validates with Value.*", () => {
+  it("imports ./contract-formats.js from every module that validates with Value.* or TypeCompiler", () => {
     const srcDir = path.join(packageRoot, "src");
-    const missing = readdirSync(srcDir)
+    const sources = (readdirSync(srcDir, { recursive: true }) as string[])
       .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && f !== "contract-formats.ts")
-      .filter((f) => {
-        const text = readFileSync(path.join(srcDir, f), "utf8");
-        return (
-          /\bValue\.(Check|Errors|Parse|Decode)\(/.test(text) &&
-          !text.includes('"./contract-formats.js"')
-        );
-      });
+      .map((f) => ({ f, text: readFileSync(path.join(srcDir, f), "utf8") }));
+    const missing = sources
+      .filter(
+        ({ text }) =>
+          (/\bValue\.(Check|Errors|Parse|Decode|Clean|Convert|Default|Assert)\(/.test(text) ||
+            /\bTypeCompiler\.Compile\(/.test(text) ||
+            /\bformat: "/.test(text)) &&
+          !/from\s+"\.\/contract-formats\.js"|import\s+"\.\/contract-formats\.js"/.test(text),
+      )
+      .map(({ f }) => f);
     expect(missing).toEqual([]);
   });
 });

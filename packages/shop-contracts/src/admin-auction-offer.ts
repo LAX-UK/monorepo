@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 import { AdminMoveAgreementSchema } from "./admin-move-agreement.js";
 import { AdminLaxArtOfferBlockerSchema } from "./admin-offer-on-lax-art.js";

@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { Type } from "@sinclair/typebox";
 import { PublicSeoFieldsProperties } from "./seo-fields.js";
 
