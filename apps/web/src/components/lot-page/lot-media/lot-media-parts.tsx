@@ -2,7 +2,7 @@
 
 import { MediaImage } from "@/components/ui/media-image";
 import { MediaPlaceholder } from "@/components/ui/media-placeholder";
-import { ViewLargerButton } from "@auction/marketing-ui";
+import { ViewLargerButton } from "@auction/marketing-ui/view-larger-button";
 import type { NamedGalleryImage } from "@auction/types";
 import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
