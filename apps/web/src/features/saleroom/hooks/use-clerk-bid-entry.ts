@@ -15,6 +15,7 @@ import {
 } from "@/features/saleroom/lib/clerk-bid-entry-state";
 import {
   type ClerkBidLimitRefusal,
+  genericCeilingRefusalMessage,
   isDefiniteBidRefusalCode,
   readClerkBidLimitRefusal,
 } from "@/features/saleroom/lib/clerk-bid-refusal";
@@ -117,7 +118,7 @@ function failedBid(
   const details = result.meta?.details;
   return {
     ok: false,
-    error: result.error,
+    error: genericCeilingRefusalMessage(result.errorCode) ?? result.error,
     refusal: readClerkBidLimitRefusal(result.meta?.refusal, result.errorCode, details),
     definite: isDefiniteBidRefusalCode(result.errorCode),
     check: clerkBidCheckFromAnswer(result.errorCode, details, sentToken),
@@ -173,7 +174,10 @@ export function useClerkBidEntry<T extends SaleroomRegisteredPaddle = SaleroomRe
     currentLotId,
     initialClerkBidEntryState,
   );
-  const { limitRefusal, check: pendingCheck } = entry;
+  // lot_changed is dispatched from an effect, so for one commit after the lot moves the state still
+  // holds the last lot's refusal and check: only those about the lot on the block are returned.
+  const limitRefusal = entry.limitRefusal?.lotId === currentLotId ? entry.limitRefusal : null;
+  const pendingCheck = entry.check?.lotId === currentLotId ? entry.check : null;
   // What an answer that arrives later needs to know: the lot on the block now, and the newest state.
   const lotRef = useRef(currentLotId);
   lotRef.current = currentLotId;
