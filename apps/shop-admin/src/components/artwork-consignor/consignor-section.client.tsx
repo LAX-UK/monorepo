@@ -37,7 +37,7 @@ export type ConsignorSectionState =
 const TITLE = "Consignor";
 /** The anchor a "Set consignor" link elsewhere in lax admin opens the record at. */
 const ANCHOR = "consignor";
-const DESCRIPTION = "Who consigned this work to LAX. Changes are kept in its history.";
+const DESCRIPTION = "Who consigned this work to lax. Changes are kept in its history.";
 
 /**
  * Who consigned the artwork, on its From Zoho record (ZI-5): a client, with whether one of their
@@ -122,7 +122,7 @@ export function ConsignorSection({
             size="compact"
             headingLevel="h3"
             title={`Consignor ${CONSIGNOR_NOT_SET.toLowerCase()}`}
-            description="Say which client consigned this work, or that LAX owns it, so a move can read their agreement."
+            description="Say which client consigned this work, or that lax owns it, so a move can read their agreement."
           />
         )}
       </Section>

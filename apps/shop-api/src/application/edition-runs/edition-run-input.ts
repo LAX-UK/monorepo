@@ -40,7 +40,7 @@ const RUN_FIELDS_BY_TYPE = {
 } as const satisfies Record<string, readonly AdminMainRunInput["type"][]>;
 
 const RUN_TYPE_NAMES: Record<AdminMainRunInput["type"], string> = {
-  lax_standard: "A LAX standard run",
+  lax_standard: "A lax standard run",
   custom_limited: "A custom limited run",
   open: "An open edition",
 };

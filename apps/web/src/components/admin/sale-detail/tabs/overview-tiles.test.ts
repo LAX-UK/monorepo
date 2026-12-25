@@ -7,7 +7,7 @@ describe("the Overview numbers", () => {
     expect(tilesFor("active", false)).toEqual(["lots", "hammer", "revenue", "bidders"]);
   });
 
-  it("leaves out registrations, bids and revenue for a sale on ATG, where LAX holds none of them", () => {
+  it("leaves out registrations, bids and revenue for a sale on ATG, where lax holds none of them", () => {
     expect(tilesFor("draft", true)).toEqual(["lots", "estimate"]);
   });
 });

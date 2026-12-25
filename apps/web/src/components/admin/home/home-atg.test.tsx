@@ -75,7 +75,7 @@ describe("ATG copy", () => {
 
   it("names the pipeline's reason in one short sentence", () => {
     expect(ATG_PIPELINE_NOTE).toBe(
-      "ATG sales are invoiced outside LAX, so they are not in the pipeline.",
+      "ATG sales are invoiced outside lax, so they are not in the pipeline.",
     );
   });
 
@@ -108,7 +108,7 @@ describe("Home with ATG results", () => {
     expect(screen.getByText("Sales closed in the period")).toBeInTheDocument();
   });
 
-  it("LAX only: no ATG note anywhere", () => {
+  it("lax only: no ATG note anywhere", () => {
     const state = at("30d");
     render(<View state={state} load={homeReady(homeMetricsFixture(state))} />);
     expect(screen.queryByText(/ATG/)).toBeNull();
@@ -155,7 +155,7 @@ describe("Home with ATG results", () => {
     };
     render(<View state={state} load={homeReady(metrics)} />);
     const card = screen.getByRole("region", { name: "Money pipeline" });
-    expect(card).toHaveTextContent("No LAX invoices in this period");
+    expect(card).toHaveTextContent("No lax invoices in this period");
     expect(card).toHaveTextContent(ATG_PIPELINE_NOTE);
     expect(card).not.toHaveTextContent("The chart starts after the first sale closes.");
     // The other empty cards keep the default line.

@@ -47,12 +47,12 @@ describe("buildSettlementPreview", () => {
     });
   });
 
-  it("says the premium is LAX's and when the held lot will be paid", () => {
+  it("says the premium is lax's and when the held lot will be paid", () => {
     const model = sales(
       buildSettlementPreview(fixtureSettlementPreview(), "Northbank Gallery Ltd", statusLabel),
     );
     expect(model.premiumLine).toBe(
-      "Buyer's premium on these sales is kept by LAX and isn't part of this payout. Lot 21 stays held and joins a later payout once its agreement is recorded.",
+      "Buyer's premium on these sales is kept by lax and isn't part of this payout. Lot 21 stays held and joins a later payout once its agreement is recorded.",
     );
   });
 

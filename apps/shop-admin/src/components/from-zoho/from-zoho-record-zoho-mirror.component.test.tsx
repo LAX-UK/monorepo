@@ -195,7 +195,7 @@ describe("the artwork record's Zoho badge", () => {
     show(status({ state: "dry_run", mode: "dry_run" }));
     const { dialog } = await openDetails("Zoho: Zoho dry run, details");
     expect(dialog).toHaveTextContent(
-      "Zoho dry runLAX worked out what it would send and wrote nothing to Zoho.",
+      "Zoho dry runlax worked out what it would send and wrote nothing to Zoho.",
     );
   });
 

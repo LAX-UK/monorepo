@@ -302,7 +302,7 @@ describe("AccountingQueueList", () => {
     renderList({ canAct: false });
     const menu = await openActions("LAX-BID-INV-01hx3");
     expect(within(menu).queryByRole("menuitem", { name: "Try again" })).not.toBeInTheDocument();
-    expect(within(menu).getByRole("menuitem", { name: "Copy LAX reference" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Copy lax reference" })).toBeInTheDocument();
   });
 
   it("opens a details sheet with the whole problem when a row is opened", async () => {
@@ -312,7 +312,7 @@ describe("AccountingQueueList", () => {
     expect(
       within(sheet).getByText("A line carries VAT, but Books has no VAT rate set up for it."),
     ).toBeInTheDocument();
-    expect(within(sheet).getByText("LAX reference")).toBeInTheDocument();
+    expect(within(sheet).getByText("lax reference")).toBeInTheDocument();
   });
 
   it("links an issued document to Books by its Books number", () => {
@@ -337,17 +337,17 @@ describe("AccountingQueueList", () => {
     );
   });
 
-  it("searches by LAX reference from the toolbar", () => {
+  it("searches by lax reference from the toolbar", () => {
     renderList();
-    const search = screen.getByRole("searchbox", { name: /LAX reference/ });
+    const search = screen.getByRole("searchbox", { name: /lax reference/ });
     fireEvent.change(search, { target: { value: "LAX-BID-INV-9" } });
     fireEvent.submit(search.closest("form") as HTMLFormElement);
     expect(navigate).toHaveBeenCalledWith(expect.stringContaining("reference=LAX-BID-INV-9"));
   });
 
-  it("warns when the search is not a LAX reference", () => {
-    renderList({ referenceError: "Enter a LAX reference, e.g. LAX-BID-INV-….", rows: [] });
-    expect(screen.getByText("That is not a LAX reference")).toBeInTheDocument();
+  it("warns when the search is not a lax reference", () => {
+    renderList({ referenceError: "Enter a lax reference, e.g. LAX-BID-INV-….", rows: [] });
+    expect(screen.getByText("That is not a lax reference")).toBeInTheDocument();
   });
 
   it("says a rehearsal reaches no Books organisation", () => {

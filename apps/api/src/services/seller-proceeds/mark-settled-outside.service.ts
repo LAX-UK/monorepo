@@ -49,7 +49,7 @@ export class MarkSettledOutsideService {
       throw new SellerProceedsError(
         "not_sold_on_atg",
         409,
-        "Only a lot sold through ATG is settled outside LAX.",
+        "Only a lot sold through ATG is settled outside lax.",
       );
     }
     if (facts.settledOutsideAt) throw alreadyMarked(facts.settledOutsideAt);
@@ -88,14 +88,14 @@ function refuseIfPaidByLax(sale: NonNullable<StaffLotSellerProceedsFacts["sale"]
     throw new SellerProceedsError(
       "sale_on_lax_payout",
       409,
-      "This sale is already on a LAX payout, so it cannot be settled outside LAX.",
+      "This sale is already on a lax payout, so it cannot be settled outside lax.",
     );
   }
   if (sale.paymentStatus === "captured" && sale.terms?.basis !== "lax_owned") {
     throw new SellerProceedsError(
       "sale_awaiting_lax_payout",
       409,
-      "This sale is paid through LAX and waiting for the next payout run, so it cannot be settled outside LAX.",
+      "This sale is paid through lax and waiting for the next payout run, so it cannot be settled outside lax.",
     );
   }
 }
@@ -105,6 +105,6 @@ function alreadyMarked(at: Date): SellerProceedsError {
   return new SellerProceedsError(
     "already_settled_outside",
     409,
-    `This sale was already marked as settled outside LAX on ${d}/${m}/${y}.`,
+    `This sale was already marked as settled outside lax on ${d}/${m}/${y}.`,
   );
 }

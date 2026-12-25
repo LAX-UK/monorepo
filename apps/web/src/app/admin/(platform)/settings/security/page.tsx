@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(
   "Security",
-  "Sign-in security policy for LAX staff.",
+  "Sign-in security policy for lax staff.",
 );
 
 export default async function AdminSecuritySettingsPage() {
@@ -16,7 +16,7 @@ export default async function AdminSecuritySettingsPage() {
   const { staffTwoFactor: view } = await loadAdminSecuritySettingsPage();
 
   return (
-    <FormPage title="Security" description="How LAX staff sign in, across Bid admin and lax admin.">
+    <FormPage title="Security" description="How lax staff sign in, across Bid admin and lax admin.">
       {view ? (
         <StaffTwoFactorPolicy
           required={view.policy.required}

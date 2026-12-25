@@ -17,7 +17,7 @@ export const GUEST_ERASURE_COPY = {
  * staff member: who erased it is in the audit log.
  */
 export function guestErasedLine(erasedAt: string): string {
-  return `Guest data erased on ${formatStaffDate(erasedAt)} by LAX`;
+  return `Guest data erased on ${formatStaffDate(erasedAt)} by lax`;
 }
 
 /**

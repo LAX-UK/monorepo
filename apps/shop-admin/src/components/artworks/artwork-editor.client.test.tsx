@@ -320,13 +320,13 @@ describe("artwork editor", () => {
       fireEvent.click(screen.getByLabelText("No certificate"));
     }
 
-    it("creates prints in pence with the LAX standard run and its facts, then opens them", async () => {
+    it("creates prints in pence with the lax standard run and its facts, then opens them", async () => {
       createArtwork.mockResolvedValue({
         ok: true,
         data: { artworkId: detail.artworkId, slug: "harbour-at-dusk", version: OPENED },
       });
       renderEditor({ detail: null, initialArtist: { id: ARTIST, name: "Ada Artist" } });
-      expect(screen.getByLabelText(/^LAX standard/)).toBeChecked();
+      expect(screen.getByLabelText(/^lax standard/)).toBeChecked();
       typeInto("Title", "Harbour at Dusk");
       typeInto(/Price per edition/, "1,250.50");
       expect(screen.getByLabelText(/Web address/)).toHaveValue("harbour-at-dusk");
@@ -384,7 +384,7 @@ describe("artwork editor", () => {
       typeIntoId("run-allocation-artist", "20");
       expect(screen.getByText("24 of 24 allocated")).toBeInTheDocument();
       expect(
-        screen.getByText("Prints 1–20 go to the artist and 21–24 to LAX."),
+        screen.getByText("Prints 1–20 go to the artist and 21–24 to lax."),
       ).toBeInTheDocument();
     });
 
@@ -423,11 +423,11 @@ describe("artwork editor", () => {
       expect(screen.getAllByRole("button", { name: "Create draft" }).length).toBeGreaterThan(0);
     });
 
-    it("opens the LAX standard run with the original's title and names the button by the count", () => {
+    it("opens the lax standard run with the original's title and names the button by the count", () => {
       startOriginal();
       fireEvent.click(screen.getByLabelText(/^Also create prints of this original/));
       expect(screen.getByLabelText("Shop title")).toHaveValue("Harbour at Dusk");
-      expect(screen.getByLabelText(/^LAX standard/)).toBeChecked();
+      expect(screen.getByLabelText(/^lax standard/)).toBeChecked();
       expect(
         screen.getAllByRole("button", { name: "Create original and 24 prints" }).length,
       ).toBeGreaterThan(0);
@@ -548,7 +548,7 @@ describe("artwork editor", () => {
       fireEvent.click(screen.getByRole("button", { name: "Create prints" }));
       const dialog = screen.getByRole("dialog");
       expect(within(dialog).getByLabelText("Shop title")).toHaveValue("Harbour at Dusk");
-      expect(within(dialog).getByLabelText(/^LAX standard/)).toBeChecked();
+      expect(within(dialog).getByLabelText(/^lax standard/)).toBeChecked();
       expect(within(dialog).getByRole("button", { name: "Create 24 prints" })).toBeInTheDocument();
       expect(within(dialog).queryByText(/already has/)).toBeNull();
     });
@@ -915,7 +915,7 @@ describe("a lax art original made from a Zoho record", () => {
     window.history.replaceState(null, "", "/artworks/a-1");
   });
 
-  it("marks the details Zoho owns, and leaves only LAX's own fields to type into", () => {
+  it("marks the details Zoho owns, and leaves only lax's own fields to type into", () => {
     renderEditor({ detail: linked, zohoUrl: "https://crm.example/Products/1" });
     expect(screen.getAllByText("From Zoho").length).toBeGreaterThanOrEqual(5);
     expect(screen.getAllByText("Harbour at Dusk").length).toBeGreaterThan(1);
@@ -1058,7 +1058,7 @@ describe("an original on lax art that is not linked to Zoho", () => {
     await withAccess(["catalogue.write", "artwork_register.review"], {});
     expect(
       screen.getByText(
-        "LAX can't stop this artwork being offered twice, and Zoho doesn't see where it is.",
+        "lax can't stop this artwork being offered twice, and Zoho doesn't see where it is.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Stock code")).toBeInTheDocument();

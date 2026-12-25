@@ -30,7 +30,7 @@ const EMPTY_COUNTS: Record<AccountingQueueTab, number> = {
 const ACCOUNTING_LOAD_ERROR = "We could not reach the accounting service. Try again in a moment.";
 const ACCOUNTING_FORBIDDEN = "You do not have access to accounting documents.";
 /** Shown under the search box when what was typed is not a LAX reference. */
-const ACCOUNTING_BAD_REFERENCE = "Enter a LAX reference, e.g. LAX-BID-INV-….";
+const ACCOUNTING_BAD_REFERENCE = "Enter a lax reference, e.g. LAX-BID-INV-….";
 
 function plainSearch(sp: AccountingSearch): Record<string, string> {
   return Object.fromEntries(

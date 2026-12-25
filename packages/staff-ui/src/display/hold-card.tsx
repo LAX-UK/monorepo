@@ -24,7 +24,7 @@ export const HOLD_CLEARS_BY: Record<HoldWaitsFor, string> = {
   reservation_done: "Clears by itself when the reservation is completed or released.",
 };
 
-export const HOLD_CARD_TITLE = "Held: LAX is still using its earlier values";
+export const HOLD_CARD_TITLE = "Held: lax is still using its earlier values";
 
 /**
  * The card's first sentence, from what the holds wait for. Staff are only sent to Zoho for the
@@ -34,10 +34,10 @@ export function holdCardIntro(holds: readonly Pick<HoldReason, "waitsFor">[]): s
   const inZoho = holds.filter((hold) => hold.waitsFor === "zoho_edit").length;
   if (inZoho === holds.length) {
     return inZoho === 1
-      ? "Zoho has a change LAX can't apply. Change it in Zoho and the hold clears by itself."
-      : `Zoho has ${inZoho} changes LAX can't apply. Change them in Zoho and the hold clears by itself.`;
+      ? "Zoho has a change lax can't apply. Change it in Zoho and the hold clears by itself."
+      : `Zoho has ${inZoho} changes lax can't apply. Change them in Zoho and the hold clears by itself.`;
   }
-  if (inZoho === 0) return "LAX is waiting for its own state to change; nothing to do in Zoho.";
+  if (inZoho === 0) return "lax is waiting for its own state to change; nothing to do in Zoho.";
   return "Change the Zoho values marked below; the rest clear by themselves.";
 }
 
@@ -84,7 +84,7 @@ function Values({ hold }: { hold: HoldReason }) {
   if (hold.laxValue !== undefined) {
     parts.push(
       <span key="lax">
-        LAX keeps: <span className="text-staff-fg">{hold.laxValue ?? "Empty"}</span>
+        lax keeps: <span className="text-staff-fg">{hold.laxValue ?? "Empty"}</span>
       </span>,
     );
   }

@@ -313,7 +313,7 @@ export function FromZohoRecord({
                   </p>
                   <p className="text-staff-xs text-staff-muted">
                     In Zoho: {presentConflictValue(conflict.field, conflict.zohoValue) ?? "Empty"} ·
-                    In LAX: {presentConflictValue(conflict.field, conflict.laxValue) ?? "Empty"}
+                    In lax: {presentConflictValue(conflict.field, conflict.laxValue) ?? "Empty"}
                     {conflict.resolvedAt ? (
                       <>
                         {" · "}

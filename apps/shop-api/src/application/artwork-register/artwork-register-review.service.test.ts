@@ -299,7 +299,7 @@ describe("ArtworkRegisterReviewService", () => {
     ]);
     expect(list.consignors).toEqual([
       { value: "none", label: "Not set", count: 1 },
-      { value: "lax", label: "LAX owns this work", count: 0 },
+      { value: "lax", label: "lax owns this work", count: 0 },
       { value: "22222222-2222-4222-8222-222222222222", label: "Ivo Marren", count: 1 },
     ]);
     expect(Value.Check(AdminRegisterAllListSchema.properties.consignors, list.consignors)).toBe(

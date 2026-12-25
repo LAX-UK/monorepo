@@ -38,7 +38,7 @@ const FAILURES: Record<string, { field: PageCoverField; error: string }> = {
     field: "picture",
     error: "That picture is still being processed. Save it again in a moment.",
   },
-  image_not_stored: { field: "picture", error: "Pictures must be uploaded to LAX." },
+  image_not_stored: { field: "picture", error: "Pictures must be uploaded to lax." },
 };
 
 /** The reason the API gave for a refusal, or null when it gave none we know. */

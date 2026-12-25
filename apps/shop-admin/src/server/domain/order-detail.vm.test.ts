@@ -225,13 +225,13 @@ describe("timeline entries for returns and outside refunds", () => {
       }),
     )[0];
 
-  it("reads a refund marked as refunded outside LAX with its reference and reason", () => {
+  it("reads a refund marked as refunded outside lax with its reference and reason", () => {
     const event = entry("refund_settled_outside", {
       amountPence: 6000,
       reference: "re_3Qdashboard",
       reason: "Refunded in the dashboard",
     });
-    expect(event?.title).toBe("Refund of £60.00 marked as refunded outside LAX");
+    expect(event?.title).toBe("Refund of £60.00 marked as refunded outside lax");
     expect(event?.detail).toBe("Reference re_3Qdashboard — Refunded in the dashboard");
   });
 
@@ -431,7 +431,7 @@ describe("an order put back in the checkout clean-up", () => {
   });
 });
 
-describe("a refund settled outside LAX", () => {
+describe("a refund settled outside lax", () => {
   const settled: AdminOrderDetail["refunds"][number] = {
     refundId: "c9",
     orderLineId: LINE_A,
@@ -447,8 +447,8 @@ describe("a refund settled outside LAX", () => {
     },
   };
 
-  it("names it as refunded outside LAX instead of how it was first requested", () => {
-    expect(refundRowContext(settled, undefined)).toContain("Refunded outside LAX");
+  it("names it as refunded outside lax instead of how it was first requested", () => {
+    expect(refundRowContext(settled, undefined)).toContain("Refunded outside lax");
   });
 
   it("notes the reference, who recorded it and why", () => {

@@ -258,7 +258,7 @@ bottom sheet), since a phone has no hover; no hover-only tooltip.
   `PRM-1`).
 - Not applicable (details only): "Not mirrored · Zoho mirroring is off." / "Not mirrored · Only
   paid orders are sent to Zoho." / "Not mirrored · This original is not in the artwork register."
-- Dry run: "Zoho dry run · LAX worked out what it would send and wrote nothing to Zoho."
+- Dry run: "Zoho dry run · lax worked out what it would send and wrote nothing to Zoho."
 
 **Z4. How it reads the status.** A small read endpoint per surface, using the same
 `artwork_register.read` / `order.read` capabilities as the page:

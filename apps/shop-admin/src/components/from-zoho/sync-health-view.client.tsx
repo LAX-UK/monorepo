@@ -102,8 +102,8 @@ export function SyncHealthView({
             ) : null}
             <Section
               id="inbound-title"
-              title="From Zoho to LAX"
-              description="The nightly check reads every Product changed in Zoho and brings it into LAX."
+              title="From Zoho to lax"
+              description="The nightly check reads every Product changed in Zoho and brings it into lax."
             >
               <StatGrid
                 label="Last inbound run"
@@ -114,7 +114,7 @@ export function SyncHealthView({
             <Section
               id="listing-title"
               title="LAX listing and Status in Zoho"
-              description="The nightly check compares each artwork's listing and Status in Zoho with its place in LAX and corrects any that differ."
+              description="The nightly check compares each artwork's listing and Status in Zoho with its place in lax and corrects any that differ."
             >
               <StatGrid
                 label="Last listing and Status check"
@@ -125,7 +125,7 @@ export function SyncHealthView({
             <Section
               id="outbound-title"
               title="Writes to Zoho"
-              description="Changes LAX is sending to Zoho Products. Writes that gave up after their retries wait in Failed jobs."
+              description="Changes lax is sending to Zoho Products. Writes that gave up after their retries wait in Failed jobs."
             >
               <StatGrid
                 label="Write queue to Zoho"
@@ -138,7 +138,7 @@ export function SyncHealthView({
             <Section
               id="token-title"
               title="Zoho connection"
-              description="LAX signs in to Zoho with a token it renews by itself every hour."
+              description="lax signs in to Zoho with a token it renews by itself every hour."
             >
               <StatGrid
                 label="Zoho token"
@@ -149,7 +149,7 @@ export function SyncHealthView({
             </Section>
             <Section
               id="drift-title"
-              title="Where Zoho and LAX disagree"
+              title="Where Zoho and lax disagree"
               description="Zoho is the source of truth for the catalogue. Open a list to see the artworks."
             >
               <StatGrid

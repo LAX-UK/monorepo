@@ -50,11 +50,11 @@ const SITUATION: Record<UnappliedMoneyReason, string> = {
   transfer_applied_to_other_invoice:
     "A bank transfer sent with one invoice's payment reference was applied to a different invoice of the same buyer.",
   books_payment_recorded_by_hand:
-    "Zoho Books shows a payment against one of LAX's invoices that LAX did not send: someone recorded it in Books by hand (a gallery sale, a cheque). Nothing in LAX was marked paid. Check the money arrived, then record the payment in LAX, or correct Books if it was recorded by mistake.",
+    "Zoho Books shows a payment against one of lax's invoices that lax did not send: someone recorded it in Books by hand (a gallery sale, a cheque). Nothing in lax was marked paid. Check the money arrived, then record the payment in lax, or correct Books if it was recorded by mistake.",
   private_sale_refund_after_payout:
     "Money went back to a private sale buyer after the seller's payout included the deal. The seller's payout may need adjusting.",
   private_sale_refund_failed:
-    "A refund to a private sale buyer failed or was cancelled, so the buyer has not had that money back and LAX still holds it. Refund the buyer again or contact them.",
+    "A refund to a private sale buyer failed or was cancelled, so the buyer has not had that money back and lax still holds it. Refund the buyer again or contact them.",
   private_sale_refund_reversed_after_payout:
     "A refund to a private sale buyer failed and was taken back after the seller's payout included the deal. The seller's payout may need adjusting.",
   group_invoice_refunded_with_delivery: GROUP_INVOICE_REFUNDED_WITH_DELIVERY_TEXT,
@@ -67,7 +67,7 @@ const SITUATION: Record<UnappliedMoneyReason, string> = {
   payout_outcome_unknown:
     "A transfer to a seller was asked for, but Stripe's answer was never confirmed and the transfer cannot be found. It may have been made. Check the payout in Stripe before paying it again.",
   payout_late_transfer:
-    "Stripe made a transfer to a seller that LAX had recorded as refused or never sent. The money has gone to the seller. If the lot was paid by another transfer too, the seller may have been paid twice: check the payout in Stripe.",
+    "Stripe made a transfer to a seller that lax had recorded as refused or never sent. The money has gone to the seller. If the lot was paid by another transfer too, the seller may have been paid twice: check the payout in Stripe.",
   seller_bank_payout_failed:
     "A seller's own bank returned a payout from their Stripe account. The money is back in their Stripe balance. Check their bank details with them.",
 };

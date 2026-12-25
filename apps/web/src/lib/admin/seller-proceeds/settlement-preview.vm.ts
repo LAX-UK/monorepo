@@ -254,7 +254,7 @@ export function buildSettlementPreview(
       refunds: totals.refundChargePence > 0 ? minus(totals.refundChargePence, currency) : null,
       net: amount,
     },
-    premiumLine: `Buyer's premium on these sales is kept by LAX and isn't part of this payout.${heldSentence(held)}`,
+    premiumLine: `Buyer's premium on these sales is kept by lax and isn't part of this payout.${heldSentence(held)}`,
     run:
       payable > 0
         ? {

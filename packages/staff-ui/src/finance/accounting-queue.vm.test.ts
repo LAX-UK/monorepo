@@ -130,7 +130,7 @@ describe("Try again", () => {
   it("says the same document goes again under the same reference", () => {
     const copy = tryAgainCopy({ reference: "LAX-BID-INV-01hx3", lockedPeriod: false });
     expect(copy.title).toBe("Try LAX-BID-INV-01hx3 again?");
-    expect(copy.description).toContain("same LAX reference LAX-BID-INV-01hx3");
+    expect(copy.description).toContain("same lax reference LAX-BID-INV-01hx3");
     expect(copy.description).toContain("No new document is made.");
     expect(copy.confirmLabel).toBe("Try again");
   });
@@ -157,7 +157,7 @@ describe("Release", () => {
     const copy = releaseCopy({ reference: "LAX-SHOP-INV-01hx3" }, "Shop");
     expect(copy.title).toBe("Release LAX-SHOP-INV-01hx3?");
     expect(copy.description).toContain(
-      "It is checked against what Shop holds now and queued for Books under the same LAX reference LAX-SHOP-INV-01hx3.",
+      "It is checked against what Shop holds now and queued for Books under the same lax reference LAX-SHOP-INV-01hx3.",
     );
     expect(releaseCopy({ reference: "LAX-BID-INV-1" }, "Bid").description).toContain(
       "what Bid holds now",

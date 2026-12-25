@@ -116,8 +116,8 @@ export function requestedEditionsLabel(count: number): string {
  */
 export function grantAllowsSentence(input: { owner: string; artwork: string; count: number }) {
   if (input.count === 0) {
-    return `${input.owner} will no longer be able to sell editions of ${input.artwork} through LAX.`;
+    return `${input.owner} will no longer be able to sell editions of ${input.artwork} through lax.`;
   }
   const editions = input.count === 1 ? "1 edition" : `${input.count} editions`;
-  return `${input.owner} may list up to ${editions} of ${input.artwork} for sale through LAX.`;
+  return `${input.owner} may list up to ${editions} of ${input.artwork} for sale through lax.`;
 }

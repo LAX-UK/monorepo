@@ -89,7 +89,7 @@ const WITHDRAW_ACTION_FOR_PLACE: Record<SoldWhileLivePlace, SoldWhileLiveActionK
   private_sale: "withdraw_offer",
 };
 
-export const SOLD_WHILE_LIVE_EMPTY_STATE = "Nothing needs attention. Zoho and LAX agree.";
+export const SOLD_WHILE_LIVE_EMPTY_STATE = "Nothing needs attention. Zoho and lax agree.";
 
 export const OVERRIDE_REASON_MAX_LENGTH = 500;
 

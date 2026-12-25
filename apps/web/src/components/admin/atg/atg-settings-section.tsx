@@ -223,7 +223,7 @@ export function AtgSettingsSection({
   const description = (
     <>
       The auction type and distribution ATG gets for this sale. Platform, default category and bid
-      increments come from LAX&apos;s ATG account setup.
+      increments come from lax&apos;s ATG account setup.
       {view.settingsUpdatedAt ? (
         <>
           {" "}

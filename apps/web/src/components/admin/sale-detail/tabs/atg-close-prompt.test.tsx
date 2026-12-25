@@ -56,7 +56,7 @@ describe("AtgClosePrompt", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("names lots with a status LAX does not recognise, then offers to close", () => {
+  it("names lots with a status lax does not recognise, then offers to close", () => {
     const onClose = vi.fn();
     render(
       <AtgClosePrompt
@@ -70,7 +70,7 @@ describe("AtgClosePrompt", () => {
     expect(screen.getByText("Check the lots still open on ATG")).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Lot 2 and Lot 3 show a status LAX doesn't recognise\. Check in Toolbox that they have ended, then close\./,
+        /Lot 2 and Lot 3 show a status lax doesn't recognise\. Check in Toolbox that they have ended, then close\./,
       ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close on ATG" }));
@@ -81,7 +81,7 @@ describe("AtgClosePrompt", () => {
     render(
       <AtgClosePrompt view={view(["4", "9"])} saleEndTime={saleEndTime} busy={false} now={soon} />,
     );
-    expect(screen.getByText(/Lot 2 shows a status LAX doesn't recognise/)).toBeInTheDocument();
+    expect(screen.getByText(/Lot 2 shows a status lax doesn't recognise/)).toBeInTheDocument();
   });
 
   it("names the open lots when no lot has ended for 30 minutes", () => {

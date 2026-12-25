@@ -135,7 +135,7 @@ export const LIST_SCREENS = {
     source: "leads/lead-list.client.tsx",
     title: "Leads",
     description:
-      "People who checked out or enquired without a lax account. A lead moves to Joined LAX when they open an account with the same email.",
+      "People who checked out or enquired without a lax account. A lead moves to Joined lax when they open an account with the same email.",
     columns: [
       "Lead",
       { header: "Status", width: "168px" },

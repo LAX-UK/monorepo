@@ -46,14 +46,14 @@ function agreement(
 }
 
 describe("the Consignor field", () => {
-  it("names a client or LAX, and links a client's agreements", () => {
+  it("names a client or lax, and links a client's agreements", () => {
     expect(consignorName(client.consignor)).toBe("Ivo Marren");
-    expect(consignorName({ kind: "lax" })).toBe("LAX owns this work");
+    expect(consignorName({ kind: "lax" })).toBe("lax owns this work");
     expect(consignorHref(client.consignor)).toBe(`/clients/${PARTY}#agreements`);
     expect(consignorHref({ kind: "lax" })).toBeNull();
   });
 
-  it("reads the agreement line: not set, LAX, none, or the leading agreement", () => {
+  it("reads the agreement line: not set, lax, none, or the leading agreement", () => {
     expect(consignorAgreementLine({ current: null, agreements: [] }, TODAY)).toEqual({
       kind: "not_set",
     });
@@ -85,8 +85,8 @@ describe("the Consignor field", () => {
   it("tells the history as set, then changed, with the reason and who did it", () => {
     const events = consignorHistory({ history: [lax, client] });
     expect(events.map((event) => [event.title, event.actor, event.detail])).toEqual([
-      ["Changed to LAX owns this work", "Sam Staff", "Bought outright"],
-      ["Set to Ivo Marren", "LAX staff", undefined],
+      ["Changed to lax owns this work", "Sam Staff", "Bought outright"],
+      ["Set to Ivo Marren", "lax staff", undefined],
     ]);
   });
 });

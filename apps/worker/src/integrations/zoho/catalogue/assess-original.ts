@@ -84,7 +84,7 @@ function conflictHold(conflict: FieldConflict): CatalogueHold {
     zohoValue: conflict.zohoValue ?? null,
     laxValue: conflict.laxValue ?? null,
     waitsFor: "zoho_edit",
-    message: `${field} is kept by LAX and cannot change in Zoho. LAX keeps ${kept}. Change it back.`,
+    message: `${field} is kept by lax and cannot change in Zoho. lax keeps ${kept}. Change it back.`,
   };
 }
 

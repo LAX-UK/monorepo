@@ -104,11 +104,11 @@ export function stockBatchOutcome(
   if (batchQuantity(values) === null) return null;
   const buyer = stockBatchBuyerPart(values, context);
   if (buyer === 0) {
-    return "LAX prints go on sale now; the artist's go on sale when they offer them.";
+    return "lax prints go on sale now; the artist's go on sale when they offer them.";
   }
   return context.collectorKnown
-    ? "LAX prints go on sale now; the artist and the buyer of the original offer theirs."
-    : "LAX prints go on sale now, those held for the buyer of the original included; the artist's go on sale when they offer them.";
+    ? "lax prints go on sale now; the artist and the buyer of the original offer theirs."
+    : "lax prints go on sale now, those held for the buyer of the original included; the artist's go on sale when they offer them.";
 }
 
 /** "Add 10 prints", the dialog's confirm button. */

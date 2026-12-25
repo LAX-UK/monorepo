@@ -326,7 +326,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
     <>
       {props.booksConnection}
       {props.referenceError ? (
-        <Notice tone="warning" title="That is not a LAX reference">
+        <Notice tone="warning" title="That is not a lax reference">
           {props.referenceError}
         </Notice>
       ) : null}
@@ -371,8 +371,8 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
         search={
           <TableSearch
             value={props.reference}
-            label="Search by LAX reference"
-            placeholder="Search by LAX reference"
+            label="Search by lax reference"
+            placeholder="Search by lax reference"
             fullWidth
             onSearch={(q) => navigate(href(search, { reference: q || null }))}
           />

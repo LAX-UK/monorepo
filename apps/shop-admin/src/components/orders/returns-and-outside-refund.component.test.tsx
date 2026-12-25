@@ -139,7 +139,7 @@ describe("validateRefundedOutside", () => {
   it("needs both a reference and a reason", () => {
     expect(validateRefundedOutside({ reference: "", reason: "" })).toEqual({
       reference: "Enter the reference of the refund, such as the Stripe refund ID.",
-      reason: "Say why the customer was refunded outside LAX.",
+      reason: "Say why the customer was refunded outside lax.",
     });
     expect(validateRefundedOutside({ reference: "  ", reason: "ok" }).reference).toBeDefined();
     expect(validateRefundedOutside({ reference: "re_1", reason: "ok" })).toEqual({});
@@ -187,7 +187,7 @@ describe("RefundedOutsideDialog", () => {
       ).length,
     ).toBeGreaterThan(0);
     expect(
-      screen.getAllByText("Say why the customer was refunded outside LAX.").length,
+      screen.getAllByText("Say why the customer was refunded outside lax.").length,
     ).toBeGreaterThan(0);
     expect(settleRefundOutsideLax).not.toHaveBeenCalled();
   });

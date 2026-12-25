@@ -220,9 +220,9 @@ describe("badges", () => {
     ).toEqual([{ label: "Cancelled", tone: "neutral", shape: "ring" }]);
   });
 
-  it("says a request the team declined was declined by LAX, not withdrawn by the buyer", () => {
+  it("says a request the team declined was declined by lax, not withdrawn by the buyer", () => {
     expect(deliveryBadges(DECLINED)).toEqual([
-      { label: "Declined by LAX", tone: "neutral", shape: "ring" },
+      { label: "Declined by lax", tone: "neutral", shape: "ring" },
     ]);
     expect(deliverySince(DECLINED, now)).toBe("Declined 20 hours ago");
     expect(deliverySince({ ...DECLINED, statusSince: null }, now)).toBe("Declined");
@@ -286,18 +286,18 @@ describe("cells", () => {
 });
 
 describe("deliveryTimeline", () => {
-  it("names a withdrawal the team made as Declined by LAX", () => {
+  it("names a withdrawal the team made as Declined by lax", () => {
     expect(deliveryTimeline(DECLINED).map((event) => [event.title, event.actor])).toEqual([
-      ["Declined by LAX", "LAX"],
+      ["Declined by lax", "lax"],
       ["Buyer asked for a delivery price", "Buyer"],
     ]);
   });
 
   it("tells the story newest first, with the price and who took each step", () => {
     expect(deliveryTimeline(ON_THE_WAY).map((event) => [event.title, event.actor])).toEqual([
-      ["Handed to the courier", "LAX"],
+      ["Handed to the courier", "lax"],
       ["Buyer accepted the quote", "Buyer"],
-      ["LAX sent a quote of £180.00", "LAX"],
+      ["lax sent a quote of £180.00", "lax"],
       ["Buyer asked for a delivery price", "Buyer"],
     ]);
   });

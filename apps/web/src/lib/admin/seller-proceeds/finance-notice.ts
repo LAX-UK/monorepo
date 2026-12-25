@@ -95,7 +95,7 @@ export function financeNoticeContent(goLive: Date, now: Date = new Date()): Fina
     sections: [
       {
         heading: "What changed",
-        body: "Commission is charged on the hammer price at the rate in the seller's signed consignment agreement, with VAT added on the commission. The buyer's premium is kept by LAX and isn't part of the seller's proceeds.",
+        body: "Commission is charged on the hammer price at the rate in the seller's signed consignment agreement, with VAT added on the commission. The buyer's premium is kept by lax and isn't part of the seller's proceeds.",
       },
       {
         heading: "What you'll see",

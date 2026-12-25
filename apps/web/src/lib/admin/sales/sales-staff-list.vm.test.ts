@@ -77,7 +77,7 @@ describe("sales staff list view model", () => {
     expect(ordinary?.isTest).toBeUndefined();
   });
 
-  it("shows the state staff see for a sale ATG owns, never LAX's draft", () => {
+  it("shows the state staff see for a sale ATG owns, never lax's draft", () => {
     const [sale] = toSalesStaffRows(
       [
         {

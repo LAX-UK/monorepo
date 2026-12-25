@@ -88,7 +88,7 @@ describe("SoldAttentionReviewService.list", () => {
     const { service, lots } = setup([]);
     expect(await service.list()).toEqual({
       items: [],
-      emptyMessage: "Nothing needs attention. Zoho and LAX agree.",
+      emptyMessage: "Nothing needs attention. Zoho and lax agree.",
     });
     expect(lots.numbersFor).not.toHaveBeenCalled();
   });

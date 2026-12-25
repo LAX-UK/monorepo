@@ -56,7 +56,7 @@ const auditView = (link: ConsignorLink) => ({
 
 /** Who consigned a work is recorded for originals and Bid items; a print is LAX's own edition. */
 const ORIGINALS_ONLY =
-  "Only an original or a watch, jewel or object has a consignor. A print is LAX's own edition.";
+  "Only an original or a watch, jewel or object has a consignor. A print is lax's own edition.";
 
 /**
  * A client's current agreement as the record shows it: where and when it applies. The terms, the

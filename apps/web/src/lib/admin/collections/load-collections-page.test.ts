@@ -34,7 +34,7 @@ const TODAY = "2026-11-15";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.venues.mockResolvedValue([{ venueId: STORAGE_VENUE, name: "LAX Gallery" }]);
+  mocks.venues.mockResolvedValue([{ venueId: STORAGE_VENUE, name: "lax Gallery" }]);
   mocks.storage.mockResolvedValue(STORAGE);
   mocks.overdue.mockResolvedValue(OVERDUE);
 });

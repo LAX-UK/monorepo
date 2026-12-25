@@ -66,12 +66,12 @@ describe("LotSellerProceedsSection", () => {
   it("when the ATG sale was already marked by someone else, says so in the dialog", async () => {
     markSettledOutsideAction.mockResolvedValue({
       ok: false,
-      error: "This sale was already marked as settled outside LAX on 12/11/2026.",
+      error: "This sale was already marked as settled outside lax on 12/11/2026.",
       status: 409,
     });
     const state = buildLotSellerProceeds(fixtureLotProceeds({ soldOnAtg: true }));
     render(<LotSellerProceedsSection state={state} lotId="lot-1" canSettleOutside />);
-    fireEvent.click(screen.getByRole("button", { name: "Mark as settled outside LAX" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark as settled outside lax" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox"), {
       target: { value: "Paid by bank transfer per runbook" },
@@ -80,7 +80,7 @@ describe("LotSellerProceedsSection", () => {
     // The failure stays in the dialog, with what was typed; no toast carries it away.
     const failure = await within(await screen.findByRole("dialog")).findByRole("alert");
     expect(failure).toHaveTextContent(
-      "This sale was already marked as settled outside LAX on 12/11/2026.",
+      "This sale was already marked as settled outside lax on 12/11/2026.",
     );
     expect(toastError).not.toHaveBeenCalled();
     expect(within(screen.getByRole("dialog")).getByRole("textbox")).toHaveValue(
@@ -93,12 +93,12 @@ describe("LotSellerProceedsSection", () => {
   it("keeps a refused mark in the dialog, with what was typed", async () => {
     markSettledOutsideAction.mockResolvedValue({
       ok: false,
-      error: "Only finance staff can settle a sale outside LAX.",
+      error: "Only finance staff can settle a sale outside lax.",
       status: 403,
     });
     const state = buildLotSellerProceeds(fixtureLotProceeds({ soldOnAtg: true }));
     render(<LotSellerProceedsSection state={state} lotId="lot-1" canSettleOutside />);
-    fireEvent.click(screen.getByRole("button", { name: "Mark as settled outside LAX" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark as settled outside lax" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox"), {
       target: { value: "Paid by bank transfer per runbook" },
@@ -106,7 +106,7 @@ describe("LotSellerProceedsSection", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Mark as settled" }));
     await waitFor(() =>
       expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent(
-        "Only finance staff can settle a sale outside LAX.",
+        "Only finance staff can settle a sale outside lax.",
       ),
     );
     expect(toastError).not.toHaveBeenCalled();
@@ -123,14 +123,14 @@ describe("LotSellerProceedsSection", () => {
     });
     const state = buildLotSellerProceeds(fixtureLotProceeds({ soldOnAtg: true }));
     render(<LotSellerProceedsSection state={state} lotId="lot-1" canSettleOutside />);
-    fireEvent.click(screen.getByRole("button", { name: "Mark as settled outside LAX" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark as settled outside lax" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox"), {
       target: { value: "Paid by bank transfer per runbook" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Mark as settled" }));
     const confirm = await screen.findByRole("dialog", { name: "Confirm it’s you" });
-    expect(confirm).toHaveTextContent("To mark this sale as settled outside LAX, sign in again.");
+    expect(confirm).toHaveTextContent("To mark this sale as settled outside lax, sign in again.");
     expect(screen.queryByText("That did not go through")).toBeNull();
     expect(toastError).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();

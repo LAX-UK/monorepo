@@ -14,7 +14,7 @@ describe("loadAdminVenueEditPage", () => {
     loadVenue.mockResolvedValue({
       venue: { id: "ven-1", name: "Main gallery", status: "active" },
       salesUsingCount: 2,
-      legalEntityDisplayName: "LAX Ltd",
+      legalEntityDisplayName: "lax Ltd",
     });
   });
 

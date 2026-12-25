@@ -14,7 +14,7 @@ import {
 const ORIGINAL = "Harbour at dusk";
 
 describe("prints of an original", () => {
-  it("starts off, as the LAX standard run, titled like the original", () => {
+  it("starts off, as the lax standard run, titled like the original", () => {
     const values = emptyOriginalPrintsForm();
     expect(values.enabled).toBe(false);
     expect(values.run.template).toBe("lax_standard");
@@ -59,7 +59,7 @@ describe("prints of an original", () => {
     expect(originalPrintsCount(custom)).toBeNull();
   });
 
-  it("builds the body with the LAX standard run and no edition facts", () => {
+  it("builds the body with the lax standard run and no edition facts", () => {
     expect(originalPrintsBody(emptyOriginalPrintsForm(true), ORIGINAL)).toEqual({
       title: ORIGINAL,
       run: {

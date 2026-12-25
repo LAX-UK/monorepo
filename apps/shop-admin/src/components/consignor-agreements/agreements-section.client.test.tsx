@@ -124,7 +124,7 @@ describe("the Agreements section", () => {
   });
 
   it("keeps a long note whole, wrapped on its own lines", () => {
-    const note = `${"Works on paper only, framed at LAX's cost. ".repeat(20)}\nCall before collecting.`;
+    const note = `${"Works on paper only, framed at lax's cost. ".repeat(20)}\nCall before collecting.`;
     show([agreement({ note })]);
     const shown = screen
       .getAllByText((_, element) => element?.textContent === note)

@@ -276,7 +276,7 @@ export function AllFromZohoList({
         empty={{
           illustration: "plinth",
           title: "No artworks from Zoho yet",
-          description: "Artworks that Zoho sends to LAX appear here, wherever they are offered.",
+          description: "Artworks that Zoho sends to lax appear here, wherever they are offered.",
         }}
         noResults={{ noun: "artworks" }}
         table={{

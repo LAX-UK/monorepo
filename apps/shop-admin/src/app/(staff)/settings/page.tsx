@@ -63,7 +63,7 @@ export default async function SettingsPage() {
         </Section>
         <Section
           title="Delivery regions"
-          description="Lead times and prices by region, and the countries LAX does not deliver to."
+          description="Lead times and prices by region, and the countries lax does not deliver to."
           action={
             <StaffButtonLink href="/settings/delivery-regions" variant="secondary" size="sm">
               Open

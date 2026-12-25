@@ -240,10 +240,10 @@ export function batchSummaryText(input: {
   const prints = quantity === 1 ? "1 print" : `${quantity} prints`;
   const parts = [
     buyer > 0
-      ? `${buyer} buyer of the original${input.collectorKnown ? "" : " (held by LAX until the original sells)"}`
+      ? `${buyer} buyer of the original${input.collectorKnown ? "" : " (held by lax until the original sells)"}`
       : null,
     artist > 0 || buyer === 0 ? `${artist} artist` : null,
-    lax > 0 || buyer === 0 ? `${lax} LAX` : null,
+    lax > 0 || buyer === 0 ? `${lax} lax` : null,
   ].filter((part): part is string => part !== null);
   const refs =
     quantity === 1
@@ -269,8 +269,8 @@ export type RunFormContext = {
  */
 export function openBuyerHint(context: RunFormContext, buyerPart?: number): string | null {
   if (buyerPart === 0) return null;
-  if (!context.linkedToOriginal) return "No linked original: LAX holds these prints";
-  return context.collectorKnown ? null : "Held by LAX until the original sells";
+  if (!context.linkedToOriginal) return "No linked original: lax holds these prints";
+  return context.collectorKnown ? null : "Held by lax until the original sells";
 }
 
 const BUYER_NEEDS_ORIGINAL =
@@ -302,7 +302,7 @@ export function validateRunForm(
       else if (left < 0)
         errors.allocation = `Too many prints are allocated: ${-left} over the size`;
       else if (artist + lax < 1) {
-        errors.allocation = "At least one print must belong to the artist or LAX";
+        errors.allocation = "At least one print must belong to the artist or lax";
       }
       if (buyer > 0 && !context.linkedToOriginal) errors.original = BUYER_NEEDS_ORIGINAL;
     }

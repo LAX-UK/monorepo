@@ -90,9 +90,9 @@ describe("assertValidRunSpec", () => {
       "Buyer prints need an original",
     ],
     [
-      "no print the artist or LAX can sell",
+      "no print the artist or lax can sell",
       custom({ linkedToOriginal: true, allocation: { buyer: 40, artist: 0, lax: 0 } }),
-      "artist or LAX",
+      "artist or lax",
     ],
     [
       "an open ratio with nothing in it",

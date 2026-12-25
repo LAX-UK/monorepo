@@ -149,7 +149,7 @@ export class AtgSyncService {
       throw new AtgSyncPreconditionError("ATG auction is closed; it can no longer be updated");
     }
     if (sale.cancelled) {
-      const message = "Sale is cancelled in LAX, so it is no longer pushed. Close it on ATG.";
+      const message = "Sale is cancelled in lax, so it is no longer pushed. Close it on ATG.";
       if (existing) {
         await this.store.saveAuctionLink(saleId, {
           lastSyncedAt: startedAt,

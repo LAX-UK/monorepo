@@ -45,7 +45,7 @@ describe("the server entry (@auction/staff-ui/server)", () => {
     ]);
   });
 
-  it("takes its two LAX kit files from files that import no client module and no icons", () => {
+  it("takes its two lax kit files from files that import no client module and no icons", () => {
     const ui = path.resolve(here, "../../ui/src/lax");
     for (const name of ["skeleton", "sparkline"]) {
       const file = path.join(ui, `${name}.tsx`);

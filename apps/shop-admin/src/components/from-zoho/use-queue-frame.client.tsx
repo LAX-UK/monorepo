@@ -13,7 +13,7 @@ import { DataViews } from "@auction/staff-ui";
 
 export const FROM_ZOHO_TITLE = "From Zoho";
 export const FROM_ZOHO_DESCRIPTION =
-  "Artworks Zoho sends to LAX, and where Zoho and LAX disagree. Catalogue details are edited in Zoho.";
+  "Artworks Zoho sends to lax, and where Zoho and lax disagree. Catalogue details are edited in Zoho.";
 
 type TabCount = { count: number } | Record<string, never>;
 

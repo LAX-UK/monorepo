@@ -94,7 +94,7 @@ describe("the audit log", () => {
       "href",
       "/payouts?payout=22222222-2222-4222-8222-222222222222",
     );
-    expect(within(rowOf("Stock hold expired")).getByText("LAX scheduler")).toBeInTheDocument();
+    expect(within(rowOf("Stock hold expired")).getByText("lax scheduler")).toBeInTheDocument();
     expect(screen.queryByText(/mark_payout_paid|shop_payout_ledger|22222222/)).toBeNull();
   });
 
