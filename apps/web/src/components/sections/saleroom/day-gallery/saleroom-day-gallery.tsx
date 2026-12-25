@@ -24,7 +24,7 @@ import {
 } from "@auction/marketing-ui/artwork-viewer";
 import type { SaleDayMedia } from "@auction/types";
 import { cn } from "@auction/ui/lib/utils";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 type Props = {
   vm: DayGalleryVM;
@@ -52,12 +52,16 @@ export function SaleroomDayGallery({ vm, className }: Props) {
   const hasVideos = dayGalleryHasVideos(vm.items);
   const inlineCellCount = showViewAll ? previewItems.length + 1 : previewItems.length;
 
+  // The control that opened the sheet; the viewer opened from the sheet returns focus to it.
+  const sheetOpener = useRef<HTMLElement | null>(null);
+
   const openViewerAt = (index: number, picture?: HTMLElement | null) => {
     setSheetOpen(false);
-    viewer.open(index, picture);
+    viewer.open(index, picture, picture ? undefined : sheetOpener.current);
   };
 
-  const openSheet = () => {
+  const openSheet = (opener: HTMLElement) => {
+    sheetOpener.current = opener;
     setSheetMounted(true);
     setSheetOpen(true);
   };

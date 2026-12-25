@@ -1,6 +1,6 @@
 import { SaleroomDayGallery } from "@/components/sections/saleroom/saleroom-day-gallery";
 import type { DayGalleryVM } from "@/components/sections/saleroom/view-models";
-import { preloadArtworkViewer } from "@/test/artwork-viewer-stub";
+import { preloadArtworkViewer, returnedFocusTo } from "@/test/artwork-viewer-stub";
 import type { SaleDayMedia } from "@auction/types";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -89,7 +89,7 @@ describe("SaleroomDayGallery", () => {
     expect(screen.getByText("+19")).toBeTruthy();
   });
 
-  it("opens the sheet from View all and opens lightbox from a sheet item", async () => {
+  it("opens the sheet from View all and opens the viewer from a sheet item", async () => {
     render(
       <SaleroomDayGallery vm={makeVm(Array.from({ length: 15 }, (_, i) => imageItem(i + 1)))} />,
     );
@@ -105,7 +105,7 @@ describe("SaleroomDayGallery", () => {
     expect(await screen.findByTestId("artwork-viewer")).toHaveAttribute("data-index", "2");
   });
 
-  it("opens lightbox directly from an inline preview thumb", async () => {
+  it("opens the viewer directly from an inline preview thumb", async () => {
     render(
       <SaleroomDayGallery vm={makeVm(Array.from({ length: 15 }, (_, i) => imageItem(i + 1)))} />,
     );
@@ -132,6 +132,44 @@ describe("SaleroomDayGallery", () => {
     expect(screen.getByTestId("artwork-viewer")).toHaveAttribute("data-open", "false");
     expect(document.body.contains(thumbnail)).toBe(true);
     expect(document.activeElement).toBe(thumbnail);
+  });
+
+  it.each([
+    ["View all button", /View all \(15\)/i],
+    ["overflow tile", /View all 15 auction day photographs/],
+  ] as const)(
+    "returns focus to the %s when the viewer opened from the sheet closes",
+    async (_, name) => {
+      returnedFocusTo.length = 0;
+      render(
+        <SaleroomDayGallery vm={makeVm(Array.from({ length: 15 }, (_, i) => imageItem(i + 1)))} />,
+      );
+      const opener = screen.getAllByRole("button", { name })[0];
+      if (!opener) throw new Error("Expected the control that opens the sheet");
+      fireEvent.click(opener);
+      await waitFor(() =>
+        expect(screen.getAllByRole("button", { name: /Open photo/i })).toHaveLength(15),
+      );
+      clickFirstButton("Open photo 3 of 15: Photo 3");
+      await screen.findByTestId("artwork-viewer");
+      await waitFor(() => expect(returnedFocusTo).toEqual([opener]));
+    },
+  );
+
+  it("gives each slide its own caption and keeps the sale's title as the work's", async () => {
+    render(
+      <SaleroomDayGallery
+        vm={makeVm([imageItem(1, "Bidders in the room"), imageItem(2), videoItem(3)])}
+      />,
+    );
+    const viewer = screen.getByTestId("artwork-viewer");
+    const slides = JSON.parse(viewer.dataset.slides ?? "[]") as { caption?: string }[];
+    expect(slides.map((slide) => slide.caption)).toEqual([
+      "Bidders in the room",
+      undefined,
+      "Clip 3",
+    ]);
+    expect(JSON.parse(viewer.dataset.caption ?? "{}")).toEqual({ title: "Evening Sale" });
   });
 
   it("opens the sheet from the overflow tile", async () => {
