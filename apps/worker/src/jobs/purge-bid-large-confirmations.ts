@@ -1,3 +1,4 @@
+import { LARGE_BID_CONFIRMATION_TTL_MS } from "@auction/bidding-runtime";
 import { bidLargeConfirmationUse } from "@auction/db/schema";
 import type { ITransactionRunner } from "@auction/persistence/interfaces";
 import { asc, inArray, lt } from "drizzle-orm";
@@ -6,13 +7,6 @@ type Logger = {
   info: (obj: unknown, msg?: string) => void;
   warn: (obj: unknown, msg?: string) => void;
 };
-
-/**
- * How long a large-bid confirmation token is valid: ten minutes (bid limits design, "Confirmation
- * token"). Keep in step with `LARGE_BID_CONFIRMATION_TTL_MS` in `@auction/bidding-runtime`.
- * TODO: import that constant once the bid-limits guard has landed on main.
- */
-export const LARGE_BID_CONFIRMATION_TTL_MS = 10 * 60 * 1000;
 
 const DAY_MS = 86_400_000;
 
@@ -38,6 +32,9 @@ export function bidLargeConfirmationPurgeCutoff(
 ): Date {
   if (!Number.isFinite(marginMs) || marginMs < DAY_MS) {
     throw new RangeError("Used confirmation tokens are kept for at least one day after expiry");
+  }
+  if (!Number.isFinite(ttlMs) || ttlMs < 0) {
+    throw new RangeError("The confirmation token TTL must be a finite, non-negative number");
   }
   return new Date(now.getTime() - ttlMs - marginMs);
 }

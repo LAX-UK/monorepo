@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { LARGE_BID_CONFIRMATION_TTL_MS } from "@auction/bidding-runtime";
 import { createDb } from "@auction/db";
 import { bidLargeConfirmationUse } from "@auction/db/schema";
 import { DrizzleTransactionRunner } from "@auction/persistence/repositories";
@@ -7,7 +8,7 @@ import pino from "pino";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   BID_LARGE_CONFIRMATION_PURGE_MARGIN_MS,
-  LARGE_BID_CONFIRMATION_TTL_MS,
+  bidLargeConfirmationPurgeCutoff,
   purgeBidLargeConfirmations,
 } from "./purge-bid-large-confirmations.js";
 
@@ -76,6 +77,23 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       expect(left).not.toContain(old);
       expect(left).not.toContain(ancient);
       expect(left).toEqual(expect.arrayContaining([fresh, expiredButInMargin, justInside]));
+    });
+
+    it("keeps a row used exactly at the cut-off and deletes one a millisecond earlier", async () => {
+      const now = new Date();
+      const cutoff = bidLargeConfirmationPurgeCutoff(now);
+      const atCutoff = await used("at-cutoff", cutoff);
+      const beforeCutoff = await used("before-cutoff", new Date(cutoff.getTime() - 1));
+
+      await purgeBidLargeConfirmations({
+        transactionRunner: runner,
+        log: pino({ level: "silent" }),
+        now,
+      });
+
+      const left = await remaining();
+      expect(left).toContain(atCutoff);
+      expect(left).not.toContain(beforeCutoff);
     });
 
     it("deletes in several batches and a second run finds nothing more", async () => {
