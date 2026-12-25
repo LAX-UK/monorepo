@@ -54,13 +54,17 @@ function sizeLimit(kind: CatalogImageUploadKind): string {
   return `${Math.round(getCatalogImagePolicy(kind).maxBytes / 1024 / 1024)} MB`;
 }
 
+/** Places left once the files already placed are counted. */
+function remainingSlots(maxFiles: number, placed: number): number {
+  return Math.max(0, maxFiles - placed);
+}
+
 /**
  * How many more files the field can take right now: the places left, less the files already on
  * their way. The picker lock and the hint both read this one number.
  */
 export function freeSlots(maxFiles: number, placed: number, inFlight: number): number {
-  const remaining = Math.max(0, maxFiles - placed);
-  return Math.max(0, remaining - inFlight);
+  return Math.max(0, remainingSlots(maxFiles, placed) - inFlight);
 }
 
 /** The drop area's hint, from the same free-slot count the picker lock uses. */
@@ -77,7 +81,7 @@ export function imageCollectionHint({
   formats: string;
   sizeLimit: string;
 }): string {
-  const remaining = Math.max(0, maxFiles - placed);
+  const remaining = remainingSlots(maxFiles, placed);
   const free = freeSlots(maxFiles, placed, inFlight);
   if (remaining === 0) {
     return maxFiles === 1
@@ -88,7 +92,7 @@ export function imageCollectionHint({
   if (placed === 0) {
     return maxFiles === 1
       ? `${formats}, up to ${sizeLimit}.`
-      : `${formats}, up to ${sizeLimit} each. Up to ${free} files.`;
+      : `${formats}, up to ${sizeLimit} each. Up to ${free} ${free === 1 ? "file" : "files"}.`;
   }
   return `${formats}, up to ${sizeLimit} each. ${free} more can be added.`;
 }

@@ -140,6 +140,24 @@ describe("imageCollectionHint", () => {
       "Remove the image to upload another.",
     );
   });
+  it("uses the singular when one place is free", () => {
+    expect(imageCollectionHint({ ...base, maxFiles: 3, placed: 0, inFlight: 2 })).toBe(
+      "JPEG, PNG or WebP, up to 10 MB each. Up to 1 file.",
+    );
+    expect(imageCollectionHint({ ...base, maxFiles: 2, placed: 0, inFlight: 1 })).toBe(
+      "JPEG, PNG or WebP, up to 10 MB each. Up to 1 file.",
+    );
+  });
+  it("counts the places left once some are placed", () => {
+    expect(imageCollectionHint({ ...base, maxFiles: 5, placed: 2, inFlight: 0 })).toBe(
+      "JPEG, PNG or WebP, up to 10 MB each. 3 more can be added.",
+    );
+  });
+  it("states the limit when a multi-file field is full", () => {
+    expect(imageCollectionHint({ ...base, maxFiles: 3, placed: 3, inFlight: 0 })).toBe(
+      "3 is the most. Remove one to add another.",
+    );
+  });
 });
 
 describe("StaffImageCollection hint while uploads run", () => {
