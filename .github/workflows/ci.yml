@@ -1047,6 +1047,10 @@ jobs:
       - name: Migration 0449 grants
         run: pnpm --filter @auction/db exec vitest run --maxWorkers=2 src/migration-0449-bid-limits-persistence.integration.test.ts
 
+      # Staff change a bid ceiling as api_app (UPDATE on lot, sale and bid_bidding_setting).
+      - name: Bid ceiling settings as api_app
+        run: pnpm --filter @auction/persistence exec vitest run --maxWorkers=2 src/repositories/drizzle-bid-ceiling-settings.store.integration.test.ts
+
       # A large-bid confirmation token is claimed by api_app, in the bid's own transaction. Racing
       # claims must let one win, and a token used twice at the same moment must succeed once.
       - name: Large-bid confirmation as api_app

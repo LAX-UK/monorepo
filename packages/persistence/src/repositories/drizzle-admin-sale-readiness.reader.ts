@@ -1,13 +1,19 @@
 import type { Database } from "@auction/db";
 import { lotNotDeleted, saleNotDeleted } from "@auction/db";
 import {
+  BID_CEILING_DEFAULT_SETTING_KEY,
+  bidBiddingSetting,
   lot,
   sale,
   saleRegistration,
   saleroomSession,
   telephoneBidBooking,
 } from "@auction/db/schema";
-import type { StaffSaleBucket } from "@auction/domain";
+import {
+  PLATFORM_DEFAULT_BID_CEILING,
+  type StaffSaleBucket,
+  TECHNICAL_MAXIMUM_BID_CEILING,
+} from "@auction/domain";
 import { and, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import type {
   AdminListedSaleCounts,
@@ -16,6 +22,12 @@ import type {
 } from "../interfaces/admin-sale-readiness.reader.js";
 import { departmentOf } from "./home-sql.js";
 import { saleIsAtgOwnedForStaffSql, saleStaffStateSql } from "./sale-staff-state.sql.js";
+
+/** The lot's high estimate as text; `estimate.high` today, `estimateHigh` on older rows. */
+const estimateHighSql = sql`coalesce(${lot.marketingDetails}->'estimate'->>'high', ${lot.marketingDetails}->>'estimateHigh')`;
+
+/** The stored platform default ceiling, or the built-in one when it is missing or unusable. */
+const platformCeilingSql = sql`coalesce((select case when ${bidBiddingSetting.value} ~ '^[0-9]{1,15}(\\.[0-9]{1,2})?$' and ${bidBiddingSetting.value}::numeric > 0 then ${bidBiddingSetting.value}::numeric end from ${bidBiddingSetting} where ${bidBiddingSetting.key} = ${BID_CEILING_DEFAULT_SETTING_KEY}), ${PLATFORM_DEFAULT_BID_CEILING}::numeric)`;
 
 export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReader {
   constructor(
@@ -111,9 +123,13 @@ export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReade
           published: sql<number>`count(*) filter (where ${lot.status} = 'active')::int`,
           draft: sql<number>`count(*) filter (where ${lot.status} = 'draft')::int`,
           missingPhotos: sql<number>`count(*) filter (where coalesce(array_length(${lot.images}, 1), 0) = 0)::int`,
+          // A high estimate above a tenth of the lot's effective ceiling (bid limits design,
+          // "Staff and clerk entry"): the larger of the platform default, the sale's and the lot's.
+          estimateAboveCeiling: sql<number>`count(*) filter (where ${estimateHighSql} ~ '^[0-9]{1,15}(\\.[0-9]{1,2})?$' and (${estimateHighSql})::numeric * 10 > least(greatest(${platformCeilingSql}, coalesce(${sale.bidCeiling}, 0), coalesce(${lot.bidCeiling}, 0)), ${TECHNICAL_MAXIMUM_BID_CEILING}::numeric))::int`,
           missingEstimates: sql<number>`count(*) filter (where coalesce(${lot.marketingDetails}->>'estimateLow', '') = '' and coalesce(${lot.marketingDetails}->>'estimateHigh', '') = '')::int`,
         })
         .from(lot)
+        .leftJoin(sale, eq(sale.id, lot.saleId))
         .where(and(inArray(lot.saleId, saleIds), lotNotDeleted()))
         .groupBy(lot.saleId),
       this.db
@@ -171,6 +187,7 @@ export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReade
         lotsDraft: stats?.draft ?? 0,
         lotsMissingPhotos: stats?.missingPhotos ?? 0,
         lotsMissingEstimates: stats?.missingEstimates ?? 0,
+        lotsEstimateAboveCeiling: stats?.estimateAboveCeiling ?? 0,
         pendingRegistrations: regBySale.get(s.id) ?? 0,
         pendingTelephoneBookings: telBySale.get(s.id) ?? 0,
         sessionStatus: sessionBySale.get(s.id) ?? null,

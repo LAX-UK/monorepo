@@ -63,6 +63,10 @@
       "reason": "Settings"
     },
     {
+      "page": "bid-admin:(platform)/settings/bidding/page.tsx",
+      "reason": "Settings: the default bid ceiling and the sheet that changes it"
+    },
+    {
       "page": "bid-admin:(platform)/settings/home-page/page.tsx",
       "reason": "Settings: the home page's still selling picture"
     },

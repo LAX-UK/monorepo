@@ -1,7 +1,9 @@
 import { type Database, createDb } from "@auction/db";
 import {
+  BID_CEILING_DEFAULT_SETTING_KEY,
   atgAuctionLink,
   atgLotLink,
+  bidBiddingSetting,
   category,
   legalEntity,
   lot,
@@ -9,7 +11,7 @@ import {
   saleCategories,
   user,
 } from "@auction/db/schema";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { DrizzleAdminSaleReadinessReader } from "./drizzle-admin-sale-readiness.reader.js";
 
@@ -350,6 +352,106 @@ describe.skipIf(!HAS_DB)("dashboard sale readiness reads the state staff see (in
         const rows = await reader.listUpcomingAndLiveSales(100);
         expect(rows.find((r) => r.saleId === longRunning)).toMatchObject({ staffBucket: "live" });
         expect((await reader.countListedSales()).live - liveBefore).toBe(1);
+        throw rollback;
+      }, SNAPSHOT);
+    } catch (error) {
+      if (error !== rollback) throw error;
+    }
+  });
+
+  it("counts lots whose high estimate is above a tenth of their effective bid ceiling", async () => {
+    const databaseUrl = process.env.DATABASE_URL;
+    if (!databaseUrl) throw new Error("DATABASE_URL required");
+    const db = createDb(databaseUrl);
+    const rollback = new Error("rollback_sale_readiness_ceiling");
+    const now = new Date();
+    const at = (offsetMs: number) => new Date(now.getTime() + offsetMs);
+    const seededAt = new Date("2026-10-01T00:00:00Z");
+    const seller = "sale-readiness-ceiling-seller";
+    const entity = "5c1e0000-0000-4000-8000-000000000001";
+    const plainSale = uuid("e", 1);
+    const raisedSale = uuid("e", 2);
+
+    try {
+      await db.transaction(async (tx) => {
+        const reader = new DrizzleAdminSaleReadinessReader(tx as unknown as Database, () => now);
+        // The platform default is £100,000,000 whatever other tests left it at.
+        await tx
+          .update(bidBiddingSetting)
+          .set({ value: "100000000.00" })
+          .where(eq(bidBiddingSetting.key, BID_CEILING_DEFAULT_SETTING_KEY));
+        await tx.insert(user).values({
+          id: seller,
+          name: "Seller",
+          email: "sale-readiness-ceiling@integration.test",
+          emailVerified: true,
+          createdAt: seededAt,
+          updatedAt: seededAt,
+        });
+        await tx.insert(legalEntity).values({
+          id: entity,
+          displayName: "Gallery",
+          kind: "organisation",
+          subkind: "gallery",
+          createdByUserId: seller,
+          status: "approved",
+          createdAt: seededAt,
+          updatedAt: seededAt,
+        });
+        const saleRow = (id: string, bidCeiling: string | null) => ({
+          id,
+          title: `SRE ${id.slice(-2)}`,
+          status: "draft" as const,
+          deliveryMode: "online" as const,
+          startTime: at(DAY),
+          endTime: at(2 * DAY),
+          createdByLegalEntityId: entity,
+          bidCeiling,
+        });
+        await tx
+          .insert(sale)
+          .values([saleRow(plainSale, null), saleRow(raisedSale, "400000000.00")]);
+        const lotRow = (
+          n: number,
+          saleId: string,
+          estimateHigh: string | null,
+          bidCeiling: string | null = null,
+        ) => ({
+          id: uuid("f", n),
+          saleId,
+          lotNumber: n,
+          title: `Lot ${n}`,
+          sellerLegalEntityId: entity,
+          auctionType: "english" as const,
+          startingPrice: "100",
+          currentPrice: "100",
+          status: "draft" as const,
+          startTime: at(DAY),
+          endTime: at(2 * DAY),
+          bidCeiling,
+          marketingDetails: estimateHigh
+            ? { estimate: { low: "1.00", high: estimateHigh, currency: "GBP" } }
+            : {},
+        });
+        await tx.insert(lot).values([
+          // 20m x 10 is over the £100m default: flagged.
+          lotRow(1, plainSale, "20000000.00"),
+          // 10m x 10 is exactly the default: not above it.
+          lotRow(2, plainSale, "10000000.00"),
+          // Its own ceiling of £250m covers 20m x 10.
+          lotRow(3, plainSale, "20000000.00", "250000000.00"),
+          // No estimate: nothing to compare.
+          lotRow(4, plainSale, null),
+          // The sale's £400m ceiling covers 30m x 10, but not 50m x 10.
+          lotRow(5, raisedSale, "30000000.00"),
+          lotRow(6, raisedSale, "50000000.00"),
+          // An estimate that is not an amount is left out, not an error.
+          lotRow(7, raisedSale, "about 5m"),
+        ]);
+
+        const rows = await reader.listUpcomingAndLiveSales(100);
+        expect(rows.find((r) => r.saleId === plainSale)?.lotsEstimateAboveCeiling).toBe(1);
+        expect(rows.find((r) => r.saleId === raisedSale)?.lotsEstimateAboveCeiling).toBe(1);
         throw rollback;
       }, SNAPSHOT);
     } catch (error) {

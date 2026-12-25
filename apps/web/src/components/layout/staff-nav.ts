@@ -67,6 +67,7 @@ import {
   ClipboardList,
   FileLock2,
   Gauge,
+  Gavel,
   Handshake,
   History,
   House,
@@ -587,6 +588,13 @@ function buildStaffNavGroupSpecs(
           icon: Brush,
           ...queueBadge("artists", pendingArtistCount, navCounts),
           requirement: ARTISTS_ACCESS,
+        },
+        {
+          id: "bidding",
+          href: "/admin/settings/bidding",
+          label: "Bidding",
+          icon: Gavel,
+          requirement: PLATFORM_ADMIN_ACCESS,
         },
         {
           id: "home-page",
