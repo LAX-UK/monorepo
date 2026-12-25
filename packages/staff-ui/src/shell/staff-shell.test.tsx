@@ -91,7 +91,7 @@ const product = {
 
 function renderShell(
   pathname = "/orders/123",
-  navigate = vi.fn(),
+  navigate: ReturnType<typeof vi.fn> & { rerenderAt?: (path: string) => void } = vi.fn(),
   {
     search,
     current = product,
@@ -105,7 +105,7 @@ function renderShell(
     };
   } = {},
 ) {
-  render(
+  const shell = (path: string) => (
     <StaffShell
       product={current}
       products={[current]}
@@ -123,19 +123,41 @@ function renderShell(
           ],
         },
       ]}
-      pathname={pathname}
+      pathname={path}
       Link={PlainLink}
       navigate={navigate}
       account={<span>Account</span>}
       {...(search ? { search } : {})}
     >
       <p>Page body</p>
-    </StaffShell>,
+    </StaffShell>
   );
+  const view = render(shell(pathname));
+  navigate.rerenderAt = (path: string) => view.rerender(shell(path));
   return navigate;
 }
 
 describe("StaffShell", () => {
+  it("moves focus to the page after a route change, never on first paint", () => {
+    const nav = renderShell("/orders");
+    const main = screen.getByRole("main");
+    expect(main).not.toHaveFocus();
+    const link = screen.getAllByRole("link", { name: /Staff/ })[0] as HTMLElement;
+    link.focus();
+    nav.rerenderAt?.("/staff");
+    expect(main).toHaveFocus();
+  });
+
+  it("leaves focus alone when it is already inside the page", () => {
+    const nav = renderShell("/orders");
+    const main = screen.getByRole("main");
+    const inner = document.createElement("button");
+    main.append(inner);
+    inner.focus();
+    nav.rerenderAt?.("/staff");
+    expect(inner).toHaveFocus();
+  });
+
   it("has one main landmark, a skip link and the active page marked", () => {
     renderShell();
     expect(screen.getByRole("main")).toHaveTextContent("Page body");

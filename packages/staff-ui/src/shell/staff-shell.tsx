@@ -99,6 +99,18 @@ export function StaffShell({
   const [paletteOpen, setPaletteOpen] = React.useState(false);
   const searchCopy = commandSearchCopy(Boolean(search));
   const returnDrawerFocus = useReturnFocus(drawerOpen);
+  // After a route change focus moves to the page, so a screen reader lands on the new page and the
+  // sidebar's focus ring shows only while someone is moving through the sidebar. Not on first
+  // paint, and not while focus is already inside the page.
+  const mainRef = React.useRef<HTMLElement>(null);
+  const lastPathname = React.useRef(pathname);
+  React.useEffect(() => {
+    if (lastPathname.current === pathname) return;
+    lastPathname.current = pathname;
+    const main = mainRef.current;
+    if (!main || main.contains(document.activeElement)) return;
+    main.focus({ preventScroll: true });
+  }, [pathname]);
   const togglePalette = React.useCallback(() => setPaletteOpen((open) => !open), []);
   useCommandPaletteShortcut(togglePalette);
 
@@ -244,6 +256,7 @@ export function StaffShell({
                   </header>
                   <main
                     id="main-content"
+                    ref={mainRef}
                     tabIndex={-1}
                     className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-5 pb-16 outline-none md:px-8 md:pt-6"
                   >

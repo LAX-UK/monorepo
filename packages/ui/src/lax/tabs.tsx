@@ -44,7 +44,10 @@ function TabCount({ item }: { item: TabNavItem }) {
   if (item.count === undefined) return null;
   return (
     <Count
-      className="shrink-0"
+      className={cn(
+        "shrink-0",
+        item.count === 0 && item.countTone !== "attention" && "text-lax-subtle",
+      )}
       value={item.count}
       {...(item.countTone ? { tone: item.countTone } : {})}
       {...(item.countLabel ? { label: item.countLabel } : {})}

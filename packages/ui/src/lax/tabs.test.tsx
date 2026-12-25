@@ -40,6 +40,28 @@ describe("SecondaryTabNav", () => {
     expect(screen.getByRole("link", { name: /Registrations/ })).not.toHaveAttribute("aria-current");
   });
 
+  it("mutes a zero count and leaves other counts alone", () => {
+    render(
+      <SecondaryTabNav
+        items={[
+          { id: "a", label: "Upcoming", href: "/a", count: 0 },
+          { id: "b", label: "Live", href: "/b", count: 2 },
+          { id: "c", label: "Waiting", href: "/c", count: 0, countTone: "attention" },
+        ]}
+        activeId="b"
+        label="Sales"
+        Link={Link}
+      />,
+    );
+    expect(screen.getByText("0", { selector: "span.bg-lax-neutral-bg" })).toHaveClass(
+      "text-lax-subtle",
+    );
+    expect(screen.getByText("2")).not.toHaveClass("text-lax-subtle");
+    expect(screen.getByText("0", { selector: "span.bg-lax-ink" })).not.toHaveClass(
+      "text-lax-subtle",
+    );
+  });
+
   it("shows each page's count, with work waiting in the attention tone and its meaning", () => {
     render(<SecondaryTabNav items={pages} activeId="registrations" label="Bidders" Link={Link} />);
     expect(screen.getByRole("link", { name: "Registrations 12" })).toBeInTheDocument();
