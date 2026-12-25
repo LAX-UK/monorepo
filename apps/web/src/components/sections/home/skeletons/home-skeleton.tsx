@@ -66,7 +66,7 @@ export function HomeSkeleton() {
       </div>
       <div className="mx-auto w-full max-w-[var(--container-inner,1376px)] px-4 pt-10 md:px-6 lg:px-10">
         {/* The selling band: a media panel (5fr) beside the text (7fr), as MarketingGalleryTeamBand. */}
-        <div className="grid overflow-hidden rounded-[var(--radius-card,0.75rem)] md:grid-cols-[5fr_7fr]">
+        <div className="grid overflow-hidden rounded-lax-card md:grid-cols-[5fr_7fr]">
           <Skeleton className="min-h-56 w-full rounded-none md:min-h-[22rem]" />
           <div className="flex flex-col justify-center gap-4 bg-surface-container-low p-6 sm:p-10 lg:p-14">
             <Skeleton className="h-12 w-[min(100%,340px)] rounded-sm" />
