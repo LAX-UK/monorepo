@@ -1,4 +1,5 @@
 import type { CalendarSale } from "@/components/sections/saleroom/sale-visit-actions";
+import { lotSizeLabel } from "@/lib/lot-page/lot-size-label";
 import { buildRequestViewingMailto } from "@/lib/onsite/request-viewing-mailto";
 import { dayKey, formatDayMonth, formatTime, formatWeekday, formatWhen } from "@auction/datetime";
 import type { Lot, Sale } from "@auction/types";
@@ -111,10 +112,9 @@ export function buildLotDetails(lot: DetailsLot): LotDetailsView {
 
 /** "Oil on canvas · 90 × 120 cm": the catalogue line under the title; empty parts are left out. */
 export function lotFactsLine(lot: Pick<Lot, "medium" | "dimensions">): string | null {
-  const parts = [
-    nonEmpty(lot.medium),
-    nonEmpty(lot.dimensions)?.replace(/\s*x\s*/gi, " × "),
-  ].filter((part): part is string => part !== null && part !== undefined);
+  const parts = [nonEmpty(lot.medium), lotSizeLabel(lot.dimensions)].filter(
+    (part): part is string => part !== null && part !== undefined,
+  );
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 

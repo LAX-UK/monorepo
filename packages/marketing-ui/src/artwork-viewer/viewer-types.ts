@@ -29,12 +29,15 @@ export type ImageSlide = {
   blurDataURL?: string;
   /** The picture's main colour, shown while it loads when there is no preview. */
   plate?: string;
+  /** This picture's own caption; while it is on show it replaces the viewer's caption. */
+  caption?: string;
 };
 
 export type VideoSlide = {
   kind: "video";
   src: string;
   poster?: string;
+  /** This clip's own caption; while it is on show it replaces the viewer's caption. */
   caption?: string;
 };
 

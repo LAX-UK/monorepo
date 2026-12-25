@@ -28,6 +28,7 @@ export function lotQuickLookFromRailCard(
     href: card.href,
     title: card.title,
     subtitle: card.artistName ?? "",
+    ...(card.artistName ? { artist: card.artistName } : {}),
     imageUrl: card.imageUrl,
     imageAlt: card.imageAlt,
     status: external ? "ended" : (live?.status ?? "scheduled"),

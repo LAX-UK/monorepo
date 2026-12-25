@@ -9,9 +9,19 @@
 export const NEXT_IMAGE_QUALITY = 75;
 
 /** A source the image route can serve: a http(s) address or a path on this site. */
-function isOptimisable(src: string): boolean {
+export function isOptimisable(src: string): boolean {
   if (src.startsWith("/")) return !src.startsWith("//") && !src.endsWith(".svg");
   return /^https?:\/\//i.test(src);
+}
+
+/** The image route's address for one file at one width (which must be one the app allows). */
+export function nextImageUrl(
+  src: string,
+  width: number,
+  options: { quality?: number } = {},
+): string {
+  const { quality = NEXT_IMAGE_QUALITY } = options;
+  return `/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=${quality}`;
 }
 
 /**
@@ -30,7 +40,5 @@ export function nextImageSrcSet(
   const sorted = [...widths].sort((a, b) => a - b);
   const covering = maxWidth ? sorted.findIndex((width) => width >= maxWidth) : -1;
   const used = covering === -1 ? sorted : sorted.slice(0, covering + 1);
-  return used
-    .map((width) => `/_next/image?url=${encodeURIComponent(url)}&w=${width}&q=${quality} ${width}w`)
-    .join(", ");
+  return used.map((width) => `${nextImageUrl(url, width, { quality })} ${width}w`).join(", ");
 }

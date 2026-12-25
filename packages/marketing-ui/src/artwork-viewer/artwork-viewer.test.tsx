@@ -393,8 +393,23 @@ describe("states", () => {
     expect(element.controls).toBe(true);
     expect(element).toHaveAttribute("playsinline");
     expect(element).toHaveAttribute("poster", "/film.jpg");
-    expect(screen.getByText("The studio, 2019")).toBeInTheDocument();
+    expect(screen.getAllByText("The studio, 2019")).toHaveLength(1);
+    expect(document.querySelector("[data-viewer-caption]")).toHaveTextContent("The studio, 2019");
+    expect(document.querySelector("figcaption")).toBeNull();
     expect(screen.queryByRole("button", { name: /Zoom in|Fit to screen/ })).toBeNull();
+  });
+
+  it("shows a picture's own caption in place of the work's, one at a time", () => {
+    const slides: ViewerSlide[] = [
+      { kind: "image", src: "/a.jpg", alt: "A", caption: "Lot 12 on the rostrum" },
+      image(2),
+    ];
+    render(<Harness slides={slides} />);
+    const line = () => document.querySelector("[data-viewer-caption]") as HTMLElement;
+    expect(line()).toHaveTextContent("Lot 12 on the rostrum");
+    expect(line()).not.toHaveTextContent(CAPTION.title);
+    fireEvent.click(screen.getAllByRole("button", { name: "Next image" })[0] as HTMLElement);
+    expect(line()).toHaveTextContent(CAPTION.title);
   });
 
   it("leaves a video's own keys to its controls", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageViewer } from "@/components/artwork-viewer/use-page-viewer";
 import { useSplitOverlayOpen } from "@/hooks/use-split-overlay-open";
 import { useViewerMayTakePart } from "@/lib/auth/use-viewer-may-take-part";
 import {
@@ -15,7 +16,7 @@ import { type MouseEvent, useCallback, useEffect, useMemo, useState } from "reac
 import { emitQuickLookDeckNav } from "./lot-quick-look-analytics";
 import { useLotQuickLook } from "./lot-quick-look-context";
 import { LotQuickLookDeckNav } from "./lot-quick-look-deck-nav";
-import { LotQuickLookLightbox } from "./lot-quick-look-lightbox";
+import { LotQuickLookViewer } from "./lot-quick-look-viewer";
 import {
   quickLookMainAction,
   quickLookMainActionPending,
@@ -43,7 +44,9 @@ export function LotQuickLookDialog() {
   const [deckDirection, setDeckDirection] = useState<DeckDirection>(null);
   const [deckAnnounce, setDeckAnnounce] = useState("");
   const [imageIndex, setImageIndex] = useState(0);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const viewer = usePageViewer(setImageIndex);
+  const viewerOpen = viewer.viewerProps.open;
+  const closeViewer = viewer.viewerProps.onOpenChange;
 
   const activeVm = session?.vm;
   const { displayVm, enriching, enrichmentAnnounce } = useLotQuickLookEnrichment({
@@ -59,11 +62,11 @@ export function LotQuickLookDialog() {
     (next: boolean) => {
       if (!next) {
         setDeckDirection(null);
-        setLightboxOpen(false);
+        closeViewer(false);
         closeQuickLook();
       }
     },
-    [closeQuickLook],
+    [closeQuickLook, closeViewer],
   );
 
   const { mobile, desktop } = useSplitOverlayOpen(open, handleOpenChange);
@@ -100,33 +103,33 @@ export function LotQuickLookDialog() {
       const navigatesHere =
         event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
       if (navigatesHere) releaseHistoryForNavigation();
-      setLightboxOpen(false);
+      closeViewer(false);
       closeQuickLook();
     },
-    [closeQuickLook, releaseHistoryForNavigation],
+    [closeQuickLook, closeViewer, releaseHistoryForNavigation],
   );
 
   /** Navigates from inside the quick look the way View lot does: close it and take its entry. */
   const navigateReplacing = useCallback(
     (href: string) => {
       releaseHistoryForNavigation();
-      setLightboxOpen(false);
+      closeViewer(false);
       closeQuickLook();
       router.replace(href);
     },
-    [closeQuickLook, releaseHistoryForNavigation, router],
+    [closeQuickLook, closeViewer, releaseHistoryForNavigation, router],
   );
 
   /** Escape also closes the full-screen viewer, which sits on top of the dialog: it goes first. */
   const handleDesktopOpenChange = useCallback(
     (next: boolean) => {
-      if (!next && lightboxOpen) {
-        setLightboxOpen(false);
+      if (!next && viewerOpen) {
+        closeViewer(false);
         return;
       }
       handleOpenChange(next);
     },
-    [lightboxOpen, handleOpenChange],
+    [viewerOpen, closeViewer, handleOpenChange],
   );
 
   /** Where focus goes on closing when the control that opened the quick look is gone. */
@@ -181,7 +184,7 @@ export function LotQuickLookDialog() {
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      if (lightboxOpen) return;
+      if (viewerOpen) return;
 
       const useDeck = e.shiftKey || !multiImage;
       if (useDeck && deckLength > 1) {
@@ -201,7 +204,7 @@ export function LotQuickLookDialog() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, lightboxOpen, multiImage, deckLength, images.length, goDeckPrev, goDeckNext]);
+  }, [open, viewerOpen, multiImage, deckLength, images.length, goDeckPrev, goDeckNext]);
 
   if (!open || !session || !vm) return null;
 
@@ -239,8 +242,8 @@ export function LotQuickLookDialog() {
             deckDirection={deckDirection}
             imageIndex={imageIndex}
             onImageIndexChange={setImageIndex}
-            onHeroClick={() => {
-              if (images.length > 0) setLightboxOpen(true);
+            onHeroClick={(hero) => {
+              if (images.length > 0) viewer.open(imageIndex, hero);
             }}
             deckNav={
               deckLength > 1 ? (
@@ -281,15 +284,7 @@ export function LotQuickLookDialog() {
         />
       </div>
 
-      <LotQuickLookLightbox
-        imageAlt={vm.imageAlt}
-        images={images}
-        imageAlts={vm.imageAlts}
-        index={imageIndex}
-        open={lightboxOpen}
-        onIndexChange={setImageIndex}
-        onClose={() => setLightboxOpen(false)}
-      />
+      <LotQuickLookViewer vm={vm} images={images} viewer={viewer} />
     </>
   );
 
