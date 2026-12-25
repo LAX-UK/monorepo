@@ -77,6 +77,32 @@ describe("BiddingPlaceBidHttpApplicationService refusals", () => {
       ).toMatchObject({ error: { code: "registration_pending" } });
     });
 
+    it("answers both ceiling refusals as above_ceiling, naming the lot's own limit", async () => {
+      expect(
+        await refusedWith(
+          new BidError("too high", 400, "bid_above_ceiling", {
+            ceiling: "100000000.00",
+            maxAllowed: "99999000.00",
+          }),
+        ),
+      ).toMatchObject({
+        error: {
+          status: 400,
+          code: "above_ceiling",
+          details: { ceiling: "100000000.00", maxAllowed: "99999000.00" },
+        },
+      });
+      const atLimit = await refusedWith(
+        new BidError("at limit", 400, "lot_at_ceiling", { ceiling: "100000000.00" }),
+      );
+      expect(atLimit).toMatchObject({
+        error: {
+          code: "above_ceiling",
+          details: { ceiling: "100000000.00", reason: "lot_at_ceiling" },
+        },
+      });
+    });
+
     it("passes already-typed and unrelated codes through with their payload", async () => {
       expect(
         await refusedWith(

@@ -72,6 +72,8 @@ export type PlaceBidInput = {
   idempotencyKey?: string;
   /** The next bid the bidder was shown, so the server can tell them they were outbid while confirming. */
   seenNextBid?: string;
+  /** The confirmation token the server gave for this exact amount, once the bidder confirmed it. */
+  largeBidConfirmation?: string;
 };
 
 export type PlaceBidResult =
@@ -98,6 +100,8 @@ export type AbsenteeBidInput = {
   buyerLegalEntityId: string;
   /** Kept across a retry of the same submit, so the server places the maximum once. */
   idempotencyKey?: string;
+  /** The confirmation token the server gave for this exact maximum, once the bidder confirmed it. */
+  largeBidConfirmation?: string;
 };
 
 export type AbsenteeBidResult =

@@ -72,6 +72,9 @@ export function typedPlaceBidRefusal(
   if (!code) return null;
   const typed = TYPED_CODE_BY_RAISED_CODE[code];
   if (!typed) return null;
+  // Both ceiling codes arrive as one typed code; the dialog still needs to tell them apart.
+  if (code === "lot_at_ceiling")
+    return { code: typed, details: { ...(details ?? {}), reason: "lot_at_ceiling" } };
   if (typed !== "over_limit") return { code: typed, details: details ?? {} };
   // The room left under the binding limit: the most the bidder can still commit to.
   const remaining = details?.available ?? details?.remaining;

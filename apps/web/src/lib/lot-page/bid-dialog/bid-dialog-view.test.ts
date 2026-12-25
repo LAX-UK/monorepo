@@ -7,6 +7,7 @@ import {
   type BidDialogViewInput,
   buildBidDialogView,
 } from "@/lib/lot-page/bid-dialog/bid-dialog-view";
+import { largeBidCheckFor } from "@auction/domain";
 import { describe, expect, it } from "vitest";
 
 const money = (amount: string) => `£${Number(amount).toLocaleString("en-GB")}`;
@@ -186,6 +187,31 @@ describe("bid dialog view", () => {
     expect(view.confirm).toEqual({ kind: "retry", label: "Try again" });
   });
 
+  it("keeps the check out of sight while a lost answer is resent", () => {
+    const check = largeBidCheckFor({
+      amount: "125000.00",
+      nextBid: "7250.00",
+      startingPrice: "7000.00",
+      estimateHigh: "9000.00",
+    });
+    if (!check) throw new Error("expected a check");
+    const lost = reduceBidDialog(reduceBidDialog(idle(), { type: "asked_check", check }), {
+      type: "failed",
+      failure: { kind: "unreachable" },
+      ladder,
+      check,
+    });
+    expect(buildBidDialogView(input(lost)).check).toBeNull();
+    const resending = reduceBidDialog(lost, { type: "submitted" });
+    expect(resending.phase).toBe("submitting");
+    expect(buildBidDialogView(input(resending)).check).toBeNull();
+    // A first send of a yes just given keeps the check on screen, as the bidder saw it.
+    const first = reduceBidDialog(reduceBidDialog(idle(), { type: "asked_check", check }), {
+      type: "submitted",
+    });
+    expect(buildBidDialogView(input(first)).check).not.toBeNull();
+  });
+
   it("leaves only Close when the lot has closed", () => {
     const state = reduceBidDialog(idle(), {
       type: "failed",
@@ -239,35 +265,127 @@ describe("bid dialog view", () => {
     expect(view.confirm).toEqual({ kind: "ready", label: "Confirm maximum of £49,500" });
   });
 
-  it("asks once about a very large amount, then lets it through", () => {
+  const largeCheck = {
+    amount: "95000.00",
+    reference: "9000.00",
+    referenceKind: "estimate_high" as const,
+    token: null,
+    expired: false,
+  };
+
+  it("replaces the summary with the check for a very large maximum", () => {
     let state = reduceBidDialog(idle(), { type: "chose_mode", mode: "maximum", ladder });
     state = reduceBidDialog(state, { type: "chose_entry", entry: "type" });
     state = reduceBidDialog(state, { type: "typed", text: "95000" });
-    expect(buildBidDialogView(input(state)).maximum?.large).toEqual({
-      amount: "95000.00",
-      reference: "9000.00",
-      referenceKind: "estimate_high",
-    });
-    state = reduceBidDialog(state, { type: "confirmed_large" });
+    state = reduceBidDialog(state, { type: "asked_check", check: largeCheck });
     const view = buildBidDialogView(input(state));
-    expect(view.maximum?.large).toBeNull();
-    expect(view.confirm.kind).toBe("ready");
-    // Typing again asks again.
-    state = reduceBidDialog(state, { type: "typed", text: "96000" });
-    expect(buildBidDialogView(input(state)).maximum?.large).not.toBeNull();
+    expect(view.check).toEqual({
+      identity: "95000.00|false|",
+      title: "Check this amount",
+      amountLabel: "£95,000",
+      expiredLine: null,
+      body: "£95,000 is more than ten times the high estimate of £9,000.",
+      consequence: "We bid for you up to £95,000, only as much as needed to keep you in the lead.",
+      confirmLabel: "Yes, set £95,000 as my maximum",
+      changeLabel: "Change amount",
+    });
+    expect(view.summary).toBeNull();
+    expect(view.confirm).toEqual({ kind: "ready", label: "Yes, set £95,000 as my maximum" });
+    expect(view.cancelLabel).toBe("Change amount");
+    expect(view.cancelKind).toBe("change_amount");
   });
 
-  it("names the next bid as the reference when the lot has no estimate", () => {
-    let state = reduceBidDialog(idle(), { type: "chose_mode", mode: "maximum", ladder });
-    state = reduceBidDialog(state, { type: "chose_entry", entry: "type" });
-    state = reduceBidDialog(state, { type: "typed", text: "95000" });
-    const view = buildBidDialogView(
-      input(state, { pricing: { ...input(state).pricing, estimateHigh: null } }),
+  it("names the next bid when the lot has no estimate, and the bid's own words for a bid", () => {
+    const state = reduceBidDialog(idle(), {
+      type: "asked_check",
+      check: { ...largeCheck, amount: "56000.00", reference: "7250.00", referenceKind: "next_bid" },
+    });
+    const view = buildBidDialogView(input(state));
+    expect(view.check?.body).toBe("£56,000 is more than ten times the next bid of £7,250.");
+    expect(view.check?.consequence).toBe("If you win, you pay £56,000 plus the buyer's premium.");
+    expect(view.check?.confirmLabel).toBe("Yes, bid £56,000");
+  });
+
+  it("says 'leave' for a maximum left for the room or before the lot opens", () => {
+    let state = openBidDialog({ mode: "maximum", nextBid: "7250.00", ladder });
+    state = reduceBidDialog(state, { type: "asked_check", check: largeCheck });
+    const scheduled = buildBidDialogView(input(state, { modes: ["maximum"], scheduled: true }));
+    expect(scheduled.check?.confirmLabel).toBe("Yes, leave £95,000 as my maximum");
+    const inRoom = buildBidDialogView(input(state, { modes: ["maximum"], inRoom: true }));
+    expect(inRoom.check?.confirmLabel).toBe("Yes, leave £95,000 as my maximum");
+  });
+
+  it("says the check timed out when the server asked again", () => {
+    const state = reduceBidDialog(idle(), {
+      type: "asked_check",
+      check: { ...largeCheck, token: "t-2", expired: true },
+    });
+    expect(buildBidDialogView(input(state)).check?.expiredLine).toBe(
+      "This check timed out. Look at the amount again and confirm it.",
     );
-    expect(view.maximum?.large).toEqual({
-      amount: "95000.00",
-      reference: "7250.00",
-      referenceKind: "next_bid",
+  });
+
+  it("ends the check when the amount changes", () => {
+    let state = reduceBidDialog(idle(), { type: "chose_mode", mode: "maximum", ladder });
+    state = reduceBidDialog(state, { type: "asked_check", check: largeCheck });
+    state = reduceBidDialog(state, { type: "chose_maximum", maximum: "7500.00" });
+    const view = buildBidDialogView(input(state));
+    expect(view.check).toBeNull();
+    expect(view.summary).not.toBeNull();
+    expect(view.cancelKind).toBe("close");
+  });
+
+  it("keeps the check on screen, with the button busy, while the bid is on its way", () => {
+    const asked = reduceBidDialog(idle(), { type: "asked_check", check: largeCheck });
+    const view = buildBidDialogView(input(reduceBidDialog(asked, { type: "submitted" })));
+    expect(view.check).not.toBeNull();
+    // The buttons keep the check's words, so nothing in the footer changes under the bidder.
+    expect(view.confirm).toEqual({ kind: "submitting", label: view.check?.confirmLabel });
+    expect(view.cancelLabel).toBe(view.check?.changeLabel);
+    expect(view.cancelKind).toBe("change_amount");
+  });
+
+  it("shows the ceiling refusal for a maximum, with the highest amount and both ways on", () => {
+    let state = reduceBidDialog(idle(), { type: "chose_mode", mode: "maximum", ladder });
+    state = reduceBidDialog(state, {
+      type: "failed",
+      ladder,
+      failure: {
+        kind: "refused",
+        refusal: {
+          code: "above_ceiling",
+          details: { ceiling: "100000000.00", maxAllowed: "99999000.00" },
+        },
+      },
+    });
+    const view = buildBidDialogView(input(state));
+    expect(view.notice).toMatchObject({
+      title: "This amount is too high to bid online",
+      detail:
+        "lax bid accepts bids up to £100,000,000 on this lot. The highest you can bid is £99,999,000. To bid more, contact client services.",
+      remedy: { kind: "contact_client_services", canChange: true },
+    });
+    expect(view.confirm.kind).toBe("disabled");
+  });
+
+  it("shows a lot at its limit, with no amount to change", () => {
+    const state = reduceBidDialog(idle(), {
+      type: "failed",
+      ladder,
+      failure: {
+        kind: "refused",
+        refusal: {
+          code: "above_ceiling",
+          details: { ceiling: "100000000.00", reason: "lot_at_ceiling" },
+        },
+      },
+    });
+    const view = buildBidDialogView(input(state));
+    expect(view.notice).toMatchObject({
+      title: "This lot is at its online bidding limit",
+      detail:
+        "The next bid would be above £100,000,000, the most lax bid accepts on this lot. Contact client services to bid.",
+      remedy: { kind: "contact_client_services", canChange: false },
     });
   });
 

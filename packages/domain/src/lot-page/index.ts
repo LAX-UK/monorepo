@@ -138,6 +138,13 @@ export {
   type PlaceBidErrorDetails,
   type TypedPlaceBidRefusal,
 } from "./place-bid-refusal.js";
+export {
+  bidDialogCheckCopy,
+  largeBidCheckFor,
+  largeBidCheckFromDetails,
+  type BidDialogCheck,
+  type LargeBidCheck,
+} from "./bid-dialog-check.js";
 export { bidSummary, type BidSummary } from "./bid-summary.js";
 export { amountsWithinLimit, keepMaximum, limitCovers } from "./bid-ladder.js";
 export {
