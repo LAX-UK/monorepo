@@ -29,7 +29,7 @@ export async function resolveActiveProfileByEmail(
   }
   const profile = profiles[0];
   if (!profile) {
-    throw notFound("No lax login uses that email yet. Invite them from LAX admin first.");
+    throw notFound("No lax login uses that email yet. Invite them from LAX Admin first.");
   }
   return profile;
 }

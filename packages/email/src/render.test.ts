@@ -70,7 +70,7 @@ describe("renderEmail", () => {
     });
     expect(rendered.text).toContain("Name: Grace Hopper");
     expect(rendered.text).toContain(
-      "Contact email (sent without a LAX account): grace@example.com",
+      "Contact email (sent without a lax account): grace@example.com",
     );
 
     const artwork = await renderEmail("shop-artwork-enquiry-alert", {
@@ -83,7 +83,7 @@ describe("renderEmail", () => {
       storefront: "art",
     });
     expect(artwork.text).toContain("Name: Grace Hopper");
-    expect(artwork.text).toContain("sent without a LAX account");
+    expect(artwork.text).toContain("sent without a lax account");
   });
 
   it("renders auth templates to html and plaintext", async () => {

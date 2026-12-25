@@ -201,7 +201,7 @@ describe("atgReadinessBlockers", () => {
       }),
     ).toEqual([
       "This sale is published on lax bid. Unpublish it there first.",
-      "This sale is cancelled in LAX.",
+      "This sale is cancelled in lax.",
       "“Garden study” needs a lot number.",
       "The last create may have reached ATG. Check Toolbox before pushing again.",
     ]);

@@ -307,7 +307,7 @@ export function NeedsDecisionList({
           : {})}
         empty={{
           illustration: "plinth",
-          title: attention?.emptyMessage ?? "Nothing needs attention. Zoho and LAX agree.",
+          title: attention?.emptyMessage ?? "Nothing needs attention. Zoho and lax agree.",
           description:
             "When Zoho and lax disagree about an artwork, it appears here with both versions.",
         }}

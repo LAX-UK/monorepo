@@ -49,7 +49,7 @@ const historyColumns: DataColumn<HistoryRow>[] = [
     mobile: "meta",
     cell: (entry) => (
       <span className="text-staff-muted">
-        {entry.actorName ?? "A LAX admin"}
+        {entry.actorName ?? "A lax admin"}
         {entry.viaInvitation ? " (invitation)" : ""}
       </span>
     ),

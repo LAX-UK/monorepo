@@ -149,12 +149,12 @@ const STATUS_TONE: Record<GuestLeadStatus, LeadBadgeTone> = {
   enquired: "info",
 };
 
-/** A lead's status badge; one who opened a lax account reads "Joined LAX". */
+/** A lead's status badge; one who opened a lax account reads "Joined lax". */
 export function presentLeadStatus(lead: Pick<AdminLeadSummary, "status" | "joinedAt">): {
   label: string;
   tone: LeadBadgeTone;
 } {
-  if (lead.joinedAt) return { label: "Joined LAX", tone: "neutral" };
+  if (lead.joinedAt) return { label: "Joined lax", tone: "neutral" };
   return { label: GUEST_LEAD_STATUS_LABEL[lead.status], tone: STATUS_TONE[lead.status] };
 }
 
