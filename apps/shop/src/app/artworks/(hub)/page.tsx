@@ -22,7 +22,7 @@ import type { Metadata } from "next";
 
 const CATALOGUE_TITLE = "Editions";
 const CATALOGUE_DESCRIPTION =
-  "Limited-edition prints by lax artists, with insured UK delivery or collection in London.";
+  "Limited-edition prints by artists at lax, with insured UK delivery or collection in London.";
 
 type ArtworksIndexPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

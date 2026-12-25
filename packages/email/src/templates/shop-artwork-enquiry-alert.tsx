@@ -37,7 +37,7 @@ export default function ShopArtworkEnquiryAlertEmail({
       <TextBlock>View artwork: {artworkUrl}</TextBlock>
       {buyerName ? <TextBlock>Name: {buyerName}</TextBlock> : null}
       <TextBlock>
-        {guest ? "Contact email (sent without a lax account)" : "Contact email on file"}:{" "}
+        {guest ? "Contact email (sent without a LAX account)" : "Contact email on file"}:{" "}
         {buyerEmail}
       </TextBlock>
       {contactPhone ? <TextBlock>Contact phone: {contactPhone}</TextBlock> : null}

@@ -24,8 +24,8 @@ export default function StaffEmailChangeConfirmEmail({
     >
       <TextBlock>Hi {userName || newEmail},</TextBlock>
       <TextBlock>
-        Client services at lax have started moving your lax account from {oldEmail} to this address
-        ({newEmail}), at your request. Confirm that you can open this inbox to finish the change.
+        lax client services have started moving your lax account from {oldEmail} to this address (
+        {newEmail}), at your request. Confirm that you can open this inbox to finish the change.
       </TextBlock>
       <Button href={confirmationUrl}>Confirm this address</Button>
       <TextBlock>

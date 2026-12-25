@@ -18,7 +18,7 @@ const SUBKIND_LABELS: Record<LegalEntitySubkind, string> = {
   company: "Company",
   charity: "Charity",
   institution: "Institution",
-  lax_stock: "lax stock",
+  lax_stock: "LAX stock",
   other: "Other",
 };
 

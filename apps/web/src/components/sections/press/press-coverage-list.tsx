@@ -29,7 +29,7 @@ export function PressCoverageList({ items, view, toolbar }: Props) {
             Press coverage
           </DisplayHeading>
         }
-        subtitle="External articles mentioning lax sales."
+        subtitle="External articles mentioning sales at lax."
       />
 
       {toolbar}

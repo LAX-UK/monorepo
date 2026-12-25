@@ -39,7 +39,7 @@ describe("lax account security emails", () => {
   it("renders two-step verification reset by support and says every device was signed out", async () => {
     const rendered = await renderEmail("2fa-reset-by-support", BASE);
     expect(rendered.subject).toBe("Two-step verification was reset by lax support");
-    expect(rendered.text).toContain("Support at lax reset two-step verification");
+    expect(rendered.text).toContain("lax support reset two-step verification");
     expect(rendered.text).toContain("set up two-step verification again");
     expectSharedParts(rendered);
   });

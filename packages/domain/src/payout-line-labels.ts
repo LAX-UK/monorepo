@@ -21,6 +21,7 @@ const SELLER_LABEL: Record<string, string> = {
 
 const STAFF_LABEL: Record<string, string> = {
   ...SELLER_LABEL,
+  platform_credit: "Credit from LAX",
   recovery: "Recovered from the seller",
 };
 
