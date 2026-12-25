@@ -1,4 +1,8 @@
-import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
+import type {
+  IBidCeilingReader,
+  IInvoiceRefusalRecorder,
+  ILegalEntityRepository,
+} from "@auction/persistence/interfaces";
 import type { IPaymentWriteRepository, PaymentRecord } from "@auction/persistence/interfaces";
 import type { ILotRepository, IUserRepository } from "@auction/persistence/interfaces";
 import type { Lot } from "@auction/types";
@@ -43,6 +47,9 @@ function buildService(
     accounting?: Partial<IInvoiceAccountingProvider>;
     domainEvents?: Partial<IDomainEventSink>;
     log?: { warn: ReturnType<typeof vi.fn> };
+    metrics?: { record: ReturnType<typeof vi.fn> };
+    ceilings?: Partial<IBidCeilingReader> | null;
+    refusals?: Partial<IInvoiceRefusalRecorder>;
   } = {},
 ) {
   const stageDispatch = vi.fn().mockResolvedValue(undefined);
@@ -108,8 +115,19 @@ function buildService(
         .mockResolvedValue({ id: "buyer-1", email: "buyer@example.com", name: "Buyer" }),
     } as unknown as IUserRepository,
     { forInvoice: async ({ winnerUserId }) => [winnerUserId] },
-    undefined,
+    overrides.metrics,
     overrides.log,
+    undefined,
+    overrides.ceilings === null
+      ? null
+      : ({
+          forLot: vi.fn().mockResolvedValue("100000000.00"),
+          ...overrides.ceilings,
+        } as unknown as IBidCeilingReader),
+    {
+      recordAboveCeiling: vi.fn().mockResolvedValue(true),
+      ...overrides.refusals,
+    } as IInvoiceRefusalRecorder,
   );
 
   return {
@@ -258,5 +276,136 @@ describe("LotInvoiceInitiationService.ensureForLot", () => {
       { lotId: baseLot.id, reason: "missing_seller_legal_entity" },
       "invoice_not_raised",
     );
+  });
+
+  describe("bid ceiling backstop", () => {
+    const lotAt = (currentPrice: string) => ({
+      findById: vi.fn().mockResolvedValue({ ...baseLot, currentPrice }),
+    });
+
+    it("holds back a hammer above the ceiling for staff, and records it", async () => {
+      const recordAboveCeiling = vi.fn().mockResolvedValue(true);
+      const create = vi.fn();
+      const metrics = { record: vi.fn() };
+      const log = { warn: vi.fn() };
+      const { service } = buildService({
+        lots: lotAt("100000000.01"),
+        payments: { create },
+        refusals: { recordAboveCeiling },
+        metrics,
+        log,
+      });
+
+      const result = await service.ensureForLot(baseLot.id);
+
+      expect(result).toEqual({
+        created: false,
+        reason: "hammer_above_bid_ceiling",
+        lotId: baseLot.id,
+      });
+      expect(create).not.toHaveBeenCalled();
+      expect(recordAboveCeiling).toHaveBeenCalledWith({
+        lotId: baseLot.id,
+        hammer: "100000000.01",
+        ceiling: "100000000.00",
+        buyerLegalEntityId: baseLot.buyerLegalEntityId,
+      });
+      expect(metrics.record).toHaveBeenCalledWith("invoice_not_raised_hammer_above_bid_ceiling");
+      expect(log.warn).toHaveBeenCalledWith(
+        { lotId: baseLot.id, reason: "hammer_above_bid_ceiling" },
+        "invoice_not_raised",
+      );
+    });
+
+    it("invoices a hammer exactly at the ceiling", async () => {
+      const recordAboveCeiling = vi.fn();
+      const { service } = buildService({
+        lots: lotAt("100000000.00"),
+        refusals: { recordAboveCeiling },
+        // The total with premium is above the ceiling; only the hammer is compared.
+        payments: {
+          create: vi.fn().mockResolvedValue({
+            id: "pay-new",
+            lotId: baseLot.id,
+            amount: "125000000.00",
+            createdAt: new Date("2026-06-26T12:00:00.000Z"),
+          } as PaymentRecord),
+        },
+      });
+      const result = await service.ensureForLot(baseLot.id);
+      expect(result.created).toBe(true);
+      expect(recordAboveCeiling).not.toHaveBeenCalled();
+    });
+
+    it("invoices a hammer below the ceiling", async () => {
+      const recordAboveCeiling = vi.fn();
+      const { service } = buildService({ refusals: { recordAboveCeiling } });
+      expect((await service.ensureForLot(baseLot.id)).created).toBe(true);
+      expect(recordAboveCeiling).not.toHaveBeenCalled();
+    });
+
+    it("invoices a hammer above the platform default when an override raises the ceiling", async () => {
+      const recordAboveCeiling = vi.fn();
+      const { service } = buildService({
+        lots: lotAt("150000000.00"),
+        ceilings: { forLot: vi.fn().mockResolvedValue("200000000.00") },
+        refusals: { recordAboveCeiling },
+      });
+      expect((await service.ensureForLot(baseLot.id)).created).toBe(true);
+      expect(recordAboveCeiling).not.toHaveBeenCalled();
+    });
+
+    it("falls back to the built-in default when no ceiling can be read", async () => {
+      const recordAboveCeiling = vi.fn().mockResolvedValue(true);
+      const { service } = buildService({
+        lots: lotAt("100000000.01"),
+        ceilings: { forLot: vi.fn().mockResolvedValue(null) },
+        refusals: { recordAboveCeiling },
+      });
+      const result = await service.ensureForLot(baseLot.id);
+      expect(result.reason).toBe("hammer_above_bid_ceiling");
+      expect(recordAboveCeiling).toHaveBeenCalledWith(
+        expect.objectContaining({ ceiling: "100000000.00" }),
+      );
+    });
+
+    it("asks the recorder on every run, which writes one event between them", async () => {
+      const seen = new Set<string>();
+      const written: string[] = [];
+      const recordAboveCeiling = vi.fn(
+        async (input: { lotId: string; hammer: string; ceiling: string }) => {
+          const key = `${input.lotId}:${input.hammer}:${input.ceiling}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          written.push(key);
+          return true;
+        },
+      );
+      const { service, publish } = buildService({
+        lots: lotAt("100000000.01"),
+        refusals: { recordAboveCeiling },
+      });
+      await service.ensureForLot(baseLot.id);
+      await service.ensureForLot(baseLot.id);
+      await service.ensureForLot(baseLot.id);
+      expect(recordAboveCeiling).toHaveBeenCalledTimes(3);
+      expect(written).toHaveLength(1);
+      // The refusal never goes through the payment event path.
+      expect(publish).not.toHaveBeenCalled();
+    });
+
+    it("does not look at the ceiling when an invoice already stands", async () => {
+      const forLot = vi.fn();
+      const { service } = buildService({
+        lots: lotAt("100000000.01"),
+        payments: {
+          findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue({ id: "pay-existing" }),
+        },
+        ceilings: { forLot },
+      });
+      const result = await service.ensureForLot(baseLot.id);
+      expect(result.reason).toBe("payment_already_exists");
+      expect(forLot).not.toHaveBeenCalled();
+    });
   });
 });

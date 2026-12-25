@@ -12,9 +12,11 @@ import {
 } from "@auction/finance-runtime";
 import {
   DrizzleBidActorEligibilityReader,
+  DrizzleBidCeilingReader,
   DrizzleBidInvoiceRepository,
   DrizzleBuyerInvoiceReader,
   DrizzleCommissionVatSettingReader,
+  DrizzleInvoiceRefusalRecorder,
   DrizzleLotFulfilmentRepository,
   DrizzlePaymentCheckoutSessionRepository,
   DrizzlePaymentDomainEventsRepository,
@@ -454,6 +456,9 @@ export function createPaymentsServices(
     invoiceRecipients,
     { record: recordMoneyPathEvent },
     createBaseLogger(env).child({ component: "lot_invoice" }),
+    undefined,
+    new DrizzleBidCeilingReader(db),
+    new DrizzleInvoiceRefusalRecorder(db, "apps/api"),
   );
 
   const stalePaymentMaintenance = createStalePaymentExpiry({

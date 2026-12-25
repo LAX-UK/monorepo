@@ -14,8 +14,10 @@ import {
 import type { XeroAccountingStack } from "@auction/finance-runtime";
 import {
   DrizzleAmlHoldStore,
+  DrizzleBidCeilingReader,
   DrizzleBidInvoiceRepository,
   DrizzleCommissionVatSettingReader,
+  DrizzleInvoiceRefusalRecorder,
   DrizzleLegalEntityMembershipReader,
   DrizzleLegalEntityNotificationRecipientRepository,
   DrizzleLegalEntityReader,
@@ -120,6 +122,9 @@ export function createWorkerLotInvoiceInitiationService(input: {
     new InvoiceRecipients(new DrizzleLegalEntityNotificationRecipientRepository(db)),
     noMoneyPathMetrics,
     log.child({ component: "lot_invoice" }),
+    undefined,
+    new DrizzleBidCeilingReader(db),
+    new DrizzleInvoiceRefusalRecorder(db, "apps/worker"),
   );
 }
 

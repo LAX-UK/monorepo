@@ -22,8 +22,10 @@ import {
   unsoldLotFollowUp,
 } from "@auction/db/schema";
 import {
+  PLATFORM_DEFAULT_BID_CEILING,
   UNAPPLIED_MONEY_HANDLED_ELSEWHERE,
   UNSOLD_LOT_END_STATUSES,
+  parseMoneyToMinorUnits,
   storedDueAt,
   unappliedMoneyWorkItemWording,
 } from "@auction/domain";
@@ -38,6 +40,7 @@ import type {
 import { adminWorkItemHref } from "../lib/admin-work-item-href.js";
 import { findRegisterLotMismatches } from "./artwork-register/register-lot-mismatch.query.js";
 import { BLOCKED_CAPTURE_EVENT, toBlockedCapture } from "./blocked-capture.query.js";
+import { DrizzleBidCeilingReader } from "./drizzle-bid-ceiling.reader.js";
 import { DrizzleHeldSellerTermsWorkItemsReader } from "./drizzle-held-seller-terms-work-items.reader.js";
 import { DrizzleReofferWorkItemsReader } from "./drizzle-reoffer-work-items.reader.js";
 import { DrizzleUnappliedMoneyReader } from "./drizzle-unapplied-money.reader.js";
@@ -128,7 +131,9 @@ function reviewTaskTitle(kind: (typeof REVIEW_TASK_KINDS)[number]): string {
 function soldLotWithoutInvoiceCause(row: {
   sellerLegalEntityId: string | null;
   buyerLegalEntityId: string | null;
+  hammerAboveCeiling: boolean;
 }): string {
+  if (row.hammerAboveCeiling) return "Hammer above the lot's bid ceiling";
   if (!row.sellerLegalEntityId) return "The seller has no account on the lot";
   if (!row.buyerLegalEntityId) return "The buyer has no account on the lot";
   return "The invoice could not be raised; check the lot total";
@@ -243,6 +248,7 @@ export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
         lotTitle: lot.title,
         lotNumber: lot.lotNumber,
         endTime: lot.endTime,
+        currentPrice: lot.currentPrice,
         sellerLegalEntityId: lot.sellerLegalEntityId,
         buyerLegalEntityId: lot.buyerLegalEntityId,
       })
@@ -257,12 +263,21 @@ export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
       .orderBy(lot.endTime)
       .limit(limit);
 
+    // The invoice job holds back a hammer above the lot's bid ceiling; say so instead of "check the total".
+    const ceilings = await new DrizzleBidCeilingReader(this.db).forLots(rows.map((r) => r.lotId));
+
     return rows.map((row) => ({
       sourceId: row.lotId,
       kind: "sold_lot_without_invoice" as const,
       domain: "finance" as const,
       title: lotWorkItemTitle("Sold lot has no invoice", row.lotNumber, row.lotTitle),
-      subtitle: soldLotWithoutInvoiceCause(row),
+      subtitle: soldLotWithoutInvoiceCause({
+        ...row,
+        hammerAboveCeiling:
+          row.currentPrice != null &&
+          parseMoneyToMinorUnits(row.currentPrice) >
+            parseMoneyToMinorUnits(ceilings.get(row.lotId) ?? PLATFORM_DEFAULT_BID_CEILING),
+      }),
       href: adminWorkItemHref("sold_lot_without_invoice", { subjectId: row.lotId }),
       saleId: null,
       createdAt: row.endTime,
