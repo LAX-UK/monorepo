@@ -53,7 +53,11 @@ const TECHNICAL_MAXIMUM = 1_000_000_000;
  * sale's ceiling and the lot's own, capped at the technical maximum (docs/design/bid-limits.md, R2).
  */
 async function effectiveCeiling(lot: TestLot): Promise<number> {
-  const row = await lot.db.query<{ platform: string | null; sale: string | null; lot: string | null }>(
+  const row = await lot.db.query<{
+    platform: string | null;
+    sale: string | null;
+    lot: string | null;
+  }>(
     `select (select value from bid_bidding_setting where key = 'bid_ceiling_default') as platform,
             s.bid_ceiling as sale, l.bid_ceiling as lot
        from lot l left join sales s on s.id = l.sale_id
@@ -77,12 +81,7 @@ async function expectTheme(page: Page, scheme: "light" | "dark") {
 }
 
 /** Opens the bid dialog on an open lot and types a maximum of the given amount. */
-async function typeMaximum(
-  page: Page,
-  lot: TestLot,
-  amount: number,
-  scheme?: "light" | "dark",
-) {
+async function typeMaximum(page: Page, lot: TestLot, amount: number, scheme?: "light" | "dark") {
   await page.goto(lot.path, { waitUntil: "domcontentloaded" });
   if (scheme) await expectTheme(page, scheme);
   const bidButton = page.getByRole("button", { name: /^bid £/i }).first();
