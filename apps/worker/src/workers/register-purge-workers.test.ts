@@ -61,3 +61,16 @@ describe("purge-failed-job-payloads schedule", () => {
     ]);
   });
 });
+
+describe("purge-bid-large-confirmations schedule", () => {
+  it("is registered to repeat daily under a fixed job id", async () => {
+    const { PURGE_BID_LARGE_CONFIRMATIONS_QUEUE_NAME } = await import("@auction/queues");
+    captured.adds.length = 0;
+    register();
+    const add = captured.adds.find((a) => a.queue === PURGE_BID_LARGE_CONFIRMATIONS_QUEUE_NAME);
+    expect(add?.args[2]).toMatchObject({
+      jobId: "purge-bid-large-confirmations-daily",
+      repeat: { every: 24 * 60 * 60 * 1000 },
+    });
+  });
+});

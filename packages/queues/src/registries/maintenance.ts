@@ -5,6 +5,7 @@ import {
   IMAGE_CLEANUP_QUEUE_NAME,
   IMPERSONATION_SWEEPER_QUEUE_NAME,
   PURGE_ALERT_RETENTION_QUEUE_NAME,
+  PURGE_BID_LARGE_CONFIRMATIONS_QUEUE_NAME,
   PURGE_COLLECTION_HANDOVER_QUEUE_NAME,
   PURGE_EMAIL_SNAPSHOTS_QUEUE_NAME,
   PURGE_ENQUIRY_INBOUND_QUARANTINE_QUEUE_NAME,
@@ -140,6 +141,25 @@ export const MAINTENANCE_QUEUE_REGISTRY = {
       removeOnFail: 50,
     },
     description: "Daily clearing of recipient addresses kept on finished mail after 30 days",
+  },
+  [PURGE_BID_LARGE_CONFIRMATIONS_QUEUE_NAME]: {
+    producers: ["worker"],
+    consumer: "worker",
+    criticality: "background",
+    pauseOrder: null,
+    heartbeatKey: null,
+    dlq: false,
+    showInUi: true,
+    allowUiRetries: false,
+    repeatable: true,
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: "exponential", delay: 60_000 },
+      removeOnComplete: 10,
+      removeOnFail: 50,
+    },
+    description:
+      "Daily deletion of used large-bid confirmation token ids once they are long expired",
   },
   [PURGE_FAILED_JOB_PAYLOADS_QUEUE_NAME]: {
     producers: ["worker"],
