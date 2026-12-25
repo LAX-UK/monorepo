@@ -46,18 +46,45 @@ const VARIANTS = [
 
 const money = (amount: number) => `£${amount.toLocaleString("en-GB")}`;
 
-/** The platform default bid ceiling as the database holds it. */
-async function platformCeiling(lot: TestLot): Promise<number> {
-  const row = await lot.db.query<{ value: string }>(
-    "select value from bid_bidding_setting where key = 'bid_ceiling_default'",
+const TECHNICAL_MAXIMUM = 1_000_000_000;
+
+/**
+ * The lot's effective ceiling as the database holds it: the largest of the platform default, the
+ * sale's ceiling and the lot's own, capped at the technical maximum (docs/design/bid-limits.md, R2).
+ */
+async function effectiveCeiling(lot: TestLot): Promise<number> {
+  const row = await lot.db.query<{ platform: string | null; sale: string | null; lot: string | null }>(
+    `select (select value from bid_bidding_setting where key = 'bid_ceiling_default') as platform,
+            s.bid_ceiling as sale, l.bid_ceiling as lot
+       from lot l left join sales s on s.id = l.sale_id
+      where l.id = $1`,
+    [lot.id],
   );
-  const value = Number(row.rows[0]?.value);
-  return Number.isFinite(value) && value > 0 ? value : DEFAULT_CEILING;
+  const found = row.rows[0];
+  const platform = Number(found?.platform);
+  const candidates = [
+    Number.isFinite(platform) && platform > 0 ? platform : DEFAULT_CEILING,
+    ...[found?.sale, found?.lot].map(Number).filter((value) => Number.isFinite(value) && value > 0),
+  ];
+  return Math.min(Math.max(...candidates), TECHNICAL_MAXIMUM);
+}
+
+/** The page really is in the theme the variant claims: a saved profile theme can override it. */
+async function expectTheme(page: Page, scheme: "light" | "dark") {
+  const html = page.locator("html");
+  if (scheme === "dark") await expect(html).toHaveClass(/(^|\s)dark(\s|$)/);
+  else await expect(html).not.toHaveClass(/(^|\s)dark(\s|$)/);
 }
 
 /** Opens the bid dialog on an open lot and types a maximum of the given amount. */
-async function typeMaximum(page: Page, lot: TestLot, amount: number) {
+async function typeMaximum(
+  page: Page,
+  lot: TestLot,
+  amount: number,
+  scheme?: "light" | "dark",
+) {
   await page.goto(lot.path, { waitUntil: "domcontentloaded" });
+  if (scheme) await expectTheme(page, scheme);
   const bidButton = page.getByRole("button", { name: /^bid £/i }).first();
   await expect(bidButton).toBeEnabled({ timeout: 30_000 });
   await bidButton.click();
@@ -90,7 +117,7 @@ for (const variant of VARIANTS) {
           const bidder = await open(browser, baseURL);
           try {
             const bidderId = await userIdOf(bidder.page);
-            const dialog = await typeMaximum(bidder.page, lot, LARGE_MAXIMUM);
+            const dialog = await typeMaximum(bidder.page, lot, LARGE_MAXIMUM, variant.colorScheme);
 
             await test.step("the amount is checked before anything is sent", async () => {
               await dialog.getByRole("button", { name: /^confirm maximum of/i }).click();
@@ -136,7 +163,7 @@ for (const variant of VARIANTS) {
           const bidder = await open(browser, baseURL);
           try {
             const bidderId = await userIdOf(bidder.page);
-            const dialog = await typeMaximum(bidder.page, lot, LARGE_MAXIMUM);
+            const dialog = await typeMaximum(bidder.page, lot, LARGE_MAXIMUM, variant.colorScheme);
             await dialog.getByRole("button", { name: /^confirm maximum of/i }).click();
             await dialog
               .getByRole("button", { name: `Yes, set ${money(LARGE_MAXIMUM)} as my maximum` })
@@ -145,9 +172,17 @@ for (const variant of VARIANTS) {
 
             expect(await leaderOf(lot)).toBe(bidderId);
             expect((await lotStateOf(lot)).currentPrice).toBe(NEXT_BID);
+            await expect(bidder.page.getByText("You're leading").first()).toBeVisible({
+              timeout: 20_000,
+            });
             const kept = await bidder.page.request.get(`/api/bff/lots/${lot.id}/auto-bid`);
             expect(kept.ok(), await kept.text()).toBe(true);
-            expect(await kept.text()).toContain(String(LARGE_MAXIMUM));
+            const keptBody = (await kept.json()) as Record<string, unknown>;
+            const keptRecord = (keptBody.data ?? keptBody) as Record<string, unknown>;
+            const keptAmount = Number(
+              keptRecord.maxAutoBidAmount ?? keptRecord.maxAmount ?? keptRecord.max_amount,
+            );
+            expect(keptAmount, JSON.stringify(keptBody)).toBe(LARGE_MAXIMUM);
           } finally {
             await bidder.close();
           }
@@ -168,6 +203,7 @@ for (const variant of VARIANTS) {
             const bidderId = await userIdOf(bidder.page);
             const { page } = bidder;
             await page.goto(lot.path, { waitUntil: "domcontentloaded" });
+            await expectTheme(page, variant.colorScheme);
             await page
               .getByRole("button", { name: "Set a maximum bid" })
               .click({ timeout: 30_000 });
@@ -207,8 +243,8 @@ for (const variant of VARIANTS) {
         async (lot) => {
           const bidder = await open(browser, baseURL);
           try {
-            const ceiling = await platformCeiling(lot);
-            const dialog = await typeMaximum(bidder.page, lot, ABOVE_CEILING);
+            const ceiling = await effectiveCeiling(lot);
+            const dialog = await typeMaximum(bidder.page, lot, ABOVE_CEILING, variant.colorScheme);
             // The lot page does not know the ceiling, so it asks for the check first.
             await dialog.getByRole("button", { name: /^confirm maximum of/i }).click();
             await dialog
@@ -253,7 +289,7 @@ test.describe("bid limits on the server @journey", () => {
         const bidder = await openBidder(browser, roleAuthState.client, baseURL);
         try {
           const bidderId = await userIdOf(bidder.page);
-          const ceiling = await platformCeiling(lot);
+          const ceiling = await effectiveCeiling(lot);
           expect(ABOVE_CEILING).toBeGreaterThan(ceiling);
 
           await test.step("an amount above the ceiling is refused, whatever the confirm mode", async () => {
