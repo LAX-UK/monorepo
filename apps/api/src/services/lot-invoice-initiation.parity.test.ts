@@ -3,6 +3,8 @@ import {
   LotInvoiceInitiationService as SharedLotInvoiceInitiationService,
 } from "@auction/finance-runtime";
 import type {
+  IBidCeilingReader,
+  IInvoiceRefusalRecorder,
   ILegalEntityRepository,
   ILotFulfilmentPaymentHook,
   ILotRepository,
@@ -112,6 +114,8 @@ function build(
       findById: vi.fn().mockResolvedValue({ id: "buyer-1", email: "b@example.com", name: "B" }),
     } as unknown as IUserRepository,
     { forInvoice: async ({ winnerUserId }) => [winnerUserId, "finance-1"] },
+    { forLot: vi.fn().mockResolvedValue("100000000.00") } as unknown as IBidCeilingReader,
+    { recordAboveCeiling: vi.fn().mockResolvedValue(true) } as IInvoiceRefusalRecorder,
     { record },
   );
   return {

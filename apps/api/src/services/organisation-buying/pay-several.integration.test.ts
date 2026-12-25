@@ -4,7 +4,9 @@ import { bidInvoice, legalEntity, lot, payment, paymentGroup } from "@auction/db
 import { InvoiceRaiser, LotInvoiceInitiationService } from "@auction/finance-runtime";
 import {
   DrizzleAccountPurchaseFactsReader,
+  DrizzleBidCeilingReader,
   DrizzleBidInvoiceRepository,
+  DrizzleInvoiceRefusalRecorder,
   DrizzleLegalEntityMembershipReader,
   DrizzleLegalEntityReader,
   DrizzleLegalEntityRepository,
@@ -135,6 +137,8 @@ describe.skipIf(!HAS_DB)("pay several raises what the plan counts (integration)"
       null,
       { findById: async () => null } as never,
       { forInvoice: async ({ winnerUserId }) => [winnerUserId] },
+      new DrizzleBidCeilingReader(db),
+      new DrizzleInvoiceRefusalRecorder(db, "apps/api"),
     );
   }
 

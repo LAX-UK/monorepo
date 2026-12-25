@@ -88,6 +88,11 @@ export function effectiveCeiling(input: {
   return minorUnitsToMoneyString(minOf(ceiling, TECHNICAL_MAXIMUM_BID_CEILING_MINOR));
 }
 
+/** Whether a hammer is strictly above a ceiling, compared in whole pence. Equal is allowed. */
+export function hammerExceedsCeiling(hammer: string, ceiling: string): boolean {
+  return parseMoneyToMinorUnits(hammer) > parseMoneyToMinorUnits(ceiling);
+}
+
 /**
  * The amount a large bid is measured against: the larger of the high estimate and the next bid,
  * where the next bid is never below the starting price. With no estimate it is the next bid.
