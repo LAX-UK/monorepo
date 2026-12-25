@@ -52,16 +52,16 @@ function ArchiveHeroCardInner({
   return (
     <article className="lax-card lax-card-lift overflow-hidden rounded-xl border border-border-hairline bg-surface-container-lowest ring-1 ring-outline-variant/10">
       <Link href={href} className={cn("group block rounded-xl", FOCUS_RING)}>
-        <AdaptiveMediaFrameContainer className="relative aspect-[16/10] overflow-hidden bg-surface-container-low">
+        <AdaptiveMediaFrameContainer className="relative aspect-[4/5] overflow-hidden bg-surface-container-low">
           <AdaptiveFrameImage
             src={img}
             // alt: the link this picture sits in is named by the lot title printed over it
             alt=""
-            objectFit="cover"
+            objectFit="contain"
             preview={lotImagePreview(a)}
             label="Lot artwork"
             className="absolute inset-0 size-full"
-            imgClassName="size-full object-cover lax-card-zoom"
+            imgClassName="size-full lax-card-zoom"
             sizes="(max-width: 768px) 100vw, 42rem"
           />
           <HeroVerticalScrim />
@@ -123,7 +123,7 @@ export function ArchiveLotCardHero({ row, href, isOwner = false }: Props) {
   if (!img) return inner;
 
   return (
-    <AdaptiveMediaFrame src={img} objectFit="cover" slots={EDITORIAL_BOLD_SLOTS}>
+    <AdaptiveMediaFrame src={img} objectFit="contain" slots={EDITORIAL_BOLD_SLOTS}>
       {inner}
     </AdaptiveMediaFrame>
   );
