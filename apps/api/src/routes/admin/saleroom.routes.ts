@@ -147,6 +147,7 @@ export function attachAdminSaleroomRoutes(
         clerkUserId,
         ...(body.maxAutoBidAmount !== undefined ? { maxAutoBidAmount: body.maxAutoBidAmount } : {}),
         ...(body.telephoneBookingId != null ? { telephoneBookingId: body.telephoneBookingId } : {}),
+        ...(body.largeBidConfirmation ? { largeBidConfirmation: body.largeBidConfirmation } : {}),
         idempotencyKey,
       });
       if (out.type === "replay") {
@@ -178,6 +179,7 @@ export function attachAdminSaleroomRoutes(
         amount: body.amount,
         clerkUserId,
         ...(body.maxAutoBidAmount !== undefined ? { maxAutoBidAmount: body.maxAutoBidAmount } : {}),
+        ...(body.largeBidConfirmation ? { largeBidConfirmation: body.largeBidConfirmation } : {}),
         idempotencyKey,
       });
       return c.json(out.body, out.httpStatus as ContentfulStatusCode);

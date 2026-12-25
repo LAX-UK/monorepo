@@ -10,7 +10,10 @@ import {
 } from "@auction/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DrizzleBidCeilingReader } from "./drizzle-bid-ceiling.reader.js";
+import {
+  DrizzleBidCeilingReader,
+  PLATFORM_DEFAULT_CACHE_MS,
+} from "./drizzle-bid-ceiling.reader.js";
 
 const OWNER_URL = process.env.DATABASE_URL;
 const API_URL = process.env.DATABASE_URL_API;
@@ -41,8 +44,20 @@ describe.skipIf(!OWNER_URL)("DrizzleBidCeilingReader (integration)", { timeout: 
     ownBelowSale: randomUUID(),
     ownAtMaximum: randomUUID(),
   };
+  /**
+   * A clock that moves past the cache window at every read, so a changed setting is seen at once.
+   * The reader keeps the platform default for a short time in production; these cases change the
+   * setting and read it straight back.
+   */
+  const uncachedClock = () => {
+    let now = Date.now();
+    return () => {
+      now += PLATFORM_DEFAULT_CACHE_MS + 1;
+      return now;
+    };
+  };
   const readers: [string, DrizzleBidCeilingReader][] = [
-    ["owner", new DrizzleBidCeilingReader(owner)],
+    ["owner", new DrizzleBidCeilingReader(owner, uncachedClock())],
     ...(API_URL ? [["api_app", new DrizzleBidCeilingReader(createDb(API_URL))] as const] : []),
     ...(WORKER_URL
       ? [["worker_app", new DrizzleBidCeilingReader(createDb(WORKER_URL))] as const]

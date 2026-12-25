@@ -547,6 +547,14 @@ const envSchema = z
     ENGLISH_ONLY_AUCTIONS: z
       .preprocess((v) => v === "true" || v === true, z.boolean())
       .default(true),
+    /**
+     * What the server does with a large amount (bid limits design, "Shadow mode"). `shadow` logs
+     * and counts what it would have asked and refuses nothing; `enforce` asks for a confirmation
+     * token. The bid ceiling is enforced in both.
+     */
+    BID_LARGE_CONFIRM_MODE: z.enum(["shadow", "enforce"]).default("shadow"),
+    /** Signs the large-bid confirmation tokens. Required for `enforce`; 32 characters or more. */
+    BID_LARGE_CONFIRM_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
     /** Anti-sniping: extend end when bid arrives within this many ms of close. */
     ANTI_SNIPING_WINDOW_MS: z.coerce.number().int().positive().default(120_000),
     /** Anti-sniping: seconds added to lot endTime on extension. */
@@ -647,6 +655,13 @@ const envSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "POSTMARK_SERVER_TOKEN is required when EMAIL_PROVIDER=postmark",
+      });
+    }
+    if (e.BID_LARGE_CONFIRM_MODE === "enforce" && !e.BID_LARGE_CONFIRM_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "BID_LARGE_CONFIRM_SECRET is required when BID_LARGE_CONFIRM_MODE=enforce",
+        path: ["BID_LARGE_CONFIRM_SECRET"],
       });
     }
     if (e.ENQUIRY_STAFF_REPLIES_ENABLED && !e.ENQUIRY_INBOUND_REPLIES_ENABLED) {

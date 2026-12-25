@@ -232,7 +232,7 @@ For the first week, `BID_LARGE_CONFIRM_MODE=shadow` makes the server compute R3 
 ## Auto-bid maximums and absentee bids
 
 - **Setting or raising a maximum.** Through `/bids` with `maxAutoBidAmount`, or through `/lots/:id/auto-bid`. R1 to R3 apply to the maximum. The step amount gets the same two-decimal rule as the bid (this closes the gap in `setAutoBidBodySchema`).
-- **Proxy answers.** The resolver works within a maximum the bidder has already confirmed, so it never asks again. It never places a bid above the effective ceiling. When the answer needed would be above the ceiling, the proxy stops as if its maximum were reached, and the rival keeps the lead. This can only happen for a maximum stored before this change or before a ceiling was lowered. Only the platform default can go down (see D6).
+- **Proxy answers.** The resolver works within a maximum the bidder has already confirmed, so it never asks again. It never places a bid above the effective ceiling. When the answer needed would be above the ceiling, the proxy stops as if its maximum were reached, and the rival keeps the lead. The stored maximum is left as the bidder set it, so a ceiling that is raised later gives them the full maximum back. This can only happen for a maximum stored before this change or before a ceiling was lowered. Only the platform default can go down (see D6).
 - **Absentee bids.** R1 to R3 run when the bid is booked. The token is checked then, and the confirmation is stored on the absentee row (`large_confirmed_at`). It is never needed again at replay. At replay, the worker re-checks only the ceiling. When the maximum is now above the ceiling, the replay caps it at the ceiling, records `bid.amount_capped_at_ceiling`, and the bidder is told by the existing notification dispatcher.
 - **Telephone booking limit increases.** These are checked against the ceiling only. A booking limit commits no bid, so no confirm is needed.
 
@@ -257,6 +257,8 @@ For the first week, `BID_LARGE_CONFIRM_MODE=shadow` makes the server compute R3 
 | Platform default | New key/value table `bid_bidding_setting` (`key`, `value`, `updated_at`, `updated_by`), key `bid_ceiling_default`, seeded at `100000000.00` | `administrator` only (`platform.admin.full`) | Settings › Bidding (new page, `apps/web/src/app/admin/(platform)/settings/bidding/page.tsx`) |
 | Sale | `sales.bid_ceiling numeric(18,2) NULL` | `sales_manager`, `administrator` (`SALES_ACCESS`) | Sale detail › Overview, "Bidding" panel, with a "Change ceiling" sheet |
 | Lot | `lot.bid_ceiling numeric(18,2) NULL` | `sales_manager`, `administrator`. **Not** cataloguers: `LOTS_ACCESS` lets `catalogue.write` edit lots, so this field needs `SALES_ACCESS` on top. | Lot form › Catalogue › Bidding section |
+
+The platform default ceiling is cached for 30 seconds per process, so a change takes up to 30 seconds to apply.
 
 Every change to a ceiling:
 
@@ -347,6 +349,10 @@ All three use the shared kit (`@auction/staff-ui`): `FormSection`, `StaffMoneyFi
 | `bid_above_ceiling` | 400 | All bid channels and booking limit increases | `ceiling`, `maxAllowed` (largest valid step at or below the ceiling) |
 | `lot_at_ceiling` | 400 | All bid channels | `ceiling` |
 | `ceiling_below_current`, `ceiling_above_maximum`, `ceiling_below_lot_prices` | 400 | Ceiling settings routes | `current`, `maximum`, `required` |
+| `large_bid_confirmation_unavailable` | 503 | All bid channels | None. Raised only when `enforce` is on and the process has no token service, so a large amount fails closed instead of going through. |
+| `lot_estimate_currency_unsupported` | 400 | All bid channels | None. The lot's estimate is not in pounds, and the rules do not guess (see "Edge cases"). |
+
+**Clerk console.** The two clerk routes answer a refusal of the amount rules with the same `details` (the confirmation token, or the ceiling and `maxAllowed`), next to `error`, `code` and `refusal`, so the console can offer the confirm step. A bid refused at the ceiling is recorded as `bid.staff_bid_refused_at_limit` with `limit_kind: "ceiling"`, the ceiling as `limit` and `maxAllowed` as `available`.
 
 `PLACE_BID_ERROR_CODES` gains `large_bid_confirm` and `above_ceiling` as typed codes. The two `large_bid_confirmation_*` codes map to the first, and `bid_above_ceiling` and `lot_at_ceiling` map to the second (`place-bid-refusal.ts`), so older clients keep the plain `message`. Schema bounds also change: every money field in a bid schema gets `.max(1_000_000_000)` (the technical maximum) as a cheap first line, in place of the mixed `1e12` and missing bounds used today.
 
@@ -388,7 +394,7 @@ All three use the shared kit (`@auction/staff-ui`): `FormSection`, `StaffMoneyFi
 
   These are new columns and tables only, with no rewrites.
 - **Defaults.** Nothing is set per sale or per lot, so every lot uses £100,000,000.
-- **Before deploy.** A read-only query lists, on each environment, every lot whose current price, starting price, reserve, buy-now price or estimate is above £100m, and every open maximum or absentee maximum above it. We expect none on prod. Test has the incident lot, which is ended, so the guard does not touch it.
+- **Before deploy.** A read-only query lists, on each environment, every lot whose current price, starting price, reserve, buy-now price or estimate is above £100m, and every open maximum or absentee maximum above it. The same query also lists lots whose estimate has a currency other than GBP (such lots take no bids online until the estimate is fixed). An estimate with no currency recorded is read as GBP, the platform currency, and is not listed. We expect none on prod. Test has the incident lot, which is ended, so the guard does not touch it.
 - **Existing maximums.** Any maximum above the ceiling is capped when it is next used (see "Auto-bid maximums and absentee bids"). Nothing is rewritten.
 - **New secret.** `BID_LARGE_CONFIRM_SECRET` is set per environment. Without it, the API refuses to start in `enforce` mode.
 

@@ -212,6 +212,7 @@ export interface IAdminLiveBiddingApplicationService {
     amount: number;
     clerkUserId: string;
     maxAutoBidAmount?: number | undefined;
+    largeBidConfirmation?: string | undefined;
     idempotencyKey?: string | undefined;
   }): Promise<ClerkPaddleBidHttpResult>;
   placePaddleBid(input: {
@@ -221,6 +222,7 @@ export interface IAdminLiveBiddingApplicationService {
     amount: number;
     clerkUserId: string;
     maxAutoBidAmount?: number | undefined;
+    largeBidConfirmation?: string | undefined;
     idempotencyKey?: string | undefined;
   }): Promise<AdminPlacePaddleBidResult>;
   placeTelephoneBid(input: {
@@ -230,6 +232,7 @@ export interface IAdminLiveBiddingApplicationService {
     amount: number;
     clerkUserId: string;
     maxAutoBidAmount?: number | undefined;
+    largeBidConfirmation?: string | undefined;
     telephoneBookingId?: string | undefined;
     idempotencyKey?: string | undefined;
   }): Promise<PlaceBidWithIdempotencyOutcome>;

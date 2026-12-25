@@ -19,6 +19,12 @@ import type { Bid, LegalEntityMemberRole, Lot } from "@auction/types";
 import { saleModeAllowsBidding } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import { BidError } from "./bid-error.js";
+import type { BidAmountLot } from "./bid/bid-amount-facts.js";
+import type {
+  BidAmountAssessment,
+  BidAmountGuardInput,
+  IBidAmountGuard,
+} from "./bid/bid-amount-guard.js";
 import { bidAuthorityError } from "./bid/bid-authority-error.js";
 import type { IBidAuthority } from "./bid/bid-authority.service.js";
 import type { IBidderSuspensionGate } from "./bid/bidder-suspension.gate.js";
@@ -51,6 +57,28 @@ const LOT_OPENED = Symbol("lot_opened");
 /** Refusal code for a maximum left on an in-room sale once the sale has started. */
 export const ABSENTEE_CLOSED_CODE = PLACE_BID_ERROR_CODES.absentee_closed_sale_started;
 export const ABSENTEE_CLOSED_MESSAGE = "Absentee bids closed when the sale started.";
+
+type BookingInput = {
+  userId: string;
+  lotId: string;
+  buyerLegalEntityId: string;
+  maxAmount: number;
+  /** The confirmation token a bidder sends back after a large maximum was flagged. */
+  largeBidConfirmation?: string | undefined;
+};
+
+/** A booked maximum is checked as an absentee bid: its maximum is what it commits the bidder to. */
+function absenteeGuardInput(input: BookingInput): BidAmountGuardInput {
+  return {
+    placedByUserId: input.userId,
+    buyerLegalEntityId: input.buyerLegalEntityId,
+    lotId: input.lotId,
+    amount: input.maxAmount,
+    maxAutoBidAmount: input.maxAmount,
+    amountChannel: "absentee",
+    ...(input.largeBidConfirmation ? { largeBidConfirmation: input.largeBidConfirmation } : {}),
+  };
+}
 
 export function absenteePlacementKey(absenteeBidId: string): string {
   return `absentee:${absenteeBidId}`;
@@ -86,6 +114,12 @@ export class AbsenteeBidService implements IAbsenteeBidService {
      * already exist (the worker replays bookings made earlier through the API).
      */
     private readonly paddles: ISalePaddleEnsurer = NO_SALE_PADDLE_ENSURER,
+    /**
+     * The ceiling and the large-bid confirmation. A maximum on a lot that has not opened is
+     * checked when it is booked, in the booking's transaction; the confirmation is stored on the
+     * row. At replay the placement re-checks the ceiling only.
+     */
+    private readonly amountGuard: IBidAmountGuard | null = null,
   ) {}
 
   /** Once a booking is saved the bidder is committed: their paddle is scheduled, never awaited. */
@@ -121,15 +155,27 @@ export class AbsenteeBidService implements IAbsenteeBidService {
    * lock was taken: nothing is booked and the caller places the maximum on the open lot instead.
    */
   private async bookWithinLimits<T>(
-    input: { userId: string; lotId: string; buyerLegalEntityId: string; maxAmount: number },
+    input: BookingInput,
     saleId: string | null,
     authority: BidAuthorityDecision,
-    book: (conn?: Database) => Promise<T>,
+    book: (conn?: Database, largeConfirmedAt?: Date | null) => Promise<T>,
   ): Promise<Result<T | typeof LOT_OPENED, AbsenteeBidServiceError>> {
     const runner = this.transactionRunner;
-    if (!runner) return ok(await book());
+    if (!runner) {
+      // Without a runner the in-transaction guard cannot run: fail closed rather than book unchecked.
+      if (this.amountGuard) {
+        return err(
+          bidErrorToServiceError(new BidError("Absentee bids cannot be booked right now.", 503)),
+        );
+      }
+      return ok(await book());
+    }
     try {
-      return ok(await this.lockAndBook(runner, input, saleId, authority, book));
+      const assessed: { current?: BidAmountAssessment | null } = {};
+      const booked = await this.lockAndBook(runner, input, saleId, authority, book, assessed);
+      // Committed: only now are `confirmed` and `capped_ceiling` counted.
+      this.amountGuard?.recordCommitted(assessed.current);
+      return ok(booked);
     } catch (e) {
       if (e instanceof BidError) return err(bidErrorToServiceError(e));
       throw e;
@@ -138,14 +184,19 @@ export class AbsenteeBidService implements IAbsenteeBidService {
 
   private lockAndBook<T>(
     runner: ITransactionRunner,
-    input: { userId: string; lotId: string; buyerLegalEntityId: string; maxAmount: number },
+    input: BookingInput,
     saleId: string | null,
     authority: BidAuthorityDecision,
-    book: (conn?: Database) => Promise<T>,
+    book: (conn?: Database, largeConfirmedAt?: Date | null) => Promise<T>,
+    assessed: { current?: BidAmountAssessment | null },
   ): Promise<T | typeof LOT_OPENED> {
     return runner.runInTransaction(async (tx) => {
       const conn = tx as unknown as Database;
-      if (!(await this.absenteeBidRepo.lockScheduledLot(input.lotId, conn))) return LOT_OPENED;
+      const lockedLot = await this.absenteeBidRepo.lockScheduledLot(input.lotId, conn);
+      if (!lockedLot) return LOT_OPENED;
+      // The same order as a bid: the ceiling, then the limits, then the large-bid confirmation.
+      const assessment = await this.assessAmount(conn, input, lockedLot);
+      assessed.current = assessment;
       const limits = await this.biddingLimitGate.checkInTransaction(conn, {
         legalEntityId: input.buyerLegalEntityId,
         placedByUserId: input.userId,
@@ -155,8 +206,18 @@ export class AbsenteeBidService implements IAbsenteeBidService {
         authority,
       });
       if (limits.isErr()) throw limits.error;
-      return book(conn);
+      const confirmed =
+        assessment && this.amountGuard
+          ? await this.amountGuard.confirmInTransaction(conn, assessment)
+          : false;
+      return book(conn, confirmed ? this.now() : null);
     });
+  }
+
+  /** Stage one of the amount guard for a maximum being booked, with the lot locked. */
+  private async assessAmount(conn: Database, input: BookingInput, lot: BidAmountLot) {
+    if (!this.amountGuard) return null;
+    return this.amountGuard.assessInTransaction(conn, absenteeGuardInput(input), lot);
   }
 
   private async reconcileStaleExecutingLeases(cutoff: Date): Promise<void> {
@@ -206,6 +267,8 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     memberRole?: LegalEntityMemberRole | undefined;
     maxAmount: number;
     idempotencyKey?: string | undefined;
+    /** The confirmation token sent back after a large maximum was flagged. */
+    largeBidConfirmation?: string | undefined;
   }): Promise<Result<ScheduledMaximumResult, AbsenteeBidServiceError>> {
     const lotRow = await this.lotRepo.findById(input.lotId);
     if (!lotRow) {
@@ -304,6 +367,9 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       return this.placeOnOpenLot(input);
     }
 
+    const early = await this.assertAmountBeforeBooking(input);
+    if (early) return err(early);
+
     const booking = {
       lotId: input.lotId,
       userId: input.userId,
@@ -312,8 +378,11 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     };
     const saleId = lotRow.saleId ?? null;
     try {
-      const booked = await this.bookWithinLimits(input, saleId, authority, (conn) =>
-        this.absenteeBidRepo.insertScheduled(booking, conn),
+      const booked = await this.bookWithinLimits(input, saleId, authority, (conn, confirmedAt) =>
+        this.absenteeBidRepo.insertScheduled(
+          { ...booking, ...(confirmedAt ? { largeConfirmedAt: confirmedAt } : {}) },
+          conn,
+        ),
       );
       if (booked.isErr()) return err(booked.error);
       if (booked.value === LOT_OPENED) return this.placeOnOpenLot(input);
@@ -338,8 +407,15 @@ export class AbsenteeBidService implements IAbsenteeBidService {
         // so it stays a refusal. The old amount is never edited: replay can only bid a row it
         // claims, and a replaced one is closed.
         if (lotRow.status === "scheduled") {
-          const replaced = await this.bookWithinLimits(input, saleId, authority, (conn) =>
-            this.absenteeBidRepo.replaceScheduledAmount(booking, conn),
+          const replaced = await this.bookWithinLimits(
+            input,
+            saleId,
+            authority,
+            (conn, confirmedAt) =>
+              this.absenteeBidRepo.replaceScheduledAmount(
+                { ...booking, ...(confirmedAt ? { largeConfirmedAt: confirmedAt } : {}) },
+                conn,
+              ),
           );
           if (replaced.isErr()) return err(replaced.error);
           if (replaced.value !== LOT_OPENED && replaced.value) {
@@ -361,6 +437,20 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     }
   }
 
+  /** The early ceiling and confirmation check for a maximum about to be booked; nothing is used up. */
+  private async assertAmountBeforeBooking(
+    input: BookingInput,
+  ): Promise<AbsenteeBidServiceError | null> {
+    if (!this.amountGuard) return null;
+    try {
+      await this.amountGuard.assertBeforeTransaction(absenteeGuardInput(input));
+      return null;
+    } catch (e) {
+      if (e instanceof BidError) return bidErrorToServiceError(e);
+      throw e;
+    }
+  }
+
   /**
    * The first maximum on a lot that is open, placed as a live maximum through the bid pipeline.
    * The pipeline works the opening bid out under the lot lock, so a price that moves while the
@@ -373,6 +463,7 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     buyerLegalEntityId: string;
     maxAmount: number;
     idempotencyKey?: string | undefined;
+    largeBidConfirmation?: string | undefined;
   }): Promise<Result<ScheduledMaximumResult, AbsenteeBidServiceError>> {
     // The lot opened while the maximum was being booked: in the room it is no longer a web bid.
     if (await this.inRoomSale(input.lotId)) return err(AbsenteeBidService.closedWhenSaleStarted());
@@ -387,6 +478,8 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       maxAutoBidAmount: input.maxAmount,
       openingMaximum: true,
       internalPlacementKey: placementKey,
+      amountChannel: "absentee",
+      ...(input.largeBidConfirmation ? { largeBidConfirmation: input.largeBidConfirmation } : {}),
     });
     if (placed.isErr()) {
       const { message, status, code } = placed.error;
@@ -469,6 +562,8 @@ export class AbsenteeBidService implements IAbsenteeBidService {
         ...(row.placedAt ? { maxAutoBidSetAt: new Date(row.placedAt) } : {}),
         placement: { placedVia: "absentee" },
         internalPlacementKey: placementKey,
+        // Confirmed when it was booked; only the ceiling is checked now, and caps the maximum.
+        absenteeReplay: true,
       });
 
       if (res.isOk()) {

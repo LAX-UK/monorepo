@@ -44,6 +44,8 @@ const LABELS: Record<string, string> = {
   "bid.placed": "Bid placed",
   "bid.proxy_cancelled": "Proxy bid cancelled",
   "bid.staff_bid_refused_at_limit": "Staff-placed bid refused at a limit",
+  "bid.large_bid_confirmed": "Large bid confirmed",
+  "bid.amount_capped_at_ceiling": "Maximum capped at the bid ceiling",
   "bid.user_anonymised": "Bid personal data anonymised",
   "bid.user_suspended": "Bidder suspended",
   "bid.user_unsuspended": "Bidder reactivated",

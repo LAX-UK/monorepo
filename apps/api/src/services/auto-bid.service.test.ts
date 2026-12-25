@@ -567,3 +567,147 @@ describe("AutoBidService", () => {
     expect(placeBid).not.toHaveBeenCalled();
   });
 });
+
+describe("AutoBidService amount guard", () => {
+  const leading = {
+    id: "b1",
+    placedByUserId: "u1",
+    bidderId: "u1",
+    buyerLegalEntityId: "org-a",
+    amount: "110.00",
+  };
+  const maximum = {
+    lotId: "lot-1",
+    placedByUserId: "u1",
+    buyerLegalEntityId: "org-a",
+    maxAutoBidAmount: 56_000,
+    autoBidStepAmount: 20,
+  };
+
+  function build(
+    opts: {
+      winning?: unknown;
+      amountGuard?: AutoBidServiceOptions["amountGuard"];
+      limitGuard?: AutoBidServiceOptions["limitGuard"];
+      update?: ReturnType<typeof vi.fn>;
+      validate?: ReturnType<typeof vi.fn>;
+      placeBid?: ReturnType<typeof vi.fn>;
+    } = {},
+  ) {
+    return new AutoBidService({
+      repos: repos({
+        lot: {
+          findById: vi.fn().mockResolvedValue(lot()),
+          findByIdForUpdate: vi.fn().mockResolvedValue(lot()),
+        },
+        bid: {
+          findWinningBid: vi.fn().mockResolvedValue(opts.winning ?? null),
+          updateProxySettingsForBidderOnLot: opts.update ?? vi.fn(),
+        },
+      }),
+      bidPlacer: { placeBid: opts.placeBid ?? vi.fn().mockResolvedValue(ok({ id: "new" })) },
+      prePlacement: { validate: opts.validate ?? vi.fn().mockResolvedValue(ok(undefined)) },
+      amountGuard: opts.amountGuard ?? null,
+      limitGuard: opts.limitGuard ?? null,
+    });
+  }
+
+  it("names the auto-bid channel and passes the token to the early check", async () => {
+    const validate = vi.fn().mockResolvedValue(ok(undefined));
+    await build({ validate, winning: leading }).setAutoBid({
+      ...maximum,
+      largeBidConfirmation: "tok",
+    });
+    expect(validate).toHaveBeenCalledWith(
+      expect.objectContaining({ amountChannel: "auto_bid", largeBidConfirmation: "tok" }),
+    );
+  });
+
+  it("passes the channel and the token to the bid it places", async () => {
+    const placeBid = vi.fn().mockResolvedValue(ok({ id: "new" }));
+    await build({ placeBid }).setAutoBid({ ...maximum, largeBidConfirmation: "tok" });
+    expect(placeBid).toHaveBeenCalledWith(
+      expect.objectContaining({
+        maxAutoBidAmount: 56_000,
+        amountChannel: "auto_bid",
+        largeBidConfirmation: "tok",
+      }),
+    );
+  });
+
+  it("sends no token when the request carries none", async () => {
+    const placeBid = vi.fn().mockResolvedValue(ok({ id: "new" }));
+    await build({ placeBid }).setAutoBid(maximum);
+    expect(placeBid.mock.calls[0]?.[0]).not.toHaveProperty("largeBidConfirmation");
+  });
+
+  describe("a maximum saved without a new bid", () => {
+    const guard = (calls: string[], overrides: Record<string, unknown> = {}) => ({
+      assertBeforeTransaction: vi.fn(),
+      assessInTransaction: vi.fn(async () => {
+        calls.push("ceiling");
+        return { ceiling: "1000000.00", cappedMaximum: undefined, plan: {} } as never;
+      }),
+      confirmInTransaction: vi.fn(async () => {
+        calls.push("confirm");
+        return true;
+      }),
+      recordCommitted: vi.fn(),
+      ...overrides,
+    });
+
+    it("checks the ceiling, then the limits, then the confirmation, before it saves", async () => {
+      const calls: string[] = [];
+      const update = vi.fn(async () => {
+        calls.push("save");
+      });
+      const amountGuard = guard(calls);
+      const limitGuard = {
+        assertInTransaction: vi.fn(async () => {
+          calls.push("limits");
+        }),
+      };
+      const result = await build({ winning: leading, amountGuard, limitGuard, update }).setAutoBid({
+        ...maximum,
+        largeBidConfirmation: "tok",
+      });
+      expect(result.isOk()).toBe(true);
+      expect(calls).toEqual(["ceiling", "limits", "confirm", "save"]);
+      expect(amountGuard.assessInTransaction).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          placedByUserId: "u1",
+          buyerLegalEntityId: "org-a",
+          maxAutoBidAmount: 56_000,
+          amountChannel: "auto_bid",
+          largeBidConfirmation: "tok",
+        }),
+        expect.objectContaining({ id: "lot-1" }),
+      );
+    });
+
+    it("saves nothing when the maximum is above the ceiling", async () => {
+      const update = vi.fn();
+      const amountGuard = guard([], {
+        assessInTransaction: vi
+          .fn()
+          .mockRejectedValue(new BidError("above", 400, "bid_above_ceiling")),
+      });
+      const result = await build({ winning: leading, amountGuard, update }).setAutoBid(maximum);
+      expect(result._unsafeUnwrapErr().code).toBe("bid_above_ceiling");
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it("saves nothing when a large maximum is not confirmed", async () => {
+      const update = vi.fn();
+      const amountGuard = guard([], {
+        confirmInTransaction: vi
+          .fn()
+          .mockRejectedValue(new BidError("confirm", 409, "large_bid_confirmation_required")),
+      });
+      const result = await build({ winning: leading, amountGuard, update }).setAutoBid(maximum);
+      expect(result._unsafeUnwrapErr().code).toBe("large_bid_confirmation_required");
+      expect(update).not.toHaveBeenCalled();
+    });
+  });
+});

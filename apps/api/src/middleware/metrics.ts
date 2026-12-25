@@ -28,6 +28,22 @@ const moneyPathEvents = new Counter({
   registers: [metricsRegistry],
 });
 
+/**
+ * What the bid amount guard decided (bid limits design, "Analytics and logging"): a confirmation
+ * asked for or accepted, a refusal at the ceiling, a maximum capped, or what shadow mode would
+ * have asked. The shadow count is the evidence for switching confirmation on.
+ */
+const bidAmountGuardTotal = new Counter({
+  name: "auction_api_bid_amount_guard_total",
+  help: "Bid amount guard outcomes by channel",
+  labelNames: ["outcome", "channel"] as const,
+  registers: [metricsRegistry],
+});
+
+export function recordBidAmountGuardOutcome(outcome: string, channel: string): void {
+  bidAmountGuardTotal.inc({ outcome, channel });
+}
+
 /** Totals from the shared JWKS holders this process verifies tokens with, summed across issuers. */
 export function jwksEventTotals(): { fetch_failed: number; served_stale: number } {
   const totals = { fetch_failed: 0, served_stale: 0 };

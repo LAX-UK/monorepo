@@ -11,6 +11,7 @@ export interface IBiddingAbsenteeBidHttpApplicationService {
     bodyLegalEntityId?: string | undefined;
     memberRole?: LegalEntityMemberRole | undefined;
     maxAmount: number;
+    largeBidConfirmation?: string | undefined;
     idempotencyKey?: string | undefined;
   }): Promise<BiddingRouteOutcome<ScheduledMaximumResult>>;
 

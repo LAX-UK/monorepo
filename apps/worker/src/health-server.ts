@@ -6,6 +6,7 @@ import { Registry, collectDefaultMetrics } from "prom-client";
 import type { WorkerContainer } from "./container/create-worker-container.js";
 import { bindZohoCatalogueMetrics } from "./integrations/zoho/catalogue/catalogue-sync-metrics.js";
 import { bindZohoScopeMetrics } from "./integrations/zoho/zoho-scope-health.js";
+import { bindBidAmountGuardMetrics } from "./lib/bid-amount-guard-metrics.js";
 import { bindDeliveryMetrics } from "./lib/delivery-metrics.js";
 import { bindMoneyPathMetrics } from "./lib/money-path-metrics.js";
 import { bindNotificationOutboxWakeMetrics } from "./lib/notification-outbox-wake-metrics.js";
@@ -26,6 +27,7 @@ export function createMetricsRegistry(container: WorkerContainer): Registry {
   bindMoneyPathMetrics(metrics);
   bindPayoutAutomaticRunMetrics(metrics);
   bindReofferSweepMetrics(metrics);
+  bindBidAmountGuardMetrics(metrics);
   bindNotificationOutboxWakeMetrics(metrics);
   bindZohoScopeMetrics(metrics);
   bindZohoCatalogueMetrics(metrics);

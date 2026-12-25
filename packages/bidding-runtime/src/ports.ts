@@ -19,6 +19,7 @@ import type {
 import type { Result } from "neverthrow";
 import type { BidError } from "./bid-error.js";
 import type { BidPolicyConfig } from "./bid-policy.js";
+import type { BidAmountChannel } from "./bid/bid-amount-channel.js";
 
 export type PlaceBidPlacement = {
   placedVia?: string;
@@ -58,6 +59,21 @@ export type PlaceBidInput = {
    * it needs, and a lot that is not English or buy-it-now is refused.
    */
   openingMaximum?: boolean;
+  /**
+   * The confirmation token the bidder sends back after the server asked them to confirm a large
+   * amount. It is checked, and used up, inside the bid transaction.
+   */
+  largeBidConfirmation?: string;
+  /**
+   * The channel the amount rules apply to, when it cannot be told from `placement`: the auto-bid
+   * route and an absentee booking place their bids through the same entry as the lot page.
+   */
+  amountChannel?: BidAmountChannel;
+  /**
+   * An absentee maximum booked earlier and now bid because its lot opened. The bidder confirmed
+   * it when they booked it, so it is never asked again; a maximum above the ceiling is capped.
+   */
+  absenteeReplay?: boolean;
 };
 
 export type BidPlacementError = {
@@ -117,6 +133,9 @@ export type PlaceBidWithIdempotencyInput = {
   clerkUserId?: string;
   saleId?: string;
   paddleNumber?: number;
+  /** The confirmation token sent back after a large amount was flagged. */
+  largeBidConfirmation?: string;
+  amountChannel?: BidAmountChannel;
 };
 
 export type PlaceBidWithIdempotencyOutcome =

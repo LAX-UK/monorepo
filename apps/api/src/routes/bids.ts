@@ -62,6 +62,7 @@ export function createBidRoutes(
           ? { autoBidStepAmount: body.autoBidStepAmount }
           : {}),
         ...(body.seenNextBid !== undefined ? { seenNextBid: body.seenNextBid } : {}),
+        ...(body.largeBidConfirmation ? { largeBidConfirmation: body.largeBidConfirmation } : {}),
       });
       if (outcome.kind === "replay") {
         return c.json({ data: outcome.data }, 201);

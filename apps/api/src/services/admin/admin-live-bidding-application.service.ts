@@ -59,6 +59,7 @@ export class AdminLiveBiddingApplicationService implements IAdminLiveBiddingAppl
     amount: number;
     clerkUserId: string;
     maxAutoBidAmount?: number | undefined;
+    largeBidConfirmation?: string | undefined;
     idempotencyKey?: string | undefined;
   }): Promise<ClerkPaddleBidHttpResult> {
     const out = await this.placePaddleBid(input);
@@ -108,6 +109,7 @@ export class AdminLiveBiddingApplicationService implements IAdminLiveBiddingAppl
     amount: number;
     clerkUserId: string;
     maxAutoBidAmount?: number | undefined;
+    largeBidConfirmation?: string | undefined;
     idempotencyKey?: string | undefined;
   }): Promise<AdminPlacePaddleBidResult> {
     const onBlock = await this.deps.onBlockPolicy.assertLotOnBlock(input.saleId, input.lotId);
@@ -139,6 +141,7 @@ export class AdminLiveBiddingApplicationService implements IAdminLiveBiddingAppl
       clerkUserId: input.clerkUserId,
       saleId: input.saleId,
       paddleNumber: input.paddleNumber,
+      ...(input.largeBidConfirmation ? { largeBidConfirmation: input.largeBidConfirmation } : {}),
       idempotencyKey,
     });
 
@@ -178,6 +181,7 @@ export class AdminLiveBiddingApplicationService implements IAdminLiveBiddingAppl
     amount: number;
     clerkUserId: string;
     maxAutoBidAmount?: number | undefined;
+    largeBidConfirmation?: string | undefined;
     telephoneBookingId?: string | undefined;
     idempotencyKey?: string | undefined;
   }): Promise<PlaceBidWithIdempotencyOutcome> {
@@ -226,6 +230,7 @@ export class AdminLiveBiddingApplicationService implements IAdminLiveBiddingAppl
       placedVia: "telephone",
       clerkUserId: input.clerkUserId,
       ...(input.telephoneBookingId != null ? { telephoneBookingId: input.telephoneBookingId } : {}),
+      ...(input.largeBidConfirmation ? { largeBidConfirmation: input.largeBidConfirmation } : {}),
       idempotencyKey,
     });
     if (out.type === "err") {

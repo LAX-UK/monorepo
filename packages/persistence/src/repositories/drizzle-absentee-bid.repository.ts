@@ -1,8 +1,10 @@
 import type { Database } from "@auction/db";
 import { lotNotDeleted } from "@auction/db";
 import { absenteeBid, lot } from "@auction/db/schema";
+import type { Lot } from "@auction/types";
 import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { IAbsenteeBidRepository } from "../interfaces/absentee-bid.repository.js";
+import { mapLotRow } from "../lib/mappers/lot-row-mapper.js";
 import { isPgUniqueViolation } from "../lib/pg-unique-violation.js";
 
 /**
@@ -21,6 +23,7 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
       userId: string;
       buyerLegalEntityId: string;
       maxAmount: string;
+      largeConfirmedAt?: Date | null;
     },
     conn: Database = this.db,
   ): Promise<{ id: string } | null> {
@@ -32,6 +35,7 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
         buyerLegalEntityId: input.buyerLegalEntityId,
         maxAmount: input.maxAmount,
         status: "scheduled",
+        largeConfirmedAt: input.largeConfirmedAt ?? null,
       })
       .returning({ id: absenteeBid.id });
     return row ?? null;
@@ -150,13 +154,15 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
     return row?.maximums ?? 0;
   }
 
-  async lockScheduledLot(lotId: string, conn: Database): Promise<boolean> {
+  async lockScheduledLot(lotId: string, conn: Database): Promise<Lot | null> {
     const [waiting] = await conn
-      .select({ id: lot.id })
+      .select()
       .from(lot)
-      .where(and(eq(lot.id, lotId), eq(lot.status, "scheduled")))
+      .where(and(eq(lot.id, lotId), eq(lot.status, "scheduled"), lotNotDeleted()))
       .for("update");
-    return waiting != null;
+    // The row read under the lock, on the same connection: callers need no second read.
+    // Category ids are not loaded (`mapLotRow` leaves them out), so the returned lot has none.
+    return waiting ? mapLotRow(waiting) : null;
   }
 
   async replaceScheduledAmount(
@@ -165,6 +171,7 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
       userId: string;
       buyerLegalEntityId: string;
       maxAmount: string;
+      largeConfirmedAt?: Date | null;
     },
     conn?: Database,
   ) {
@@ -179,7 +186,13 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
 
   private async replaceUnderLotLock(
     tx: Database,
-    input: { lotId: string; userId: string; buyerLegalEntityId: string; maxAmount: string },
+    input: {
+      lotId: string;
+      userId: string;
+      buyerLegalEntityId: string;
+      maxAmount: string;
+      largeConfirmedAt?: Date | null;
+    },
   ): Promise<{ id: string } | null> {
     // The old maximum is closed, never edited, so what the bidder once asked for stays on record.
     const closed = await tx
@@ -203,6 +216,7 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
         buyerLegalEntityId: input.buyerLegalEntityId,
         maxAmount: input.maxAmount,
         status: "scheduled",
+        largeConfirmedAt: input.largeConfirmedAt ?? null,
       })
       .returning({ id: absenteeBid.id });
     return row ?? null;
