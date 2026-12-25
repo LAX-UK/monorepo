@@ -224,3 +224,41 @@ jobs:
         with:
           script: |
             await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title: `Terraform drift detected: ${{ matrix.layer }}/${{ matrix.env }}`, labels: ['drift-detected'], body: ['Scheduled Terraform drift check found a non-zero plan.', process.env.PLAN_SUMMARY ? `Changes: ${process.env.PLAN_SUMMARY}` : 'The plan did not complete.', 'The full plan is kept in private storage. Follow the private drift-remediation procedure.'].join('\n\n') });
+  # The Cloudflare cache rules layer has its own state and provider version, outside the
+  # <layer>/<env> matrix above. Same check, same issue on drift.
+  drift-cloudflare-cache:
+    runs-on: ubuntu-latest
+    environment: prod
+    timeout-minutes: 20
+    env:
+      DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/checkout-infra
+        with:
+          ref: main
+          app-id: ${{ vars.INFRA_REPO_APP_ID }}
+          private-key: ${{ secrets.INFRA_REPO_APP_PRIVATE_KEY }}
+      - uses: ./.github/actions/terraform-setup
+        with:
+          working-directory: .infra-config/terraform/persistent/cloudflare-cache
+          spaces-access-key-id: ${{ secrets.SPACES_ACCESS_KEY_ID }}
+          spaces-secret-access-key: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
+      - name: Detect drift
+        id: plan
+        uses: ./.github/actions/terraform-plan
+        with:
+          working-directory: .infra-config/terraform/persistent/cloudflare-cache
+          plan-name: drift
+          state-key: persistent-cloudflare-cache
+          detailed-exitcode: "true"
+        continue-on-error: true
+      - name: Open issue on drift
+        if: steps.plan.outcome == 'failure' || steps.plan.outputs.exitcode == '2'
+        uses: actions/github-script@v7
+        env:
+          PLAN_SUMMARY: ${{ steps.plan.outputs.summary }}
+        with:
+          script: |
+            await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title: 'Terraform drift detected: persistent/cloudflare-cache', labels: ['drift-detected'], body: ['Scheduled Terraform drift check found a non-zero plan.', process.env.PLAN_SUMMARY ? `Changes: ${process.env.PLAN_SUMMARY}` : 'The plan did not complete.', 'The full plan is kept in private storage. Follow the private drift-remediation procedure.'].join('\n\n') });
