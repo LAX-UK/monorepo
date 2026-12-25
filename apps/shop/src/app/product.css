@@ -534,16 +534,17 @@
 .shop-gallery__expand.shop-gallery__expand {
   position: absolute;
   z-index: 1;
-  /* The shared button is an outline; on a photograph it needs the page surface behind it. */
-  background: var(--color-surface);
   top: var(--shop-space-3);
   right: var(--shop-space-3);
 }
 
+/* The arrows share the stage's top band with View larger (see `--shop-gallery-band` in
+   edition-page.css), on the opposite side, so neither sits on the work or its frame. */
 .shop-gallery__arrows {
   position: absolute;
-  right: var(--shop-space-3);
-  bottom: var(--shop-space-3);
+  z-index: 1;
+  top: var(--shop-space-3);
+  left: var(--shop-space-3);
   display: flex;
   gap: var(--shop-space-2);
 }

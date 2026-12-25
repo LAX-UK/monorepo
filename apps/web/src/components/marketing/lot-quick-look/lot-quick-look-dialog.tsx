@@ -242,8 +242,8 @@ export function LotQuickLookDialog() {
             deckDirection={deckDirection}
             imageIndex={imageIndex}
             onImageIndexChange={setImageIndex}
-            onHeroClick={(hero) => {
-              if (images.length > 0) viewer.open(imageIndex, hero);
+            onHeroClick={(hero, opener) => {
+              if (images.length > 0) viewer.open(imageIndex, hero, opener);
             }}
             deckNav={
               deckLength > 1 ? (

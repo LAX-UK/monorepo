@@ -405,7 +405,11 @@ function buildDayGalleryItems(sale: Sale): SaleDayMedia[] {
   });
 }
 
-export function mapSaleToDayGalleryVM(sale: Sale): DayGalleryVM | null {
+/**
+ * The day gallery's items. The viewer's slides are added by the page's loader (`saleroom-page.vm`),
+ * not here: this module is re-exported to client code, which must not pick up the slide builders.
+ */
+export function mapSaleToDayGalleryVM(sale: Sale): Omit<DayGalleryVM, "slides"> | null {
   if (sale.status !== "ended" || !isSaleroomDeliveryMode(sale.deliveryMode)) {
     return null;
   }

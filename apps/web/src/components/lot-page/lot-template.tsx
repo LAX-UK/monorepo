@@ -88,6 +88,7 @@ export function LotTemplate({
                 <LotMedia
                   title={lot.title}
                   images={lot.images}
+                  slides={lot.slides}
                   displayStyle={media.style}
                   pairsTwoFaces={media.pairsTwoFaces}
                   caption={viewerCaption}

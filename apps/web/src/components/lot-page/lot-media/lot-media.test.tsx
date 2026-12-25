@@ -1,8 +1,10 @@
-import { lotViewerCaption } from "@/components/artwork-viewer/lot-viewer-caption";
-import { LotMedia } from "@/components/lot-page/lot-media/lot-media";
+import { LotMedia as LotMediaView } from "@/components/lot-page/lot-media/lot-media";
+import { lotViewerCaption } from "@/lib/lot-page/lot-viewer-caption";
+import { toImageSlides } from "@/lib/media/image-slides";
 import { openedFrom, preloadArtworkViewer, returnedFocusTo } from "@/test/artwork-viewer-stub";
 import type { NamedGalleryImage } from "@auction/types";
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/ui/media-image", () => ({
@@ -19,6 +21,11 @@ vi.mock("@auction/marketing-ui/artwork-viewer", async () =>
 
 const images = (count: number): NamedGalleryImage[] =>
   Array.from({ length: count }, (_, i) => ({ src: `/img/${i}.jpg`, alt: `View ${i + 1}` }));
+
+/** The page builds the slides on the server and hands them down; the test does the same. */
+function LotMedia(props: Omit<ComponentProps<typeof LotMediaView>, "slides">) {
+  return <LotMediaView {...props} slides={toImageSlides(props.images)} />;
+}
 
 type StubSlide = { kind: string; src: string; alt: string };
 const viewer = () => screen.getByTestId("artwork-viewer");
@@ -160,10 +167,9 @@ describe("LotMedia", () => {
     expect(viewer()).toHaveAttribute("data-label", "Harbour");
   });
 
-  it("captions a watch the way the quick look does, with its year, medium and size", () => {
+  it("captions a watch the way the quick look does, with its medium and size", () => {
     const caption = lotViewerCaption({
       title: "Steel diver's wristwatch",
-      year: "1968",
       medium: "Stainless steel",
       dimensions: "40 mm",
     });
@@ -177,7 +183,6 @@ describe("LotMedia", () => {
     );
     expect(JSON.parse(viewer().dataset.caption ?? "{}")).toEqual({
       title: "Steel diver's wristwatch",
-      year: "1968",
       medium: "Stainless steel",
       size: "40 mm",
     });

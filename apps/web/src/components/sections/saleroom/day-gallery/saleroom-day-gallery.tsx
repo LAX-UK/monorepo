@@ -1,6 +1,5 @@
 "use client";
 
-import { toDayMediaSlides } from "@/components/artwork-viewer/day-media-slides";
 import { MarketingCatalogGrid } from "@/components/marketing/marketing-catalog-grid";
 import {
   DAY_GALLERY_INLINE_PREVIEW,
@@ -24,7 +23,7 @@ import {
 } from "@auction/marketing-ui/artwork-viewer";
 import type { SaleDayMedia } from "@auction/types";
 import { cn } from "@auction/ui/lib/utils";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 type Props = {
   vm: DayGalleryVM;
@@ -40,10 +39,6 @@ function previewBackgroundSrc(items: SaleDayMedia[]): string | null {
 
 export function SaleroomDayGallery({ vm, className }: Props) {
   const viewer = useArtworkViewer();
-  const slides = useMemo(
-    () => toDayMediaSlides(vm.items, (i) => `${vm.saleTitle}, auction day photo ${i + 1}`),
-    [vm.items, vm.saleTitle],
-  );
   // The sheet mounts on the first open and stays, so its closing motion plays and focus returns.
   const [sheetMounted, setSheetMounted] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -55,9 +50,11 @@ export function SaleroomDayGallery({ vm, className }: Props) {
   // The control that opened the sheet; the viewer opened from the sheet returns focus to it.
   const sheetOpener = useRef<HTMLElement | null>(null);
 
-  const openViewerAt = (index: number, picture?: HTMLElement | null) => {
+  // Focus returns to `opener`, named by the caller: the thumbnail pressed, or (from the sheet) the
+  // control that opened the sheet, since the sheet's own thumbnail unmounts as it closes.
+  const openViewerAt = (index: number, picture: HTMLElement | null, opener: HTMLElement | null) => {
     setSheetOpen(false);
-    viewer.open(index, picture, picture ? undefined : sheetOpener.current);
+    viewer.open(index, picture, opener);
   };
 
   const openSheet = (opener: HTMLElement) => {
@@ -91,7 +88,7 @@ export function SaleroomDayGallery({ vm, className }: Props) {
               saleTitle={vm.saleTitle}
               variant="inline"
               onIntent={() => void preloadArtworkViewer()}
-              onClick={(picture) => openViewerAt(index, picture)}
+              onClick={(picture, opener) => openViewerAt(index, picture, opener)}
             />
           ))}
           {overflowCount > 0 ? (
@@ -113,13 +110,13 @@ export function SaleroomDayGallery({ vm, className }: Props) {
           onOpenChange={setSheetOpen}
           items={vm.items}
           saleTitle={vm.saleTitle}
-          onSelectIndex={(index) => openViewerAt(index)}
+          onSelectIndex={(index) => openViewerAt(index, null, sheetOpener.current)}
         />
       ) : null}
 
       <ArtworkViewerLazy
         {...viewer.viewerProps}
-        slides={slides}
+        slides={vm.slides}
         caption={{ title: vm.saleTitle }}
         label={`${vm.saleTitle}, auction day`}
       />

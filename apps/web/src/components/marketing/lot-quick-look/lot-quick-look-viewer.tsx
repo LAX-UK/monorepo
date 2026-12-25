@@ -1,7 +1,7 @@
 "use client";
 
-import { toImageSlides } from "@/components/artwork-viewer/image-slides";
-import { lotViewerCaption } from "@/components/artwork-viewer/lot-viewer-caption";
+import { lotViewerCaption } from "@/lib/lot-page/lot-viewer-caption";
+import { toImageSlides } from "@/lib/media/image-slides";
 import { type ArtworkViewerBinding, ArtworkViewerLazy } from "@auction/marketing-ui/artwork-viewer";
 import { toGalleryImages } from "@auction/types";
 import { useMemo } from "react";
