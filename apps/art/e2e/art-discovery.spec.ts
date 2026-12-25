@@ -199,7 +199,7 @@ test.describe("lax art discovery", () => {
     await expect(tabs.getByRole("link", { name: "All" })).toHaveAttribute("aria-current", "page");
     await tabs.getByRole("link", { name: "Press" }).click();
     await expect(page).toHaveURL(/\/stories\/press$/);
-    await tabs.getByRole("link", { name: "The lax podcast" }).click();
+    await tabs.getByRole("link", { name: "lax's podcast" }).click();
     await expect(page).toHaveURL(/\/stories\/podcast$/);
     const play = page.getByRole("button", { name: /^Play / });
     test.skip((await play.count()) === 0, "no podcast episode with audio seeded");
