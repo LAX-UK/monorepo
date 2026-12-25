@@ -1,3 +1,4 @@
+import { Button } from "@auction/ui/components/button";
 import { useCallback, useMemo, useState } from "react";
 import { vi } from "vitest";
 
@@ -54,12 +55,12 @@ export function artworkViewerStub() {
         data-caption={JSON.stringify(props.caption)}
         data-slides={JSON.stringify(props.slides)}
       >
-        <button type="button" onClick={() => props.onIndexChange(props.slides.length - 1)}>
+        <Button type="button" onClick={() => props.onIndexChange(props.slides.length - 1)}>
           Go to last picture
-        </button>
-        <button type="button" onClick={() => props.onOpenChange(false)}>
+        </Button>
+        <Button type="button" onClick={() => props.onOpenChange(false)}>
           Close viewer
-        </button>
+        </Button>
       </div>
     );
   }
