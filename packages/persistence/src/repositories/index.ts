@@ -396,6 +396,7 @@ export {
   DrizzlePrivateSaleDealQueryRepository,
 } from "./drizzle-private-sale-deal-query.repository.js";
 export { DrizzleDealSettlementFollowUpMarker } from "./drizzle-deal-settlement-follow-up.marker.js";
+export { DrizzleInvoiceRefusalRecorder } from "./drizzle-invoice-refusal.recorder.js";
 export { DrizzlePrivateSaleDealReminderStore } from "./drizzle-private-sale-deal-reminder.store.js";
 export {
   DrizzlePrivateSaleDealFinanceStore,

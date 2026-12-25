@@ -30,6 +30,7 @@ import {
   amlScreeningPayloadSchemaV1,
   bidAmountCappedAtCeilingPayloadSchemaV1,
   bidFirstForUserPayloadSchemaV1,
+  bidInvoiceRefusedAboveCeilingPayloadSchemaV1,
   bidLargeBidConfirmedPayloadSchemaV1,
   bidLotWonPayloadSchemaV1,
   bidOutbidPayloadSchemaV1,
@@ -151,6 +152,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "bid.large_bid_confirmed",
   "bid.amount_capped_at_ceiling",
   "bidding_setting.changed",
+  "bid.invoice_refused_above_ceiling",
   "lax.staff_access.granted",
   "lax.staff_access.revoked",
   "staff.role_assigned",
@@ -521,6 +523,12 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     schema: bidAmountCappedAtCeilingPayloadSchemaV1,
     producers: ["apps/api", "apps/worker"],
     consumers: ["notification_fanout"],
+    piiClassification: "none",
+  },
+  "bid.invoice_refused_above_ceiling": {
+    schema: bidInvoiceRefusedAboveCeilingPayloadSchemaV1,
+    producers: ["apps/api", "apps/worker"],
+    consumers: [],
     piiClassification: "none",
   },
   "sale.cancelled": {

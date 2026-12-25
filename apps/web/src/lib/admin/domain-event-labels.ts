@@ -49,6 +49,7 @@ const LABELS: Record<string, string> = {
   "lot.bid_ceiling_changed": "Lot bid ceiling changed",
   "sale.bid_ceiling_changed": "Sale bid ceiling changed",
   "bidding_setting.changed": "Default bid ceiling changed",
+  "bid.invoice_refused_above_ceiling": "Hammer above the lot's bid ceiling: invoice held back",
   "bid.user_anonymised": "Bid personal data anonymised",
   "bid.user_suspended": "Bidder suspended",
   "bid.user_unsuspended": "Bidder reactivated",
