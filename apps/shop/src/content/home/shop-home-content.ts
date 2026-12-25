@@ -40,7 +40,7 @@ export const SHOP_HOME_CONTENT = {
     subtitle: "Ways in, chosen from what is on sale.",
   },
   doors: {
-    title: "Across LAX",
+    title: "Across lax",
     description: "Original works and live auctions from the gallery’s family.",
     art: {
       title: "Original works and the artists’ stories",

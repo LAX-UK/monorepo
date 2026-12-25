@@ -33,7 +33,7 @@ function DayMediaCard({ item }: { item: PressDayMediaSaleVM }) {
         FOCUS_RING,
       )}
     >
-      <div className="relative aspect-[16/10] bg-surface-container-low">
+      <div className="relative aspect-[4/3] bg-surface-container-low">
         <MediaImage
           src={item.coverImageUrl}
           alt={`Auction day photo from ${item.title}`}

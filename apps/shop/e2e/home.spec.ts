@@ -56,7 +56,7 @@ test.describe("Shop home @a11y", () => {
     const content = [
       page.getByRole("heading", { level: 1 }),
       page.locator("#home-new-editions").getByRole("link", { name: /\S/ }).first(),
-      page.getByRole("heading", { name: "Across LAX" }),
+      page.getByRole("heading", { name: "Across lax" }),
     ];
     for (const locator of content) {
       await expect(locator).toBeVisible();

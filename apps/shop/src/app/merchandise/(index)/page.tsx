@@ -17,7 +17,7 @@ export default async function ShopMerchandisePage() {
     <main id="main-content">
       <h1>Merchandise</h1>
       {catalogue.items.length === 0 ? (
-        <p>LAX merchandise will appear here when catalogue data is available.</p>
+        <p>Merchandise from lax will appear here when catalogue data is available.</p>
       ) : (
         <ul>
           {catalogue.items.map((item) => (

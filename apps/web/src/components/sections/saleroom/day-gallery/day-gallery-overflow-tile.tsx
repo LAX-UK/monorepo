@@ -11,7 +11,8 @@ export type DayGalleryOverflowTileProps = {
   hasVideos: boolean;
   /** Optional preview image shown blurred beneath the overlay. */
   backgroundSrc?: string | null;
-  onClick: () => void;
+  /** Receives the tile, so focus can come back to it when the viewer opened from the sheet closes. */
+  onClick: (tile: HTMLButtonElement) => void;
   /** The tile is pointed at or focused: a chance to fetch what pressing it opens. */
   onIntent?: () => void;
 };
@@ -35,7 +36,7 @@ export function DayGalleryOverflowTile({
         FOCUS_RING,
       )}
       aria-label={`View all ${total} auction day ${mediaNoun}`}
-      onClick={onClick}
+      onClick={(event) => onClick(event.currentTarget)}
       onPointerEnter={onIntent}
       onFocus={onIntent}
     >

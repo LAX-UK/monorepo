@@ -165,7 +165,7 @@ describe("toBidCoverSlide", () => {
     );
     expect(ended.time).toBe("Ended Thu 15 Oct");
     expect(ended.primary.label).toBe("See the results");
-    expect(ended.link).toEqual({ label: "Sell with LAX", href: "/sell" });
+    expect(ended.link).toEqual({ label: "Sell with lax", href: "/sell" });
   });
 
   it("swaps the register prompt for the viewer's real next step", () => {
@@ -192,7 +192,7 @@ describe("toBidCoverSlide", () => {
       { ...context, viewer: "approved" },
     );
     expect(ended.status).toBeUndefined();
-    expect(ended.link?.label).toBe("Sell with LAX");
+    expect(ended.link?.label).toBe("Sell with lax");
   });
 
   it("applies a viewer to a rendered slide without touching anything else", () => {
@@ -228,7 +228,7 @@ describe("a sale run on ATG on the home cover", () => {
     expect(toBidCoverSlide(sale(), context).badgeLive).toBe(true);
   });
 
-  it("shows the close moment but no LAX countdown", () => {
+  it("shows the close moment but no lax countdown", () => {
     const time = toBidCoverSlide(atg, context).time ?? "";
     expect(time).toMatch(/^Lots close from/);
     expect(time).not.toMatch(/left/);

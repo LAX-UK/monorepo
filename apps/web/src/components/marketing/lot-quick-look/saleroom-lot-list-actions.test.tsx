@@ -29,7 +29,7 @@ vi.mock("./fetch-lot-quick-look-enrichment.client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./fetch-lot-quick-look-enrichment.client")>()),
   fetchLotQuickLookEnrichment: vi.fn().mockResolvedValue(null),
 }));
-vi.mock("./lot-quick-look-lightbox", () => ({ LotQuickLookLightbox: () => null }));
+vi.mock("./lot-quick-look-viewer", () => ({ LotQuickLookViewer: () => null }));
 vi.mock("./lot-quick-look-analytics", () => ({
   emitQuickLookOpen: vi.fn(),
   emitQuickLookDeckNav: vi.fn(),

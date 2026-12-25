@@ -31,7 +31,7 @@ export default async function SearchLoading() {
       <PageSkeleton label="Loading search">
         <MarketingCatalogToolbarSkeleton />
         <div className="mt-8">
-          <MarketingListSkeleton view={view} />
+          <MarketingListSkeleton view={view} cardAspectClassName="aspect-[4/5]" />
         </div>
       </PageSkeleton>
     </MarketingCatalogHubShell>

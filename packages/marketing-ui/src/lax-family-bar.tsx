@@ -161,7 +161,7 @@ export function LaxFamilyBar({
       data-testid="lax-family-bar"
       className={cn("hidden min-h-9 items-center justify-between gap-6 lg:flex", className)}
     >
-      <nav aria-label="LAX family">
+      <nav aria-label="lax family">
         <ul className="m-0 flex list-none items-center gap-5 p-0">
           {products.map((link) => (
             <li key={link.id} className="flex items-center">

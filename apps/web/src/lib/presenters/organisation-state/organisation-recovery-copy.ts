@@ -34,7 +34,7 @@ export const DOCUMENTS_HEADING = "Documents we asked for";
 export const KEEP_BIDDING_LABEL = "Keep bidding as yourself";
 
 /** Said before the LAX message in the banner. */
-export const LAX_MESSAGE_LABEL = "Message from LAX";
+export const LAX_MESSAGE_LABEL = "Message from lax";
 
 /** Where the check is, from the day the latest document arrived. */
 export const documentsReceivedLine = (date: string) => `Documents received on ${date}.`;

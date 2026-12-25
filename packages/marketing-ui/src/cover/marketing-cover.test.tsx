@@ -290,7 +290,7 @@ describe("phone order", () => {
     return {
       heading: screen.getByRole("heading", { level: 1 }),
       email: screen.getByRole("textbox", { name: "Your email address" }),
-      sell: screen.getByRole("link", { name: "Sell with LAX" }),
+      sell: screen.getByRole("link", { name: "Sell with lax" }),
       media: container.querySelector("[data-cover-media]"),
     };
   }

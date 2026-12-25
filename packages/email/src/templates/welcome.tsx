@@ -12,7 +12,7 @@ export default function WelcomeEmail({ userName }: TemplateVarsByName["welcome"]
       category="account"
       eyebrow="Welcome"
       preview="Your lax account is ready."
-      title="Welcome to LAX"
+      title="Welcome to lax"
     >
       <TextBlock>Hi {userName || "there"},</TextBlock>
       <TextBlock>Your email is verified and your lax account is ready to use.</TextBlock>

@@ -53,7 +53,7 @@ describe("directory and lax account", () => {
     });
     expect(sections[2]).toEqual({
       id: "directory",
-      label: "LAX products",
+      label: "lax products",
       links: [{ href: "https://shop.example.com", label: "lax shop", external: true }],
     });
   });

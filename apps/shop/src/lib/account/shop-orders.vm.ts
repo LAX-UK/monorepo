@@ -101,7 +101,7 @@ export function shopOrderProgressStatus(order: OrderSummary): ShopStatusPresenta
     case "ready_for_collection":
       return { label: "Ready to collect", tone: "success" };
     case "in_storage":
-      return { label: "Stored with LAX", tone: "success" };
+      return { label: "Stored with lax", tone: "success" };
     case "delivered":
       return { label: "Delivered", tone: "success" };
     case "collected":
@@ -338,7 +338,7 @@ function stagesFor(order: OrderSummary, progress: Progress | null): StageSpec[] 
   if (order.fulfilment === "lax_storage") {
     return [
       production,
-      { id: "stored", label: "Stored with LAX", rank: 4, at: progress?.possessionAt ?? null },
+      { id: "stored", label: "Stored with lax", rank: 4, at: progress?.possessionAt ?? null },
     ];
   }
   return [

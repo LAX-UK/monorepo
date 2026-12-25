@@ -151,7 +151,7 @@ export function contactIntentFromSearchParams(input: {
     const headline =
       type && type in typeCopy
         ? typeCopy[type as ContactSellType]
-        : "Speak with a specialist about selling with LAX — we respond within two business days.";
+        : "Speak with a specialist about selling with lax — we respond within two business days.";
     const successMessage =
       type && type in successByType
         ? successByType[type as ContactSellType]

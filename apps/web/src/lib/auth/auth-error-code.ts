@@ -79,7 +79,7 @@ export const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, string> = {
   two_factor_disable_failed:
     "We could not turn off two-step verification. Check your password and try again.",
   two_factor_required_by_policy:
-    "Your organisation or LAX staff policy requires two-step verification, so it can't be turned off.",
+    "Your organisation or our staff policy requires two-step verification, so it can't be turned off.",
   two_factor_backup_regenerate_failed:
     "We could not generate new backup codes. Check your password and try again.",
   two_factor_unexpected_response:

@@ -9,7 +9,7 @@ import { isSafeEditorialHref } from "@auction/shop-contracts";
 /** Product-owned hero copy (Figma Arthub `983:27033`). */
 export const ART_HUB_HERO = {
   eyebrow: "Art Hub",
-  title: "Inside the world of LAX",
+  title: "Inside the world of lax",
   body: "Artists, ideas, exhibitions and the stories unfolding in and around the gallery.",
   linksLabel: "Explore the Art Hub",
 } as const;

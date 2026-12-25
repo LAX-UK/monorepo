@@ -44,9 +44,6 @@ const SCOPE_FILE =
 const SCOPE_NAMED =
   /^(?:marketing-page-title|media-band|editorial-block-renderer)(?:\.client)?\.tsx$/;
 
-/** The sale-day photo lightbox shows photographs of the room, not a work. */
-const NOT_A_WORK = /^media-lightbox\.tsx$/;
-
 const ALT_CALL = /\b(?:artworkAlt|artworkImageAlts)\(/;
 /** A plain read of a view model's field: `alt`, `card.imageAlt`, `image?.alt`. */
 const VIEW_MODEL_ALT = /^(?:[A-Za-z_$][\w$]*\??\.)*(?:alt|[A-Za-z]*Alt)$/;
@@ -61,7 +58,6 @@ export function isInScope(relPath) {
   const parts = relPath.split("/");
   const file = parts[parts.length - 1] ?? "";
   const dirs = parts.slice(0, -1);
-  if (NOT_A_WORK.test(file)) return false;
   return dirs.some((dir) => SCOPE_DIR.test(dir)) || SCOPE_FILE.test(file) || SCOPE_NAMED.test(file);
 }
 

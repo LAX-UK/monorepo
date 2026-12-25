@@ -110,7 +110,7 @@ describe("MarketingArtistCrossLinks", () => {
         links={[{ id: "shop", label: "Editions in LAX Shop", href: "https://shop.example/a" }]}
       />,
     );
-    const nav = screen.getByRole("navigation", { name: "This artist elsewhere at LAX" });
+    const nav = screen.getByRole("navigation", { name: "This artist elsewhere at lax" });
     const link = within(nav).getByRole("link", { name: "Editions in LAX Shop" });
     expect(link).toHaveAttribute("href", "https://shop.example/a");
     expect(link).toHaveAttribute("rel", "noopener");

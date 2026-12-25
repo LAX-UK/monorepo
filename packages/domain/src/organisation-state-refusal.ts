@@ -11,7 +11,7 @@ const REFUSAL_MESSAGE: Record<OrganisationBidReasonKey, string> = {
     "Bidding opens once the organisation's documents have been sent and checked.",
   documents_under_review:
     "Bidding opens once we've finished checking the organisation's documents.",
-  restricted: "Bidding is paused for this organisation. Contact LAX to find out why.",
+  restricted: "Bidding is paused for this organisation. Contact lax to find out why.",
   not_approved: "This organisation wasn't approved to bid.",
   archived: "This organisation is closed and can't bid.",
 };

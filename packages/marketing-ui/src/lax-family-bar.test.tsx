@@ -40,7 +40,7 @@ describe("LaxFamilyBar help link controls", () => {
 describe("LaxFamilyBar", () => {
   it("links the products in order, then LAX Account, each to its own URL", () => {
     render(<LaxFamilyBar links={LINKS} />);
-    const nav = screen.getByRole("navigation", { name: "LAX family" });
+    const nav = screen.getByRole("navigation", { name: "lax family" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
       "lax.art",
@@ -66,7 +66,7 @@ describe("LaxFamilyBar", () => {
 
   it("spaces the products evenly with no separators, and sets LAX Account after a divider", () => {
     render(<LaxFamilyBar links={LINKS} />);
-    const nav = screen.getByRole("navigation", { name: "LAX family" });
+    const nav = screen.getByRole("navigation", { name: "lax family" });
     expect(nav.querySelectorAll("[aria-hidden]")).toHaveLength(0);
     expect(nav.textContent).not.toContain("·");
     const accountItem = screen.getByRole("link", { name: "LAX Account" }).closest("li");
@@ -129,7 +129,7 @@ describe("LaxFamilyBar", () => {
         actions={<a href="/login">Log in</a>}
       />,
     );
-    const nav = screen.getByRole("navigation", { name: "LAX family" });
+    const nav = screen.getByRole("navigation", { name: "lax family" });
     const message = screen.getByText(/Free collection from our Marylebone gallery/);
     expect(nav).not.toContainElement(message);
     expect(nav).not.toContainElement(screen.getByRole("link", { name: "Log in" }));
@@ -152,7 +152,7 @@ describe("LaxFamilyBar", () => {
 describe("LaxFamilyMenuLinks", () => {
   it("lists every product and LAX Account in the bar's order", () => {
     render(<LaxFamilyMenuLinks links={LINKS} />);
-    const nav = screen.getByRole("navigation", { name: "LAX family menu" });
+    const nav = screen.getByRole("navigation", { name: "lax family menu" });
     expect(
       within(nav)
         .getAllByRole("link")

@@ -59,7 +59,7 @@ export function SaleCardEditorial({
           className,
         )}
       >
-        <div className="relative aspect-video bg-surface-container-low">{image}</div>
+        <div className="relative aspect-[4/3] bg-surface-container-low">{image}</div>
         <div className="p-6">
           {title}
           {subtitle}
@@ -73,7 +73,7 @@ export function SaleCardEditorial({
       href={href}
       className={cn("relative block overflow-hidden rounded-xl shadow-sm", className)}
     >
-      <AdaptiveMediaFrameContainer className="relative aspect-video bg-surface-container-low">
+      <AdaptiveMediaFrameContainer className="relative aspect-[4/3] bg-surface-container-low">
         <div className="absolute inset-0 [&_img]:size-full [&_img]:object-cover">
           {adaptiveMedia ? (
             <AdaptiveFrameImage

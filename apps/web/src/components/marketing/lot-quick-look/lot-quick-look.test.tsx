@@ -69,9 +69,16 @@ vi.mock("./fetch-lot-quick-look-enrichment.client", async (importOriginal) => {
   };
 });
 
-vi.mock("./lot-quick-look-lightbox", () => ({
-  LotQuickLookLightbox: ({ open }: { open: boolean }) =>
-    open ? <div data-testid="lightbox" /> : null,
+vi.mock("@auction/marketing-ui/artwork-viewer", async () =>
+  (await import("@/test/artwork-viewer-stub")).artworkViewerStub(),
+);
+vi.mock("./lot-quick-look-viewer", () => ({
+  LotQuickLookViewer: ({
+    viewer,
+  }: { viewer: { viewerProps: { open: boolean; index: number } } }) =>
+    viewer.viewerProps.open ? (
+      <div data-testid="viewer" data-index={viewer.viewerProps.index} />
+    ) : null,
 }));
 
 vi.mock("./lot-quick-look-analytics", () => ({
@@ -384,11 +391,11 @@ describe("LotQuickLookTrigger", () => {
       render(<QuickLookHarness vm={vm} />);
       fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
       const dialog = await screen.findByRole("dialog");
-      fireEvent.click(screen.getByRole("button", { name: /expand image for blue horizon/i }));
-      expect(await screen.findByTestId("lightbox")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /view larger, blue horizon/i }));
+      expect(await screen.findByTestId("viewer")).toBeInTheDocument();
 
       fireEvent.keyDown(dialog, { key: "Escape" });
-      await waitFor(() => expect(screen.queryByTestId("lightbox")).not.toBeInTheDocument());
+      await waitFor(() => expect(screen.queryByTestId("viewer")).not.toBeInTheDocument());
       expect(screen.getByRole("dialog")).toBeInTheDocument();
 
       fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });

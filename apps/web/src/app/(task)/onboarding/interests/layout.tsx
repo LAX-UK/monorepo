@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = metadataForPrivate(
   "Choose your interests",
-  "Personalise your LAX auction recommendations.",
+  "Personalise your lax auction recommendations.",
 );
 
 export default async function BuyerInterestsLayout({ children }: { children: ReactNode }) {

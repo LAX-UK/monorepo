@@ -12,7 +12,7 @@ const bid: LaxProductLinkVm = {
 const laxAccountUrl = (page: string) => `https://account.test/${page}`;
 
 describe("buildSellingRoutes", () => {
-  it("sends collectors to Sell with LAX on lax bid and artists to For artists", () => {
+  it("sends collectors to Sell with lax on lax bid and artists to For artists", () => {
     expect(
       buildSellingRoutes({ crossProductLinks: [bid], laxAccountUrl }).map((route) => [
         route.id,
@@ -20,7 +20,7 @@ describe("buildSellingRoutes", () => {
         route.action.href,
       ]),
     ).toEqual([
-      ["collector", "Sell with LAX", "https://bid.test/sell"],
+      ["collector", "Sell with lax", "https://bid.test/sell"],
       ["artist", "Apply to join", "/for-artists"],
     ]);
   });

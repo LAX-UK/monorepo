@@ -58,7 +58,7 @@ export default function PressLoading() {
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {DAY_MEDIA_SKELETON_IDS.map((id) => (
-                <Skeleton key={id} className="aspect-[16/10] rounded-xl" />
+                <Skeleton key={id} className="aspect-[4/3] rounded-xl" />
               ))}
             </div>
           </div>
