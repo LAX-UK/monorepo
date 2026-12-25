@@ -234,7 +234,7 @@ For the first week, `BID_LARGE_CONFIRM_MODE=shadow` makes the server compute R3 
 - **Setting or raising a maximum.** Through `/bids` with `maxAutoBidAmount`, or through `/lots/:id/auto-bid`. R1 to R3 apply to the maximum. The step amount gets the same two-decimal rule as the bid (this closes the gap in `setAutoBidBodySchema`).
 - **Proxy answers.** The resolver works within a maximum the bidder has already confirmed, so it never asks again. It never places a bid above the effective ceiling. When the answer needed would be above the ceiling, the proxy stops as if its maximum were reached, and the rival keeps the lead. The stored maximum is left as the bidder set it, so a ceiling that is raised later gives them the full maximum back. This can only happen for a maximum stored before this change or before a ceiling was lowered. Only the platform default can go down (see D6).
 - **Absentee bids.** R1 to R3 run when the bid is booked. The token is checked then, and the confirmation is stored on the absentee row (`large_confirmed_at`). It is never needed again at replay. At replay, the worker re-checks only the ceiling. When the maximum is now above the ceiling, the replay caps it at the ceiling, records `bid.amount_capped_at_ceiling`, and the bidder is told by the existing notification dispatcher.
-- **Telephone booking limit increases.** These are checked against the ceiling only. A booking limit commits no bid, so no confirm is needed.
+- **Telephone booking limit increases.** These are checked against the ceiling only. A booking limit commits no bid, so no confirm is needed. The same check applies when a booking is created with a maximum and when staff approve a pending increase. A booking covers its lots of interest, or every lot of the sale when it names none, so the limit is refused only when no lot among them could take it: the highest ceiling decides.
 
 ## Staff and clerk entry
 
@@ -307,6 +307,10 @@ The step replaces the dialog's summary step. It is used for the next bid, a type
 | `bid_above_ceiling` | This amount is too high to bid online | lax bid accepts bids up to £100,000,000 on this lot. The highest you can bid is £99,999,000. To bid more, contact client services. | Change amount · Contact client services |
 | `lot_at_ceiling` | This lot is at its online bidding limit | The next bid would be above £100,000,000, the most lax bid accepts on this lot. Contact client services to bid. | Contact client services |
 | `amount_capped_at_ceiling` (notification) | Your maximum on lot 12 was lowered | Your maximum was above £100,000,000, the most lax bid accepts on this lot, so we bid up to £100,000,000 for you. | View lot |
+
+**Telephone booking variant.** A booking limit uses the `bid_above_ceiling` copy with "set" for "bid" ("The highest you can set is …"), and it names the booking's scope: "on this lot" for one lot, "on these lots" for several, and "in this sale" for a whole-sale booking. The staff approval path uses the clerk copy instead, with the same scope wording: "£X is over this lot's bid ceiling of £Y. A sales manager can raise it in the lot's bidding settings."
+
+For several lots the clerk copy is "£X is over the highest bid ceiling of these lots, £Y. A sales manager can raise it in the lots' bidding settings." For a whole-sale booking it is "£X is over the highest bid ceiling in this sale, £Y. A sales manager can raise it in the sale's or a lot's bidding settings."
 
 ### Clerk console (Bid admin)
 

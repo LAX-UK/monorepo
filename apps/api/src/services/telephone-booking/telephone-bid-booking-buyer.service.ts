@@ -6,6 +6,7 @@ import type { TelephoneBidBookingContext } from "./telephone-bid-booking-context
 import { notifyBestEffort, publishTelephoneBookingEvent } from "./telephone-booking-events.js";
 import {
   EDITABLE_LOT_STATUSES,
+  assertBookingLimitWithinCeiling,
   assertBuyerEligible,
   assertCanBidFor,
   assertOnsiteSaleOpen,
@@ -47,6 +48,15 @@ export class TelephoneBidBookingBuyerService implements ITelephoneBidBookingBuye
     const lotIds = [...new Set(input.lotIds ?? [])];
     const lotsCheck = await validateLotIds(deps, input.saleId, lotIds);
     if (lotsCheck.isErr()) return err(lotsCheck.error);
+
+    if (input.authorizedMax !== undefined) {
+      const ceilingCheck = await assertBookingLimitWithinCeiling(deps, {
+        saleId: input.saleId,
+        lotIds,
+        amount: input.authorizedMax,
+      });
+      if (ceilingCheck.isErr()) return err(ceilingCheck.error);
+    }
 
     const existing = await repo.findActiveForSaleUserEntity({
       saleId: input.saleId,
@@ -128,6 +138,20 @@ export class TelephoneBidBookingBuyerService implements ITelephoneBidBookingBuye
     const lotsCheck = await validateLotIds(deps, found.saleId, merged);
     if (lotsCheck.isErr()) return err(lotsCheck.error);
 
+    // A booking with no lots covers the whole sale; naming lots narrows it, which can leave a
+    // maximum that was within the sale's highest ceiling above the ceiling of the chosen lots.
+    if (found.lotIds.length === 0) {
+      const cap = parseAuthorizedMaxCap(found.authorizedMax);
+      if (cap != null) {
+        const ceilingCheck = await assertBookingLimitWithinCeiling(deps, {
+          saleId: found.saleId,
+          lotIds: merged,
+          amount: cap,
+        });
+        if (ceilingCheck.isErr()) return err(ceilingCheck.error);
+      }
+    }
+
     const updated = await repo.update(input.bookingId, { lotIds: merged });
     if (!updated) {
       return telephoneBookingErr("Could not update booking", 500);
@@ -136,7 +160,7 @@ export class TelephoneBidBookingBuyerService implements ITelephoneBidBookingBuye
   }
 
   async requestLimitIncrease(input: { bookingId: string; userId: string; amount: number }) {
-    const { repo, eventsDeps } = this.ctx;
+    const { repo, eventsDeps, validationDeps: deps } = this.ctx;
     const found = await repo.findByIdForUser(input.bookingId, input.userId);
     if (!found) {
       return telephoneBookingErr("Telephone booking not found", 404, "booking_not_found");
@@ -159,6 +183,12 @@ export class TelephoneBidBookingBuyerService implements ITelephoneBidBookingBuye
     if (currentCap != null && input.amount <= currentCap) {
       return telephoneBookingErr("New limit must be higher than your current authorization", 400);
     }
+    const ceilingCheck = await assertBookingLimitWithinCeiling(deps, {
+      saleId: found.saleId,
+      lotIds: found.lotIds,
+      amount: input.amount,
+    });
+    if (ceilingCheck.isErr()) return err(ceilingCheck.error);
 
     const updated = await repo.update(input.bookingId, {
       limitIncreaseRequestedAt: new Date(),
