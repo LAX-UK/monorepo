@@ -5,7 +5,7 @@ import { TextBlock } from "../components/TextBlock.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = (vars: TemplateVarsByName["legal-entity-archived-notice"]) =>
-  `${vars.entityName} has been archived on LAX`;
+  `${vars.entityName} has been archived on lax`;
 
 export default function LegalEntityArchivedNoticeEmail(
   vars: TemplateVarsByName["legal-entity-archived-notice"],

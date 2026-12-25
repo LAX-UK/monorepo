@@ -19,7 +19,7 @@ export default function ChangeEmail({
       eyebrow="Email change"
       preview={
         isNewInbox
-          ? "Confirm you control this address for your LAX account."
+          ? "Confirm you control this address for your lax account."
           : "Confirm this email change from your current address."
       }
       title="Confirm email change"

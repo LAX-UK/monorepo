@@ -24,8 +24,8 @@ export default function StaffEmailChangeConfirmEmail({
     >
       <TextBlock>Hi {userName || newEmail},</TextBlock>
       <TextBlock>
-        LAX client services have started moving your lax account from {oldEmail} to this address (
-        {newEmail}), at your request. Confirm that you can open this inbox to finish the change.
+        Client services at lax have started moving your lax account from {oldEmail} to this address
+        ({newEmail}), at your request. Confirm that you can open this inbox to finish the change.
       </TextBlock>
       <Button href={confirmationUrl}>Confirm this address</Button>
       <TextBlock>
@@ -33,7 +33,7 @@ export default function StaffEmailChangeConfirmEmail({
       </TextBlock>
       <TextBlock>
         If you did not ask for this, ignore this email and nothing will change. You can also write
-        to LAX client services and we will look into it.
+        to lax client services and we will look into it.
       </TextBlock>
     </Layout>
   );

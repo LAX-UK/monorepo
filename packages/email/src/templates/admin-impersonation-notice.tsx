@@ -5,7 +5,7 @@ import { TextBlock } from "../components/TextBlock.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = (vars: TemplateVarsByName["admin-impersonation-notice"]) =>
-  `LAX support is reviewing your account (${vars.entityName})`;
+  `Your account (${vars.entityName}) is being reviewed by lax support`;
 
 export default function AdminImpersonationNoticeEmail(
   vars: TemplateVarsByName["admin-impersonation-notice"],
