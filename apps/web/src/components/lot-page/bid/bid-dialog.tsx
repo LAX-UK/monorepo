@@ -2,7 +2,7 @@
 
 import { BidDialogNotice } from "@/components/lot-page/bid/bid-dialog-notice";
 import { BidMaximumField } from "@/components/lot-page/bid/bid-maximum-field";
-import type { BidDialogCheck } from "@/lib/lot-page/bid-dialog/bid-dialog-check";
+import { useAnnounce } from "@/components/lot-page/lot-announcer";
 import type { BidDialogConfirm, BidDialogSummary } from "@/lib/lot-page/bid-dialog/bid-dialog-view";
 import {
   type BidDialogController,
@@ -10,7 +10,7 @@ import {
   type UseBidDialogInput,
   useBidDialog,
 } from "@/lib/lot-page/bid-dialog/use-bid-dialog";
-import type { BidMode } from "@auction/domain";
+import type { BidDialogCheck, BidMode } from "@auction/domain";
 import { Button } from "@auction/ui/lax/button";
 import { Dialog, DialogClose } from "@auction/ui/lax/dialog";
 import { Notice } from "@auction/ui/lax/notice";
@@ -35,24 +35,46 @@ export type LotBidDialogProps = Omit<UseBidDialogInput, "start" | "onPlaced"> & 
 /**
  * The second yes for an amount far above what the lot is expected to make: why it is being asked,
  * what saying yes means, and nothing else. The buttons are the dialog's footer. Focus lands on the
- * step as it opens, so a screen reader hears it and Enter does not confirm by default.
+ * step's title whenever a check opens or is asked again, so a screen reader hears it and a double
+ * press does not confirm. The same words go through the page's live region.
  */
 function CheckStep({ check }: { check: BidDialogCheck }) {
   const ref = useRef<HTMLFieldSetElement | null>(null);
+  const bodyId = useId();
+  const announce = useAnnounce();
+  const announcement = [check.title, check.expiredLine, check.body, check.consequence]
+    .filter(Boolean)
+    .join(" ");
+  // The parent keys this step on the check, so a re-ask is a new step with a new focus and voice.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: said and focused once per step.
   useEffect(() => {
-    ref.current?.focus();
+    const title = ref.current?.querySelector<HTMLElement>("h3");
+    title?.setAttribute("tabindex", "-1");
+    title?.focus();
+    announce(announcement);
   }, []);
   return (
     <fieldset
       ref={ref}
-      tabIndex={-1}
       aria-label={check.title}
-      className="m-0 min-w-0 border-0 p-0 rounded-lax-card outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus"
+      aria-describedby={bodyId}
+      className="m-0 min-w-0 border-0 p-0 [&_h3]:rounded-lax-card [&_h3]:outline-none [&_h3:focus-visible]:outline-2 [&_h3:focus-visible]:outline-offset-2 [&_h3:focus-visible]:outline-lax-focus"
     >
-      <Notice tone="warning" title={check.title} titleAs="h3">
-        {check.expiredLine ? <p className="m-0 mb-1.5 font-medium">{check.expiredLine}</p> : null}
-        <p className="m-0 tabular-nums">{check.body}</p>
-        <p className="m-0 mt-1.5 tabular-nums">{check.consequence}</p>
+      <Notice
+        tone="warning"
+        titleAs="h3"
+        title={
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span>{check.title}</span>
+            <span className="tabular-nums">{check.amountLabel}</span>
+          </span>
+        }
+      >
+        <div id={bodyId}>
+          {check.expiredLine ? <p className="m-0 mb-1.5 font-medium">{check.expiredLine}</p> : null}
+          <p className="m-0 tabular-nums">{check.body}</p>
+          <p className="m-0 mt-1.5 tabular-nums">{check.consequence}</p>
+        </div>
       </Notice>
     </fieldset>
   );
@@ -260,7 +282,7 @@ function BidDialogSession({
             />
           </div>
         ) : null}
-        {view.check ? <CheckStep check={view.check} /> : null}
+        {view.check ? <CheckStep key={view.check.identity} check={view.check} /> : null}
         {view.summary ? <SummaryBlock summary={view.summary} /> : null}
         {view.confirm.kind !== "none" ? (
           <p className="m-0 -mt-1 text-lax-12 leading-4 text-lax-muted">

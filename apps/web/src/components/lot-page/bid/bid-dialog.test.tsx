@@ -1,4 +1,5 @@
 import { LotBidDialog, type LotBidDialogProps } from "@/components/lot-page/bid/bid-dialog";
+import { LotAnnouncerProvider } from "@/components/lot-page/lot-announcer";
 import type { BidSubmission, BidSubmitOutcome } from "@/lib/lot-page/bid-dialog/bid-submitter";
 import type { BidFailure } from "@auction/domain";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -57,7 +58,11 @@ function setup(
     registerHref: "/sales/modern",
     ...over,
   };
-  const view = render(<LotBidDialog {...props} />);
+  const view = render(
+    <LotAnnouncerProvider>
+      <LotBidDialog {...props} />
+    </LotAnnouncerProvider>,
+  );
   return { submitter, onPlaced, onOpenChange, props, ...view };
 }
 
@@ -356,7 +361,10 @@ describe("LotBidDialog", () => {
       click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
       expect(submitter.submit).not.toHaveBeenCalled();
       const step = await screen.findByRole("group", { name: "Check this amount" });
-      await waitFor(() => expect(step).toHaveFocus());
+      const title = within(step).getByRole("heading", { name: /Check this amount/ });
+      await waitFor(() => expect(title).toHaveFocus());
+      // The amount sits in the title row, in tabular figures.
+      expect(within(title).getByText("£125,000")).toHaveClass("tabular-nums");
       expect(
         within(step).getByText("£125,000 is more than ten times the high estimate of £9,000."),
       ).toBeInTheDocument();
@@ -407,9 +415,34 @@ describe("LotBidDialog", () => {
       await waitFor(() => expect(onPlaced).toHaveBeenCalled());
       expect(submitter.submit).toHaveBeenCalledTimes(2);
       expect(submitter.submit.mock.calls[1]?.[0]).toMatchObject({ largeBidConfirmation: "tok-1" });
-      expect(submitter.submit.mock.calls[1]?.[0].idempotencyKey).not.toBe(
+      // The resend is the same bid: it carries the same key, so a lost answer is replayed.
+      expect(submitter.submit.mock.calls[1]?.[0].idempotencyKey).toBe(
         submitter.submit.mock.calls[0]?.[0].idempotencyKey,
       );
+    });
+
+    it("network drop after the resend, then retry replays without a second yes", async () => {
+      let calls = 0;
+      const { submitter, onPlaced } = setup(async () => {
+        calls += 1;
+        if (calls === 1)
+          return { ok: false, failure: refused("large_bid_confirm", askedDetails()) };
+        if (calls === 2) return { ok: false, failure: { kind: "unreachable" } };
+        return { ok: true, bid: null };
+      });
+      await typeLargeMaximum();
+      click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
+      click(screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" }));
+      expect(await screen.findByText("We couldn't confirm your bid")).toBeInTheDocument();
+      // The yes stands: no second check, just Try again.
+      expect(screen.queryByRole("group", { name: "Check this amount" })).toBeNull();
+      click(screen.getByRole("button", { name: "Try again" }));
+      await waitFor(() => expect(onPlaced).toHaveBeenCalled());
+      const sent = submitter.submit.mock.calls.map((call) => call[0]);
+      expect(sent).toHaveLength(3);
+      expect(sent[1]).toMatchObject({ largeBidConfirmation: "tok-1" });
+      expect(sent[2]).toMatchObject({ largeBidConfirmation: "tok-1" });
+      expect(new Set(sent.map((submission) => submission.idempotencyKey)).size).toBe(1);
     });
 
     it("shows the check the server asks for when the dialog did not expect one", async () => {
@@ -465,6 +498,53 @@ describe("LotBidDialog", () => {
       expect(submitter.submit.mock.calls[2]?.[0]).toMatchObject({ largeBidConfirmation: "tok-2" });
     });
 
+    it("timed out moves focus to the step", async () => {
+      let calls = 0;
+      setup(async () => {
+        calls += 1;
+        return {
+          ok: false,
+          failure: refused(
+            "large_bid_confirm",
+            askedDetails({ confirmationToken: calls === 1 ? "tok-1" : "tok-2" }),
+          ),
+        };
+      });
+      await typeLargeMaximum();
+      click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
+      const yes = screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" });
+      yes.focus();
+      click(yes);
+      await screen.findByText("This check timed out. Look at the amount again and confirm it.");
+      const title = within(screen.getByRole("group", { name: "Check this amount" })).getByRole(
+        "heading",
+        { name: /Check this amount/ },
+      );
+      // Focus left the button that was pressed, so a double press cannot confirm straight through.
+      await waitFor(() => expect(title).toHaveFocus());
+      expect(
+        screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" }),
+      ).not.toHaveFocus();
+    });
+
+    it("describes the step by its body and says it in the live region", async () => {
+      setup();
+      await typeLargeMaximum();
+      click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
+      const step = await screen.findByRole("group", { name: "Check this amount" });
+      const body = document.getElementById(step.getAttribute("aria-describedby") ?? "");
+      expect(body).toHaveTextContent(
+        "£125,000 is more than ten times the high estimate of £9,000.",
+      );
+      await waitFor(() =>
+        expect(
+          document.querySelector("output[aria-live='polite'][aria-atomic='true']")?.textContent,
+        ).toContain(
+          "Check this amount £125,000 is more than ten times the high estimate of £9,000.",
+        ),
+      );
+    });
+
     it("goes back to the amount from Change amount, with focus on the field", async () => {
       const { submitter } = setup();
       await typeLargeMaximum();
@@ -481,7 +561,9 @@ describe("LotBidDialog", () => {
       await typeLargeMaximum();
       click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
       const step = await screen.findByRole("group", { name: "Check this amount" });
-      await waitFor(() => expect(step).toHaveFocus());
+      await waitFor(() =>
+        expect(within(step).getByRole("heading", { name: /Check this amount/ })).toHaveFocus(),
+      );
       expect(
         screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" }),
       ).not.toHaveFocus();
@@ -498,9 +580,13 @@ describe("LotBidDialog", () => {
       await typeLargeMaximum();
       click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
       click(screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" }));
-      expect(
-        await screen.findByRole("button", { name: /Setting your maximum/ }),
-      ).toBeInTheDocument();
+      // The footer keeps the check's words; the confirm button is busy and the other is disabled.
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" }),
+        ).toHaveAttribute("data-loading"),
+      );
+      expect(screen.getByRole("button", { name: "Change amount" })).toBeDisabled();
       expect(screen.getByRole("group", { name: "Check this amount" })).toBeInTheDocument();
       release({ ok: true, bid: null });
     });
@@ -532,7 +618,7 @@ describe("LotBidDialog", () => {
     it("says the lot is at its limit, with client services as the only way on", async () => {
       setup(async () => ({
         ok: false,
-        failure: refused("above_ceiling", { ceiling: "100000000.00" }),
+        failure: refused("above_ceiling", { ceiling: "100000000.00", reason: "lot_at_ceiling" }),
       }));
       click(screen.getByRole("button", { name: "Confirm bid of £7,250" }));
       const alert = await screen.findByRole("alert");
@@ -559,7 +645,11 @@ describe("LotBidDialog", () => {
   it("tells the bidder when someone bids while the dialog is open", async () => {
     const { rerender, props } = setup();
     expect(screen.queryByRole("alert")).toBeNull();
-    rerender(<LotBidDialog {...props} lot={{ ...props.lot, currentPrice: "7250.00" }} />);
+    rerender(
+      <LotAnnouncerProvider>
+        <LotBidDialog {...props} lot={{ ...props.lot, currentPrice: "7250.00" }} />
+      </LotAnnouncerProvider>,
+    );
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("Someone bid £7,250 first")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm bid of £7,500" })).toBeEnabled();

@@ -431,11 +431,14 @@ describe("bid ceiling refusals", () => {
     expect(notice.remedy).toEqual({ kind: "contact_client_services", canChange: false });
   });
 
-  it("says the lot is at its limit when no step fits under it", () => {
-    const notice = bidFailureNotice(refusal({ ceiling: "100000000.00" }), {
-      mode: "maximum",
-      format,
-    });
+  it("says the lot is at its limit when the server raised the lot's own ceiling code", () => {
+    const notice = bidFailureNotice(
+      refusal({ ceiling: "100000000.00", reason: "lot_at_ceiling" }),
+      {
+        mode: "maximum",
+        format,
+      },
+    );
     expect(notice.title).toBe("This lot is at its online bidding limit");
     expect(notice.detail).toBe(
       "The next bid would be above £100,000,000, the most lax bid accepts on this lot. Contact client services to bid.",
@@ -443,9 +446,27 @@ describe("bid ceiling refusals", () => {
     expect(notice.remedy).toEqual({ kind: "contact_client_services", canChange: false });
   });
 
+  it("does not call a missing maxAllowed 'at its limit' when the server did not say so", () => {
+    const notice = bidFailureNotice(refusal({ ceiling: "100000000.00" }), {
+      mode: "maximum",
+      format,
+    });
+    expect(notice.title).toBe("This amount is too high to bid online");
+    expect(notice.detail).toBe(
+      "lax bid accepts bids up to £100,000,000 on this lot. To bid more, contact client services.",
+    );
+    expect(notice.remedy).toEqual({ kind: "contact_client_services", canChange: true });
+  });
+
   it("still reads when the limit is missing from the answer", () => {
-    const notice = bidFailureNotice(refusal({}), { mode: "maximum", format });
+    const notice = bidFailureNotice(refusal({ reason: "lot_at_ceiling" }), {
+      mode: "maximum",
+      format,
+    });
     expect(notice.title).toBe("This lot is at its online bidding limit");
     expect(notice.detail).not.toContain("undefined");
+    expect(bidFailureNotice(refusal({}), { mode: "maximum", format }).detail).not.toContain(
+      "undefined",
+    );
   });
 });

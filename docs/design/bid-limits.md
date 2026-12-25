@@ -161,6 +161,7 @@ large     = committed > 10 × reference  AND  committed > £1,000
 - **The £1,000 floor.** It stops the confirm step from firing on low-value lots (for example a £10 lot and a £150 maximum), where a slip costs little. The floor is a code constant, not a setting.
 - **Raising a maximum.** A leader raising their own maximum is checked on the new maximum, against the same reference.
 - **Server first, client mirror.** The server's answer decides. The client runs the same pure function (from `@auction/domain`) only to show the confirm before the first request, and the server confirms it.
+- **Order seen by the bidder.** The lot page does not know the ceiling, so it asks for the confirm first. An amount that is both large and above the ceiling is confirmed, and then refused with `bid_above_ceiling`. The client is not given the ceiling in this change.
 
 ### R4. Order of checks
 

@@ -58,8 +58,8 @@ const REMEDY_ACTIONS: Readonly<{
     </ButtonLink>
   ),
   contact_client_services: (remedy, ctx) => (
-    // Stacked on a phone, so two labelled buttons never push the notice wider than the sheet.
-    <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+    // Wraps, so two labelled buttons never push the notice wider than the dialog.
+    <div className="flex flex-wrap gap-2">
       {remedy.canChange ? (
         <Button size="sm" variant="secondary" onClick={ctx.onChangeAmount}>
           Change amount
@@ -94,7 +94,14 @@ export function BidDialogNotice({
 }: { id: string; notice: BidNotice } & RemedyContext) {
   return (
     <div id={id}>
-      <Notice tone={notice.tone} title={notice.title} alert actions={actionFor(notice.remedy, ctx)}>
+      <Notice
+        tone={notice.tone}
+        title={notice.title}
+        alert
+        // The dialog is narrow at any viewport, so the actions stay under the text.
+        actionsPlacement="below"
+        actions={actionFor(notice.remedy, ctx)}
+      >
         {notice.detail}
       </Notice>
     </div>

@@ -82,9 +82,20 @@ describe("amount rule refusals", () => {
     for (const code of ["large_bid_confirmation_required", "large_bid_confirmation_invalid"]) {
       expect(typedPlaceBidRefusal(code, details)).toEqual({ code: "large_bid_confirm", details });
     }
-    for (const code of ["bid_above_ceiling", "lot_at_ceiling"]) {
-      expect(typedPlaceBidRefusal(code, details)).toEqual({ code: "above_ceiling", details });
-    }
+    expect(typedPlaceBidRefusal("bid_above_ceiling", details)).toEqual({
+      code: "above_ceiling",
+      details,
+    });
+  });
+
+  it("carries the raised ceiling code as the reason when the lot itself is at its limit", () => {
+    expect(typedPlaceBidRefusal("lot_at_ceiling", { ceiling: "100000000.00" })).toEqual({
+      code: "above_ceiling",
+      details: { ceiling: "100000000.00", reason: "lot_at_ceiling" },
+    });
+    expect(
+      typedPlaceBidRefusal("bid_above_ceiling", { ceiling: "1.00" })?.details,
+    ).not.toHaveProperty("reason");
   });
 
   it("gives each raised code its HTTP status", () => {

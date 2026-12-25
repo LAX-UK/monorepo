@@ -1,15 +1,13 @@
-import {
-  type BidDialogCheck,
-  bidDialogCheckCopy,
-} from "@/lib/lot-page/bid-dialog/bid-dialog-check";
 import type { BidDialogState } from "@/lib/lot-page/bid-dialog/bid-dialog-state";
 import { IN_ROOM_CHANGE_ABSENTEE } from "@/lib/lot-page/in-room-controls";
 import {
+  type BidDialogCheck,
   type BidMode,
   type BidNotice,
   type BuyersPremiumTerms,
   IN_ROOM_COPY,
   type NextBidLot,
+  bidDialogCheckCopy,
   bidFailureNotice,
   bidSummary,
   limitCovers,
@@ -299,7 +297,10 @@ export function buildBidDialogView(input: BidDialogViewInput): BidDialogView {
   const choosable = input.modes.length > 1;
   const asking = state.phase === "choosing";
   const check =
-    state.check && state.phase !== "placed" && !(notice && noticeBlocksConfirm(notice))
+    state.check &&
+    state.phase !== "placed" &&
+    // After a lost answer the yes stands: "Try again" resends it, without asking a second time.
+    !(notice && (noticeBlocksConfirm(notice) || notice.remedy.kind === "retry"))
       ? bidDialogCheckCopy({
           check: state.check,
           mode: state.mode,
@@ -327,13 +328,12 @@ export function buildBidDialogView(input: BidDialogViewInput): BidDialogView {
     check,
     notice,
     summary: check || notice?.remedy.kind === "close" ? null : summaryOf(input, amount),
-    confirm:
-      check && asking
-        ? { kind: "ready", label: check.confirmLabel }
-        : confirmOf(input, amount, notice, field?.held ?? null),
-    cancelLabel:
-      notice?.remedy.kind === "close" ? "Close" : check && asking ? check.changeLabel : "Cancel",
-    cancelKind: check && asking ? "change_amount" : "close",
+    // The check's words stay while the bid is on its way; only whether they can be pressed changes.
+    confirm: check
+      ? { kind: asking ? "ready" : "submitting", label: check.confirmLabel }
+      : confirmOf(input, amount, notice, field?.held ?? null),
+    cancelLabel: notice?.remedy.kind === "close" ? "Close" : check ? check.changeLabel : "Cancel",
+    cancelKind: check ? "change_amount" : "close",
     amount,
   };
 }

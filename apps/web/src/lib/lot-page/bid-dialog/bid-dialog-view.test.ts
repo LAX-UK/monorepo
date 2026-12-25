@@ -254,7 +254,9 @@ describe("bid dialog view", () => {
     state = reduceBidDialog(state, { type: "asked_check", check: largeCheck });
     const view = buildBidDialogView(input(state));
     expect(view.check).toEqual({
+      identity: "95000.00|false|",
       title: "Check this amount",
+      amountLabel: "£95,000",
       expiredLine: null,
       body: "£95,000 is more than ten times the high estimate of £9,000.",
       consequence: "We bid for you up to £95,000, only as much as needed to keep you in the lead.",
@@ -311,8 +313,10 @@ describe("bid dialog view", () => {
     const asked = reduceBidDialog(idle(), { type: "asked_check", check: largeCheck });
     const view = buildBidDialogView(input(reduceBidDialog(asked, { type: "submitted" })));
     expect(view.check).not.toBeNull();
-    expect(view.confirm).toEqual({ kind: "submitting", label: "Placing your bid…" });
-    expect(view.cancelKind).toBe("close");
+    // The buttons keep the check's words, so nothing in the footer changes under the bidder.
+    expect(view.confirm).toEqual({ kind: "submitting", label: view.check?.confirmLabel });
+    expect(view.cancelLabel).toBe(view.check?.changeLabel);
+    expect(view.cancelKind).toBe("change_amount");
   });
 
   it("shows the ceiling refusal for a maximum, with the highest amount and both ways on", () => {
@@ -344,7 +348,10 @@ describe("bid dialog view", () => {
       ladder,
       failure: {
         kind: "refused",
-        refusal: { code: "above_ceiling", details: { ceiling: "100000000.00" } },
+        refusal: {
+          code: "above_ceiling",
+          details: { ceiling: "100000000.00", reason: "lot_at_ceiling" },
+        },
       },
     });
     const view = buildBidDialogView(input(state));

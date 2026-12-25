@@ -1,9 +1,9 @@
+import { describe, expect, it } from "vitest";
 import {
   bidDialogCheckCopy,
   largeBidCheckFor,
   largeBidCheckFromDetails,
-} from "@/lib/lot-page/bid-dialog/bid-dialog-check";
-import { describe, expect, it } from "vitest";
+} from "./bid-dialog-check.js";
 
 const base = { nextBid: "2600.00", startingPrice: "2500.00", estimateHigh: null };
 
@@ -78,13 +78,24 @@ describe("bidDialogCheckCopy", () => {
 
   it("uses the copy of the design for a bid with an estimate", () => {
     expect(bidDialogCheckCopy({ check, mode: "next", absentee: false, money })).toEqual({
+      identity: "56000.00|false|",
       title: "Check this amount",
+      amountLabel: "£56,000",
       expiredLine: null,
       body: "£56,000 is more than ten times the high estimate of £5,000.",
       consequence: "If you win, you pay £56,000 plus the buyer's premium.",
       confirmLabel: "Yes, bid £56,000",
       changeLabel: "Change amount",
     });
+  });
+
+  it("tells a check asked again from the one before it", () => {
+    const copy = (over: Partial<typeof check>) =>
+      bidDialogCheckCopy({ check: { ...check, ...over }, mode: "next", absentee: false, money })
+        .identity;
+    expect(copy({ token: "t-1" })).not.toBe(copy({}));
+    expect(copy({ token: "t-1", expired: true })).not.toBe(copy({ token: "t-1" }));
+    expect(copy({ amount: "60000.00" })).not.toBe(copy({}));
   });
 
   it("uses the copy for a maximum with no estimate", () => {

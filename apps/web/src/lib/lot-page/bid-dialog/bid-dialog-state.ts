@@ -1,8 +1,10 @@
 import {
+  type BidFailure,
+  type BidMode,
   type LargeBidCheck,
+  keepMaximum,
   largeBidCheckFromDetails,
-} from "@/lib/lot-page/bid-dialog/bid-dialog-check";
-import { type BidFailure, type BidMode, keepMaximum } from "@auction/domain";
+} from "@auction/domain";
 
 /**
  * Where the bid dialog is:
@@ -44,6 +46,8 @@ export type BidDialogAction =
       ladder: readonly string[];
       /** The request that failed carried a confirmation token. */
       sentToken?: boolean;
+      /** The check the bidder said yes to, with the token the server gave for it. */
+      check?: LargeBidCheck | null;
     }
   | { type: "price_moved"; nextBid: string; ladder: readonly string[] }
   | { type: "used_amount"; amount: string }
@@ -135,7 +139,9 @@ export function reduceBidDialog(state: BidDialogState, action: BidDialogAction):
         ...state,
         phase: "choosing",
         failure,
-        check: null,
+        // The yes (and the server's token for it) stays with a request that got no answer, so
+        // trying again sends the same key and token and the server replays what it did.
+        check: keepAttempt ? (action.check ?? state.check) : null,
         shownNextBid: nextBid ?? state.shownNextBid,
         maximum: nextBid ? keepMaximum(action.ladder, state.maximum) : state.maximum,
         attempt: keepAttempt ? state.attempt : state.attempt + 1,

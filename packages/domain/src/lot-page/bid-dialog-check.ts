@@ -1,9 +1,5 @@
-import {
-  type BidMode,
-  type BidReferenceKind,
-  bidReference,
-  isLargeBidAmount,
-} from "@auction/domain";
+import { type BidReferenceKind, bidReference, isLargeBidAmount } from "../bid-amount-rules.js";
+import type { BidMode } from "./bid-entry.js";
 
 /**
  * The check a bidder is asked to make before an amount far above what the lot is expected to make
@@ -59,7 +55,11 @@ export function largeBidCheckFromDetails(
 }
 
 export type BidDialogCheck = {
+  /** Changes whenever a different check is asked: another amount, or the same one asked again. */
+  identity: string;
   title: string;
+  /** The amount as the bidder reads it, for the title row. */
+  amountLabel: string;
   /** Why the check is shown again, when the earlier one timed out. */
   expiredLine: string | null;
   body: string;
@@ -81,7 +81,9 @@ export function bidDialogCheckCopy(input: {
   const measure = check.referenceKind === "estimate_high" ? "high estimate" : "next bid";
   const maximum = mode === "maximum";
   return {
+    identity: [check.amount, check.expired, check.token].join("|"),
     title: "Check this amount",
+    amountLabel: amount,
     expiredLine: check.expired
       ? "This check timed out. Look at the amount again and confirm it."
       : null,

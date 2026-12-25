@@ -134,8 +134,8 @@ const REFUSAL_NOTICES: Readonly<Record<string, NoticeBuilder>> = {
     const ceiling = detailOf(refusal, "ceiling");
     const highest = detailOf(refusal, "maxAllowed");
     const limit = ceiling ? ctx.format.money(ceiling) : null;
-    // Without a step under the limit, the lot's next bid is itself above it: nothing can be chosen.
-    if (!highest) {
+    // The server says when the lot's next bid is itself above the limit: nothing can be chosen.
+    if (detailOf(refusal, "reason") === "lot_at_ceiling") {
       return {
         tone: "warning",
         title: "This lot is at its online bidding limit",
@@ -148,9 +148,13 @@ const REFUSAL_NOTICES: Readonly<Record<string, NoticeBuilder>> = {
     return {
       tone: "warning",
       title: "This amount is too high to bid online",
-      detail: limit
-        ? `lax bid accepts bids up to ${limit} on this lot. The highest you can bid is ${ctx.format.money(highest)}. To bid more, contact client services.`
-        : `The highest you can bid on this lot is ${ctx.format.money(highest)}. To bid more, contact client services.`,
+      detail: [
+        limit ? `lax bid accepts bids up to ${limit} on this lot.` : null,
+        highest ? `The highest you can bid is ${ctx.format.money(highest)}.` : null,
+        "To bid more, contact client services.",
+      ]
+        .filter(Boolean)
+        .join(" "),
       remedy: { kind: "contact_client_services", canChange: ctx.mode === "maximum" },
     };
   },

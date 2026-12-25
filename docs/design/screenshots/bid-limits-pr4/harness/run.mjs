@@ -94,10 +94,10 @@ const press = async (page, name, { optional = false } = {}) => {
   if (optional && !(await button.isEnabled({ timeout: 500 }).catch(() => false))) return;
   await button.click();
 };
-const typeLarge = async (page) => {
+const typeLarge = async (page, amount = "125100") => {
   await page.getByRole("radio", { name: /set a maximum bid/i }).click();
   await page.getByRole("button", { name: "Type an amount" }).click();
-  await page.getByLabel("Your maximum").fill("125100");
+  await page.getByLabel("Your maximum").fill(amount);
   await page.waitForTimeout(150);
 };
 const steps = {
@@ -109,13 +109,18 @@ const steps = {
     await press(page, /^Confirm bid of/);
     await page.getByRole("alert").waitFor();
   },
+  // The refused amount stays in the field. The dialog asks for the second yes before it knows the
+  // ceiling (an amount this large is also far above the estimate), so the bidder says yes, then
+  // the server refuses.
   "refused-above-ceiling": async (page) => {
-    await page.getByRole("radio", { name: /set a maximum bid/i }).click();
-    await press(page, /^Confirm maximum of/);
+    await typeLarge(page, "150000000");
+    await press(page, /^Confirm maximum of/, { optional: true });
+    await press(page, /^Yes, (set|use)/, { optional: true });
     await page.getByRole("alert").waitFor();
   },
   "refused-lot-at-ceiling": async (page) => {
     await press(page, /^Confirm bid of/);
+    await press(page, /^Yes, bid/, { optional: true });
     await page.getByRole("alert").waitFor();
   },
   "confirm-needed": async (page) => {

@@ -128,6 +128,26 @@ describe("bid dialog state", () => {
     };
     const asked = () => reduceBidDialog(opened(), { type: "asked_check", check });
 
+    it("keeps the check, with the token it was sent with, when the answer never arrives", () => {
+      const sent = { ...check, token: "tok-1" };
+      const submitting = reduceBidDialog(asked(), { type: "submitted" });
+      const failed = reduceBidDialog(submitting, {
+        type: "failed",
+        failure: { kind: "unreachable" },
+        ladder,
+        check: sent,
+      });
+      expect(failed.check).toEqual(sent);
+      expect(failed.attempt).toBe(submitting.attempt);
+      const refused = reduceBidDialog(submitting, {
+        type: "failed",
+        failure: { kind: "rejected", message: null },
+        ladder,
+        check: sent,
+      });
+      expect(refused.check).toBeNull();
+    });
+
     it("holds the check until the amount changes, then drops it", () => {
       expect(asked().check).toEqual(check);
       const picking = reduceBidDialog(asked(), { type: "chose_mode", mode: "maximum", ladder });

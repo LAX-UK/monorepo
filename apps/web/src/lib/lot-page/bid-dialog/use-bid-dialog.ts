@@ -1,6 +1,5 @@
 "use client";
 
-import { largeBidCheckFor } from "@/lib/lot-page/bid-dialog/bid-dialog-check";
 import { openBidDialog, reduceBidDialog } from "@/lib/lot-page/bid-dialog/bid-dialog-state";
 import {
   type BidDialogView,
@@ -11,8 +10,10 @@ import type { BidSubmitter } from "@/lib/lot-page/bid-dialog/bid-submitter";
 import {
   type BidMode,
   type BuyersPremiumTerms,
+  type LargeBidCheck,
   type NextBidLot,
   amountsWithinLimit,
+  largeBidCheckFor,
   moneyEq,
   moneyGte,
   nextBidAmount,
@@ -133,17 +134,23 @@ export function useBidDialog(input: UseBidDialogInput): BidDialogController {
     if (view.confirm.kind === "disabled") return;
     const amount = current.mode === "maximum" ? view.amount : current.shownNextBid;
     if (amount === null) return;
+    // A yes is about one exact amount: a check for any other amount is dropped and worked out again.
+    let check = current.check;
+    if (check && !moneyEq(check.amount, amount)) {
+      check = null;
+      dispatch({ type: "changed_amount" });
+    }
     // An amount far above the estimate is checked with the bidder before anything is sent. The
     // server asks again for itself (with a token), so this only shows the check without a round trip.
-    if (current.check === null) {
-      const check = largeBidCheckFor({
+    if (check === null) {
+      const asked = largeBidCheckFor({
         amount,
         nextBid: current.shownNextBid,
         startingPrice: lot.startingPrice,
         estimateHigh: input.estimateHigh,
       });
-      if (check) {
-        dispatch({ type: "asked_check", check });
+      if (asked) {
+        dispatch({ type: "asked_check", check: asked });
         return;
       }
     }
@@ -157,11 +164,16 @@ export function useBidDialog(input: UseBidDialogInput): BidDialogController {
       scheduled: input.scheduled,
       legalEntityId: input.legalEntityId,
     };
-    const token = current.check?.token ?? undefined;
+    // One attempt, one key: the resend with the server's token carries the key of the first send, so
+    // a lost answer is replayed by the server instead of asking for a second yes.
+    const idempotencyKey = keyFor(current.attempt);
+    const token = check?.token ?? undefined;
     let sentToken = token !== undefined;
+    /** The check to keep if the answer never arrives: it holds the token the resend carried. */
+    let keptCheck: LargeBidCheck | null = check;
     let outcome = await submitter.submit({
       ...submission,
-      idempotencyKey: keyFor(current.attempt),
+      idempotencyKey,
       largeBidConfirmation: token,
     });
     // The bidder said yes to this amount here, and the server asks for its token: hand it over once,
@@ -170,15 +182,16 @@ export function useBidDialog(input: UseBidDialogInput): BidDialogController {
     if (
       asked?.kind === "refused" &&
       asked.refusal.code === "large_bid_confirm" &&
-      current.check !== null &&
+      check !== null &&
       token === undefined
     ) {
       const { confirmationToken, amount: askedAmount } = asked.refusal.details;
-      if (confirmationToken && askedAmount && moneyEq(askedAmount, current.check.amount)) {
+      if (confirmationToken && askedAmount && moneyEq(askedAmount, check.amount)) {
         sentToken = true;
+        keptCheck = { ...check, token: confirmationToken };
         outcome = await submitter.submit({
           ...submission,
-          idempotencyKey: newKey(),
+          idempotencyKey,
           largeBidConfirmation: confirmationToken,
         });
       }
@@ -193,14 +206,13 @@ export function useBidDialog(input: UseBidDialogInput): BidDialogController {
       });
       return;
     }
-    dispatch({ type: "failed", failure: outcome.failure, ladder, sentToken });
+    dispatch({ type: "failed", failure: outcome.failure, ladder, sentToken, check: keptCheck });
   }, [
     view.confirm.kind,
     view.amount,
     submitter,
     lot.id,
     keyFor,
-    newKey,
     lot.startingPrice,
     input.estimateHigh,
     input.scheduled,

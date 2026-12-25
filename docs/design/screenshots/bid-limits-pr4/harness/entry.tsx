@@ -45,7 +45,9 @@ function answer(scenario: Scenario): () => Promise<BidSubmitOutcome> {
       return async () =>
         refused("above_ceiling", { ceiling: "100000000.00", maxAllowed: "99999000.00" });
     case "refused-lot-at-ceiling":
-      return async () => refused("above_ceiling", { ceiling: "100000000.00" });
+      // As the API maps `lot_at_ceiling`: the ceiling, and the reason that tells the two apart.
+      return async () =>
+        refused("above_ceiling", { ceiling: "100000000.00", reason: "lot_at_ceiling" });
     case "confirm-needed":
       // Enforce mode: the server asks, the dialog hands the token back, the bid goes through.
       return async () => ({ ok: true, bid: null });
@@ -70,7 +72,8 @@ export function mount(scenario: Scenario) {
       lot={{
         id: "lot-1",
         auctionType: "english",
-        currentPrice: "7000.00",
+        // A lot already at its limit is one whose next bid is above the ceiling.
+        currentPrice: scenario === "refused-lot-at-ceiling" ? "99999900.00" : "7000.00",
         startingPrice: "4200.00",
         minBidIncrement: "250.00",
       }}
