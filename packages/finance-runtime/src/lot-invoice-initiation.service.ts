@@ -1,4 +1,9 @@
-import { effectiveCeiling, minorUnitsToMoneyString, parseMoneyToMinorUnits } from "@auction/domain";
+import {
+  effectiveCeiling,
+  hammerExceedsCeiling,
+  minorUnitsToMoneyString,
+  parseMoneyToMinorUnits,
+} from "@auction/domain";
 import {
   BidInvoiceLotMovedError,
   type CreateNotificationRow,
@@ -102,15 +107,12 @@ export class LotInvoiceInitiationService {
     private readonly legalEntityRepository: ILegalEntityRepository | null,
     private readonly users: IUserRepository,
     private readonly recipients: IInvoiceRecipients,
+    /** The finance backstop of the bid ceiling: required, so no wiring can skip the hold. */
+    private readonly bidCeilings: IBidCeilingReader,
+    private readonly refusals: IInvoiceRefusalRecorder,
     private readonly metrics: IMoneyPathMetrics = noMoneyPathMetrics,
     private readonly log: ILotInvoiceLogger = silentLotInvoiceLogger,
     private readonly staffAlerts: OncePerDay = new OncePerDay(),
-    /**
-     * The finance backstop of the bid ceiling. Both are wired in every running process; a caller
-     * that passes neither (a test of another path) invoices as before.
-     */
-    private readonly bidCeilings: IBidCeilingReader | null = null,
-    private readonly refusals: IInvoiceRefusalRecorder | null = null,
   ) {}
 
   /**
@@ -119,11 +121,9 @@ export class LotInvoiceInitiationService {
    * and sent to the books. A lot the ceiling reader cannot find falls back to the platform default.
    */
   private async hammerAboveCeiling(lot: Lot): Promise<{ hammer: string; ceiling: string } | null> {
-    if (!this.bidCeilings) return null;
     const ceiling = (await this.bidCeilings.forLot(lot.id)) ?? effectiveCeiling({});
-    const hammer = parseMoneyToMinorUnits(lot.currentPrice);
-    if (hammer <= parseMoneyToMinorUnits(ceiling)) return null;
-    return { hammer: minorUnitsToMoneyString(hammer), ceiling };
+    if (!hammerExceedsCeiling(lot.currentPrice, ceiling)) return null;
+    return { hammer: minorUnitsToMoneyString(parseMoneyToMinorUnits(lot.currentPrice)), ceiling };
   }
 
   /**
@@ -213,7 +213,7 @@ export class LotInvoiceInitiationService {
 
     const refused = await this.hammerAboveCeiling(lot);
     if (refused) {
-      await this.refusals?.recordAboveCeiling({
+      await this.refusals.recordAboveCeiling({
         lotId,
         hammer: refused.hammer,
         ceiling: refused.ceiling,

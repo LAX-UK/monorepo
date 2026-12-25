@@ -8,6 +8,7 @@ import {
   bidReference,
   decideBidAmount,
   effectiveCeiling,
+  hammerExceedsCeiling,
   isLargeBidAmount,
   maxAllowedBidAmount,
 } from "./bid-amount-rules.js";
@@ -268,5 +269,17 @@ describe("decideBidAmount", () => {
     expect(decideBidAmount({ ...raised, committed: "1000000000.01" })).toMatchObject({
       kind: "above_ceiling",
     });
+  });
+});
+
+describe("hammerExceedsCeiling", () => {
+  it("is false at the ceiling and true one penny above", () => {
+    expect(hammerExceedsCeiling("5000.00", "5000.00")).toBe(false);
+    expect(hammerExceedsCeiling("5000.01", "5000.00")).toBe(true);
+  });
+
+  it("compares whole pence, not text", () => {
+    expect(hammerExceedsCeiling("900.00", "10000.00")).toBe(false);
+    expect(hammerExceedsCeiling("100000000.01", PLATFORM_DEFAULT_BID_CEILING)).toBe(true);
   });
 });

@@ -85,6 +85,7 @@ export type LotServiceOptions = {
   telephoneBidBookingService?: ITelephoneBidBookingSaleroomBridge | null;
   repoFactory?: IRepositoryFactory | null;
   saleChannelReader?: ISaleChannelReader | null;
+  bidCeilings?: LotServiceDeps["bidCeilings"];
   publicLotResults?: IPublicLotResultReader | null;
   bidderPaddles?: IBidderPaddleReader | null;
   bidderIdentities?: BidderIdentityReader | null;
@@ -118,6 +119,7 @@ export class LotService implements ILotService {
       telephoneBidBookingService: opts.telephoneBidBookingService ?? null,
       repoFactory: opts.repoFactory ?? null,
       saleChannelReader: opts.saleChannelReader ?? null,
+      bidCeilings: opts.bidCeilings ?? null,
       publicLotResults: opts.publicLotResults ?? null,
       bidderPaddles: opts.bidderPaddles ?? null,
       bidderIdentities: opts.bidderIdentities ?? null,

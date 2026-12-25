@@ -1329,6 +1329,7 @@ export {
   bidReference,
   decideBidAmount,
   effectiveCeiling,
+  hammerExceedsCeiling,
   isLargeBidAmount,
   maxAllowedBidAmount,
   type IncrementAt,
@@ -1336,6 +1337,23 @@ export {
   type BidAmountFacts,
   type BidReferenceKind,
 } from "./bid-amount-rules.js";
+export {
+  BID_CEILING_REASON_MAX,
+  BID_CEILING_REASON_MIN,
+  bidCeilingRefusalMessage,
+  decideBidCeilingChange,
+  formatCeilingMoney,
+  highestLotPrice,
+  priceAboveCeilingMessage,
+  type BidCeilingChangeDecision,
+  type BidCeilingChangeInput,
+  type BidCeilingLevel,
+  type BidCeilingPriceKind,
+  type BidCeilingRefusal,
+  type BidCeilingRefusalCode,
+  type BidCeilingRefusalDetails,
+  type LotCeilingPrices,
+} from "./bid-ceiling-change.js";
 export {
   BID_AMOUNT_CAPPED_NOTIFICATION_TYPE,
   bidAmountCappedDedupeKey,

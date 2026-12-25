@@ -22,6 +22,7 @@ export * from "./lot-bid-update.js";
 export * from "./public-bid.js";
 export * from "./bid-anti-sniping-policy.js";
 export * from "./auto-bid.js";
+export * from "./bid-ceiling.js";
 export * from "./lot-reoffer.js";
 export * from "./buyer-premium.js";
 export * from "./atg-saleroom-link.js";

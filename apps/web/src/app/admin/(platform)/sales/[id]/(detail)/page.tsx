@@ -2,6 +2,7 @@ import { SaleOverviewTab } from "@/components/admin/sale-detail/tabs/overview-ta
 import { AdminCodeNotice } from "@/components/admin/staff/admin-code-notice";
 import { loadAdminSaleOverviewPage } from "@/lib/admin/sales/load-sale-overview-page";
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
+import { getServerSaleBidCeiling } from "@/lib/data/http/bid-ceiling.server";
 import { SALE_CATALOG_READ_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { ATG_ADMIN_ACCESS, type UserRole, userHasAccessTo } from "@auction/types";
 
@@ -15,7 +16,10 @@ export default async function AdminSaleOverviewPage({ params, searchParams }: Pr
   const sp = await searchParams;
   const user = await requireAdminCapability(SALE_CATALOG_READ_ACCESS, `/admin/sales/${id}`);
   const canManageAtg = userHasAccessTo(user.role as UserRole, user.staffRoles, ATG_ADMIN_ACCESS);
-  const page = await loadAdminSaleOverviewPage(id, sp.period);
+  const [page, bidCeiling] = await Promise.all([
+    loadAdminSaleOverviewPage(id, sp.period),
+    getServerSaleBidCeiling(id),
+  ]);
 
   return (
     <>
@@ -34,6 +38,7 @@ export default async function AdminSaleOverviewPage({ params, searchParams }: Pr
         kpiPeriodDays={page.kpiPeriodDays}
         atgCard={page.atgCard}
         canManageAtg={canManageAtg}
+        bidCeiling={bidCeiling.ok ? bidCeiling.view : null}
       />
     </>
   );

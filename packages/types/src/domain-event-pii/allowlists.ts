@@ -513,6 +513,12 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "clerk_user_id",
     "bidder_user_id",
   ]),
+  /** A staff change to a lot's bid ceiling: money, the reason staff wrote, and who changed it. */
+  "lot.bid_ceiling_changed": new Set(["saleId", "previous", "ceiling", "reason", "staffUserId"]),
+  /** A staff change to a sale's bid ceiling: money, the reason staff wrote, and who changed it. */
+  "sale.bid_ceiling_changed": new Set(["previous", "ceiling", "reason", "staffUserId"]),
+  /** A change to the platform default bid ceiling: which setting, money, the reason and who. */
+  "bidding_setting.changed": new Set(["key", "previous", "value", "reason", "staffUserId"]),
   /** an absentee maximum bid at the ceiling: the channel and money only. */
   "bid.amount_capped_at_ceiling": new Set(["channel", "ceiling"]),
   /** an invoice held back because the hammer is above the lot's ceiling: money and ids only. */

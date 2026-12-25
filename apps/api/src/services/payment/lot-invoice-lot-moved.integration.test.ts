@@ -16,8 +16,10 @@ import {
 } from "@auction/finance-runtime";
 import { BidInvoiceLotMovedError, type ILotRepository } from "@auction/persistence/interfaces";
 import {
+  DrizzleBidCeilingReader,
   DrizzleBidInvoiceRepository,
   DrizzleBuyerDefaultRepository,
+  DrizzleInvoiceRefusalRecorder,
   DrizzleLotRepository,
   DrizzlePaymentRepository,
 } from "@auction/persistence/repositories";
@@ -137,6 +139,8 @@ describe.skipIf(!HAS_DB)("raising an invoice for a lot that moved (integration)"
         findById: async () => ({ id: buyerId, email: `${buyerId}@integration.test`, name: "B" }),
       } as never,
       { forInvoice: async ({ winnerUserId }) => [winnerUserId] },
+      new DrizzleBidCeilingReader(db),
+      new DrizzleInvoiceRefusalRecorder(db, "apps/api"),
     );
   }
 

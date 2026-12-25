@@ -19,8 +19,10 @@ import {
   createSellerTermsAtRaise,
 } from "@auction/finance-runtime";
 import {
+  DrizzleBidCeilingReader,
   DrizzleBidInvoiceRepository,
   DrizzleCommissionVatSettingReader,
+  DrizzleInvoiceRefusalRecorder,
   DrizzleLotRepository,
   DrizzlePaymentRepository,
   DrizzleSellerTermsFactsReader,
@@ -168,6 +170,8 @@ describe.skipIf(!HAS_DB)("seller terms at raise (integration)", () => {
         findById: async () => ({ id: buyerId, email: `${buyerId}@integration.test`, name: "B" }),
       } as never,
       { forInvoice: async ({ winnerUserId }) => [winnerUserId] },
+      new DrizzleBidCeilingReader(db),
+      new DrizzleInvoiceRefusalRecorder(db, "apps/api"),
     );
   }
 

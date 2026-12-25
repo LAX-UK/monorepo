@@ -1,6 +1,7 @@
 "use client";
 
 import { AuditTimeline } from "@/components/admin/audit/audit-timeline";
+import { SaleBiddingPanel } from "@/components/admin/bid-ceiling/sale-bidding-panel";
 import { SaleAtgCard } from "@/components/admin/sale-detail/sale-atg-card";
 import { useSaleDetailReadiness } from "@/components/admin/sale-detail/sale-detail-readiness-context";
 import { SalePremiumSection } from "@/components/admin/sale-detail/sale-premium-section";
@@ -32,6 +33,7 @@ import {
 } from "@auction/staff-ui";
 import { Banknote, Gavel, Layers, Scale, UserCheck, Users } from "@auction/staff-ui/icons";
 import type { Lot, Sale } from "@auction/types";
+import type { BidCeilingView } from "@auction/validators";
 import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
 
@@ -79,6 +81,8 @@ type Props = {
   atgCard?: SaleAtgCardModel | null;
   /** The viewer may act on ATG (auction.manage); others read the card without its buttons. */
   canManageAtg?: boolean;
+  /** The sale's bid ceiling for the Bidding panel; null leaves the panel out. */
+  bidCeiling?: BidCeilingView | null;
 };
 
 /**
@@ -98,6 +102,7 @@ export function SaleOverviewTab({
   kpiPeriodDays = 30,
   atgCard = null,
   canManageAtg = false,
+  bidCeiling = null,
 }: Props) {
   const { dismissAll, filterRows } = useSaleAttentionDismiss(saleId);
   const readinessContext = useSaleDetailReadiness();
@@ -200,6 +205,8 @@ export function SaleOverviewTab({
           )}
         </Section>
       )}
+      {/* Bids on a sale ATG runs are placed on ATG's site, so LAX's ceiling would mislead. */}
+      {runsOnAtg ? null : <SaleBiddingPanel saleId={saleId} view={bidCeiling} />}
       {/* The premium of a sale on ATG is set on ATG, so LAX's own figure would mislead. */}
       {runsOnAtg ? null : <SalePremiumSection saleId={saleId} overview={premium} />}
     </DetailColumns>

@@ -1,4 +1,5 @@
 import type {
+  IBidCeilingSettingsStore,
   IBidderPaddleReader,
   IPublicLotResultReader,
   ISaleChannelReader,
@@ -77,6 +78,11 @@ export type LotServiceDeps = {
   qrCodeService: IQrCodeService | null;
   telephoneBidBookingService: ITelephoneBidBookingSaleroomBridge | null;
   repoFactory: IRepositoryFactory | null;
+  /** Unset when not wired; prices are then not checked against the bid ceiling. */
+  bidCeilings?:
+    | Pick<IBidCeilingSettingsStore, "viewLot" | "viewSale" | "viewPlatform">
+    | null
+    | undefined;
   /** Unset when the ATG integration is not wired; ownership guards then never fire. */
   saleChannelReader?: ISaleChannelReader | null | undefined;
   /** Unset when not wired; public reads then show every ended lot as the lot row says. */
