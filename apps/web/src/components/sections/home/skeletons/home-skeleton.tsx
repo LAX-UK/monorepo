@@ -13,13 +13,30 @@ export const HOME_PAGE_FRAME = "bg-page-bg pt-[var(--header-height)]";
 export function HomeSkeleton() {
   return (
     <div aria-hidden className="flex flex-col">
-      <div className="lax-skeleton h-[420px] w-full bg-surface-container-low md:h-[640px] min-[1600px]:h-[720px]" />
+      <div className="lax-skeleton h-[340px] w-full bg-surface-container-low md:h-[640px] min-[1600px]:h-[720px]" />
+      {/* Phones: the cover's text block sits under the picture (cover-slide: px-4 pb-8 pt-5). */}
+      <div className="flex flex-col px-4 pb-8 pt-5 md:hidden">
+        <Skeleton className="mb-4 h-5 w-40 rounded-sm" />
+        <Skeleton className="h-9 w-full rounded-sm" />
+        <Skeleton className="mt-2 h-9 w-2/3 rounded-sm" />
+        <Skeleton className="mt-3 h-[22px] w-4/5 rounded-sm" />
+        <Skeleton className="mt-6 h-lax-control-lg w-full rounded-lg" />
+        {/* The common Home slide's text link (min-h-11) above the pager (mt-4). */}
+        <Skeleton className="mt-4 h-11 w-32 rounded-sm" />
+      </div>
       <MarketingHangSkeleton />
       <div className="mx-auto w-full max-w-[var(--container-inner,1376px)] px-4 py-12 md:px-6 lg:px-10">
         <Skeleton className="mb-8 h-10 w-64" />
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+        {/* HomeDepartments: square tiles on the mat with a caption; a rail on phones, a grid from md. */}
+        <div className="-mx-4 flex gap-3 overflow-hidden px-4 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:px-0 lg:grid-cols-6">
           {["a", "b", "c", "d", "e", "f"].map((slot) => (
-            <Skeleton key={slot} className="aspect-[3/4] w-full rounded-sm" />
+            <div
+              key={slot}
+              className="w-[38vw] max-w-44 shrink-0 md:w-auto md:max-w-none md:min-w-0"
+            >
+              <div className="marketing-work-mat aspect-square w-full rounded-lg" />
+              <Skeleton className="mt-3 h-6 w-3/4 rounded-sm" />
+            </div>
           ))}
         </div>
       </div>
@@ -64,13 +81,16 @@ export function HomeSkeleton() {
           ))}
         </div>
       </div>
-      <div className="mx-auto flex w-full max-w-[var(--container-inner,1376px)] flex-col gap-8 px-4 pt-10 md:px-6 lg:flex-row lg:items-center lg:gap-14 lg:px-10">
-        <div className="flex max-w-xl flex-1 flex-col gap-4">
-          <Skeleton className="h-12 w-[min(100%,340px)] rounded-sm" />
-          <Skeleton className="h-24 w-full rounded-sm" />
-          <Skeleton className="h-12 w-56 rounded-sm" />
+      <div className="mx-auto w-full max-w-[var(--container-inner,1376px)] px-4 pt-16 md:px-6 md:pt-24 lg:px-10">
+        {/* The selling band: a media panel (5fr) beside the text (7fr), as MarketingGalleryTeamBand. */}
+        <div className="grid overflow-hidden rounded-lax-card bg-surface-container-low md:grid-cols-[5fr_7fr]">
+          <div className="min-h-56 w-full bg-surface-container md:min-h-[22rem]" />
+          <div className="flex flex-col justify-center gap-4 p-6 sm:p-10 lg:p-14">
+            <Skeleton className="h-12 w-[min(100%,340px)] rounded-sm bg-surface-container-high" />
+            <Skeleton className="h-24 w-full rounded-sm bg-surface-container-high" />
+            <Skeleton className="h-12 w-56 rounded-sm bg-surface-container-high" />
+          </div>
         </div>
-        <Skeleton className="aspect-[676/400] w-full max-w-[676px] shrink-0 rounded-sm" />
       </div>
     </div>
   );

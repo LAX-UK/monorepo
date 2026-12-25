@@ -14,7 +14,7 @@ type Props = {
   gridClassName?: string;
   /** Override the list-row thumb (e.g. circular `size-12` for artists). */
   listThumbClassName?: string;
-  /** Override the card-view media aspect (e.g. `aspect-video` for artists). */
+  /** Override the card-view media aspect (e.g. a different ratio for artists). */
   cardAspectClassName?: string;
 };
 
@@ -25,7 +25,7 @@ export function MarketingListSkeleton({
   className,
   gridClassName,
   listThumbClassName = "size-20 rounded-lg sm:size-24",
-  cardAspectClassName = "aspect-[16/10]",
+  cardAspectClassName = "aspect-[4/3]",
 }: Props) {
   const keys = Array.from({ length: count }, (_, i) => `sk-${i}`);
 

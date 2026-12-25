@@ -128,7 +128,7 @@ export function ArtistBrowseCard({
         const lifespan = lifespanRaw === "—" ? null : lifespanRaw;
         const altText = `Portrait of ${artist.displayName}`;
         const isBrand = artist.kind === "brand" || artist.kind === "marque";
-        const heroAspect = isBrand ? "aspect-[2/3]" : "aspect-video";
+        const heroAspect = isBrand ? "aspect-[2/3]" : "aspect-square";
 
         return (
           <li
