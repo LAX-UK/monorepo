@@ -6,9 +6,11 @@ import {
 } from "@/features/saleroom/components/clerk-console/console-panel";
 import {
   type ClerkBidChannel,
+  type ClerkBidCheckState,
   type ClerkBidLimitRefusalState,
   useClerkBidEntry,
 } from "@/features/saleroom/hooks/use-clerk-bid-entry";
+import { clerkBidCheckView } from "@/features/saleroom/lib/clerk-bid-check";
 import { clerkBidRefusalNotice } from "@/features/saleroom/lib/clerk-bid-refusal";
 import { formatSaleroomMoney } from "@/features/saleroom/lib/format-saleroom-money";
 import type { ClerkLotLiveBidState } from "@/hooks/use-clerk-lot-live-price";
@@ -23,7 +25,7 @@ import { formatLotRunListLabel } from "@/lib/saleroom/sort-lots-for-run-list";
 import { deriveReserveStatus } from "@auction/domain";
 import { EnumSelect, Field, Notice, StaffButton, StatusBadge, TextInput } from "@auction/staff-ui";
 import type { Lot } from "@auction/types";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 type Props = {
   saleId: string;
@@ -110,14 +112,25 @@ export function LotOnBlockPanel({
   renderDock,
 }: Props) {
   const paddleInputRef = useRef<HTMLInputElement>(null);
+  const paddleAmountRef = useRef<HTMLInputElement>(null);
+  const telephoneAmountRef = useRef<HTMLInputElement>(null);
   const currentLot = lots.find((l) => l.id === currentLotId) ?? null;
   const lotCurrency = currentLot ? lotChargeCurrency(currentLot) : PLATFORM_DEFAULT_CURRENCY;
+
+  // After a bid sent with the clerk's yes settles, focus goes back to that channel's amount field
+  // (the check that held it is gone). The field is disabled while the bid is pending, so it waits.
+  const [refocus, setRefocus] = useState<ClerkBidChannel | null>(null);
+  const onConfirmedSettled = useCallback((channel: ClerkBidChannel) => setRefocus(channel), []);
 
   const bidEntry = useClerkBidEntry<AdminPaddleRosterEntry>({
     saleId,
     currentLotId: currentLotId ?? "",
     liveCurrentPrice: liveBid.currentPrice,
     minBidIncrement: currentLot?.minBidIncrement ?? "0.01",
+    startingPrice: currentLot?.startingPrice,
+    estimateHigh: currentLot?.marketingDetails?.estimate?.high,
+    auctionType: currentLot?.auctionType,
+    onConfirmedSettled,
     telephoneBookings,
     paddleRoster,
   });
@@ -131,6 +144,12 @@ export function LotOnBlockPanel({
       paddleInputRef.current?.focus();
     }
   }, [currentLotId]);
+
+  useEffect(() => {
+    if (refocus === null || bidEntry.pending) return;
+    (refocus === "paddle" ? paddleAmountRef : telephoneAmountRef).current?.focus();
+    setRefocus(null);
+  }, [refocus, bidEntry.pending]);
 
   if (betweenLots && sessionLive) {
     return (
@@ -163,9 +182,18 @@ export function LotOnBlockPanel({
     );
   }
 
+  // "Change amount" drops the check and puts the clerk back in the amount, ready to type.
+  const changeAmount = (channel: ClerkBidChannel) => {
+    bidEntry.changeAmount(channel);
+    const field = channel === "paddle" ? paddleAmountRef : telephoneAmountRef;
+    requestAnimationFrame(() => field.current?.focus());
+  };
+
   const onPaddleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
+      // Enter is the Place button: it does nothing the button would not do.
+      if (!bidEntry.canPlacePaddleBid || isPaused) return;
       bidEntry.placePaddleBid();
     }
   };
@@ -267,6 +295,7 @@ export function LotOnBlockPanel({
             className="min-w-40 flex-1"
           >
             <TextInput
+              ref={paddleAmountRef}
               size="lg"
               value={bidEntry.state.paddleAmount}
               onChange={(e) => bidEntry.setPaddleAmount(e.target.value)}
@@ -278,17 +307,27 @@ export function LotOnBlockPanel({
             />
           </Field>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <StaffButton
-            variant={enteringPaddleBid ? "primary" : "secondary"}
-            size="lg"
-            disabled={!bidEntry.canPlacePaddleBid || isPaused}
-            loading={bidEntry.pending}
-            onClick={bidEntry.placePaddleBid}
-          >
-            {bidEntry.pending ? "Placing…" : "Place paddle bid"}
-          </StaffButton>
-        </div>
+        {bidEntry.pendingCheck?.channel === "paddle" ? (
+          <BidCheckNotice
+            state={bidEntry.pendingCheck}
+            currency={lotCurrency}
+            busy={bidEntry.pending || isPaused}
+            onConfirm={bidEntry.confirmCheck}
+            onChange={() => changeAmount("paddle")}
+          />
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <StaffButton
+              variant={enteringPaddleBid ? "primary" : "secondary"}
+              size="lg"
+              disabled={!bidEntry.canPlacePaddleBid || isPaused}
+              loading={bidEntry.pending}
+              onClick={bidEntry.placePaddleBid}
+            >
+              {bidEntry.pending ? "Placing…" : "Place paddle bid"}
+            </StaffButton>
+          </div>
+        )}
         <QuickAmounts
           amounts={bidEntry.incrementOptions}
           currency={lotCurrency}
@@ -342,6 +381,7 @@ export function LotOnBlockPanel({
           </Field>
           <Field label="Amount" id={`telephone-bid-amount-${saleId}`} disabled={biddingDisabled}>
             <TextInput
+              ref={telephoneAmountRef}
               size="lg"
               value={bidEntry.state.telephoneAmount}
               onChange={(e) => bidEntry.setTelephoneAmount(e.target.value)}
@@ -351,17 +391,27 @@ export function LotOnBlockPanel({
               autoComplete="off"
             />
           </Field>
-          <div className="flex flex-wrap items-center gap-2">
-            <StaffButton
-              variant="secondary"
-              size="lg"
-              disabled={!bidEntry.canPlaceTelephoneBid || isPaused}
-              loading={bidEntry.pending}
-              onClick={bidEntry.placeTelephoneBid}
-            >
-              {bidEntry.pending ? "Placing…" : "Place telephone bid"}
-            </StaffButton>
-          </div>
+          {bidEntry.pendingCheck?.channel === "telephone" ? (
+            <BidCheckNotice
+              state={bidEntry.pendingCheck}
+              currency={lotCurrency}
+              busy={bidEntry.pending || isPaused}
+              onConfirm={bidEntry.confirmCheck}
+              onChange={() => changeAmount("telephone")}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <StaffButton
+                variant="secondary"
+                size="lg"
+                disabled={!bidEntry.canPlaceTelephoneBid || isPaused}
+                loading={bidEntry.pending}
+                onClick={bidEntry.placeTelephoneBid}
+              >
+                {bidEntry.pending ? "Placing…" : "Place telephone bid"}
+              </StaffButton>
+            </div>
+          )}
           <QuickAmounts
             amounts={bidEntry.incrementOptions}
             currency={lotCurrency}
@@ -377,6 +427,82 @@ export function LotOnBlockPanel({
 
 function ConsoleGroupTitle({ children }: { children: React.ReactNode }) {
   return <h3 className="text-staff-sm font-semibold text-staff-fg">{children}</h3>;
+}
+
+/**
+ * The inline second yes for an amount far above what the lot is expected to make, in place of the
+ * Place button until the clerk answers. Focus moves to the warning when it opens (and when the
+ * server asks again), so a screen reader hears it and a second Enter does not confirm. The notice
+ * is a polite live region, so the warning never cuts across the call-out. Nothing here moves on
+ * its own: no timer, no animation.
+ */
+function BidCheckNotice({
+  state,
+  currency,
+  busy,
+  onConfirm,
+  onChange,
+}: {
+  state: ClerkBidCheckState;
+  currency: string;
+  busy: boolean;
+  onConfirm: () => void;
+  onChange: () => void;
+}) {
+  const view = clerkBidCheckView(state.check, currency);
+  return (
+    <BidCheckNoticeBody
+      // A different check (another amount, or the same one asked again) is a new notice: new focus.
+      key={view.identity}
+      view={view}
+      busy={busy}
+      onConfirm={onConfirm}
+      onChange={onChange}
+    />
+  );
+}
+
+function BidCheckNoticeBody({
+  view,
+  busy,
+  onConfirm,
+  onChange,
+}: {
+  view: ReturnType<typeof clerkBidCheckView>;
+  busy: boolean;
+  onConfirm: () => void;
+  onChange: () => void;
+}) {
+  const titleRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    titleRef.current?.focus();
+  }, []);
+  return (
+    <Notice
+      tone="warning"
+      title={
+        <span
+          ref={titleRef}
+          tabIndex={-1}
+          className="rounded-staff-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-staff-focus"
+        >
+          {view.message}
+        </span>
+      }
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <StaffButton variant="primary" size="lg" disabled={busy} onClick={onConfirm}>
+            {view.confirmLabel}
+          </StaffButton>
+          <StaffButton variant="secondary" size="lg" disabled={busy} onClick={onChange}>
+            {view.changeLabel}
+          </StaffButton>
+        </div>
+      }
+    >
+      {view.expiredLine ? <p>{view.expiredLine}</p> : null}
+    </Notice>
+  );
 }
 
 /**

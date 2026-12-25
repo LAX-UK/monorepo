@@ -41,9 +41,16 @@ function telephoneBookingPath(saleId: string, bookingId: string, suffix: string)
 
 /**
  * What the API answers: `{ data }` on success, `{ error, code }` on a refusal, plus `refusal` (the
- * limit) when a limit refused a paddle or telephone bid. It is passed on as `meta.refusal`.
+ * limit) when a limit refused a paddle or telephone bid, and `details` (the confirmation token, or
+ * the ceiling) when the amount rules did. They are passed on as `meta.refusal` and `meta.details`.
  */
-type ApiBody = { data?: unknown; error?: unknown; code?: unknown; refusal?: unknown } | null;
+type ApiBody = {
+  data?: unknown;
+  error?: unknown;
+  code?: unknown;
+  refusal?: unknown;
+  details?: unknown;
+} | null;
 
 async function sendClerkCommand<T = void>(
   path: string,
@@ -79,7 +86,13 @@ async function sendClerkCommand<T = void>(
             : fallback,
       status: res.status,
       errorCode: code,
-      meta: body?.refusal ? { refusal: body.refusal } : undefined,
+      meta:
+        body?.refusal || body?.details
+          ? {
+              ...(body.refusal ? { refusal: body.refusal } : {}),
+              ...(body.details ? { details: body.details } : {}),
+            }
+          : undefined,
     } as ActionResult<T>;
   }
   const data = readData?.(body);
@@ -176,11 +189,24 @@ export function clerkDisplayClearOverlay({ saleId }: { saleId: string }) {
   );
 }
 
+/** The confirmation token and the idempotency key, when the bid carries them. */
+function bidSendingFields(input: {
+  largeBidConfirmation?: string | undefined;
+  idempotencyKey?: string | undefined;
+}) {
+  return {
+    ...(input.largeBidConfirmation ? { largeBidConfirmation: input.largeBidConfirmation } : {}),
+    ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+  };
+}
+
 export function clerkPlacePaddleBid(input: {
   saleId: string;
   lotId: string;
   paddleNumber: number;
   amount: number;
+  largeBidConfirmation?: string | undefined;
+  idempotencyKey?: string | undefined;
 }) {
   return sendClerkCommand(
     "/admin/saleroom/paddle-bids",
@@ -190,6 +216,7 @@ export function clerkPlacePaddleBid(input: {
         lotId: input.lotId,
         paddleNumber: input.paddleNumber,
         amount: input.amount,
+        ...bidSendingFields(input),
       },
     },
     "Paddle bid failed",
@@ -203,6 +230,8 @@ export function clerkPlaceTelephoneBid(input: {
   buyerLegalEntityId: string;
   amount: number;
   telephoneBookingId: string;
+  largeBidConfirmation?: string | undefined;
+  idempotencyKey?: string | undefined;
 }) {
   return sendClerkCommand(
     "/admin/saleroom/telephone-bids",
@@ -213,6 +242,7 @@ export function clerkPlaceTelephoneBid(input: {
         buyerLegalEntityId: input.buyerLegalEntityId,
         amount: input.amount,
         telephoneBookingId: input.telephoneBookingId,
+        ...bidSendingFields(input),
       },
     },
     "Telephone bid failed",
