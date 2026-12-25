@@ -1,3 +1,4 @@
+import { lotViewerCaption } from "@/components/artwork-viewer/lot-viewer-caption";
 import { LotDetails } from "@/components/lot-page/lot-details";
 import { LotIdentity } from "@/components/lot-page/lot-identity";
 import { LotMedia } from "@/components/lot-page/lot-media/lot-media";
@@ -35,6 +36,12 @@ export function WithdrawnLotPage({ data, now }: { data: WithdrawnLotPageData; no
             <div className="grid gap-6 pb-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-14">
               <LotMedia
                 title={lot.title}
+                caption={lotViewerCaption({
+                  title: lot.title,
+                  artist: artist?.name,
+                  medium: lot.medium,
+                  dimensions: lot.dimensions,
+                })}
                 images={toGalleryImages(
                   lot.images,
                   lotImageAlts(lot, artist?.name),

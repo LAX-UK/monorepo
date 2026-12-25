@@ -1,3 +1,4 @@
+import { viewerIntent } from "@/components/artwork-viewer/viewer-intent";
 import { MediaImage } from "@/components/ui/media-image";
 import type { LotPageView } from "@/lib/lot-page/build-lot-page-view";
 import {
@@ -130,7 +131,8 @@ type QuickLookBodyProps = {
   deckDirection: DeckDirection;
   imageIndex: number;
   onImageIndexChange: (index: number) => void;
-  onHeroClick: () => void;
+  /** Opens the full-screen viewer, growing from the hero picture. */
+  onHeroClick: (hero: HTMLElement) => void;
   deckNav?: ReactNode;
 };
 
@@ -180,9 +182,12 @@ export function QuickLookBody({
         <Button
           type="button"
           variant="ghost"
-          onClick={onHeroClick}
+          onClick={(event) =>
+            onHeroClick(event.currentTarget.querySelector("img") ?? event.currentTarget)
+          }
+          {...viewerIntent}
           className="absolute inset-0 z-0 h-full min-h-0 w-full cursor-zoom-in rounded-none border-0 p-0 in-data-[lax-density=client]:px-0 hover:bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-0 focus-visible:ring-offset-0"
-          aria-label={`Expand image for ${vm.title}`}
+          aria-label={`View larger, ${vm.title}`}
         >
           <MediaImage
             key={`${vm.id}-${heroSrc ?? "empty"}`}

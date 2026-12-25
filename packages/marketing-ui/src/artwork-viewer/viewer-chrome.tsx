@@ -125,6 +125,10 @@ export function ViewerChrome({
   onSelect,
 }: ViewerChromeProps) {
   const many = slides.length > 1;
+  // One caption at a time: a picture's own replaces the work's, it never sits beside it.
+  const slide = slides[index];
+  const own = slide && slide.kind !== "wall" ? slide.caption : undefined;
+  const shown: ViewerCaptionData = own ? { title: own } : caption;
   const actions = { zoomed, zoomCapability, hasWall, onWall, onZoomToggle, onWallToggle };
   const hasActions = zoomCapability !== "none" || hasWall;
   return (
@@ -191,7 +195,7 @@ export function ViewerChrome({
         data-viewer-bottom=""
         className="pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 bg-[color-mix(in_srgb,var(--lax-canvas)_88%,transparent)] pt-3 pb-[max(1rem,env(safe-area-inset-bottom,0px))] md:pb-6"
       >
-        <ViewerCaption caption={caption} />
+        <ViewerCaption caption={shown} />
         {hasActions ? <ViewerActions {...actions} className="md:hidden" /> : null}
         {many ? <ViewerStrip slides={slides} index={index} onSelect={onSelect} /> : null}
       </div>

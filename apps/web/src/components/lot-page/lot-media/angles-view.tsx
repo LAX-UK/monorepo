@@ -60,13 +60,16 @@ export function AnglesView({
         {fill ? (
           <Button
             variant="ghost"
-            onClick={() => onOpenViewer()}
+            onClick={(event) => onOpenViewer(undefined, event.currentTarget)}
             aria-haspopup="dialog"
             aria-label={`Zoom in on ${title}`}
             className="absolute inset-0 size-full cursor-zoom-in rounded-none p-0 hover:bg-transparent md:rounded-xl"
           />
         ) : null}
-        <ViewerButton onClick={() => onOpenViewer()} zoom={fill} />
+        <ViewerButton
+          onClick={(event) => onOpenViewer(undefined, event.currentTarget)}
+          zoom={fill}
+        />
       </div>
       <LotMediaStrip
         images={images}

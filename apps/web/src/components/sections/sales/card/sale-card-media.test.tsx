@@ -75,7 +75,7 @@ describe("SaleCardMedia", () => {
     );
     const roots = container.querySelectorAll(".lax-card");
     expect(roots.length).toBe(1);
-    expect(roots[0]).toHaveClass("aspect-[16/10]");
+    expect(roots[0]).toHaveClass("aspect-[4/3]");
     expect(roots[0]).toHaveClass("shrink-0");
     expect(roots[0]).toHaveClass("max-h-[11rem]");
     expect(container.querySelector("[data-overlay-resolved]")).toBeInTheDocument();

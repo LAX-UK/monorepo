@@ -17,8 +17,8 @@ const ROOT_SHELL = "lax-card relative overflow-hidden bg-surface-container";
 
 function layoutClass(layout: SaleCardMediaProps["layout"]) {
   return layout === "featured"
-    ? "aspect-[16/10] w-full lg:aspect-[16/9]"
-    : "aspect-[16/10] w-full shrink-0 md:aspect-auto md:h-[180px] md:w-[36%] md:max-w-[300px] lg:h-[220px] lg:w-[38%] lg:max-w-[340px]";
+    ? "aspect-[4/3] w-full"
+    : "aspect-[4/3] w-full shrink-0 md:aspect-auto md:h-[180px] md:w-[36%] md:max-w-[300px] lg:h-[220px] lg:w-[38%] lg:max-w-[340px]";
 }
 
 function MediaImageBlock({

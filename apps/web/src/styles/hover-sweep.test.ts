@@ -111,10 +111,7 @@ describe("hover sweep (hover-sweep.css)", () => {
 const LITERAL_CLASS =
   /(?<![\w-])(?:duration-(?:\d+|\[\d[^\]]*\]|\[var\(--lax-motion-(?:hover|enter)\)\])|(?:motion-safe:)?ease-(?:in|out|in-out|linear)|ease-\[var\(--lax-ease-out\)\])(?![\w-])/g;
 
-const KEPT_LITERALS: Record<string, string[]> = {
-  // A 1s hero cross-fade between photos: an editorial reveal, not a hover or an enter.
-  "components/gallery/parts/gallery-hero.tsx": ["duration-1000", "duration-1000"],
-};
+const KEPT_LITERALS: Record<string, string[]> = {};
 
 describe("literal durations on the public site", () => {
   it("has none outside the kept list (Bid admin and its staff tools are the staff sweep)", () => {
