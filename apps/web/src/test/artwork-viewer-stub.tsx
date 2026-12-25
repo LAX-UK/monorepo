@@ -1,4 +1,4 @@
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { useCallback, useMemo, useState } from "react";
 import { vi } from "vitest";
 
