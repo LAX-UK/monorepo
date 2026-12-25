@@ -1,3 +1,4 @@
+import { parseMoneyToMinorUnits } from "@auction/domain";
 import { z } from "zod";
 
 /** A reason for a ceiling change: 3 to 500 characters, the same bounds as a staff role change. */
@@ -15,7 +16,7 @@ const amount = z
   .string()
   .trim()
   .regex(/^\d{1,15}(\.\d{1,2})?$/, "Enter an amount in pounds, with at most two decimals.")
-  .refine((value) => Number.parseFloat(value) > 0, "Enter an amount above zero.");
+  .refine((value) => parseMoneyToMinorUnits(value) > 0n, "Enter an amount above zero.");
 
 /** `PUT /admin/lots/:lotId/bid-ceiling` and `PUT /admin/sales/:saleId/bid-ceiling`. `null` clears the override. */
 export const bidCeilingOverrideBodySchema = z

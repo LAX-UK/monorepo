@@ -36,6 +36,20 @@ describe("assertPricesWithinCeiling", () => {
     expect(result.isOk()).toBe(true);
   });
 
+  it("fails loudly outside tests when the ceiling store is not wired", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      await expect(
+        assertPricesWithinCeiling(
+          { bidCeilings: null },
+          { saleId: null, prices: { startingPrice: "10.00" } },
+        ),
+      ).rejects.toThrow(/not wired/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it.each([
     ["startingPrice", "The starting price"],
     ["reservePrice", "The reserve price"],

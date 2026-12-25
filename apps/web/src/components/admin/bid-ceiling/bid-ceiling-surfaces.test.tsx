@@ -87,12 +87,15 @@ describe("LotBidCeilingField (lot form, Bidding section)", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows nothing when the ceiling could not be read", () => {
-    const { container } = as(
-      [SALES_ACCESS],
-      <LotBidCeilingField lotId="lot-1" view={null} inSale />,
-    );
-    expect(container).toBeEmptyDOMElement();
+  it("hides the Optional tag on the read-only field", () => {
+    as([], <LotBidCeilingField lotId="lot-1" view={VIEW} inSale />);
+    expect(screen.queryByText("Optional")).not.toBeInTheDocument();
+  });
+
+  it("shows a warning notice with Try again when the ceiling could not be read", () => {
+    as([SALES_ACCESS], <LotBidCeilingField lotId="lot-1" view={null} inSale />);
+    expect(screen.getByText("The ceiling could not load")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });
 
@@ -117,9 +120,10 @@ describe("SaleBiddingPanel (sale Overview)", () => {
     expect(screen.queryByRole("button", { name: "Change ceiling" })).not.toBeInTheDocument();
   });
 
-  it("is left out when the ceiling could not be read", () => {
-    const { container } = as([SALES_ACCESS], <SaleBiddingPanel saleId="sale-1" view={null} />);
-    expect(container).toBeEmptyDOMElement();
+  it("shows a warning notice with Try again when the ceiling could not be read", () => {
+    as([SALES_ACCESS], <SaleBiddingPanel saleId="sale-1" view={null} />);
+    expect(screen.getByText("The ceiling could not load")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });
 

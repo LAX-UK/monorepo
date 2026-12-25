@@ -1,5 +1,6 @@
 "use client";
 
+import { CeilingLoadNotice } from "@/components/admin/bid-ceiling/ceiling-load-notice";
 import { ChangeCeilingSheet } from "@/components/admin/bid-ceiling/change-ceiling-sheet";
 import {
   CEILING_COPY,
@@ -14,7 +15,7 @@ import { useState } from "react";
 
 type Props = {
   saleId: string;
-  /** The sale's ceiling as it stands; null when it could not be read (the panel is left out). */
+  /** The sale's ceiling as it stands; null when it could not be read (a notice with Try again stands in). */
   view: BidCeilingView | null;
 };
 
@@ -26,7 +27,7 @@ export function SaleBiddingPanel({ saleId, view }: Props) {
   const router = useRouter();
   const canChange = useStaffCan(SALES_ACCESS);
   const [open, setOpen] = useState(false);
-  if (!view) return null;
+  if (!view) return <CeilingLoadNotice subject="sale" />;
 
   return (
     <Section

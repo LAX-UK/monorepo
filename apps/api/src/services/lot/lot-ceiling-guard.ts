@@ -35,8 +35,7 @@ const positive = (amount: string | null | undefined): amount is string => {
 /**
  * Refuses a starting price, reserve, buy-now price or high estimate above the lot's effective bid
  * ceiling, naming the ceiling and who can raise it (docs/design/bid-limits.md, "Configuration").
- * The ceiling is the larger of the sale's (or the platform's) and the lot's own. Not wired (tests,
- * other apps): nothing is refused. Only the fields passed are checked, so a lot saved above the
+ * The ceiling is the larger of the sale's (or the platform's) and the lot's own. Not wired: nothing is refused in tests; elsewhere it throws. Only the fields passed are checked, so a lot saved above the
  * ceiling before it existed can still be edited until one of those fields is changed.
  */
 export async function assertPricesWithinCeiling(
@@ -44,9 +43,13 @@ export async function assertPricesWithinCeiling(
   input: { lotId?: string | undefined; saleId: string | null | undefined; prices: LotPriceFields },
 ): Promise<Result<void, LotError>> {
   const store = deps.bidCeilings;
-  if (!store) return ok(undefined);
   const checked = ORDER.filter((key) => positive(input.prices[key]));
   if (checked.length === 0) return ok(undefined);
+  if (!store) {
+    // Tests build the service without the store; anywhere else a missing one is a wiring bug.
+    if (process.env.NODE_ENV === "test") return ok(undefined);
+    throw new Error("assertPricesWithinCeiling: bidCeilings is not wired");
+  }
 
   const [lotView, base] = await Promise.all([
     input.lotId ? store.viewLot(input.lotId) : Promise.resolve(null),

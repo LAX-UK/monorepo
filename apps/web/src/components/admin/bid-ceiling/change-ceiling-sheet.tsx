@@ -12,6 +12,7 @@ import {
   type BidCeilingTarget,
   changeBidCeilingAction,
 } from "@/lib/admin/bid-ceiling/bid-ceiling.actions";
+import { parseMoneyToMinorUnits } from "@auction/domain";
 import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { moneyFieldText } from "@/lib/forms/money-field";
 import { notify } from "@/lib/ui/notify";
@@ -48,8 +49,7 @@ type Props = {
 
 function penceOf(amount: string | null): number | null {
   if (!amount) return null;
-  const [whole = "0", frac = ""] = amount.split(".");
-  return Number(whole) * 100 + Number(`${frac}00`.slice(0, 2));
+  return Number(parseMoneyToMinorUnits(amount));
 }
 
 /**
@@ -160,7 +160,9 @@ export function ChangeCeilingSheet({
           if (!next) reset();
         }}
         title={platform ? "Change default bid ceiling" : "Change bid ceiling"}
-        description={`It is ${ceilingMoney(view.effective)} now. A change can only raise it${platform ? ", except for the platform default" : ""}, and needs a reason.`}
+        description={platform
+          ? `It is ${ceilingMoney(view.effective)} now. Changes need a reason.`
+          : `It is ${ceilingMoney(view.effective)} now. A change can only raise it, and needs a reason.`}
         submitLabel={CEILING_COPY.saveLabel}
         pending={pending}
         onSubmit={submit}

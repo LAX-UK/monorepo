@@ -22,6 +22,7 @@ export type BidCeilingSettingsDeps = {
 const NOT_FOUND = {
   lot: "We couldn't find that lot.",
   sale: "We couldn't find that sale.",
+  platform: "We couldn't find that setting.",
 } as const;
 
 /** The three places a bid ceiling is kept, and the one audited way to change each. */
@@ -66,7 +67,7 @@ export class BidCeilingSettingsService implements IBidCeilingSettingsService {
       userId: actor.userId,
       record: (tx, change) => this.record(tx, actor, change, body.reason),
     });
-    return this.answer(outcome, "sale");
+    return this.answer(outcome, "platform");
   }
 
   private answer(

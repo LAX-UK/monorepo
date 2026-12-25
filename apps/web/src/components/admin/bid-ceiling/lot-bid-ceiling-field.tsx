@@ -1,5 +1,6 @@
 "use client";
 
+import { CeilingLoadNotice } from "@/components/admin/bid-ceiling/ceiling-load-notice";
 import { ChangeCeilingSheet } from "@/components/admin/bid-ceiling/change-ceiling-sheet";
 import { StaffMoneyField } from "@/components/admin/forms/staff-form-fields";
 import { CEILING_COPY, lotCeilingHint } from "@/lib/admin/bid-ceiling/bid-ceiling-copy";
@@ -14,7 +15,7 @@ const FORM_ID = "lot-bid-ceiling";
 
 type Props = {
   lotId: string;
-  /** The lot's ceiling as it stands; null when it could not be read (nothing is shown then). */
+  /** The lot's ceiling as it stands; null when it could not be read (a notice with Try again is shown then). */
   view: BidCeilingView | null;
   /** Whether the lot is in a sale; a lot outside one falls back to the platform default. */
   inSale: boolean;
@@ -35,7 +36,7 @@ export function LotBidCeilingField({ lotId, view, inSale }: Props) {
     // Someone who cannot change it reads the ceiling that applies, not an empty field.
     defaultValues: { bidCeiling: (canEdit ? view?.override : view?.effective) ?? "" },
   });
-  if (!view) return null;
+  if (!view) return <CeilingLoadNotice subject="lot" />;
   const typed = form.watch("bidCeiling");
   const changed = typed !== (view.override ?? "");
   const hint = canEdit
@@ -50,7 +51,7 @@ export function LotBidCeilingField({ lotId, view, inSale }: Props) {
         formId={FORM_ID}
         label={CEILING_COPY.label}
         description={hint}
-        optional
+        optional={canEdit}
         disabled={!canEdit}
       />
       {canEdit ? (
