@@ -136,8 +136,11 @@ export function useBidDialog(input: UseBidDialogInput): BidDialogController {
     if (amount === null) return;
     // A yes is about one exact amount: a check for any other amount is dropped and worked out again.
     let check = current.check;
+    // Dropping the check is a change to what is sent, so it is a new attempt and a new key.
+    let attempt = current.attempt;
     if (check && !moneyEq(check.amount, amount)) {
       check = null;
+      attempt += 1;
       dispatch({ type: "changed_amount" });
     }
     // An amount far above the estimate is checked with the bidder before anything is sent. The
@@ -166,9 +169,8 @@ export function useBidDialog(input: UseBidDialogInput): BidDialogController {
     };
     // One attempt, one key: the resend with the server's token carries the key of the first send, so
     // a lost answer is replayed by the server instead of asking for a second yes.
-    const idempotencyKey = keyFor(current.attempt);
+    const idempotencyKey = keyFor(attempt);
     const token = check?.token ?? undefined;
-    let sentToken = token !== undefined;
     /** The check to keep if the answer never arrives: it holds the token the resend carried. */
     let keptCheck: LargeBidCheck | null = check;
     let outcome = await submitter.submit({
@@ -187,7 +189,6 @@ export function useBidDialog(input: UseBidDialogInput): BidDialogController {
     ) {
       const { confirmationToken, amount: askedAmount } = asked.refusal.details;
       if (confirmationToken && askedAmount && moneyEq(askedAmount, check.amount)) {
-        sentToken = true;
         keptCheck = { ...check, token: confirmationToken };
         outcome = await submitter.submit({
           ...submission,
@@ -206,7 +207,13 @@ export function useBidDialog(input: UseBidDialogInput): BidDialogController {
       });
       return;
     }
-    dispatch({ type: "failed", failure: outcome.failure, ladder, sentToken, check: keptCheck });
+    dispatch({
+      type: "failed",
+      failure: outcome.failure,
+      ladder,
+      sentToken: keptCheck?.token != null,
+      check: keptCheck,
+    });
   }, [
     view.confirm.kind,
     view.amount,

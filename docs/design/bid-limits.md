@@ -224,6 +224,8 @@ A token that fails any of these gets `large_bid_confirmation_invalid` (409), wit
 
 **Why not a boolean flag.** A boolean `confirmed: true` is trivial to send from a script, and an old client can keep sending it forever. The token proves that this person was shown this amount for this lot in the last ten minutes, and it cannot be replayed. The existing idempotency key (`Idempotency-Key`, `place-bid-idempotency.ts`) still collapses transport retries of the same request. A retry of a committed bid returns the stored result and does not touch the token again.
 
+**After a lost answer.** The promise that the bidder is not asked a second time covers the open-lot place-bid path: the dialog keeps the yes, the token and the idempotency key, so "Try again" resends the same request and the server replays what it did. The scheduled-maximum path (absentee schedule) may ask again after a lost answer. That has no money effect: the maximum is replaced by the new one and never doubled. Tracked as a follow-up.
+
 **Stale threshold.** The token is about the amount, not the threshold. When the reference rises between the refusal and the retry (a new bid, or a raised estimate) and the amount is no longer "large", no token is needed and any token is ignored. When the amount is still large, the token is valid only if it is for the same amount.
 
 ### Shadow mode

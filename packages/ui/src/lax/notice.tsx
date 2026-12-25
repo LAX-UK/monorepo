@@ -49,7 +49,6 @@ export function Notice({
   actions,
   alert = false,
   quiet = false,
-  actionsPlacement,
   className,
   ...rest
 }: Omit<React.HTMLAttributes<HTMLDivElement>, "title" | "role" | "children"> & {
@@ -66,13 +65,6 @@ export function Notice({
    * would otherwise be read out on every keystroke. Announce it separately once typing settles.
    */
   quiet?: boolean;
-  /**
-   * Where the actions sit once the notice is wide enough for a row. `beside` (the default, also when left out) puts them
-   * to the right of the text from the `sm` viewport up. `below` keeps them under the text, indented
-   * to line up with it, at every width: for a notice inside a narrow container (a dialog), where the
-   * viewport says nothing about the room the notice has.
-   */
-  actionsPlacement?: "beside" | "below";
   className?: string;
 }) {
   const { box, icon, Icon } = toneClass[tone];
@@ -84,8 +76,7 @@ export function Notice({
       aria-labelledby={titleId}
       data-tone={tone}
       className={cn(
-        "flex flex-col gap-3 rounded-lax-card border px-3 py-2.5 text-lax-ui",
-        actionsPlacement !== "below" && "sm:flex-row sm:items-center",
+        "flex flex-col gap-3 rounded-lax-card border px-3 py-2.5 text-lax-ui sm:flex-row sm:items-center",
         "in-data-[lax-density=client]:p-4",
         box,
         className,
@@ -104,12 +95,7 @@ export function Notice({
         </div>
       </div>
       {actions ? (
-        <div
-          className={cn(
-            "flex shrink-0 items-center gap-2 pl-6 in-data-[lax-density=client]:pl-7",
-            actionsPlacement !== "below" && "sm:pl-0 sm:in-data-[lax-density=client]:pl-0",
-          )}
-        >
+        <div className="flex shrink-0 items-center gap-2 pl-6 sm:pl-0 in-data-[lax-density=client]:pl-7 sm:in-data-[lax-density=client]:pl-0">
           {actions}
         </div>
       ) : null}

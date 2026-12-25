@@ -7,6 +7,7 @@ import {
   type BidDialogViewInput,
   buildBidDialogView,
 } from "@/lib/lot-page/bid-dialog/bid-dialog-view";
+import { largeBidCheckFor } from "@auction/domain";
 import { describe, expect, it } from "vitest";
 
 const money = (amount: string) => `£${Number(amount).toLocaleString("en-GB")}`;
@@ -184,6 +185,31 @@ describe("bid dialog view", () => {
     const view = buildBidDialogView(input(state));
     expect(view.notice?.title).toBe("We couldn't confirm your bid");
     expect(view.confirm).toEqual({ kind: "retry", label: "Try again" });
+  });
+
+  it("keeps the check out of sight while a lost answer is resent", () => {
+    const check = largeBidCheckFor({
+      amount: "125000.00",
+      nextBid: "7250.00",
+      startingPrice: "7000.00",
+      estimateHigh: "9000.00",
+    });
+    if (!check) throw new Error("expected a check");
+    const lost = reduceBidDialog(reduceBidDialog(idle(), { type: "asked_check", check }), {
+      type: "failed",
+      failure: { kind: "unreachable" },
+      ladder,
+      check,
+    });
+    expect(buildBidDialogView(input(lost)).check).toBeNull();
+    const resending = reduceBidDialog(lost, { type: "submitted" });
+    expect(resending.phase).toBe("submitting");
+    expect(buildBidDialogView(input(resending)).check).toBeNull();
+    // A first send of a yes just given keeps the check on screen, as the bidder saw it.
+    const first = reduceBidDialog(reduceBidDialog(idle(), { type: "asked_check", check }), {
+      type: "submitted",
+    });
+    expect(buildBidDialogView(input(first)).check).not.toBeNull();
   });
 
   it("leaves only Close when the lot has closed", () => {

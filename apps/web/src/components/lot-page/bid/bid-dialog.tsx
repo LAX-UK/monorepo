@@ -39,7 +39,7 @@ export type LotBidDialogProps = Omit<UseBidDialogInput, "start" | "onPlaced"> & 
  * press does not confirm. The same words go through the page's live region.
  */
 function CheckStep({ check }: { check: BidDialogCheck }) {
-  const ref = useRef<HTMLFieldSetElement | null>(null);
+  const titleRef = useRef<HTMLSpanElement | null>(null);
   const bodyId = useId();
   const announce = useAnnounce();
   const announcement = [check.title, check.expiredLine, check.body, check.consequence]
@@ -48,23 +48,24 @@ function CheckStep({ check }: { check: BidDialogCheck }) {
   // The parent keys this step on the check, so a re-ask is a new step with a new focus and voice.
   // biome-ignore lint/correctness/useExhaustiveDependencies: said and focused once per step.
   useEffect(() => {
-    const title = ref.current?.querySelector<HTMLElement>("h3");
-    title?.setAttribute("tabindex", "-1");
-    title?.focus();
+    titleRef.current?.focus();
     announce(announcement);
   }, []);
   return (
     <fieldset
-      ref={ref}
       aria-label={check.title}
       aria-describedby={bodyId}
-      className="m-0 min-w-0 border-0 p-0 [&_h3]:rounded-lax-card [&_h3]:outline-none [&_h3:focus-visible]:outline-2 [&_h3:focus-visible]:outline-offset-2 [&_h3:focus-visible]:outline-lax-focus"
+      className="m-0 min-w-0 border-0 p-0"
     >
       <Notice
         tone="warning"
         titleAs="h3"
         title={
-          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span
+            ref={titleRef}
+            tabIndex={-1}
+            className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lax-card outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus"
+          >
             <span>{check.title}</span>
             <span className="tabular-nums">{check.amountLabel}</span>
           </span>

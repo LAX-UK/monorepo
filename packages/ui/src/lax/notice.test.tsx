@@ -53,33 +53,4 @@ describe("Notice", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Heads a section" })).toBeVisible();
     expect(screen.getByRole("status")).toHaveAccessibleName("Heads a section");
   });
-
-  describe("actionsPlacement", () => {
-    const actions = <button type="button">Contact</button>;
-
-    it("puts the actions beside the text from the sm width by default", () => {
-      render(
-        <Notice title="Heads up" actions={actions}>
-          Detail.
-        </Notice>,
-      );
-      const notice = screen.getByRole("status");
-      expect(notice.className).toContain("sm:flex-row");
-      expect(screen.getByRole("button").parentElement?.className).toContain("sm:pl-0");
-    });
-
-    it("keeps the actions below the text, under the icon's indent, at every width", () => {
-      render(
-        <Notice title="Heads up" actions={actions} actionsPlacement="below">
-          Detail.
-        </Notice>,
-      );
-      const notice = screen.getByRole("status");
-      expect(notice.className).toContain("flex-col");
-      expect(notice.className).not.toContain("sm:flex-row");
-      const group = screen.getByRole("button").parentElement;
-      expect(group?.className).toContain("pl-6");
-      expect(group?.className).not.toContain("sm:pl-0");
-    });
-  });
 });

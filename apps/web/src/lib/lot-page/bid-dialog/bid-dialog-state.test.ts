@@ -20,6 +20,7 @@ describe("bid dialog state", () => {
       check: null,
       failure: null,
       attempt: 0,
+      resending: false,
     });
   });
 
@@ -155,6 +156,15 @@ describe("bid dialog state", () => {
       const typed = reduceBidDialog(asked(), { type: "typed", text: "1" });
       expect(typed.check).toBeNull();
       expect(reduceBidDialog(asked(), { type: "changed_amount" }).check).toBeNull();
+    });
+
+    it("takes a new attempt, so a new key, when the check is dropped", () => {
+      const before = asked();
+      const dropped = reduceBidDialog(before, { type: "changed_amount" });
+      expect(dropped.check).toBeNull();
+      expect(dropped.attempt).toBe(before.attempt + 1);
+      // With no check there is nothing to drop and nothing changes.
+      expect(reduceBidDialog(dropped, { type: "changed_amount" })).toBe(dropped);
     });
 
     it("drops the check when the next bid moves under the bidder", () => {

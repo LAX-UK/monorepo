@@ -299,6 +299,9 @@ export function buildBidDialogView(input: BidDialogViewInput): BidDialogView {
   const check =
     state.check &&
     state.phase !== "placed" &&
+    // A resend of a lost answer keeps the check out of sight, as it was behind "Try again": it
+    // would otherwise come back, take focus and be read out while the bid is already on its way.
+    !(state.phase === "submitting" && state.resending) &&
     // After a lost answer the yes stands: "Try again" resends it, without asking a second time.
     !(notice && (noticeBlocksConfirm(notice) || notice.remedy.kind === "retry"))
       ? bidDialogCheckCopy({

@@ -29,6 +29,8 @@ export type BidDialogState = {
   failure: BidFailure | null;
   /** Counts changes to what will be sent. A retry of the same bid keeps the count, and so the key. */
   attempt: number;
+  /** The bid on its way is a "Try again" of one that got no answer; the yes it holds stays out of sight. */
+  resending: boolean;
 };
 
 export type BidDialogAction =
@@ -68,6 +70,7 @@ export function openBidDialog(input: {
     check: null,
     failure: null,
     attempt: 0,
+    resending: false,
   };
 }
 
@@ -106,9 +109,17 @@ export function reduceBidDialog(state: BidDialogState, action: BidDialogAction):
     case "asked_check":
       return state.phase === "choosing" ? { ...state, check: action.check, failure: null } : state;
     case "changed_amount":
-      return state.check ? { ...state, check: null } : state;
+      // The check was for one amount; without it the next send is a different request, so a new key.
+      return state.check ? { ...state, check: null, attempt: state.attempt + 1 } : state;
     case "submitted":
-      return state.phase === "choosing" ? { ...state, phase: "submitting", failure: null } : state;
+      return state.phase === "choosing"
+        ? {
+            ...state,
+            phase: "submitting",
+            resending: state.failure?.kind === "unreachable",
+            failure: null,
+          }
+        : state;
     case "placed":
       return { ...state, phase: "placed", failure: null };
     case "failed": {
@@ -125,6 +136,7 @@ export function reduceBidDialog(state: BidDialogState, action: BidDialogAction):
           failure: null,
           check: asked,
           attempt: state.attempt + 1,
+          resending: false,
         };
       }
       const nextBid = nextBidOf(action.failure);
@@ -138,6 +150,7 @@ export function reduceBidDialog(state: BidDialogState, action: BidDialogAction):
       return {
         ...state,
         phase: "choosing",
+        resending: false,
         failure,
         // The yes (and the server's token for it) stays with a request that got no answer, so
         // trying again sends the same key and token and the server replays what it did.

@@ -362,7 +362,7 @@ describe("LotBidDialog", () => {
       expect(submitter.submit).not.toHaveBeenCalled();
       const step = await screen.findByRole("group", { name: "Check this amount" });
       const title = within(step).getByRole("heading", { name: /Check this amount/ });
-      await waitFor(() => expect(title).toHaveFocus());
+      await waitFor(() => expect(title).toContainElement(document.activeElement as HTMLElement));
       // The amount sits in the title row, in tabular figures.
       expect(within(title).getByText("£125,000")).toHaveClass("tabular-nums");
       expect(
@@ -445,6 +445,31 @@ describe("LotBidDialog", () => {
       expect(new Set(sent.map((submission) => submission.idempotencyKey)).size).toBe(1);
     });
 
+    it("does not bring the check back while Try again is sending", async () => {
+      let calls = 0;
+      let finish: (() => void) | undefined;
+      const { onPlaced } = setup(async () => {
+        calls += 1;
+        if (calls === 1)
+          return { ok: false, failure: refused("large_bid_confirm", askedDetails()) };
+        if (calls === 2) return { ok: false, failure: { kind: "unreachable" } };
+        await new Promise<void>((resolve) => {
+          finish = resolve;
+        });
+        return { ok: true, bid: null };
+      });
+      await typeLargeMaximum();
+      click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
+      click(screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" }));
+      expect(await screen.findByText("We couldn't confirm your bid")).toBeInTheDocument();
+      click(screen.getByRole("button", { name: "Try again" }));
+      await waitFor(() => expect(finish).toBeDefined());
+      // The bid is on its way: the check is not drawn, focused or read out again.
+      expect(screen.queryByRole("group", { name: "Check this amount" })).toBeNull();
+      finish?.();
+      await waitFor(() => expect(onPlaced).toHaveBeenCalled());
+    });
+
     it("shows the check the server asks for when the dialog did not expect one", async () => {
       const { submitter, onPlaced } = setup(
         async (submission) =>
@@ -521,7 +546,7 @@ describe("LotBidDialog", () => {
         { name: /Check this amount/ },
       );
       // Focus left the button that was pressed, so a double press cannot confirm straight through.
-      await waitFor(() => expect(title).toHaveFocus());
+      await waitFor(() => expect(title).toContainElement(document.activeElement as HTMLElement));
       expect(
         screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" }),
       ).not.toHaveFocus();
@@ -562,7 +587,9 @@ describe("LotBidDialog", () => {
       click(screen.getByRole("button", { name: "Confirm maximum of £125,000" }));
       const step = await screen.findByRole("group", { name: "Check this amount" });
       await waitFor(() =>
-        expect(within(step).getByRole("heading", { name: /Check this amount/ })).toHaveFocus(),
+        expect(within(step).getByRole("heading", { name: /Check this amount/ })).toContainElement(
+          document.activeElement as HTMLElement,
+        ),
       );
       expect(
         screen.getByRole("button", { name: "Yes, set £125,000 as my maximum" }),
