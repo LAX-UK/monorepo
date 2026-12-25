@@ -25,7 +25,7 @@ import { formatLotRunListLabel } from "@/lib/saleroom/sort-lots-for-run-list";
 import { deriveReserveStatus } from "@auction/domain";
 import { EnumSelect, Field, Notice, StaffButton, StatusBadge, TextInput } from "@auction/staff-ui";
 import type { Lot } from "@auction/types";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 type Props = {
   saleId: string;
@@ -117,6 +117,11 @@ export function LotOnBlockPanel({
   const currentLot = lots.find((l) => l.id === currentLotId) ?? null;
   const lotCurrency = currentLot ? lotChargeCurrency(currentLot) : PLATFORM_DEFAULT_CURRENCY;
 
+  // After a bid sent with the clerk's yes settles, focus goes back to that channel's amount field
+  // (the check that held it is gone). The field is disabled while the bid is pending, so it waits.
+  const [refocus, setRefocus] = useState<ClerkBidChannel | null>(null);
+  const onConfirmedSettled = useCallback((channel: ClerkBidChannel) => setRefocus(channel), []);
+
   const bidEntry = useClerkBidEntry<AdminPaddleRosterEntry>({
     saleId,
     currentLotId: currentLotId ?? "",
@@ -124,6 +129,8 @@ export function LotOnBlockPanel({
     minBidIncrement: currentLot?.minBidIncrement ?? "0.01",
     startingPrice: currentLot?.startingPrice,
     estimateHigh: currentLot?.marketingDetails?.estimate?.high,
+    auctionType: currentLot?.auctionType,
+    onConfirmedSettled,
     telephoneBookings,
     paddleRoster,
   });
@@ -137,6 +144,12 @@ export function LotOnBlockPanel({
       paddleInputRef.current?.focus();
     }
   }, [currentLotId]);
+
+  useEffect(() => {
+    if (refocus === null || bidEntry.pending) return;
+    (refocus === "paddle" ? paddleAmountRef : telephoneAmountRef).current?.focus();
+    setRefocus(null);
+  }, [refocus, bidEntry.pending]);
 
   if (betweenLots && sessionLive) {
     return (
@@ -179,6 +192,8 @@ export function LotOnBlockPanel({
   const onPaddleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
+      // Enter is the Place button: it does nothing the button would not do.
+      if (!bidEntry.canPlacePaddleBid || isPaused) return;
       bidEntry.placePaddleBid();
     }
   };

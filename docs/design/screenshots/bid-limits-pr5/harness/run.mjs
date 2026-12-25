@@ -21,7 +21,15 @@ const web = resolve(flag("web", join(root, "apps/web")));
 const prefix = flag("prefix", "after");
 const states = args.length
   ? args
-  : ["normal", "confirm-needed", "confirmed-sent", "above-ceiling", "lot-at-ceiling"];
+  : [
+      "normal",
+      "confirm-needed",
+      "confirmed-sent",
+      "timed-out",
+      "telephone-confirm",
+      "above-ceiling",
+      "lot-at-ceiling",
+    ];
 
 const require = createRequire(join(root, "package.json"));
 const esbuild = require("esbuild");
@@ -95,6 +103,20 @@ const steps = {
     // The live feed brings the placed bid in as the new price and leader.
     await page.evaluate(() => window.landBid("56000.00", "Paddle 142"));
     await page.getByText("Leading:").waitFor();
+  },
+  "timed-out": async (page) => {
+    await fill(page, "56000");
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Yes, enter £56,000" }).click();
+    // The token timed out: the check is asked again, with its line.
+    await page.getByText("This check timed out.").waitFor();
+  },
+  "telephone-confirm": async (page) => {
+    await page.getByRole("combobox", { name: "Telephone line" }).click();
+    await page.getByRole("option", { name: "Tel buyer" }).click();
+    await page.locator("#telephone-bid-amount-sale-1").fill("56000");
+    await page.getByRole("button", { name: "Place telephone bid" }).click();
+    await page.getByRole("status", { name: /more than ten times/ }).waitFor();
   },
   "above-ceiling": async (page) => {
     await fill(page, "150000000");

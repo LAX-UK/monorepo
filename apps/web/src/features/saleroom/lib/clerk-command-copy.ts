@@ -19,6 +19,10 @@ const RAISE_THROUGH_OWNERS =
  */
 export const CLERK_BID_REFUSAL_COPY = {
   title: (bidder: string, amount: string) => `${bidder}'s bid of ${amount} wasn't placed`,
+  /** For a refusal whose body says the amount, or that is not about a limit. */
+  titleWithoutAmount: (bidder: string) => `${bidder}'s bid wasn't placed`,
+  /** A definite refusal that came with no words of its own. */
+  generic: "The bid was refused. Nothing was placed.",
   /** The telephone bidder, when the booking has no name. */
   unnamedTelephoneBidder: "The telephone bidder",
   room: (available: string) => `They can bid up to ${available} on this lot.`,

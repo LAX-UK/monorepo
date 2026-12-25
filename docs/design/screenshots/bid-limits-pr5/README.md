@@ -26,6 +26,9 @@ Each state is reached the way a clerk reaches it: paddle 142 and an amount typed
   Place button, with "Yes, enter £56,000" and "Change amount".
 - `confirmed-sent`: the clerk says yes; the server gives its token, the bid goes through, the form
   clears and the room's price moves to £56,000. (The toast is not drawn by the harness.)
+- `timed-out`: the clerk says yes, but the server's token has timed out, so the check is asked
+  again with "This check timed out. Look at the amount again and confirm it." under the warning.
+- `telephone-confirm`: the same check under the telephone form: line "Tel buyer", £56,000.
 - `above-ceiling`: £150,000,000. The console does not know the ceiling, so it asks first, as the
   bidder's dialog does; after the yes the server refuses it.
 - `lot-at-ceiling`: the next bid is itself over the ceiling, so the server refuses an ordinary bid.

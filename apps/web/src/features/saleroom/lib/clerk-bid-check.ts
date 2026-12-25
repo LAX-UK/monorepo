@@ -1,5 +1,5 @@
 import { CLERK_BID_CHECK_COPY } from "@/features/saleroom/lib/clerk-command-copy";
-import { formatSaleroomMoney } from "@/features/saleroom/lib/format-saleroom-money";
+import { formatLotMoney } from "@/lib/lot-page/lot-money";
 import {
   type LargeBidCheck,
   largeBidCheckFor,
@@ -24,9 +24,13 @@ export function poundsToMoneyString(pounds: number): string {
   return minorUnitsToMoneyString(BigInt(Math.round(pounds * 100)));
 }
 
-/** The money as the design writes it in the console: whole pounds carry no pence. */
+/**
+ * The money as the design writes it in the console: whole pounds carry no pence. It is the lot
+ * page's formatter (`formatMoneyMajor` is the email package's: it has no whole-pounds form and the
+ * web app does not depend on it).
+ */
 export function formatClerkAmount(amount: string | number, currency: string): string {
-  return formatSaleroomMoney(amount, currency).replace(/\.00$/, "");
+  return formatLotMoney(typeof amount === "number" ? amount.toFixed(2) : amount, currency);
 }
 
 /**
@@ -71,8 +75,6 @@ export type ClerkBidCheckView = {
   expiredLine: string | null;
   confirmLabel: string;
   changeLabel: string;
-  /** Everything said at once, for the polite live region. */
-  announcement: string;
 };
 
 export function clerkBidCheckView(check: LargeBidCheck, currency: string): ClerkBidCheckView {
@@ -89,6 +91,5 @@ export function clerkBidCheckView(check: LargeBidCheck, currency: string): Clerk
     expiredLine,
     confirmLabel: CLERK_BID_CHECK_COPY.confirm(money(check.amount)),
     changeLabel: CLERK_BID_CHECK_COPY.change,
-    announcement: [expiredLine, message].filter(Boolean).join(" "),
   };
 }

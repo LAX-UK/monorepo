@@ -7,7 +7,15 @@ import {
   poundsToMoneyString,
 } from "@/features/saleroom/lib/clerk-bid-check";
 import {
+  type ClerkBidChannel,
+  type ClerkBidCheckState,
+  type ClerkBidLimitRefusalState,
+  initialClerkBidEntryState,
+  reduceClerkBidEntry,
+} from "@/features/saleroom/lib/clerk-bid-entry-state";
+import {
   type ClerkBidLimitRefusal,
+  isDefiniteBidRefusalCode,
   readClerkBidLimitRefusal,
 } from "@/features/saleroom/lib/clerk-bid-refusal";
 import { CLERK_BID_REFUSAL_COPY } from "@/features/saleroom/lib/clerk-command-copy";
@@ -28,16 +36,20 @@ import {
 import type { ClerkBidEntryState } from "@/features/saleroom/types/staff-saleroom.vm";
 import type { AdminTelephoneBookingRow } from "@/lib/data/http/admin.server";
 import { notify } from "@/lib/ui/notify";
-import { type LargeBidCheck, moneyEq } from "@auction/domain";
+import { type LargeBidCheck, moneyEq, nextBidAmount } from "@auction/domain";
+import type { LotAuctionType } from "@auction/types";
 import {
   useCallback,
   useContext,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
   useTransition,
 } from "react";
+
+export type { ClerkBidChannel, ClerkBidCheckState, ClerkBidLimitRefusalState };
 
 export type ClerkBidActionResult =
   | { ok: true }
@@ -47,26 +59,9 @@ export type ClerkBidActionResult =
       refusal?: ClerkBidLimitRefusal | null;
       /** The server asks the clerk to check this amount, and gives its token for it. */
       check?: LargeBidCheck | null;
+      /** The API refused the bid outright with a code the console knows: nothing was placed. */
+      definite?: boolean;
     };
-
-export type ClerkBidChannel = "paddle" | "telephone";
-
-/** A bid a limit refused, shown by its form until the clerk changes that bid. */
-export type ClerkBidLimitRefusalState = {
-  channel: ClerkBidChannel;
-  refusal: ClerkBidLimitRefusal;
-  /** "Paddle 142", or the telephone bidder's name. */
-  bidder: string;
-  amount: number;
-};
-
-/** A bid the clerk said yes to, ready to wait at its form until the clerk answers. */
-export type ClerkBidCheckState = {
-  channel: ClerkBidChannel;
-  bidder: string;
-  amount: number;
-  check: LargeBidCheck;
-};
 
 /** What goes with a bid beyond its amount: the server's token, and the key of this attempt. */
 type BidSending = {
@@ -101,6 +96,10 @@ type Options<T extends SaleroomRegisteredPaddle = SaleroomRegisteredPaddle> = {
   /** With the high estimate, lets the console ask for the check before the first send. */
   startingPrice?: string | null | undefined;
   estimateHigh?: string | null | undefined;
+  /** With the starting price, gives the lot's next bid by the server's own rule (`nextBidAmount`). */
+  auctionType?: LotAuctionType | undefined;
+  /** Called once a bid sent after the clerk's yes has settled and its check is gone: the console returns focus to the amount. */
+  onConfirmedSettled?: (channel: ClerkBidChannel) => void;
   telephoneBookings: AdminTelephoneBookingRow[];
   paddleRoster?: readonly T[];
   validatePaddleRegistration?: PaddleRegistrationValidator;
@@ -119,7 +118,8 @@ function failedBid(
   return {
     ok: false,
     error: result.error,
-    refusal: readClerkBidLimitRefusal(result.meta?.refusal, result.errorCode),
+    refusal: readClerkBidLimitRefusal(result.meta?.refusal, result.errorCode, details),
+    definite: isDefiniteBidRefusalCode(result.errorCode),
     check: clerkBidCheckFromAnswer(result.errorCode, details, sentToken),
   };
 }
@@ -148,6 +148,8 @@ export function useClerkBidEntry<T extends SaleroomRegisteredPaddle = SaleroomRe
   minBidIncrement,
   startingPrice = null,
   estimateHigh = null,
+  auctionType,
+  onConfirmedSettled,
   telephoneBookings,
   paddleRoster = [],
   validatePaddleRegistration: validatePaddleRegistrationOverride,
@@ -162,32 +164,38 @@ export function useClerkBidEntry<T extends SaleroomRegisteredPaddle = SaleroomRe
     bookingId: "",
   });
   const [pending, startTransition] = useTransition();
-  const [limitRefusal, setLimitRefusal] = useState<ClerkBidLimitRefusalState | null>(null);
-  // A limit refusal is a definite answer: nothing was placed. It stays by its form, with the
-  // limit and what to do, until the clerk changes that bid, places another or the lot moves on.
-  // Clearing it when a bid is placed means a repeat refusal mounts a fresh alert, so screen
-  // readers announce it again.
-
-  // An amount far above what the lot is expected to make waits at its form for the clerk's yes.
-  const [pendingCheck, setPendingCheck] = useState<ClerkBidCheckState | null>(null);
-  // One key for as long as the bid being sent is unchanged. Any change to what will be sent (the
-  // amount, the paddle, the line, a check asked afresh) makes the next send a new bid with a new key.
-  const keyRef = useRef<string | null>(null);
-  const newAttempt = useCallback(() => {
-    keyRef.current = null;
-  }, []);
-  const keyForSend = useCallback((): string => {
-    keyRef.current ??= newKey();
-    return keyRef.current;
-  }, [newKey]);
-  // The clerk changed what will be sent: the refusal and the check about the old bid no longer apply.
+  // The check, the refusal and each channel's attempt (and so its idempotency key) live in a pure
+  // reducer. A refusal is a definite answer: nothing was placed. It stays by its form until the
+  // clerk changes that bid, places another or the lot moves on. Clearing it when a bid is placed
+  // means a repeat refusal mounts a fresh alert, so screen readers announce it again.
+  const [entry, dispatch] = useReducer(
+    reduceClerkBidEntry,
+    currentLotId,
+    initialClerkBidEntryState,
+  );
+  const { limitRefusal, check: pendingCheck } = entry;
+  // What an answer that arrives later needs to know: the lot on the block now, and the newest state.
+  const lotRef = useRef(currentLotId);
+  lotRef.current = currentLotId;
+  const entryRef = useRef(entry);
+  entryRef.current = entry;
+  // Set the moment a bid goes out, before React shows `pending`, so a second press cannot follow it.
+  const sendingRef = useRef(false);
   const changedEntry = useCallback(
-    (channel: ClerkBidChannel) => {
-      setLimitRefusal((prev) => (prev?.channel === channel ? null : prev));
-      setPendingCheck((prev) => (prev?.channel === channel ? null : prev));
-      newAttempt();
+    (channel: ClerkBidChannel) => dispatch({ type: "entry_changed", channel }),
+    [],
+  );
+  /** The key of this channel's attempt: made once, and kept until the bid changes or is answered. */
+  const keyForSend = useCallback(
+    (channel: ClerkBidChannel): string => {
+      const existing = entryRef.current[channel].key;
+      if (existing !== null) return existing;
+      const key = newKey();
+      entryRef.current = { ...entryRef.current, [channel]: { ...entryRef.current[channel], key } };
+      dispatch({ type: "keyed", channel, lotId: currentLotId, key });
+      return key;
     },
-    [newAttempt],
+    [newKey, currentLotId],
   );
   // A bid that fails or goes unanswered may have been placed anyway. It is never resent (the API's
   // idempotency key would replay it in any case) and never reported as placed: the console
@@ -205,7 +213,6 @@ export function useClerkBidEntry<T extends SaleroomRegisteredPaddle = SaleroomRe
     }
   }, [saleId]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset bid fields when the on-block lot changes
   useEffect(() => {
     setState((prev) => ({
       ...prev,
@@ -213,9 +220,7 @@ export function useClerkBidEntry<T extends SaleroomRegisteredPaddle = SaleroomRe
       telephoneAmount: "",
       bookingId: "",
     }));
-    setLimitRefusal(null);
-    setPendingCheck(null);
-    newAttempt();
+    dispatch({ type: "lot_changed", lotId: currentLotId });
   }, [currentLotId]);
 
   const paddleLookup = useMemo(() => createPaddleRosterLookup(paddleRoster), [paddleRoster]);
@@ -248,6 +253,21 @@ export function useClerkBidEntry<T extends SaleroomRegisteredPaddle = SaleroomRe
     () => bidIncrementOptions(liveCurrentPrice, minBidIncrement),
     [liveCurrentPrice, minBidIncrement],
   );
+  // The lowest amount the server accepts now, by its own rule when the lot's kind is known.
+  const nextBid = useMemo((): number | null => {
+    if (auctionType) {
+      const next = Number.parseFloat(
+        nextBidAmount({
+          auctionType,
+          currentPrice: liveCurrentPrice,
+          startingPrice: startingPrice || liveCurrentPrice,
+          minBidIncrement,
+        }),
+      );
+      if (Number.isFinite(next)) return next;
+    }
+    return incrementOptions[0] ?? null;
+  }, [auctionType, liveCurrentPrice, startingPrice, minBidIncrement, incrementOptions]);
 
   const inProgressBookings = useMemo(() => {
     return telephoneBookings.filter((b) => {
@@ -328,6 +348,10 @@ export function useClerkBidEntry<T extends SaleroomRegisteredPaddle = SaleroomRe
    * for its token after a yes to this same amount, the token is handed over once, with the same
    * key, so one yes is one yes. A check it asks for any other way is shown, and nothing more is
    * sent until the clerk says yes to it.
+   *
+   * An answer that arrives after the lot moved on belongs to the old lot: it raises no check, no
+   * refusal and no success on the new one. (A bid whose answer was lost is still re-read from the
+   * room, whatever lot it was for.)
    */
   const sendBid = useCallback(
     (input: {
@@ -341,66 +365,92 @@ export function useClerkBidEntry<T extends SaleroomRegisteredPaddle = SaleroomRe
       onPlaced: () => void;
     }) => {
       const { channel, bidder, amount, check } = input;
-      setLimitRefusal(null);
-      setPendingCheck(null);
+      const lotId = currentLotId;
+      sendingRef.current = true;
+      dispatch({ type: "send_started", channel, lotId });
       startTransition(async () => {
-        const idempotencyKey = keyForSend();
-        let token = check?.token ?? undefined;
-        let result = await input.send({ idempotencyKey, largeBidConfirmation: token });
-        const asked = !result.ok ? result.check : null;
-        if (asked && check !== null && token === undefined && moneyEq(asked.amount, check.amount)) {
-          token = asked.token ?? undefined;
-          result = await input.send({ idempotencyKey, largeBidConfirmation: token });
+        try {
+          const idempotencyKey = keyForSend(channel);
+          let token = check?.token ?? undefined;
+          let result = await input.send({ idempotencyKey, largeBidConfirmation: token });
+          const asked = !result.ok ? result.check : null;
+          if (
+            asked &&
+            lotRef.current === lotId &&
+            check !== null &&
+            token === undefined &&
+            moneyEq(asked.amount, check.amount)
+          ) {
+            token = asked.token ?? undefined;
+            result = await input.send({ idempotencyKey, largeBidConfirmation: token });
+          }
+          const moved = lotRef.current !== lotId;
+          if (!result.ok && !result.check && !result.refusal && !result.definite) {
+            await settleUnknownOutcome(recheckRoom, result.error, input.toastId);
+            if (check !== null && lotRef.current === lotId) onConfirmedSettled?.(channel);
+            return;
+          }
+          if (moved) return;
+          if (result.ok) {
+            dispatch({ type: "placed", channel, lotId });
+            notify.success(input.placedMessage);
+            input.onPlaced();
+          } else if (result.check) {
+            // The server wants this amount checked (again): a new ask is a new attempt and key.
+            dispatch({
+              type: "asked_check",
+              check: {
+                channel,
+                lotId,
+                bidder,
+                amount,
+                check: { ...result.check, expired: result.check.expired || token !== undefined },
+              },
+            });
+            return;
+          } else {
+            dispatch({
+              type: "refused",
+              refusal: result.refusal
+                ? { channel, lotId, refusal: result.refusal, bidder, amount }
+                : { channel, lotId, message: result.error, bidder, amount },
+            });
+          }
+          if (check !== null) onConfirmedSettled?.(channel);
+        } finally {
+          sendingRef.current = false;
         }
-        if (result.ok) {
-          newAttempt();
-          notify.success(input.placedMessage);
-          input.onPlaced();
-          return;
-        }
-        if (result.check) {
-          // The server wants this amount checked (again): a new ask is a new attempt and key.
-          newAttempt();
-          setPendingCheck({
-            channel,
-            bidder,
-            amount,
-            check: { ...result.check, expired: result.check.expired || token !== undefined },
-          });
-          return;
-        }
-        if (result.refusal) {
-          setLimitRefusal({ channel, refusal: result.refusal, bidder, amount });
-          return;
-        }
-        await settleUnknownOutcome(recheckRoom, result.error, input.toastId);
       });
     },
-    [keyForSend, newAttempt, recheckRoom],
+    [currentLotId, keyForSend, recheckRoom, onConfirmedSettled],
   );
 
   /** The check for an amount the console expects to be large, before anything is sent. */
   const checkBeforeSend = (amount: number): LargeBidCheck | null =>
-    clerkBidCheckBeforeSend({
-      amount,
-      nextBid: incrementOptions[0] ?? null,
-      startingPrice,
-      estimateHigh,
-    });
+    clerkBidCheckBeforeSend({ amount, nextBid, startingPrice, estimateHigh });
 
   /**
    * Starts a paddle or telephone bid. A large amount stops at the check, with nothing sent, until
-   * the clerk says yes with `confirmCheck`.
+   * the clerk says yes with `confirmCheck`. Showing the check does not change the attempt: a bid
+   * pressed again after an answer was lost is still that bid, and keeps its key.
    */
   const place = (channel: ClerkBidChannel) => {
+    if (pending || sendingRef.current) return;
     if (pendingCheck?.channel === channel) return;
     const target = bidTarget(channel);
     if (!target) return;
     const asked = checkBeforeSend(target.amount);
     if (asked) {
-      newAttempt();
-      setLimitRefusal(null);
-      setPendingCheck({ channel, bidder: target.bidder, amount: target.amount, check: asked });
+      dispatch({
+        type: "asked_check_before_send",
+        check: {
+          channel,
+          lotId: currentLotId,
+          bidder: target.bidder,
+          amount: target.amount,
+          check: asked,
+        },
+      });
       return;
     }
     sendBid({ ...target, channel, check: null });
@@ -457,13 +507,36 @@ export function useClerkBidEntry<T extends SaleroomRegisteredPaddle = SaleroomRe
 
   /** The clerk's yes to the check shown: sends the bid it is about, once. */
   const confirmCheck = () => {
+    if (pending || sendingRef.current) return;
     if (!pendingCheck) return;
     const { channel, check } = pendingCheck;
+    // The lot moved on under the check: it was about a bid on another lot.
+    if (pendingCheck.lotId !== currentLotId) {
+      changedEntry(channel);
+      return;
+    }
     const target = bidTarget(channel);
-    // The form changed under the check (or the price moved past it): it no longer holds.
-    if (!target || !moneyEq(check.amount, poundsToMoneyString(target.amount))) {
-      setPendingCheck(null);
-      newAttempt();
+    if (!target) {
+      changedEntry(channel);
+      return;
+    }
+    if (!moneyEq(check.amount, poundsToMoneyString(target.amount))) {
+      // The form no longer holds the amount the clerk said yes to: ask about the amount it holds.
+      const asked = checkBeforeSend(target.amount);
+      if (asked) {
+        dispatch({
+          type: "asked_check_before_send",
+          check: {
+            channel,
+            lotId: currentLotId,
+            bidder: target.bidder,
+            amount: target.amount,
+            check: asked,
+          },
+        });
+      } else {
+        changedEntry(channel);
+      }
       return;
     }
     sendBid({ ...target, channel, check });

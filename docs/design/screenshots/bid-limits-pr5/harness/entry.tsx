@@ -15,7 +15,14 @@ import { createRoot } from "react-dom/client";
  * else is the real panel, its bid entry hook, the command client and the staff kit, inside the
  * staff shell's scope (its density, theme and canvas).
  */
-type Scenario = "normal" | "confirm-needed" | "confirmed-sent" | "above-ceiling" | "lot-at-ceiling";
+type Scenario =
+  | "normal"
+  | "confirm-needed"
+  | "confirmed-sent"
+  | "timed-out"
+  | "telephone-confirm"
+  | "above-ceiling"
+  | "lot-at-ceiling";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -34,6 +41,7 @@ const asked = {
 
 /** What the API answers to the paddle bid the clerk sends, by scenario. */
 function transport(scenario: Scenario) {
+  let sends = 0;
   return async (_url: string, init: RequestInit) => {
     const sent = JSON.parse(String(init.body)) as { largeBidConfirmation?: string };
     switch (scenario) {
@@ -50,6 +58,14 @@ function transport(scenario: Scenario) {
           code: "lot_at_ceiling",
           refusal: { kind: "ceiling", limit: "100000000.00", available: null },
           details: { ceiling: "100000000.00" },
+        });
+      case "timed-out":
+        // The first send is asked for its token; the token has timed out by the time it is sent.
+        sends += 1;
+        return json(409, {
+          error: sends === 1 ? "Confirm this amount" : "This check timed out",
+          code: sends === 1 ? "large_bid_confirmation_required" : "large_bid_confirmation_invalid",
+          details: { ...asked, confirmationToken: sends === 1 ? "tok-1" : "tok-2" },
         });
       default:
         // Enforce mode: the first send is asked for its token, the one with the token goes through.

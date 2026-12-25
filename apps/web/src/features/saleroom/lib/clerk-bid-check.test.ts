@@ -123,7 +123,6 @@ describe("clerkBidCheckView", () => {
     expect(view.confirmLabel).toBe("Yes, enter £56,000");
     expect(view.changeLabel).toBe("Change amount");
     expect(view.expiredLine).toBeNull();
-    expect(view.announcement).toBe(view.message);
   });
 
   it("names the next bid when there is no estimate, as the bidder's check does", () => {
@@ -137,7 +136,6 @@ describe("clerkBidCheckView", () => {
   it("says the check timed out, first, when it is asked again", () => {
     const view = clerkBidCheckView({ ...check, token: "t", expired: true }, "GBP");
     expect(view.expiredLine).toBe("This check timed out. Look at the amount again and confirm it.");
-    expect(view.announcement).toBe(`${view.expiredLine} ${view.message}`);
   });
 
   it("is a different check for another amount, another token or a re-ask", () => {

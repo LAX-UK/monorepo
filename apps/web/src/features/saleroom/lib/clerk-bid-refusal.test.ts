@@ -1,6 +1,7 @@
 import {
   type ClerkBidLimitRefusal,
   clerkBidRefusalNotice,
+  isDefiniteBidRefusalCode,
   readClerkBidLimitRefusal,
 } from "@/features/saleroom/lib/clerk-bid-refusal";
 import { describe, expect, it } from "vitest";
@@ -115,7 +116,7 @@ describe("the bid ceiling", () => {
 
   it("says the design's words for an amount over the ceiling", () => {
     const { title, body } = notice(ceiling, "Paddle 142", 150000000);
-    expect(title).toBe("Paddle 142's bid of £150,000,000 wasn't placed");
+    expect(title).toBe("Paddle 142's bid wasn't placed");
     expect(body).toBe(
       "£150,000,000 is over this lot's bid ceiling of £100,000,000. A sales manager can raise it in the lot's bidding settings.",
     );
@@ -125,5 +126,48 @@ describe("the bid ceiling", () => {
     expect(notice({ ...ceiling, kind: "lot_at_ceiling" }, "Tel buyer", 100000010).body).toBe(
       "The next bid would be over this lot's bid ceiling of £100,000,000. A sales manager can raise it in the lot's bidding settings.",
     );
+  });
+});
+
+describe("the lot at its ceiling, by any of its names", () => {
+  const wire = { kind: "ceiling", limit: "100000000.00", available: null };
+
+  it("reads its own code, or the typed above_ceiling code with the reason lot_at_ceiling", () => {
+    expect(readClerkBidLimitRefusal(wire, "lot_at_ceiling")?.kind).toBe("lot_at_ceiling");
+    expect(
+      readClerkBidLimitRefusal(wire, "above_ceiling", { reason: "lot_at_ceiling" })?.kind,
+    ).toBe("lot_at_ceiling");
+  });
+
+  it("reads any other ceiling answer as an amount over the ceiling", () => {
+    expect(readClerkBidLimitRefusal(wire, "bid_above_ceiling")?.kind).toBe("ceiling");
+    expect(readClerkBidLimitRefusal(wire, "above_ceiling", {})?.kind).toBe("ceiling");
+    expect(readClerkBidLimitRefusal(wire, "above_ceiling", { reason: "other" })?.kind).toBe(
+      "ceiling",
+    );
+    expect(readClerkBidLimitRefusal(wire, "above_ceiling")?.kind).toBe("ceiling");
+  });
+});
+
+describe("a definite refusal that is not a limit", () => {
+  it("knows the codes the API refuses a bid with outright", () => {
+    expect(isDefiniteBidRefusalCode("lot_estimate_currency_unsupported")).toBe(true);
+    expect(isDefiniteBidRefusalCode("lot_closed")).toBe(true);
+    expect(isDefiniteBidRefusalCode("internal_error")).toBe(false);
+    expect(isDefiniteBidRefusalCode(undefined)).toBe(false);
+  });
+
+  it("says whose bid it was and the server's own words", () => {
+    expect(
+      clerkBidRefusalNotice({
+        message: "This lot cannot take bids online because its estimate is not in pounds.",
+        bidder: "Paddle 142",
+        amount: 6000,
+        currency: "GBP",
+      }),
+    ).toEqual({
+      title: "Paddle 142's bid wasn't placed",
+      body: "This lot cannot take bids online because its estimate is not in pounds.",
+    });
   });
 });

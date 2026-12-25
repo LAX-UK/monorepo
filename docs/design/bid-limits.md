@@ -322,11 +322,6 @@ For several lots the clerk copy is "£X is over the highest bid ceiling of these
 | Large amount, inline warning in the bid panel | £56,000 is more than ten times the high estimate (£5,000). |
 | Buttons | Yes, enter £56,000 · Change amount |
 | Above ceiling | £150,000,000 is over this lot's bid ceiling of £100,000,000. A sales manager can raise it in the lot's bidding settings. |
-| Large amount, no estimate (or bidding above it) | £56,000 is more than ten times the next bid (£2,600). |
-| Check timed out | This check timed out. Look at the amount again and confirm it. |
-| Lot at ceiling | The next bid would be over this lot's bid ceiling of £100,000,000. A sales manager can raise it in the lot's bidding settings. |
-
-The last three rows are not in the original table; they follow the bidder's copy. In the console the check replaces the Place button until the clerk answers, the refusals sit above the form like the other limit refusals, and money in this copy drops pence when there are none. The console does not know the ceiling, so an amount that is both large and above it is confirmed first, then refused, as in the bidder's dialog.
 
 ### Staff settings
 

@@ -272,7 +272,7 @@ describe("the ceiling refusal", () => {
     await user.click(await screen.findByRole("button", { name: "Yes, enter £150,000,000" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Paddle 142's bid of £150,000,000 wasn't placed");
+    expect(alert).toHaveTextContent("Paddle 142's bid wasn't placed");
     expect(alert).toHaveTextContent(
       "£150,000,000 is over this lot's bid ceiling of £100,000,000. A sales manager can raise it in the lot's bidding settings.",
     );
@@ -313,5 +313,94 @@ describe("the ceiling refusal", () => {
     await screen.findByRole("alert");
     await user.type(paddleAmount(), "0");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("a bid on its way", () => {
+  /** A transport that answers when the test says, so the bid can be caught mid-flight. */
+  function setupHeld() {
+    const waiting: Array<(response: Response) => void> = [];
+    const fetch = vi.fn(
+      (_input: string, _init: RequestInit) =>
+        new Promise<Response>((resolve) => {
+          waiting.push(resolve);
+        }),
+    );
+    setClerkCommandFetchForTests(fetch);
+    const user = userEvent.setup();
+    render(
+      <LotOnBlockPanel
+        saleId="sale-1"
+        currentLotId="lot-1"
+        lots={[lot]}
+        telephoneBookings={bookings}
+        paddleRoster={roster}
+        liveBid={liveBid}
+        sessionLive
+        sessionStatus="live"
+      />,
+    );
+    return {
+      fetch,
+      user,
+      answer: (index: number, response: Response) => waiting[index]?.(response),
+    };
+  }
+
+  it("sends once when Enter is pressed again before the answer", async () => {
+    const { fetch, user, answer: reply } = setupHeld();
+    await typePaddleBid(user, "4600");
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    await user.keyboard("{Enter}{Enter}");
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    reply(0, answer(201, { data: { id: "bid-1" } }));
+    await waitFor(() => expect(paddleAmount()).toHaveValue(""));
+  });
+
+  it("sends once when Yes is clicked twice, and returns focus to the amount when it settles", async () => {
+    const { fetch, user, answer: reply } = setupHeld();
+    await typePaddleBid(user, "56000");
+    await user.keyboard("{Enter}");
+    const yes = await screen.findByRole("button", { name: "Yes, enter £56,000" });
+    await user.dblClick(yes);
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    reply(0, answer(201, { data: { id: "bid-1" } }));
+    await waitFor(() => expect(paddleAmount()).toHaveFocus());
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+  });
+
+  it("returns focus to the telephone amount after a telephone yes", async () => {
+    const { user, answer: reply } = setupHeld();
+    await user.click(screen.getByRole("combobox", { name: "Telephone line" }));
+    await user.click(await screen.findByRole("option", { name: "Tel buyer" }));
+    await user.type(telephoneAmount(), "56000");
+    await user.click(screen.getByRole("button", { name: "Place telephone bid" }));
+    await user.click(await screen.findByRole("button", { name: "Yes, enter £56,000" }));
+
+    reply(0, answer(201, { data: { id: "bid-1" } }));
+    await waitFor(() => expect(telephoneAmount()).toHaveFocus());
+  });
+});
+
+describe("a bid the lot refused outright", () => {
+  it("shows a refusal with the server's words, not an unknown outcome", async () => {
+    const { user } = setup(
+      answer(400, {
+        error: "This lot cannot take bids online because its estimate is not in pounds.",
+        code: "lot_estimate_currency_unsupported",
+      }),
+    );
+    await typePaddleBid(user, "4600");
+    await user.keyboard("{Enter}");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Paddle 142's bid wasn't placed");
+    expect(alert).toHaveTextContent(
+      "This lot cannot take bids online because its estimate is not in pounds.",
+    );
   });
 });

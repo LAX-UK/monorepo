@@ -1,7 +1,10 @@
-import { useClerkBidEntry } from "@/features/saleroom/hooks/use-clerk-bid-entry";
+import {
+  type ClerkBidActionResult,
+  useClerkBidEntry,
+} from "@/features/saleroom/hooks/use-clerk-bid-entry";
 import type { AdminTelephoneBookingRow } from "@/lib/data/http/admin.server";
 import { notify } from "@/lib/ui/notify";
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/ui/notify", () => ({
@@ -60,6 +63,7 @@ describe("useClerkBidEntry", () => {
   beforeEach(() => {
     vi.mocked(notify.error).mockClear();
     vi.mocked(notify.success).mockClear();
+    vi.mocked(notify.loading).mockClear();
   });
 
   it("persists paddle number in sessionStorage", () => {
@@ -204,6 +208,7 @@ describe("useClerkBidEntry", () => {
 
       expect(result.current.limitRefusal).toEqual({
         channel: "paddle",
+        lotId: "lot-1",
         refusal,
         bidder: "Paddle 142",
         amount: 6000,
@@ -335,6 +340,7 @@ describe("useClerkBidEntry", () => {
 
       expect(result.current.limitRefusal).toEqual({
         channel: "telephone",
+        lotId: "lot-1",
         refusal,
         bidder: "Tel buyer",
         amount: 6000,
@@ -649,6 +655,250 @@ describe("useClerkBidEntry", () => {
       expect(hook.result.current.pendingCheck).toBeNull();
       expect(notify.error).toHaveBeenCalled();
     });
+
+    /** A send the test answers by hand, so the bid can be caught while it is on its way. */
+    function held() {
+      const calls: Array<(answer: unknown) => void> = [];
+      const fn = vi.fn(
+        () =>
+          new Promise<ClerkBidActionResult>((resolve) => {
+            calls.push(resolve as (answer: unknown) => void);
+          }),
+      );
+      return { fn, answer: (index: number, value: unknown) => calls[index]?.(value) };
+    }
+
+    it("sends once when Yes is pressed twice before the answer", async () => {
+      const send = held();
+      const { result } = setup(send.fn);
+      await press(() => result.current.placePaddleBid());
+
+      await press(() => {
+        result.current.confirmCheck();
+        result.current.confirmCheck();
+      });
+      expect(send.fn).toHaveBeenCalledTimes(1);
+      expect(result.current.pending).toBe(true);
+      // And once more, from a later render, while the bid is still on its way.
+      await press(() => result.current.confirmCheck());
+      expect(send.fn).toHaveBeenCalledTimes(1);
+
+      await press(() => send.answer(0, { ok: true }));
+      expect(notify.success).toHaveBeenCalledTimes(1);
+    });
+
+    it("places nothing a second time while a bid is on its way", async () => {
+      const send = held();
+      const { result } = setup(send.fn, { ...baseOptions, estimateHigh: "20000.00" });
+      act(() => result.current.setPaddleAmount("15000"));
+      await press(() => {
+        result.current.placePaddleBid();
+        result.current.placePaddleBid();
+      });
+      expect(send.fn).toHaveBeenCalledTimes(1);
+      // Answered, so no send is left hanging for the tests after this one.
+      await press(() => send.answer(0, { ok: true }));
+    });
+
+    describe("an answer that comes after the lot moved on", () => {
+      async function movedOn(answer: unknown, token?: string) {
+        const send = held();
+        const hook = renderHook(
+          ({ currentLotId }) =>
+            useClerkBidEntry({ ...largeOptions, currentLotId, placePaddleBid: send.fn }),
+          { initialProps: { currentLotId: "lot-1" } },
+        );
+        act(() => {
+          hook.result.current.setPaddleNumber("142");
+          hook.result.current.setPaddleAmount("56000");
+        });
+        await press(() => hook.result.current.placePaddleBid());
+        await press(() => hook.result.current.confirmCheck());
+        hook.rerender({ currentLotId: "lot-2" });
+        await press(() => send.answer(0, answer));
+        return { ...hook, send, token };
+      }
+
+      it("raises no check on the new lot", async () => {
+        const { result } = await movedOn({ ok: false, error: "Confirm", check: ask });
+        expect(result.current.pendingCheck).toBeNull();
+      });
+
+      it("raises no refusal on the new lot", async () => {
+        const { result } = await movedOn({
+          ok: false,
+          error: "No",
+          refusal: { kind: "paddle", limit: "5000.00", available: null },
+        });
+        expect(result.current.limitRefusal).toBeNull();
+        expect(notify.error).not.toHaveBeenCalled();
+      });
+
+      it("reports no success and clears nothing on the new lot", async () => {
+        const { result } = await movedOn({ ok: true });
+        expect(notify.success).not.toHaveBeenCalled();
+        act(() => result.current.setPaddleAmount("70"));
+        expect(result.current.state.paddleAmount).toBe("70");
+      });
+
+      it("does not hand the old lot's token back", async () => {
+        const { send } = await movedOn({ ok: false, error: "Confirm", check: ask });
+        // The first send only: the answer is about the old lot's bid, so nothing more is sent.
+        expect(send.fn).toHaveBeenCalledTimes(1);
+      });
+
+      it("drops a yes to a check about another lot", async () => {
+        const placePaddleBid = vi.fn().mockResolvedValue({ ok: true as const });
+        const hook = renderHook(
+          ({ currentLotId }) => useClerkBidEntry({ ...largeOptions, currentLotId, placePaddleBid }),
+          { initialProps: { currentLotId: "lot-1" } },
+        );
+        act(() => {
+          hook.result.current.setPaddleNumber("142");
+          hook.result.current.setPaddleAmount("56000");
+        });
+        await press(() => hook.result.current.placePaddleBid());
+        expect(hook.result.current.pendingCheck?.lotId).toBe("lot-1");
+        hook.rerender({ currentLotId: "lot-2" });
+        act(() => hook.result.current.setPaddleAmount("56000"));
+        await press(() => hook.result.current.confirmCheck());
+        expect(placePaddleBid).not.toHaveBeenCalled();
+      });
+    });
+
+    it("does not hand a token back for a different amount than the one the clerk said yes to", async () => {
+      const placePaddleBid = vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: false as const,
+          error: "Confirm",
+          check: { ...ask, amount: "57000.00", token: "tok-57" },
+        })
+        .mockResolvedValue({ ok: true as const });
+      const { result } = setup(placePaddleBid);
+      await press(() => result.current.placePaddleBid());
+      await press(() => result.current.confirmCheck());
+
+      expect(placePaddleBid).toHaveBeenCalledTimes(1);
+      expect(result.current.pendingCheck?.check).toMatchObject({
+        amount: "57000.00",
+        token: "tok-57",
+      });
+      expect(notify.success).not.toHaveBeenCalled();
+    });
+
+    it("keeps one key per channel: a telephone bid never replays a paddle bid", async () => {
+      const lost = { ok: false as const, error: "The saleroom could not be reached." };
+      const placePaddleBid = vi.fn().mockResolvedValue(lost);
+      const placeTelephoneBid = vi.fn().mockResolvedValue({ ok: true as const });
+      let keys = 0;
+      const { result } = renderHook(() =>
+        useClerkBidEntry({
+          ...baseOptions,
+          estimateHigh: "20000.00",
+          telephoneBookings,
+          placePaddleBid,
+          placeTelephoneBid,
+          newKey: () => `key-${++keys}-000000`,
+        }),
+      );
+      act(() => {
+        result.current.setPaddleNumber("142");
+        result.current.setPaddleAmount("15000");
+        result.current.setBookingId("booking-1");
+        result.current.setTelephoneAmount("15000");
+      });
+      await press(() => result.current.placePaddleBid());
+      const paddleKey = placePaddleBid.mock.calls[0]?.[0].idempotencyKey;
+      await waitFor(() => expect(result.current.pending).toBe(false));
+      await press(() => result.current.placeTelephoneBid());
+      const telephoneKey = placeTelephoneBid.mock.calls[0]?.[0].idempotencyKey;
+      expect(telephoneKey).not.toBe(paddleKey);
+
+      // The telephone bid landing does not end the paddle bid's attempt, and editing the telephone
+      // form does not either: pressing the paddle bid again is the same bid.
+      await waitFor(() => expect(result.current.pending).toBe(false));
+      act(() => result.current.setTelephoneAmount("16000"));
+      await press(() => result.current.placePaddleBid());
+      expect(placePaddleBid.mock.calls[1]?.[0].idempotencyKey).toBe(paddleKey);
+    });
+
+    it("keeps the key when the same large bid is pressed again after an answer was lost", async () => {
+      const placePaddleBid = vi
+        .fn()
+        .mockResolvedValue({ ok: false as const, error: "The saleroom could not be reached." });
+      const { result } = setup(placePaddleBid);
+      await press(() => result.current.placePaddleBid());
+      await press(() => result.current.confirmCheck());
+      const firstKey = placePaddleBid.mock.calls[0]?.[0].idempotencyKey;
+      await waitFor(() => expect(result.current.pending).toBe(false));
+
+      await press(() => result.current.placePaddleBid());
+      expect(result.current.pendingCheck).not.toBeNull();
+      await press(() => result.current.confirmCheck());
+      expect(placePaddleBid.mock.calls.at(-1)?.[0].idempotencyKey).toBe(firstKey);
+    });
+
+    it("tells the console when a bid sent after a yes has settled, and not when a check is asked again", async () => {
+      const onConfirmedSettled = vi.fn();
+      const placePaddleBid = vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false as const, error: "Timed out", check: ask })
+        .mockResolvedValue({ ok: true as const });
+      const { result } = renderHook(() =>
+        useClerkBidEntry({ ...largeOptions, placePaddleBid, onConfirmedSettled }),
+      );
+      act(() => {
+        result.current.setPaddleNumber("142");
+        result.current.setPaddleAmount("56000");
+      });
+      await press(() => result.current.placePaddleBid());
+      expect(onConfirmedSettled).not.toHaveBeenCalled();
+      await press(() => result.current.confirmCheck());
+      expect(onConfirmedSettled).toHaveBeenCalledTimes(1);
+      expect(onConfirmedSettled).toHaveBeenCalledWith("paddle");
+    });
+
+    it("shows a definite refusal such as an unsupported estimate currency as a refusal, not an unknown outcome", async () => {
+      const placePaddleBid = vi.fn().mockResolvedValue({
+        ok: false as const,
+        error: "This lot cannot take bids online because its estimate is not in pounds.",
+        definite: true,
+      });
+      const { result } = setup(placePaddleBid, { ...baseOptions, estimateHigh: "20000.00" });
+      act(() => result.current.setPaddleAmount("15000"));
+      await press(() => result.current.placePaddleBid());
+      expect(result.current.limitRefusal).toMatchObject({
+        channel: "paddle",
+        message: "This lot cannot take bids online because its estimate is not in pounds.",
+      });
+      expect(notify.loading).not.toHaveBeenCalled();
+      expect(notify.error).not.toHaveBeenCalled();
+    });
+
+    it("measures against the server's next bid when it knows the lot's kind", async () => {
+      // A sealed lot's next bid is its starting price, whatever the live price reads.
+      const placePaddleBid = vi.fn().mockResolvedValue({ ok: true as const });
+      const { result } = renderHook(() =>
+        useClerkBidEntry({
+          ...baseOptions,
+          auctionType: "sealed",
+          startingPrice: "1000.00",
+          liveCurrentPrice: "1000.00",
+          estimateHigh: null,
+          placePaddleBid,
+        }),
+      );
+      act(() => {
+        result.current.setPaddleNumber("142");
+        result.current.setPaddleAmount("10500");
+      });
+      await press(() => result.current.placePaddleBid());
+      expect(result.current.pendingCheck?.check).toMatchObject({
+        referenceKind: "next_bid",
+        reference: "1000.00",
+      });
+    });
   });
 
   describe("an amount over the bid ceiling", () => {
@@ -671,6 +921,7 @@ describe("useClerkBidEntry", () => {
       });
       expect(result.current.limitRefusal).toEqual({
         channel: "paddle",
+        lotId: "lot-1",
         refusal: wire,
         bidder: "Paddle 142",
         amount: 150000000,
