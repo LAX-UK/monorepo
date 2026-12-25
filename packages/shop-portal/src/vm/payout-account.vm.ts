@@ -19,10 +19,10 @@ export function buildPayoutAccountViewModel(
   if (!status?.accountLinked) {
     return {
       stage: "not_started",
-      title: "Set up your lax.art and LAX Shop payout account",
+      title: "Set up your lax art and lax shop payout account",
       description:
-        "Add your details and bank account once to receive payouts from lax.art and shop.lax.art. " +
-        "This is separate from any LAX.bid payout account.",
+        "Add your details and bank account once to receive payouts from lax art and shop.lax art. " +
+        "This is separate from any lax bid payout account.",
       tone: "neutral",
       statusLabel: "Not set up",
       actionLabel: "Set up payouts",

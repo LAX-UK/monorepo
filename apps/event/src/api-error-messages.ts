@@ -28,10 +28,10 @@ export function submitErrorMessage(code: string): string {
     return "RSVPs for this event are now closed.";
   }
   if (code === "not_registered") {
-    return "Create a lax.bid account to reserve your spot.";
+    return "Create a lax bid account to reserve your spot.";
   }
   if (code === "suspended") {
-    return "This invitation is for active lax.bid clients.";
+    return "This invitation is for active lax bid clients.";
   }
   if (code === "validation_failed" || code === "invalid_segment") {
     return "Please check your RSVP details and try again.";

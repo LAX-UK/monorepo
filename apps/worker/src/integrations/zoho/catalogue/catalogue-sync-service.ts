@@ -536,7 +536,7 @@ export class ZohoCatalogueSyncService {
       pass.flagsOutOfOrder += 1;
       this.deps.log.debug(
         { module, recordId: record.id },
-        "Zoho catalogue record not applied: LAX Shop still masters the print catalogue",
+        "Zoho catalogue record not applied: lax shop still masters the print catalogue",
       );
     } else {
       this.deps.log.warn(
@@ -764,7 +764,7 @@ export class ZohoCatalogueSyncService {
     if (count === 0) return;
     this.deps.log.warn(
       { alert: "zoho_catalogue_flags_out_of_order", runId, records: count },
-      "Zoho catalogue sync is live but LAX Shop still masters the print catalogue (PRINT_CATALOGUE_MASTER=lax): nothing was applied; set PRINT_CATALOGUE_MASTER=zoho on shop-api (cut-over step 3) or ZOHO_PRINT_CATALOGUE_MODE back to dry_run",
+      "Zoho catalogue sync is live but lax shop still masters the print catalogue (PRINT_CATALOGUE_MASTER=lax): nothing was applied; set PRINT_CATALOGUE_MASTER=zoho on shop-api (cut-over step 3) or ZOHO_PRINT_CATALOGUE_MODE back to dry_run",
     );
   }
 

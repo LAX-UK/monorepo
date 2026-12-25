@@ -27,7 +27,7 @@ export async function ensureLaxShopParty(db: Database): Promise<string> {
     .values({ displayName: LAX_SHOP_PARTY_DISPLAY_NAME, kind: "lax" })
     .returning({ id: shopParty.id });
   if (!created) {
-    throw new Error("Failed to create LAX shop party");
+    throw new Error("Failed to create lax shop party");
   }
   return created.id;
 }

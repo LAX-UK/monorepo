@@ -301,7 +301,7 @@ export async function seedZohoSandboxTestFixtures(
       agreementId = (covering ?? currentAgreements[0])?.agreementId ?? null;
       if (!covering) {
         skipped.push(
-          "agreement: the test consignor's current agreement does not cover LAX Bid today; left as staff set it",
+          "agreement: the test consignor's current agreement does not cover lax bid today; left as staff set it",
         );
       }
     }

@@ -18,7 +18,7 @@ export function ClientLaxAuctionsSection({ view }: { view: ClientLaxAuctionsView
       title="LAX Auctions"
       description={
         <>
-          Sign-ins through LAX Account, recorded from <StaffDate value={view.recordedFrom} />.
+          Sign-ins through lax account, recorded from <StaffDate value={view.recordedFrom} />.
         </>
       }
       {...(view.state === "none" ? { bodyClassName: "p-0" } : {})}

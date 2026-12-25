@@ -9,11 +9,16 @@
  *
  * A string that must keep a term (a legal notice, a vendor name the law requires) goes in
  * CLIENT_COPY_EXCEPTIONS with the reason it was allowed.
+ *
+ * The same scanner also runs the product-name rule (see PRODUCT_NAME_ROOTS below): a LAX product
+ * is written "lax bid", "lax shop", "lax art" or "lax account" in text, always in lower case and
+ * never as a domain. A string that must keep another form goes in PRODUCT_NAME_EXCEPTIONS.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
+import { LEGAL_NAME_ROOTS } from "../check-legal-names.mjs";
 
 const repoRoot = join(fileURLToPath(new URL(".", import.meta.url)), "..", "..");
 
@@ -253,11 +258,361 @@ function repositoryFiles() {
   });
 }
 
+/** Folders whose strings may name a product: every app and package that renders copy. */
+export const PRODUCT_NAME_ROOTS = [...LEGAL_NAME_ROOTS, "packages/auth/src/hosted-auth"];
+
+/**
+ * A domain-style product name that is not part of an address. The look-around lets URLs, hosts,
+ * email addresses and paths through ("https://shop.lax.art/x", "support@lax.bid", "a.lax.bid").
+ */
+export const DOMAIN_STYLE_PRODUCT_NAME =
+  /(?<![\w@./-])(shop\.|account\.)?lax\.(bid|art)(?![\w/-]|\.\w)/gi;
+/**
+ * A product name in any casing; it must equal its lower-case form. "LAX Art Exchange" is the
+ * company, and "LAX Shop Admin" is one named product (see PRODUCT_NAME_EXCEPTIONS).
+ */
+export const PRODUCT_NAME =
+  /\blax (bid|shop(?: admin)?|art|account|admin|auctions)\b(?! exchange)/gi;
+/** A whole string that is only a host name: configuration, not copy ("lax.bid", "shop.lax.art"). */
+const BARE_HOST = /^(?:(?:www|shop|account|auctions)\.)?lax\.(?:bid|art)$/i;
+
+/** JSX attributes whose value is an address or a hint, never a product name. */
+const ADDRESS_ATTRIBUTES = new Set(["href", "src", "action", "placeholder"]);
+
+function parsesAsUrl(text) {
+  const value = text.trim();
+  if (/\s/.test(value) || !/^[a-z][a-z0-9+.-]*:/i.test(value)) return false;
+  try {
+    new URL(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Reviewed product-name exceptions, each with the reason it is allowed. An entry is either
+ * `{ name, reason }`, a named product that stays as written wherever it appears, or
+ * `{ path, string, reason }`, one whole string in one file. A stale `path` entry fails the lint.
+ * Stored values, enum keys, Zoho field names, reference codes and event names are never changed
+ * to satisfy the guard.
+ */
+export const PRODUCT_NAME_EXCEPTIONS = [
+  {
+    name: "LAX Admin",
+    reason: "Named product kept as written until the owner decides the staff tool's name (Q2).",
+  },
+  {
+    name: "LAX Auctions",
+    reason: "Named product: the white-label auction site keeps its name (Q2); staff recognise it.",
+  },
+  {
+    name: "LAX Shop Admin",
+    reason: "Named product: the shop admin keeps its name (Q2).",
+  },
+  {
+    name: "Bid admin",
+    reason:
+      "Named product: not matched by the rule (the name does not start with lax); listed so the staff name is on record.",
+  },
+  {
+    name: "London Auction Xchange LTD",
+    reason: "Registered company name, exactly as registered.",
+  },
+  {
+    name: "London Art Exchange Ltd",
+    reason: "Registered company name, exactly as registered.",
+  },
+  {
+    path: "apps/api/src/services/inventory/lot-catalogue.service.ts",
+    string: "This artwork has no lot in LAX Bid.",
+    reason:
+      "Refusal text that the worker writes to the Zoho LAX_Sync_Issue field; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/api/src/services/inventory/lot-catalogue.service.ts",
+    string:
+      "This lot is no longer a draft in a sale that has not started, so it is not changed from Zoho. Edit it in LAX Bid if it should change.",
+    reason:
+      "Refusal text that the worker writes to the Zoho LAX_Sync_Issue field; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/event/src/rsvp-calendar.ts",
+    string: "PRODID:-//LAX Bid//Opening Event//EN",
+    reason: "iCalendar PRODID is a protocol identifier, not copy.",
+  },
+  {
+    path: "apps/shop-api/src/infrastructure/drizzle-catalogue-copy.ts",
+    string: "There is no lax.art listing for this artwork.",
+    reason:
+      "Refusal text that the worker writes to the Zoho LAX_Sync_Issue field; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/shop-api/src/infrastructure/drizzle-catalogue-copy.ts",
+    string: "This listing is live on lax.art, so it is not changed from Zoho automatically.",
+    reason:
+      "Refusal text that the worker writes to the Zoho LAX_Sync_Issue field; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/shop-api/src/infrastructure/stripe-shop-checkout.gateway.ts",
+    string: "LAX SHOP",
+    reason: "Card statement descriptor: upper case by card-network convention, not product copy.",
+  },
+  {
+    path: "apps/shop-api/src/infrastructure/stripe-shop-express-checkout.gateway.ts",
+    string: "LAX SHOP",
+    reason: "Card statement descriptor: upper case by card-network convention, not product copy.",
+  },
+  {
+    path: "apps/shop-api/src/routes/internal/inventory-zoho-print-catalogue.routes.ts",
+    string: "Applying Zoho's print catalogue to LAX Shop is not set up.",
+    reason:
+      "Refusal text that the worker writes to the Zoho LAX_Sync_Issue field; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/shop-api/src/routes/internal/inventory-zoho-print-catalogue.routes.ts",
+    string:
+      "LAX Shop still masters the print catalogue (PRINT_CATALOGUE_MASTER=lax), so it does not take Zoho's values.",
+    reason:
+      "Refusal text that the worker writes to the Zoho LAX_Sync_Issue field; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/web/src/components/admin/kit/sheet-where-it-is.tsx",
+    string: "Draft on lax.art",
+    reason:
+      "Specimen of the LAX_Listing picklist labels written to Zoho; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/web/src/components/admin/kit/sheet-where-it-is.tsx",
+    string: "On lax.art",
+    reason:
+      "Specimen of the LAX_Listing picklist labels written to Zoho; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/web/src/components/admin/kit/sheet-where-it-is.tsx",
+    string: "Draft lot in LAX Bid",
+    reason:
+      "Specimen of the LAX_Listing picklist labels written to Zoho; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/web/src/components/admin/kit/sheet-where-it-is.tsx",
+    string: "In a LAX Bid sale",
+    reason:
+      "Specimen of the LAX_Listing picklist labels written to Zoho; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/web/src/components/sections/saleroom/sale-visit-actions.tsx",
+    string: "PRODID:-//LAX Bid//Lot//EN",
+    reason: "iCalendar PRODID is a protocol identifier, not copy.",
+  },
+  {
+    path: "apps/worker/src/integrations/crm/crm-event-mappers.ts",
+    string: "LAX Bid",
+    reason:
+      "Purchase product value matched against Zoho deal products; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/worker/src/integrations/crm/crm-event-mappers.ts",
+    string: "LAX Shop",
+    reason:
+      "Purchase product value matched against Zoho deal products; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/worker/src/integrations/crm/crm-field-constants.ts",
+    string: "LAX Account sign-up",
+    reason:
+      "Zoho lead source picklist values; they wait for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/worker/src/integrations/crm/crm-field-constants.ts",
+    string: "LAX Bid enquiry",
+    reason:
+      "Zoho lead source picklist values; they wait for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/worker/src/integrations/crm/crm-field-constants.ts",
+    string: "LAX Bid private sale enquiry",
+    reason:
+      "Zoho lead source picklist values; they wait for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/worker/src/integrations/crm/crm-field-constants.ts",
+    string: "LAX Shop guest",
+    reason:
+      "Zoho lead source picklist values; they wait for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/worker/src/integrations/crm/crm-field-constants.ts",
+    string: "LAX Shop enquiry",
+    reason:
+      "Zoho lead source picklist values; they wait for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/worker/src/integrations/crm/crm-held-deal.ts",
+    string: "LAX Bid",
+    reason:
+      "Purchase product value matched against Zoho deal products; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/worker/src/integrations/crm/crm-held-deal.ts",
+    string: "LAX Shop",
+    reason:
+      "Purchase product value matched against Zoho deal products; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/worker/src/integrations/crm/handlers/crm-deal-sync-handler.ts",
+    string: "LAX Bid",
+    reason:
+      "Purchase product value matched against Zoho deal products; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/worker/src/integrations/zoho/artwork/listing/listing-presenters.ts",
+    string: "Sold in LAX Bid (ATG)",
+    reason:
+      "Written to the Zoho LAX_Listing detail field; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "apps/worker/src/integrations/zoho/catalogue/catalogue-live-apply.ts",
+    string: "LAX Shop refused the change.",
+    reason:
+      "Fallback text written to the Zoho LAX_Sync_Issue field in a catalogue hold; waits for the production Zoho rename (product names PR 8).",
+  },
+  {
+    path: "packages/identity-contracts/src/clients.ts",
+    string: "LAX Bid Web",
+    reason:
+      "OIDC client display names are identifiers the hosted sign-in matches on (hosted-auth/brand.ts); they never change.",
+  },
+  {
+    path: "packages/identity-contracts/src/clients.ts",
+    string: "lax.art Web",
+    reason:
+      "OIDC client display names are identifiers the hosted sign-in matches on (hosted-auth/brand.ts); they never change.",
+  },
+  {
+    path: "packages/identity-contracts/src/clients.ts",
+    string: "LAX Shop Web",
+    reason:
+      "OIDC client display names are identifiers the hosted sign-in matches on (hosted-auth/brand.ts); they never change.",
+  },
+  {
+    path: "packages/identity-contracts/src/clients.ts",
+    string: "LAX Account",
+    reason:
+      "OIDC client display names are identifiers the hosted sign-in matches on (hosted-auth/brand.ts); they never change.",
+  },
+];
+
+/** The strings a product name may be read in: copy strings, attribute values and bare hosts. */
+export function collectProductNameStrings(sourceText, fileName = "file.tsx") {
+  const kind = /\.[cm]?tsx$|\.jsx$/.test(fileName) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const source = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, true, kind);
+  const pieces = [];
+  const push = (node, parts) => {
+    const text = parts.join(" … ").replace(/\s+/g, " ").trim();
+    if (!text || isNonCopyPosition(node) || insideConsoleCall(node)) return;
+    if (
+      ts.isJsxAttribute(node.parent) &&
+      ADDRESS_ATTRIBUTES.has(node.parent.name.getText(source))
+    ) {
+      return;
+    }
+    if (parsesAsUrl(text)) return;
+    if (!ts.isJsxText(node) && BARE_HOST.test(text)) return;
+    const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
+    pieces.push({ line: line + 1, text });
+  };
+  const visit = (node) => {
+    if (ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node)) return;
+    if (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node)) return;
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      push(node, [node.text]);
+    } else if (ts.isTemplateExpression(node)) {
+      push(node, [node.head.text, ...node.templateSpans.map((span) => span.literal.text)]);
+    } else if (ts.isJsxText(node)) {
+      push(node, [node.text]);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return pieces;
+}
+
+/** Every product name written wrongly in a file's strings. */
+export function findProductNameViolations(sourceText, fileName = "file.tsx") {
+  const hits = [];
+  for (const piece of collectProductNameStrings(sourceText, fileName)) {
+    for (const match of piece.text.matchAll(PRODUCT_NAME)) {
+      if (match[0] !== match[0].toLowerCase()) {
+        hits.push({
+          line: piece.line,
+          text: match[0],
+          string: piece.text,
+          instead: match[0].toLowerCase(),
+        });
+      }
+    }
+    for (const match of piece.text.matchAll(DOMAIN_STYLE_PRODUCT_NAME)) {
+      const name = match[0].toLowerCase().endsWith(".bid") ? "lax bid" : "lax art";
+      const prefix = match[1] ? match[1].replace(".", " ") : "";
+      hits.push({
+        line: piece.line,
+        text: match[0],
+        string: piece.text,
+        instead: `${prefix ? "an address, or " : ""}${name}`,
+      });
+    }
+  }
+  return hits;
+}
+
+/** Whether a repository path is copy the product-name rule reads. */
+export function isProductNamePath(path) {
+  if (!SOURCE_FILE.test(path) || TEST_FILE.test(path) || path.endsWith(".d.ts")) return false;
+  if (/(^|\/)(testing|e2e)\//.test(path) || /\.test-util\./.test(path)) return false;
+  if (path.split("/").some((segment) => SKIP_DIRS.has(segment) || segment === ".turbo"))
+    return false;
+  return PRODUCT_NAME_ROOTS.some((root) => path.startsWith(`${root}/`));
+}
+
+/** Lints `files` ([path, text] pairs) for product names; like lintClientCopy for exceptions. */
+export function lintProductNames(files, exceptions = PRODUCT_NAME_EXCEPTIONS) {
+  const named = new Set(exceptions.filter((entry) => entry.name).map((entry) => entry.name));
+  const used = new Set();
+  const violations = [];
+  for (const [path, text] of files) {
+    if (!isProductNamePath(path)) continue;
+    for (const hit of findProductNameViolations(text, path)) {
+      if (named.has(hit.text)) continue;
+      const key = `${path}\0${hit.string}`;
+      if (exceptions.some((entry) => entry.path && `${entry.path}\0${entry.string}` === key)) {
+        used.add(key);
+        continue;
+      }
+      violations.push({ path, ...hit });
+    }
+  }
+  const stale = exceptions.filter(
+    (entry) => entry.path && !used.has(`${entry.path}\0${entry.string}`),
+  );
+  return { violations, stale };
+}
+
+function productNameFiles() {
+  return PRODUCT_NAME_ROOTS.flatMap((root) => listFiles(join(repoRoot, root))).map((full) => {
+    const path = relative(repoRoot, full).split(sep).join("/");
+    return [path, readFileSync(full, "utf8")];
+  });
+}
+
 function main() {
-  const missingReason = CLIENT_COPY_EXCEPTIONS.filter((entry) => !entry.reason?.trim());
+  const missingReason = [...CLIENT_COPY_EXCEPTIONS, ...PRODUCT_NAME_EXCEPTIONS].filter(
+    (entry) => !entry.reason?.trim(),
+  );
   if (missingReason.length > 0) {
     console.error("Client copy exceptions need a reason:");
-    for (const entry of missingReason) console.error(`  ${entry.path} (${entry.term})`);
+    for (const entry of missingReason)
+      console.error(`  ${entry.path} (${entry.term ?? entry.name ?? entry.string})`);
     process.exit(1);
   }
   const { violations, stale } = lintClientCopy(repositoryFiles());
@@ -267,7 +622,21 @@ function main() {
   for (const entry of stale) {
     console.error(`Stale client copy exception: ${entry.path} (${entry.term}); remove it.`);
   }
-  if (violations.length > 0 || stale.length > 0) process.exit(1);
+  const names = lintProductNames(productNameFiles());
+  for (const v of names.violations) {
+    console.error(`${v.path}:${v.line}: product name "${v.text}" (write ${v.instead}).`);
+  }
+  for (const entry of names.stale) {
+    console.error(`Stale product name exception: ${entry.path} ("${entry.string}"); remove it.`);
+  }
+  if (
+    violations.length > 0 ||
+    stale.length > 0 ||
+    names.violations.length > 0 ||
+    names.stale.length > 0
+  ) {
+    process.exit(1);
+  }
   console.log("client copy lint passed");
 }
 

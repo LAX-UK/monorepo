@@ -35,7 +35,7 @@ async function translated<T>(run: () => Promise<T>): Promise<T> {
 }
 
 export const UNLINKED_ORIGINAL_MESSAGE =
-  "Link this artwork to its Zoho record before publishing it. Originals come from Zoho: use Link to Zoho record on the artwork page, or Link lax.art in From Zoho.";
+  "Link this artwork to its Zoho record before publishing it. Originals come from Zoho: use Link to Zoho record on the artwork page, or Link lax art in From Zoho.";
 
 /**
  * `lockFor` binds the lock to the transaction the Shop change runs in. `blockUnlinked` says

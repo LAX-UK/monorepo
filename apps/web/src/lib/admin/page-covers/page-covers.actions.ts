@@ -32,7 +32,7 @@ const FAILURES: Record<string, { field: PageCoverField; error: string }> = {
   lot_not_found: { field: "creditLot", error: "That lot was not found. Check its ID." },
   lot_not_sold: {
     field: "creditLot",
-    error: "Only a lot that has sold on LAX Bid can be credited. Choose a sold lot.",
+    error: "Only a lot that has sold on lax bid can be credited. Choose a sold lot.",
   },
   image_processing: {
     field: "picture",

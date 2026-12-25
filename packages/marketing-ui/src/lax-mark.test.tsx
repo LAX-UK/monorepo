@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { LaxMark } from "./lax-mark.js";
 
 describe("LaxMark", () => {
-  it("draws Bid's own mark, announced as LAX Bid", () => {
+  it("draws Bid's own mark, announced as lax bid", () => {
     render(<LaxMark mark="bid" />);
-    const svg = screen.getByRole("img", { name: "LAX Bid" });
+    const svg = screen.getByRole("img", { name: "lax bid" });
     expect(svg.getAttribute("viewBox")).toBe(BID_MARK.viewBox);
     expect(svg.querySelectorAll("path")).toHaveLength(BID_MARK.ink.length + BID_MARK.mist.length);
   });

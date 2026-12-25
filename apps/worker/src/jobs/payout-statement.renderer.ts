@@ -83,7 +83,7 @@ export async function renderPayoutStatementPdf(input: PayoutStatementRenderInput
     entityRow.legalName?.trim() || entityRow.displayName?.trim() || entityRow.id.slice(0, 8);
 
   const issuer = legalEntityFor("bid");
-  doc.fontSize(18).text("LAX Bid", { continued: false });
+  doc.fontSize(18).text("lax bid", { continued: false });
   doc.fontSize(9).text(`${issuer.name}, ${issuer.registeredAddress.inline}`);
   doc.moveDown(0.5);
   doc.fontSize(14).text("Payout statement", { underline: true });

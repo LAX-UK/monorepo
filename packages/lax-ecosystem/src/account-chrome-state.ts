@@ -40,7 +40,7 @@ export type MapShopMeToAccountChromeInput = {
 };
 
 const DEFAULT_UNAVAILABLE = "We could not verify your sign-in status. Try again in a moment.";
-const DEFAULT_DISABLED = "Your LAX account is disabled. Contact support for help.";
+const DEFAULT_DISABLED = "Your lax account is disabled. Contact support for help.";
 
 export function mapShopMeToAccountChromeState(
   input: MapShopMeToAccountChromeInput,

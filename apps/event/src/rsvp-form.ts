@@ -115,7 +115,7 @@ export class RsvpFormController {
       case "suspended":
         card.append(
           this.renderMessageBlock(
-            "This invitation is for active lax.bid clients. Contact our events team if you need assistance.",
+            "This invitation is for active lax bid clients. Contact our events team if you need assistance.",
             [linkButton(`EMAIL ${EVENTS_EMAIL}`, `mailto:${EVENTS_EMAIL}`, true)],
           ),
         );
@@ -181,7 +181,7 @@ export class RsvpFormController {
       el(
         "p",
         "rsvp-lead",
-        "Enter the email address registered on lax.bid. We will match your details and take you straight to confirmation — no password required.",
+        "Enter the email address registered on lax bid. We will match your details and take you straight to confirmation — no password required.",
       ),
     );
 
@@ -233,11 +233,11 @@ export class RsvpFormController {
   private renderNewGuest(email: string) {
     const fragment = document.createDocumentFragment();
 
-    fragment.append(el("p", "rsvp-lead", "We do not yet have a lax.bid account for this address."));
+    fragment.append(el("p", "rsvp-lead", "We do not yet have a lax bid account for this address."));
     fragment.append(el("p", "rsvp-subtext", email));
 
     const list = el("ol", "rsvp-steps-list");
-    list.append(el("li", undefined, "Create your lax.bid account (takes about two minutes)."));
+    list.append(el("li", undefined, "Create your lax bid account (takes about two minutes)."));
     list.append(el("li", undefined, "Return to this page — your email will be remembered."));
     list.append(el("li", undefined, "Complete your attendance details and confirm."));
     fragment.append(list);

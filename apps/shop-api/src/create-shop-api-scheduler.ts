@@ -153,7 +153,7 @@ export function buildShopApiSchedulerTasks(input: {
       (error) =>
         input.log.warn(
           { err: error },
-          "lax.art catalogue refresh failed after a Zoho listing update",
+          "lax art catalogue refresh failed after a Zoho listing update",
         ),
       mediaStorage
         ? () =>
@@ -169,7 +169,7 @@ export function buildShopApiSchedulerTasks(input: {
         : undefined,
     ),
     createGallerySaleListingsTask(input.db, artCache, (error) =>
-      input.log.warn({ err: error }, "lax.art catalogue refresh failed after a gallery sale"),
+      input.log.warn({ err: error }, "lax art catalogue refresh failed after a gallery sale"),
     ),
     ...(input.env.SHOP_THIRD_PARTY_ENABLED
       ? [createStockHoldExpiryTask(input.db, input.env.DOMAIN_EVENT_PUBLISH_VALIDATE)]

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  * Legal name lint: registered company names ("London Auction Xchange LTD", "London Art Exchange
- * Ltd") and the gallery's product name come from `@auction/branding` (`legalEntityFor`,
- * `legalEntitiesFor`, `LAX_PRODUCT_NAMES`). Typing them into product code drifts the moment an
- * entity or name changes. Runs from the repository root on every change.
+ * Ltd") come from `@auction/branding` (`legalEntityFor`, `legalEntitiesFor`). Typing them into
+ * product code drifts the moment an entity changes. Product names ("lax art" and the rest) are
+ * checked by the product-name rule in scripts/ci/verify-client-copy.mjs. Runs from the repository
+ * root on every change.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -52,8 +53,6 @@ const ACCOUNTING_NAME_MIRROR = "packages/accounting-domain/src/document.ts";
 
 /** Registered company names, in any casing of the suffix. */
 export const COMPANY_NAME = /London Auction Xchange|London Art Exchange (Ltd|Limited)\b/i;
-/** The gallery is written "lax.art". */
-export const RETIRED_PRODUCT_NAME = /\bLAX Art\b(?! Exchange)/;
 /** "London Auction Exchange" is no company; Bid is London Auction Xchange. */
 export const WRONG_COMPANY_NAME = /London Auction Exchange/i;
 /** Static HTML that cannot import @auction/branding but must still carry the right name. */
@@ -118,15 +117,9 @@ function findFileViolations(pattern) {
 
 function main() {
   const company = findViolations(COMPANY_NAME);
-  const product = findViolations(RETIRED_PRODUCT_NAME);
   if (company.length > 0) {
     console.error(
       `Company names are not typed into product code; use legalEntityFor / legalEntitiesFor:\n  ${company.join("\n  ")}`,
-    );
-  }
-  if (product.length > 0) {
-    console.error(
-      `Write the gallery as "lax art"; use LAX_PRODUCT_NAMES:\n  ${product.join("\n  ")}`,
     );
   }
   const wrong = [...findViolations(WRONG_COMPANY_NAME), ...findFileViolations(WRONG_COMPANY_NAME)];
@@ -135,7 +128,7 @@ function main() {
       `"London Auction Exchange" is not a company; Bid is London Auction Xchange:\n  ${wrong.join("\n  ")}`,
     );
   }
-  if (company.length > 0 || product.length > 0 || wrong.length > 0) process.exit(1);
+  if (company.length > 0 || wrong.length > 0) process.exit(1);
   console.log("legal names: ok");
 }
 

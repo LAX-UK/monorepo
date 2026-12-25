@@ -47,7 +47,7 @@ export const zohoCatalogueFullPassFailuresGauge = new Gauge({
  */
 export const zohoCatalogueFlagsOutOfOrderGauge = new Gauge({
   name: "auction_worker_zoho_catalogue_flags_out_of_order",
-  help: "Zoho catalogue records refused by LAX Shop in the newest live pass because PRINT_CATALOGUE_MASTER is still lax",
+  help: "Zoho catalogue records refused by lax shop in the newest live pass because PRINT_CATALOGUE_MASTER is still lax",
 });
 
 export function bindZohoCatalogueMetrics(reg: Registry): void {
