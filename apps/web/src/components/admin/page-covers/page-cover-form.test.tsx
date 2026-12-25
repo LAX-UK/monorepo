@@ -246,7 +246,7 @@ describe("PageCoverForm", () => {
     actions.lookup.mockResolvedValue({
       ok: false,
       field: "creditLot",
-      error: "Only a lot that has sold on LAX Bid can be credited. Choose a sold lot.",
+      error: "Only a lot that has sold on lax bid can be credited. Choose a sold lot.",
     });
     form({ saved });
     fireEvent.change(screen.getByRole("textbox", { name: /Credit lot/ }), {
@@ -254,7 +254,7 @@ describe("PageCoverForm", () => {
     });
     expect(
       await screen.findByText(
-        "Only a lot that has sold on LAX Bid can be credited. Choose a sold lot.",
+        "Only a lot that has sold on lax bid can be credited. Choose a sold lot.",
       ),
     ).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();

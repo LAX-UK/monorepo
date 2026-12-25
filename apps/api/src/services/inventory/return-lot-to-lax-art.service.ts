@@ -39,7 +39,7 @@ const CREATE_FROM_ZOHO_HINT = "Create it from the Zoho record in LAX Admin first
 
 /** Said when a return ends in the register alone. */
 const REGISTER_ONLY_HINT =
-  "This artwork was consigned on LAX Bid and has no lax.art record, so only the register was updated.";
+  "This artwork was consigned on lax bid and has no lax art record, so only the register was updated.";
 
 /** Events to read when checking where an artwork has been; a longer history is not trusted. */
 const HISTORY_LIMIT = 500;

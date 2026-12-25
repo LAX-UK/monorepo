@@ -386,7 +386,7 @@ export const SHOP_COVER_FIXTURES: readonly CoverFixture[] = [
   {
     id: "artist",
     label: "Featured artist",
-    note: "The full profile lives on lax.art, so the link says so.",
+    note: "The full profile lives on lax art, so the link says so.",
     slides: [
       {
         id: "artist",
@@ -394,7 +394,7 @@ export const SHOP_COVER_FIXTURES: readonly CoverFixture[] = [
         title: "Flora Powers",
         fact: "Contemporary painter · 4 editions in the Shop, from £42",
         primary: { label: "See the editions", href: "#editions" },
-        link: { label: "Full profile on lax.art", href: "#profile" },
+        link: { label: "Full profile on lax art", href: "#profile" },
         credit: { text: "Flora Powers · Vessel Study", href: "#edition" },
         media: [plate("reed", "#e3e8d8", "dark", { width: 800, height: 1000 })],
       },
@@ -425,7 +425,7 @@ export const SHOP_COVER_FIXTURES: readonly CoverFixture[] = [
     slides: [
       {
         id: "quiet",
-        time: "LAX Shop",
+        time: "lax shop",
         title: "Limited-edition prints from our Marylebone gallery",
         fact: "Editions by 4 gallery artists, from £42 · prices include VAT",
         primary: { label: "Browse editions", href: "#editions" },

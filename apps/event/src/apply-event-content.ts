@@ -50,7 +50,7 @@ export function applyEventContent(config: OnsiteEventPublicConfig): void {
   for (const anchor of document.querySelectorAll<HTMLAnchorElement>("[data-catalogue-link]")) {
     anchor.href = catalogUrl;
     if (config.linkedSaleTitle && config.saleId) {
-      anchor.textContent = `Browse ${config.linkedSaleTitle} on lax.bid`;
+      anchor.textContent = `Browse ${config.linkedSaleTitle} on lax bid`;
     }
   }
 

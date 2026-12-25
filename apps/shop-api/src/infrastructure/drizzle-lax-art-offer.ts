@@ -131,7 +131,7 @@ async function claimArtistCode(
     .from(shopArtist)
     .where(eq(shopArtist.id, artistId))
     .limit(1);
-  if (!artist) throw new LaxArtArtistRefusedError("Choose an existing lax.art artist.");
+  if (!artist) throw new LaxArtArtistRefusedError("Choose an existing lax art artist.");
   if (artist.archivedAt) {
     throw new LaxArtArtistRefusedError("That artist is archived. Restore the artist first.");
   }
@@ -234,7 +234,7 @@ export function createDrizzleLaxArtDraftWriter(
               })
               .returning(),
           );
-          if (!artwork) throw new Error("The lax.art draft was not saved");
+          if (!artwork) throw new Error("The lax art draft was not saved");
           if (imageKeys.length > 0) {
             await session.insert(shopArtworkImage).values(
               imageKeys.map((mediaKey, position) => ({

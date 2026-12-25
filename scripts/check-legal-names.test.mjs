@@ -3,7 +3,6 @@ import { test } from "node:test";
 import {
   COMPANY_NAME,
   LEGAL_NAME_FILES,
-  RETIRED_PRODUCT_NAME,
   WRONG_COMPANY_NAME,
   findNameHits,
   isExempt,
@@ -24,11 +23,6 @@ test("ignores comment lines", () => {
     findNameHits("// London Auction Xchange LTD\n * London Auction Xchange", COMPANY_NAME),
     [],
   );
-});
-
-test("flags the retired gallery name but not London Art Exchange as a product", () => {
-  assert.equal(findNameHits("Visit LAX Art today", RETIRED_PRODUCT_NAME).length, 1);
-  assert.deepEqual(findNameHits("LAX Art Exchange", RETIRED_PRODUCT_NAME), []);
 });
 
 test("exempts tests, verbatim policies and the identity mirror", () => {

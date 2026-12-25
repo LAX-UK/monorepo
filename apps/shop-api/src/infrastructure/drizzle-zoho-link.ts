@@ -441,7 +441,7 @@ export function createDrizzleZohoLinkWriter(
         listing.eligibleForEditionAllocation ||
         listing.archivedAt !== null
       ) {
-        throw new ZohoLinkRefusedError("Only an original on lax.art can be linked to Zoho.");
+        throw new ZohoLinkRefusedError("Only an original on lax art can be linked to Zoho.");
       }
       const entry = await register.findById(command.registerId);
       if (!entry) throw new ZohoLinkRefusedError("That Zoho record was not found.");
@@ -575,7 +575,7 @@ export function createDrizzleZohoLinkWriter(
   const taken = (error: unknown) => {
     if (pgUniqueViolationConstraint(error) !== ZOHO_PRODUCT_INDEX) return null;
     return new ZohoLinkRefusedError(
-      "Another lax.art artwork was linked to this Zoho record a moment ago. Check again.",
+      "Another lax art artwork was linked to this Zoho record a moment ago. Check again.",
     );
   };
 

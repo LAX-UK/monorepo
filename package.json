@@ -27,7 +27,7 @@
     "lint:z-schema-transform": "node scripts/check-z-schema-transform.mjs",
     "lint:e2e-portfolio": "pnpm --filter @auction/web check:e2e-portfolio",
     "lint:e2e-tags": "pnpm --filter @auction/web check:e2e-tags",
-    "lint:client-copy": "node scripts/ci/verify-client-copy.mjs && node --test scripts/ci/verify-client-copy.test.mjs",
+    "lint:client-copy": "node scripts/ci/verify-client-copy.mjs && node --test scripts/ci/verify-client-copy.test.mjs scripts/ci/verify-product-names.test.mjs",
     "lint:seller-commission": "node scripts/check-seller-commission.mjs && node --test scripts/check-seller-commission.test.mjs",
     "lint:artwork-alt": "node scripts/check-artwork-alt.mjs && node --test scripts/check-artwork-alt.test.mjs",
     "lint:brand-name": "node scripts/check-brand-name.mjs && node --test scripts/check-brand-name.test.mjs",

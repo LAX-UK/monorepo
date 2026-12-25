@@ -20,7 +20,7 @@ export type AtgSoldRegisterOutcome =
 
 /** What staff read when the artwork can no longer be shown as sold on ATG. */
 export function atgSoldConflictMessage(state: OfferState): string {
-  if (state === "lax_art") return "Sold on ATG but now listed on lax.art";
+  if (state === "lax_art") return "Sold on ATG but now listed on lax art";
   if (state === "sold") return "Sold on ATG but the register already shows it sold elsewhere";
   return "Sold on ATG but the register shows it offered elsewhere";
 }

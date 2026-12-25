@@ -147,7 +147,7 @@ export class AuctionDraftLotService {
       return refuse(
         409,
         "already_drafted",
-        "This artwork already has a lot in another LAX Bid sale. Delete or withdraw that lot first.",
+        "This artwork already has a lot in another lax bid sale. Delete or withdraw that lot first.",
       );
     }
 
@@ -166,7 +166,7 @@ export class AuctionDraftLotService {
       return refuse(
         503,
         "not_configured",
-        "LAX Bid has no house seller account set up yet, so it cannot make lots from the register.",
+        "lax bid has no house seller account set up yet, so it cannot make lots from the register.",
       );
     }
 
@@ -179,7 +179,7 @@ export class AuctionDraftLotService {
       return refuse(
         409,
         "already_drafted",
-        "This artwork already has a lot in another LAX Bid sale. Delete or withdraw that lot first.",
+        "This artwork already has a lot in another lax bid sale. Delete or withdraw that lot first.",
       );
     }
     if (created.kind === "refused") return refuse(409, "sale_not_open", created.message);

@@ -80,13 +80,13 @@ export function resolveProductDirectoryConfig(
 
   const validation = input.urlValidation;
   if (bidRaw !== undefined && !isAllowedLaxProductUrl(bidRaw, validation)) {
-    return { ok: false, error: "Invalid LAX Bid public URL" };
+    return { ok: false, error: "Invalid lax bid public URL" };
   }
   if (shopRaw !== undefined && !isAllowedLaxProductUrl(shopRaw, validation)) {
-    return { ok: false, error: "Invalid LAX Shop storefront URL" };
+    return { ok: false, error: "Invalid lax shop storefront URL" };
   }
   if (artRaw !== undefined && !isAllowedLaxProductUrl(artRaw, validation)) {
-    return { ok: false, error: "Invalid lax.art public URL" };
+    return { ok: false, error: "Invalid lax art public URL" };
   }
 
   try {

@@ -16,8 +16,8 @@ export const metadata: Metadata = metadataForPrivate(
 );
 
 const GROUPS: readonly { title: string; fixtures: readonly CoverFixture[] }[] = [
-  { title: "LAX Bid", fixtures: BID_COVER_FIXTURES },
-  { title: "LAX Shop", fixtures: SHOP_COVER_FIXTURES },
+  { title: "lax bid", fixtures: BID_COVER_FIXTURES },
+  { title: "lax shop", fixtures: SHOP_COVER_FIXTURES },
   { title: "Behaviour", fixtures: COVER_BEHAVIOUR_FIXTURES },
 ];
 

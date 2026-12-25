@@ -54,7 +54,7 @@ export function loadArtEnv(
   const hasBidPublicUrl = Boolean(parsed.LAX_BID_PUBLIC_URL ?? parsed.WEB_ORIGIN);
   if (source.NODE_ENV === "production" && !hasBidPublicUrl && !isNextProductionBuild) {
     throw new Error(
-      "LAX_BID_PUBLIC_URL or WEB_ORIGIN is required in production for lax.art cross-product links.",
+      "LAX_BID_PUBLIC_URL or WEB_ORIGIN is required in production for lax art cross-product links.",
     );
   }
   return parsed;

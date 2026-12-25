@@ -236,13 +236,13 @@ export class OnsiteEventPublicRsvpService implements IOnsiteEventPublicRsvpServi
         return { message: "RSVPs for this event are closed", status: 403, code: "event_closed" };
       case "not_registered":
         return {
-          message: "Create a lax.bid account to reserve your spot",
+          message: "Create a lax bid account to reserve your spot",
           status: 403,
           code: "not_registered",
         };
       case "suspended":
         return {
-          message: "This invitation is for active lax.bid clients",
+          message: "This invitation is for active lax bid clients",
           status: 403,
           code: "suspended",
         };
