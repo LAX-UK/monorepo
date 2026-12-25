@@ -1,6 +1,7 @@
 -- Rollback for 0451_bid_amount_capped_notice. Roll the release back first: the previous release
 -- does not write bid_amount_capped notices. Notices already written are deleted, since the
--- previous constraint does not allow their type. The constraint is restored to the 0406 list.
+-- previous constraint does not allow their type. The constraint is restored to the 0406 list, NOT VALID
+-- as 0406's rollback does, so the rollback does not scan the whole table under the lock.
 -- Also removes this migration's ledger row so a later deploy reapplies it.
 BEGIN;
 
@@ -75,7 +76,7 @@ ALTER TABLE notification
       'bidding_limit_changed',
       'delivery_quote_declined'
     )
-  );
+  ) NOT VALID;
 
 DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1817208000000;
 

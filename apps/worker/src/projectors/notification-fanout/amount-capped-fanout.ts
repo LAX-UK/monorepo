@@ -3,27 +3,13 @@ import {
   bidAmountCappedDedupeKey,
   bidAmountCappedNotice,
 } from "@auction/domain";
+import { formatMoneyMajorWhole } from "@auction/email";
 import type {
   CreateNotificationRow,
   INotificationWriteRepository,
 } from "@auction/persistence/interfaces";
 import type { INotificationFanoutReader } from "../../interfaces/notification-fanout.reader.js";
 import type { AmountCappedAtCeilingPayload } from "./notification-fanout-helpers.js";
-
-const GBP_WHOLE = new Intl.NumberFormat("en-GB", {
-  style: "currency",
-  currency: "GBP",
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
-});
-const GBP_PENCE = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
-
-/** Money as the lot page prints it: whole pounds when there are no pence ("£100,000,000"). */
-export function formatCappedMoney(amount: string): string {
-  const value = Number.parseFloat(amount);
-  if (!Number.isFinite(value)) return amount;
-  return Number.isInteger(value) ? GBP_WHOLE.format(value) : GBP_PENCE.format(value);
-}
 
 /** The in-app row for one capped maximum; the key makes a repeat of the same maximum a no-op. */
 export function amountCappedRow(input: {
@@ -35,7 +21,7 @@ export function amountCappedRow(input: {
   const notice = bidAmountCappedNotice({
     lotNumber: input.lotNumber,
     ceiling: payload.ceiling,
-    money: formatCappedMoney,
+    money: (amount) => formatMoneyMajorWhole(amount) ?? amount,
   });
   return {
     userId: payload.bidder_user_id,

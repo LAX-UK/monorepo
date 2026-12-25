@@ -4,11 +4,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import type { INotificationFanoutReader } from "../../interfaces/notification-fanout.reader.js";
-import {
-  amountCappedRow,
-  fanoutAmountCappedAtCeiling,
-  formatCappedMoney,
-} from "./amount-capped-fanout.js";
+import { amountCappedRow, fanoutAmountCappedAtCeiling } from "./amount-capped-fanout.js";
 import type { AmountCappedAtCeilingPayload } from "./notification-fanout-helpers.js";
 
 const payload: AmountCappedAtCeilingPayload = {
@@ -38,13 +34,6 @@ function fakeWriter() {
 
 const reader = (lotNumber: number | null) =>
   ({ getLotNumber: vi.fn(async () => lotNumber) }) as unknown as INotificationFanoutReader;
-
-describe("formatCappedMoney", () => {
-  it("prints whole pounds without pence, as the lot page does", () => {
-    expect(formatCappedMoney("100000000.00")).toBe("£100,000,000");
-    expect(formatCappedMoney("99999999.50")).toBe("£99,999,999.50");
-  });
-});
 
 describe("amountCappedRow", () => {
   it("builds the in-app row with the design's copy, the lot and the account", () => {

@@ -22,6 +22,28 @@ export function formatMoneyMajor(
   }).format(value);
 }
 
+/**
+ * Like `formatMoneyMajor`, but without pence when the amount is a whole number of pounds, as the
+ * lot page prints it: "100000000.00" → "£100,000,000", "99999999.50" → "£99,999,999.50".
+ * Returns null when the amount is missing or not a number.
+ */
+export function formatMoneyMajorWhole(
+  amount: string | null | undefined,
+  currency: string | null | undefined = EMAIL_DEFAULT_CURRENCY,
+): string | null {
+  if (amount === null || amount === undefined || amount.trim() === "") return null;
+  const value = Number.parseFloat(amount);
+  if (!Number.isFinite(value)) return null;
+  if (!Number.isInteger(value)) return formatMoneyMajor(amount, currency);
+  const code = currency?.trim().toUpperCase();
+  return new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: code && ISO_CURRENCY.test(code) ? code : EMAIL_DEFAULT_CURRENCY,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
 const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
 
 /**
