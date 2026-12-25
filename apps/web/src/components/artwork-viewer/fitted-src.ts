@@ -10,6 +10,9 @@ import { isOptimisable, nextImageUrl } from "@auction/marketing-ui/media/next-im
 /** One of the app's `images.deviceSizes`, wide enough for a full-screen picture. */
 const FITTED_WIDTH = 1920;
 
+/** One of the app's `images.imageSizes`: the strip's 48px thumbnails on a screen up to 2.5x. */
+const THUMB_WIDTH = 128;
+
 /**
  * A source to resize: a path on this site, or a picture on a host LAX hosts pictures on. The
  * route also serves the other hosts it allows (`images.remotePatterns` in `next.config.ts`), but
@@ -34,4 +37,13 @@ function canResize(src: string): boolean {
 export function fittedSrc(original: string, width: number | undefined): string | null {
   if (width === undefined || width <= FITTED_WIDTH || !canResize(original)) return null;
   return nextImageUrl(original, FITTED_WIDTH);
+}
+
+/**
+ * The strip thumbnail's copy of `original`, or null when the image route cannot serve it. Unlike
+ * the fitted copy it does not wait for a known width: a thumbnail is always far smaller than the
+ * picture, and a strip of originals would ask for every full-size file at once.
+ */
+export function thumbSrc(original: string): string | null {
+  return canResize(original) ? nextImageUrl(original, THUMB_WIDTH) : null;
 }
