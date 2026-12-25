@@ -4,6 +4,7 @@ import { getLotCatalogueProfile } from "@/lib/admin/lot-catalogue";
 import { salePremiumTermsFor } from "@/lib/admin/lot-catalogue/lot-premium-field";
 import type { AdminLotFormValues } from "@/lib/forms/schemas/admin-lot-form";
 import type { ArtistProfile, CategoryNode, Sale } from "@auction/types";
+import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { CatalogueBiddingSection } from "./catalogue/catalogue-bidding-section";
 import { CatalogueDetailsSection } from "./catalogue/catalogue-details-section";
@@ -23,6 +24,8 @@ type Props = {
     Partial<Pick<Sale, "buyerPremiumRate" | "buyerPremiumTiers">>)[];
   showArtistField?: boolean;
   onEditLotType?: () => void;
+  /** The "Bid ceiling" field shown in the Bidding section of an existing lot. */
+  bidCeiling?: ReactNode;
 };
 
 export function LotCatalogueStep({
@@ -32,6 +35,7 @@ export function LotCatalogueStep({
   sales,
   showArtistField = true,
   onEditLotType,
+  bidCeiling,
 }: Props) {
   const auctionType = form.watch("auctionType");
   const profile = getLotCatalogueProfile(auctionType);
@@ -44,7 +48,7 @@ export function LotCatalogueStep({
         <LotTypeSummaryBanner profile={profile} onEditLotType={onEditLotType} />
       ) : null}
       <CataloguePricingSection form={form} fields={profile.fields} salePremium={salePremium} />
-      <CatalogueBiddingSection form={form} fields={profile.fields} />
+      <CatalogueBiddingSection form={form} fields={profile.fields} bidCeiling={bidCeiling} />
       <CatalogueScheduleSection form={form} fields={profile.fields} sales={sales} />
       <CatalogueDetailsSection
         form={form}

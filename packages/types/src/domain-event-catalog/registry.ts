@@ -150,6 +150,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "bid.staff_bid_refused_at_limit",
   "bid.large_bid_confirmed",
   "bid.amount_capped_at_ceiling",
+  "bidding_setting.changed",
   "lax.staff_access.granted",
   "lax.staff_access.revoked",
   "staff.role_assigned",
@@ -224,6 +225,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "lot.created",
   "lot.detached_from_sale",
   "lot.ended",
+  "lot.bid_ceiling_changed",
   "lot.estimate_changed",
   "lot.published",
   "lot.reawarded",
@@ -337,6 +339,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "purchase_problem.note_added",
   "purchase_problem.reported",
   "purchase_problem.status_changed",
+  "sale.bid_ceiling_changed",
   "sale.cancelled",
   "sale.created",
   "sale.ended",
@@ -715,6 +718,12 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     consumers: ["zoho_artwork_listing"],
     piiClassification: "none",
   },
+  /** Audit trail only: staff changed a lot's bid ceiling, with the reason they gave. */
+  "lot.bid_ceiling_changed": { producers: ["apps/api"], consumers: [], piiClassification: "none" },
+  /** Audit trail only: staff changed a sale's bid ceiling, with the reason they gave. */
+  "sale.bid_ceiling_changed": { producers: ["apps/api"], consumers: [], piiClassification: "none" },
+  /** Audit trail only: an administrator changed the platform default bid ceiling. */
+  "bidding_setting.changed": { producers: ["apps/api"], consumers: [], piiClassification: "none" },
   "lot.soft_deleted": {
     schema: LotEventSchemas["lot.soft_deleted"],
     consumers: ["zoho_artwork_listing"],

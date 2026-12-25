@@ -21,6 +21,10 @@ export type AdminCollectionSettingsRoutesContainer = {
   admin: Pick<AdminIntegrationRouteServices, "collectionSettings">;
 };
 
+export type AdminBidCeilingRoutesContainer = {
+  admin: Pick<AdminIntegrationRouteServices, "bidCeilings">;
+};
+
 export type AdminCollectionStorageRoutesContainer = {
   admin: Pick<AdminIntegrationRouteServices, "collectionStorage" | "collectionStorageFollowUp">;
 };

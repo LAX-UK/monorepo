@@ -23,6 +23,10 @@ describe("audit log views", () => {
     expect(viewsOf("auth.email_change_requested_by_staff")).toEqual(["people"]);
     expect(viewsOf("auth.email_change_cancel_requested_by_staff")).toEqual(["people"]);
     expect(viewsOf("admin.impersonation_started")).toEqual(["people"]);
+    // A change to a bid ceiling is in the catalogue view, whichever level it was made at.
+    expect(viewsOf("lot.bid_ceiling_changed")).toEqual(["catalogue"]);
+    expect(viewsOf("sale.bid_ceiling_changed")).toEqual(["catalogue"]);
+    expect(viewsOf("bidding_setting.changed")).toEqual(["catalogue"]);
     for (const type of ALL_LIVE_DOMAIN_EVENT_TYPES) {
       expect(viewsOf(type).length).toBeLessThanOrEqual(1);
     }

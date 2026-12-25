@@ -36,7 +36,7 @@ import {
 } from "@auction/types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useRef, useState, useTransition } from "react";
+import { type ReactNode, useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { z as zod } from "zod";
 import { LOT_FORM_ID } from "./lot-field-spec";
@@ -78,6 +78,8 @@ type Props = {
   lotEditSection?: LotEditSectionId;
   /** When set, create flow targets a live/scheduled sale (copy + submit behaviour). */
   emergencyAddSaleStatus?: "scheduled" | "active" | null;
+  /** The "Bid ceiling" field of an existing lot, shown in the Bidding section (edit only). */
+  bidCeiling?: ReactNode;
 };
 
 export function AdminLotForm({
@@ -92,6 +94,7 @@ export function AdminLotForm({
   showArtistField = true,
   lotEditSection,
   emergencyAddSaleStatus = null,
+  bidCeiling,
 }: Props) {
   const [pending, startTransition] = useTransition();
   const router = useRouter();
@@ -318,6 +321,7 @@ export function AdminLotForm({
                   artists={artists}
                   sales={sales}
                   showArtistField={showArtistField}
+                  bidCeiling={bidCeiling}
                 />
               </div>
             </div>

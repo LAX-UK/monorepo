@@ -78,6 +78,16 @@ export function liveProgressOf(p: SaleLiveProgressRow | undefined): AdminSaleLiv
   };
 }
 
+/**
+ * The readiness item for lots whose high estimate is above a tenth of their bid ceiling (bid limits
+ * design, "UX copy › Staff settings"). One lot reads in the singular.
+ */
+export function estimateAboveCeilingLabel(count: number): string {
+  return count === 1
+    ? "1 lot has a high estimate above a tenth of its bid ceiling. Raise its ceiling before the sale."
+    : `${count} lots have a high estimate above a tenth of their bid ceiling. Raise their ceiling before the sale.`;
+}
+
 const isUrl = (value: string) => /^(https?:)?\/\//.test(value) || value.startsWith("/");
 
 /**
@@ -92,6 +102,7 @@ function withoutLotSetupOnAtg(row: AdminSaleReadinessSourceRow): AdminSaleReadin
     lotsDraft: 0,
     lotsMissingPhotos: 0,
     lotsMissingEstimates: 0,
+    lotsEstimateAboveCeiling: 0,
   };
 }
 
@@ -197,6 +208,14 @@ export class AdminSaleReadinessService {
           href: adminRoutes.sale.lots(row.saleId),
         });
       }
+      if (row.lotsEstimateAboveCeiling > 0) {
+        blockers.push({
+          id: "estimate-above-ceiling",
+          label: estimateAboveCeilingLabel(row.lotsEstimateAboveCeiling),
+          count: row.lotsEstimateAboveCeiling,
+          href: adminRoutes.sale.lots(row.saleId),
+        });
+      }
       if (row.pendingRegistrations > 0) {
         blockers.push({
           id: "pending-registrations",
@@ -234,6 +253,7 @@ export class AdminSaleReadinessService {
         lotsDraft: row.lotsDraft,
         lotsMissingPhotos: row.lotsMissingPhotos,
         lotsMissingEstimates: row.lotsMissingEstimates,
+        lotsEstimateAboveCeiling: row.lotsEstimateAboveCeiling,
         pendingRegistrations: row.pendingRegistrations,
         pendingTelephoneBookings: row.pendingTelephoneBookings,
         sessionStatus: row.sessionStatus,

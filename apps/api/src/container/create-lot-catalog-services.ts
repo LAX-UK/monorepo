@@ -1,6 +1,7 @@
 import type { Database } from "@auction/db";
 import type { ILotCancelledLifecycleRecorder } from "@auction/persistence/interfaces";
 import {
+  DrizzleBidCeilingSettingsStore,
   DrizzleConsignmentAgreementRepository,
   DrizzleConsignmentMessageRepository,
   DrizzlePrivateSaleDealQueryRepository,
@@ -227,6 +228,7 @@ export function createLotCatalogServices(
     telephoneBidBookingService,
     repoFactory,
     saleChannelReader,
+    bidCeilings: new DrizzleBidCeilingSettingsStore(db),
     publicLotResults: repos.publicLotResultReader,
     bidderPaddles: repos.bidderPaddleReader,
     bidderIdentities: repos.adminUserReader,

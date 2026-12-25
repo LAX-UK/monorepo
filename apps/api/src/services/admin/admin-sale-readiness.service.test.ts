@@ -26,6 +26,7 @@ const source = (patch: Partial<AdminSaleReadinessSourceRow>): AdminSaleReadiness
   lotsDraft: 265,
   lotsMissingPhotos: 12,
   lotsMissingEstimates: 40,
+  lotsEstimateAboveCeiling: 0,
   pendingRegistrations: 0,
   pendingTelephoneBookings: 0,
   sessionStatus: null,
@@ -54,6 +55,34 @@ function service(rows: AdminSaleReadinessSourceRow[]) {
 }
 
 describe("AdminSaleReadinessService", () => {
+  it("names lots whose high estimate is above a tenth of their bid ceiling", async () => {
+    const [row] = await service([source({ lotsEstimateAboveCeiling: 2 })]).listReadiness(6);
+    const item = row?.blockers.find((blocker) => blocker.id === "estimate-above-ceiling");
+    expect(item).toMatchObject({
+      label:
+        "2 lots have a high estimate above a tenth of their bid ceiling. Raise their ceiling before the sale.",
+      count: 2,
+      href: "/admin/sales/sale_1/lots",
+    });
+    expect(row?.lotsEstimateAboveCeiling).toBe(2);
+  });
+
+  it("reads one such lot in the singular, and says nothing when there are none", async () => {
+    const [one] = await service([source({ lotsEstimateAboveCeiling: 1 })]).listReadiness(6);
+    expect(one?.blockers.find((b) => b.id === "estimate-above-ceiling")?.label).toBe(
+      "1 lot has a high estimate above a tenth of its bid ceiling. Raise its ceiling before the sale.",
+    );
+    const [none] = await service([source({})]).listReadiness(6);
+    expect(none?.blockers.some((b) => b.id === "estimate-above-ceiling")).toBe(false);
+  });
+
+  it("leaves the item off a sale ATG owns, whose lots are set up on ATG", async () => {
+    const [row] = await service([
+      source({ atgOwned: true, lotsEstimateAboveCeiling: 3 }),
+    ]).listReadiness(6);
+    expect(row?.blockers.some((b) => b.id === "estimate-above-ceiling")).toBe(false);
+  });
+
   it("lists the lot setup a sale that LAX runs still needs", async () => {
     const [row] = await service([source({})]).listReadiness(6);
     expect(row?.runsOn).toBe("lax");
@@ -73,6 +102,7 @@ describe("AdminSaleReadinessService", () => {
       lotsDraft: 0,
       lotsMissingPhotos: 0,
       lotsMissingEstimates: 0,
+      lotsEstimateAboveCeiling: 0,
       lotsPublished: 265,
       blockers: [],
     });
@@ -327,6 +357,7 @@ describe("sale readiness: what only running the room needs", () => {
     lotsDraft: 0,
     lotsMissingPhotos: 0,
     lotsMissingEstimates: 0,
+    lotsEstimateAboveCeiling: 0,
     pendingRegistrations: 0,
     pendingTelephoneBookings: 3,
     sessionStatus: "live",

@@ -148,6 +148,7 @@ export type {
 export type {
   AdminAuditRoutesContainer,
   AdminCollectionDeskRoutesContainer,
+  AdminBidCeilingRoutesContainer,
   AdminCollectionSettingsRoutesContainer,
   AdminDeliveriesRoutesContainer,
   AdminEmailRoutesContainer,

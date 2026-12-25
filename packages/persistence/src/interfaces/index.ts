@@ -241,6 +241,13 @@ export type {
 } from "./bidding-limits.repository.js";
 
 export type { IBidCeilingReader } from "./bid-ceiling.reader.js";
+export type {
+  BidCeilingChange,
+  BidCeilingChangeInput,
+  BidCeilingChangeOutcome,
+  BidCeilingView,
+  IBidCeilingSettingsStore,
+} from "./bid-ceiling-settings.store.js";
 export type { ILargeBidConfirmationUseStore } from "./large-bid-confirmation-use.store.js";
 
 export type {
