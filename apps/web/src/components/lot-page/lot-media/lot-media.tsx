@@ -1,14 +1,17 @@
 "use client";
 
-import { toImageSlides } from "@/components/artwork-viewer/image-slides";
 import { pagePictureWithin, pictureFor } from "@/components/artwork-viewer/page-picture";
 import { usePageViewer } from "@/components/artwork-viewer/use-page-viewer";
 import { viewerIntent } from "@/components/artwork-viewer/viewer-intent";
 import { type LotMediaLayout, lotMediaPlan } from "@/lib/lot-page/lot-media-plan";
 import type { DepartmentDisplayStyle } from "@auction/domain";
-import { ArtworkViewerLazy, type ViewerCaption } from "@auction/marketing-ui/artwork-viewer";
+import {
+  ArtworkViewerLazy,
+  type ImageSlide,
+  type ViewerCaption,
+} from "@auction/marketing-ui/artwork-viewer";
 import type { NamedGalleryImage } from "@auction/types";
-import { type ComponentType, useMemo, useRef, useState } from "react";
+import { type ComponentType, useRef, useState } from "react";
 import { AnglesView } from "./angles-view";
 import type { LotMediaViewProps } from "./lot-media-parts";
 import { SideBySideView } from "./side-by-side-view";
@@ -28,6 +31,8 @@ const VIEWS: Record<LotMediaLayout, ComponentType<LotMediaViewProps>> = {
 type Props = {
   title: string;
   images: NamedGalleryImage[];
+  /** The pictures as the viewer draws them, built on the server so no slide code ships to the page. */
+  slides: readonly ImageSlide[];
   /** The lot's department style; a wall work by default. */
   displayStyle?: DepartmentDisplayStyle;
   /** Two pictures are the two faces of one piece (coins and medals). */
@@ -44,6 +49,7 @@ type Props = {
 export function LotMedia({
   title,
   images,
+  slides,
   displayStyle = "wall",
   pairsTwoFaces = false,
   caption,
@@ -51,7 +57,6 @@ export function LotMedia({
   const [index, setIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const viewer = usePageViewer(setIndex);
-  const slides = useMemo(() => toImageSlides(images), [images]);
   const plan = lotMediaPlan(displayStyle, images.length, { pairsTwoFaces });
   const View = VIEWS[plan.layout];
 

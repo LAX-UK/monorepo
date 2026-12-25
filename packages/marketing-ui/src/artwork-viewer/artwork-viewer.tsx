@@ -19,6 +19,9 @@ import { reportViewerMounted } from "./viewer-presence.js";
 import { type StageEnter, ViewerStage, type ZoomCapability } from "./viewer-stage.js";
 import type { ViewerCaption, ViewerSlide } from "./viewer-types.js";
 
+/** The opening transition, exported so it loads with this chunk rather than in the page. */
+export { openWithMorph } from "./viewer-morph.js";
+
 export type ArtworkViewerProps = {
   open: boolean;
   index: number;

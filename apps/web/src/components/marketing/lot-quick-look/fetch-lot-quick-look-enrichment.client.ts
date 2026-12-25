@@ -15,7 +15,24 @@ export async function fetchLotQuickLookEnrichment(
     if (!res.ok) return null;
     const body = (await res.json()) as { data: unknown };
     const lot = parseLotDetail(body.data);
-    return lotQuickLookEnrichmentFromLot(lot);
+    const artist = await fetchArtistName(lot.artistId);
+    return { ...lotQuickLookEnrichmentFromLot(lot), ...(artist ? { artist } : {}) };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The lot read names its artist by id only, so the name comes from the artist's public read. A
+ * lot with no artist, or a read that fails, leaves the caption without "by Artist".
+ */
+async function fetchArtistName(artistId: string | null | undefined): Promise<string | null> {
+  if (!artistId) return null;
+  try {
+    const res = await getBrowserHc().artists[":id"].$get({ param: { id: artistId } });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { data?: { displayName?: string | null } };
+    return body.data?.displayName?.trim() || null;
   } catch {
     return null;
   }
@@ -46,6 +63,8 @@ export function mergeLotQuickLookEnrichment(
     ...(enrichment.startTime ? { startTime: enrichment.startTime } : {}),
     ...(enrichment.endTime ? { endTime: enrichment.endTime } : {}),
     ...(enrichment.timeZone ? { timeZone: enrichment.timeZone } : {}),
+    // The opener's own artist stands; the enrichment only fills one in.
+    ...(!vm.artist && enrichment.artist ? { artist: enrichment.artist } : {}),
     ...(enrichment.medium ? { medium: enrichment.medium } : {}),
     ...(enrichment.images?.length ? { images: enrichment.images } : {}),
     ...(!vm.estimateValue && enrichment.estimateValue

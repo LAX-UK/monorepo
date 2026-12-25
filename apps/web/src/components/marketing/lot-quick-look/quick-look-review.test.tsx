@@ -197,6 +197,16 @@ describe("an ended lot's own read", () => {
     });
   });
 
+  it("fills in the artist from the read, and never replaces the opener's own", () => {
+    const card = lotQuickLookFromLot(lot({ ...ended }));
+    expect(card.artist).toBeUndefined();
+    expect(mergeLotQuickLookEnrichment(card, { artist: "Ada Moreau" }).artist).toBe("Ada Moreau");
+    expect(
+      mergeLotQuickLookEnrichment({ ...card, artist: "Ada Moore" }, { artist: "Ada Moreau" })
+        .artist,
+    ).toBe("Ada Moore");
+  });
+
   it("drops a result the opener had when the read knows none", () => {
     const stale = lotQuickLookFromLot(lot({ ...ended, hasWinner: true, buyerPremiumRate: "0.25" }));
     const { price: _price, ...readWithoutPrice } = lotQuickLookEnrichmentFromLot(

@@ -69,6 +69,9 @@ describe("mapSaleToDayGalleryVM", () => {
     expect(vm).not.toBeNull();
     expect(vm?.items).toHaveLength(1);
     expect(vm?.items[0]?.caption).toBe("On the block");
+    // The viewer's slides are built here, on the server, not in the browser.
+    expect(vm?.slides).toHaveLength(1);
+    expect(vm?.slides[0]).toMatchObject({ kind: "image", caption: "On the block" });
   });
 
   it("applies alt-text fallback when alt is missing", () => {
