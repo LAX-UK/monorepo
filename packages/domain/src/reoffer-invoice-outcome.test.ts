@@ -23,6 +23,7 @@ describe("invoiceSweepOutcome", () => {
       "payment_already_exists",
     ]);
     expect([...RECOVERABLE_INVOICE_REASONS].sort()).toEqual([
+      "hammer_above_bid_ceiling",
       "invalid_payment_amount",
       "missing_seller_legal_entity",
       "unchanged",

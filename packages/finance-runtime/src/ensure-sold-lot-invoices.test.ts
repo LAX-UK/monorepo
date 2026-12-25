@@ -90,6 +90,7 @@ describe("lotInvoiceFollowUp", () => {
       "missing_buyer_legal_entity",
       "missing_seller_legal_entity",
       "invalid_payment_amount",
+      "hammer_above_bid_ceiling",
     ]);
   });
 });
