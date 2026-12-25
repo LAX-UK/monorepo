@@ -29,6 +29,13 @@ describe("accounting problems in plain English", () => {
     );
   });
 
+  it("words a missing test data tag the same under either spelling of the code", () => {
+    const text =
+      "This test company's Books settings have no test data tag, so nothing was sent. Ask engineering.";
+    expect(accountingProblemText("zoho_books_test_stamp_missing")).toBe(text);
+    expect(accountingProblemText("zoho_books_validation_test_stamp_missing")).toBe(text);
+  });
+
   it("words a client error by its kind, ending with the next step, never a raw code", () => {
     expect(accountingProblemText("zoho_books_auth_reauth_required")).toBe(
       "Books would not accept our sign-in. Ask engineering to reconnect Books.",
@@ -110,6 +117,8 @@ describe("Accounting page: payments", () => {
       "Payment · Bid",
     );
     expect(accountingDocumentLabel("invoice", "shop", "LAX-SHOP-INV-123")).toBe("Invoice · Shop");
+    // Shop and Art are named alike, as the design and the LAX-SHOP / LAX-ART references do.
+    expect(accountingDocumentLabel("invoice", "lax_art", "LAX-ART-INV-123")).toBe("Invoice · Art");
   });
 
   it("tells staff a parked buyer-default credit note is ready to release", () => {
@@ -151,5 +160,11 @@ describe("held credit notes (review #1375)", () => {
     const refused = accountingProblemText("accounting_credit_note_refund_refused");
     expect(refused).toMatch(/Refund it by hand in Books/);
     for (const text of [reversed, refused]) expect(text).not.toMatch(/accounting_/);
+  });
+
+  it("tells a person a refused bank refund is recorded by hand, never the raw code", () => {
+    const text = accountingProblemText("accounting_direct_bank_refund_refused");
+    expect(text).toMatch(/record the refund by hand in Books/);
+    expect(text).not.toMatch(/accounting_/);
   });
 });

@@ -9,11 +9,11 @@ type Vars = TemplateVarsByName["access-invite"];
 function destination(vars: Pick<Vars, "scope" | "orgName">): string {
   return vars.scope === "organisation" && vars.orgName
     ? `${vars.orgName} on lax bid`
-    : "the LAX team";
+    : "the lax team";
 }
 
 export function subject(vars: Vars): string {
-  const target = vars.scope === "organisation" && vars.orgName ? vars.orgName : "LAX";
+  const target = vars.scope === "organisation" && vars.orgName ? vars.orgName : "lax";
   return vars.existingAccount
     ? `You've been given access to ${target}`
     : `You're invited to join ${target}`;
@@ -21,7 +21,7 @@ export function subject(vars: Vars): string {
 
 export default function AccessInviteEmail(vars: Vars) {
   const { actionUrl, existingAccount, expiresAt, grants, inviteeEmail, inviterName } = vars;
-  const who = inviterName || "The LAX team";
+  const who = inviterName || "The lax team";
   return (
     <Layout
       category="account"
@@ -41,8 +41,8 @@ export default function AccessInviteEmail(vars: Vars) {
       />
       <TextBlock>
         {existingAccount
-          ? "Sign in with your existing LAX account to accept. You use the same account on every LAX platform."
-          : "Create your LAX account with this email address to accept. One account works across every LAX platform."}
+          ? "Sign in with your existing lax account to accept. You use the same account on every lax platform."
+          : "Create your lax account with this email address to accept. One account works across every lax platform."}
       </TextBlock>
       <Button href={actionUrl}>
         {existingAccount ? "Accept and sign in" : "Create account and accept"}

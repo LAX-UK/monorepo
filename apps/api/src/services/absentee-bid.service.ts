@@ -1,5 +1,6 @@
 import { AbsenteeBidService as RuntimeAbsenteeBidService } from "@auction/bidding-runtime";
 import type {
+  IBidAmountGuard,
   IBidAuthority,
   IBidIdentityEligibilityGate,
   IBidderSuspensionGate,
@@ -55,6 +56,7 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     saleModeLookup: ISaleModeLookup | null = null,
     now?: (() => Date) | undefined,
     paddles?: ISalePaddleEnsurer,
+    amountGuard: IBidAmountGuard | null = null,
   ) {
     this.inner = new RuntimeAbsenteeBidService(
       absenteeBidRepo,
@@ -71,6 +73,7 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       saleModeLookup,
       now,
       paddles,
+      amountGuard,
     );
   }
 

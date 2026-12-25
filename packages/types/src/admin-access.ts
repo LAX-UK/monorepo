@@ -254,6 +254,23 @@ export const BUYER_DEFAULT_ACCESS: CapabilityRequirement = {
   anyOf: ["auction.manage", "finance.platform.write"],
 };
 
+/**
+ * Raise a new invoice for a sale whose invoice a credit note cancelled (a buyer who paid after a
+ * default). It makes an invoice and takes the lot's sale up again, so it needs the platform-wide
+ * finance write that releases a credit note and refunds a payment, not the sales managers' access.
+ */
+export const REINVOICE_ACCESS: CapabilityRequirement = "finance.platform.write";
+
+/**
+ * Ask for, approve and record a bank refund, and record the account a payment came from. These are
+ * existing finance capabilities, not a new one: refunding a payment already needs the platform-wide
+ * finance write. A second person is required by the rule (requester and approver differ), not by
+ * a second capability.
+ */
+export const DIRECT_BANK_REFUND_ACCESS: CapabilityRequirement = "finance.platform.write";
+/** See the bank refunds and their trail. */
+export const DIRECT_BANK_REFUND_READ_ACCESS: CapabilityRequirement = "finance.read";
+
 /** Finance shell: payments, disputes, payouts, integrations. */
 export const FINANCE_ACCESS: CapabilityRequirement = "finance.read";
 
@@ -281,6 +298,13 @@ export const ACCOUNTING_QUEUE_READ_ACCESS: CapabilityRequirement = FINANCE_ACCES
 
 /** Try a refused accounting document again. Platform-wide finance write, like the Xero sync. */
 export const ACCOUNTING_QUEUE_WRITE_ACCESS: CapabilityRequirement = "finance.platform.write";
+
+/**
+ * Connect, reconnect and disconnect either company's Zoho Books organisation, and remove a stored
+ * connection that belongs to no company (Finance › Integrations › Zoho Books). A capability of its
+ * own, not part of the Accounting view: the Accounting page names one company, this page names both.
+ */
+export const BOOKS_CONNECTION_MANAGE_ACCESS: CapabilityRequirement = "books_connection.manage";
 
 /**
  * Approve or decline a seller's request to withdraw a lot. Withdrawing cancels the lot and

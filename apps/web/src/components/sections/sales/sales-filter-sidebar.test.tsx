@@ -61,12 +61,32 @@ describe("SalesFilterSidebar", () => {
     expect(screen.getByRole("checkbox", { name: "London, 2" })).not.toBeChecked();
   });
 
+  it("names the group How you can bid, with the helper line and the Online note", () => {
+    renderRail();
+    expect(screen.getByText("How you can bid")).toBeInTheDocument();
+    expect(screen.queryByText("Auction type")).toBeNull();
+    expect(screen.getByText("Sales in the room and online appear under both.")).toBeInTheDocument();
+    const online = screen.getByRole("checkbox", { name: "Online, 4" });
+    expect(online).toHaveAccessibleDescription(
+      "Includes sales on ATG Sales in the room and online appear under both.",
+    );
+    expect(screen.getByText("In the room")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /ATG/ })).toBeNull();
+  });
+
   it("disables an option that would give no sales", () => {
     renderRail();
     expect(screen.getByRole("checkbox", { name: "In the room, 0" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
+  });
+
+  it("keeps the unavailable option's text at full strength and still described by the helper", () => {
+    renderRail();
+    const none = screen.getByRole("checkbox", { name: "In the room, 0" });
+    expect(none).toHaveAccessibleDescription("Sales in the room and online appear under both.");
+    expect(none.innerHTML).not.toContain("opacity-70");
   });
 
   it("takes an applied option off by linking to the address without it", () => {
@@ -87,7 +107,7 @@ describe("SalesFilterSidebar", () => {
         a.getAttribute("aria-label") ?? a.textContent,
         a.tagName === "A" ? a.getAttribute("href") : null,
       ]);
-    // Each group in order: Auction type, Location (open); Department, Month, Year (collapsed).
+    // Each group in order: How you can bid, Location (open); Department, Month, Year (collapsed).
     expect(links('[role="checkbox"]:not([aria-disabled="true"])')).toEqual([
       ["Online, 4", href({ deliveryMode: "all" })],
       ["Online, 3", href({ location: "online" })],

@@ -120,11 +120,14 @@ describe("GET /admin/home/metrics", () => {
           owedPence: 0,
           paidOutPence: 0,
           failedPence: 0,
+          laxSalesClosed: 0,
+          atgSalesClosed: 0,
         }),
         consignmentFunnel: vi
           .fn()
           .mockResolvedValue({ received: 0, reviewed: 0, accepted: 0, converted: 0 }),
         closingSlots: vi.fn().mockResolvedValue([]),
+        atgSalesClosed: vi.fn().mockResolvedValue(0),
       };
       const service = new AdminHomeMetricsService(reader, null);
       const { app } = appFor(

@@ -45,8 +45,8 @@
   font-family: var(--font-body);
   font-size: var(--shop-text-md);
   line-height: 1.5rem;
-  transition: border-color var(--motion-duration-sm) ease, background-color
-    var(--motion-duration-sm) ease;
+  transition: border-color var(--lax-motion-hover) var(--lax-ease-out), background-color
+    var(--lax-motion-hover) var(--lax-ease-out);
 }
 
 .shop-field::placeholder {
@@ -92,8 +92,8 @@
   border-radius: var(--radius-control);
   background-color: var(--color-control-bg);
   font-family: var(--font-body);
-  transition: border-color var(--motion-duration-sm) ease, background-color
-    var(--motion-duration-sm) ease;
+  transition: border-color var(--lax-motion-hover) var(--lax-ease-out), background-color
+    var(--lax-motion-hover) var(--lax-ease-out);
 }
 
 .shop-radio-card:hover {

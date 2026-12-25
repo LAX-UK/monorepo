@@ -199,7 +199,7 @@ function assertValidCustomRun(spec: CustomLimitedRun): void {
     );
   }
   if (allocation.artist + allocation.lax < 1) {
-    throw new ShopDomainError("At least one print must belong to the artist or LAX");
+    throw new ShopDomainError("At least one print must belong to the artist or lax");
   }
 }
 

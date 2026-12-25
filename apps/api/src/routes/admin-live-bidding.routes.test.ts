@@ -120,6 +120,40 @@ describe("admin live bidding routes (DIP facade)", () => {
     );
   });
 
+  it("POST /admin/saleroom/paddle-bids sends the confirmation token on to the bid", async () => {
+    const { app, placeClerkPaddleBid } = buildLiveBiddingApp({});
+    await app.request("http://test/admin/saleroom/paddle-bids", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        saleId: SALE_ID,
+        lotId: LOT_ID,
+        paddleNumber: 142,
+        amount: 56_000,
+        largeBidConfirmation: "paddle-token",
+      }),
+    });
+    expect(placeClerkPaddleBid).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 56_000, largeBidConfirmation: "paddle-token" }),
+    );
+  });
+
+  it("POST /admin/saleroom/paddle-bids refuses an amount over the technical maximum", async () => {
+    const { app, placeClerkPaddleBid } = buildLiveBiddingApp({});
+    const res = await app.request("http://test/admin/saleroom/paddle-bids", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        saleId: SALE_ID,
+        lotId: LOT_ID,
+        paddleNumber: 142,
+        amount: 1_000_000_000.01,
+      }),
+    });
+    expect(res.status).toBe(400);
+    expect(placeClerkPaddleBid).not.toHaveBeenCalled();
+  });
+
   it("POST /admin/saleroom/telephone-bids uses admin.liveBidding", async () => {
     const { app, placeTelephoneBid } = buildLiveBiddingApp({});
     const res = await app.request("http://test/admin/saleroom/telephone-bids", {

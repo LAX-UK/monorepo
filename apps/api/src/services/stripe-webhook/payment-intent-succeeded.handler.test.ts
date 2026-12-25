@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
+import { tryClaimProcessedStripeEvent } from "../../lib/stripe-processed-event.js";
 import { PaymentIntentSucceededHandler } from "./payment-intent-succeeded.handler.js";
 import type { StripePaymentWebhookDeps } from "./payment-webhook-lookup.js";
 
@@ -22,6 +23,10 @@ function setup(
     afterCommitFails?: boolean;
     captureApplied?: boolean;
     rows?: Record<string, unknown>[];
+    /** The refunds Stripe lists on the intent's charge. */
+    refunds?: { amountPence: number; status: string }[];
+    /** Makes the read of the charge's refunds fail. */
+    listFails?: boolean;
   } = {},
 ) {
   const order: string[] = [];
@@ -34,7 +39,18 @@ function setup(
     order.push("capture");
     return opts.captureApplied === false ? { captured: false } : { captured: true, afterCommit };
   });
-  const record = vi.fn(async () => {});
+  const record = vi.fn(async (..._args: unknown[]) => {});
+  const listChargeRefunds = vi.fn(async (chargeId: string) => {
+    if (opts.listFails) throw new Error("stripe unavailable");
+    return (opts.refunds ?? []).map((r, i) => ({
+      id: `re_${i}`,
+      chargeId,
+      paymentId: null,
+      deliveryQuoteId: null,
+      createdSeconds: i,
+      ...r,
+    }));
+  });
   const rows = [...(opts.rows ?? [])];
   const runInTransaction = vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
     const result = await fn({});
@@ -58,6 +74,8 @@ function setup(
     paymentCapture: { capture },
     paymentEligibility: null,
     errorReporter: { report },
+    chargeRefunds: { listChargeRefunds },
+    domainEventSink: { withTx: () => ({ publish: vi.fn(async () => {}) }) },
   } as unknown as StripePaymentWebhookDeps;
   return {
     handler: new PaymentIntentSucceededHandler(deps),
@@ -66,6 +84,8 @@ function setup(
     capture,
     report,
     record,
+    listChargeRefunds,
+    runInTransaction,
   };
 }
 
@@ -147,6 +167,7 @@ describe("PaymentIntentSucceededHandler when the capture applies nothing", () =>
       expect.anything(),
       expect.objectContaining({ reason: "invoice_already_paid", stripePaymentIntentId: "pi_1" }),
       null,
+      { countedPence: 0, unsettledPence: 0 },
     );
   });
 
@@ -247,6 +268,96 @@ describe("PaymentIntentSucceededHandler for an invoice in manual review", () => 
     } as typeof intent);
     expect(result.action).toBe("payment_intent_succeeded_held");
     expect(applyHeldMoneyInTransaction).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
+    expect(capture).not.toHaveBeenCalled();
+  });
+});
+
+describe("PaymentIntentSucceededHandler refund seen before the money was reported", () => {
+  const cancelled = { id: "pay-1", amount: "100.00", status: "cancelled" };
+  const recordedWith = (record: ReturnType<typeof setup>["record"]) =>
+    expect(record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ reason: "invoice_cancelled", stripeChargeId: "ch_1" }),
+      null,
+      expect.anything(),
+    );
+
+  it("lists the charge's refunds when Stripe sent only its id, and passes what went back and what is pending", async () => {
+    const { handler, record, listChargeRefunds } = setup({
+      rows: [cancelled],
+      refunds: [
+        { amountPence: 4_000, status: "succeeded" },
+        { amountPence: 2_500, status: "pending" },
+        { amountPence: 1_000, status: "failed" },
+      ],
+    });
+
+    await handler.handle(event, intent);
+
+    expect(listChargeRefunds).toHaveBeenCalledWith("ch_1");
+    recordedWith(record);
+    expect(record.mock.calls[0]?.[3]).toEqual({ countedPence: 4_000, unsettledPence: 2_500 });
+  });
+
+  it("does not take an expanded charge's amount_refunded, which includes pending refunds", async () => {
+    const { handler, record, listChargeRefunds } = setup({
+      rows: [cancelled],
+      refunds: [{ amountPence: 10_000, status: "pending" }],
+    });
+    const expanded = {
+      ...intent,
+      latest_charge: { id: "ch_1", amount_refunded: 10_000 },
+    } as unknown as Stripe.PaymentIntent;
+
+    await handler.handle(event, expanded);
+
+    expect(listChargeRefunds).toHaveBeenCalledWith("ch_1");
+    expect(record.mock.calls[0]?.[3]).toEqual({ countedPence: 0, unsettledPence: 10_000 });
+  });
+
+  it("reads the refunds outside the transaction, before the event is claimed", async () => {
+    const { handler, order, listChargeRefunds } = setup({ rows: [cancelled] });
+    listChargeRefunds.mockImplementationOnce(async () => {
+      order.push("list");
+      return [];
+    });
+    await handler.handle(event, intent);
+    expect(order[0]).toBe("list");
+  });
+
+  it("reads them for an invoice that looks payable too: its status can move before the lock", async () => {
+    // Two checkouts paid at once: both webhooks see 'pending' here, and the second finds the
+    // invoice already paid once it holds the lock. It still has the refunds it needs.
+    const { handler, record, listChargeRefunds } = setup({
+      rows: [
+        { id: "pay-1", amount: "100.00", status: "pending" },
+        { id: "pay-1", amount: "100.00", status: "captured", stripePaymentIntentId: "pi_other" },
+      ],
+      refunds: [{ amountPence: 10_000, status: "succeeded" }],
+    });
+
+    const result = await handler.handle(event, intent);
+
+    expect(listChargeRefunds).toHaveBeenCalledWith("ch_1");
+    expect(result).toMatchObject({
+      action: "unapplied_money_recorded",
+      reason: "invoice_already_paid",
+    });
+    expect(record.mock.calls[0]?.[3]).toEqual({ countedPence: 10_000, unsettledPence: 0 });
+  });
+
+  it("fails before the event is claimed when the refunds cannot be read, recording nothing", async () => {
+    vi.mocked(tryClaimProcessedStripeEvent).mockClear();
+    const { handler, record, capture, runInTransaction } = setup({
+      rows: [cancelled],
+      listFails: true,
+    });
+
+    await expect(handler.handle(event, intent)).rejects.toThrow("stripe unavailable");
+
+    expect(runInTransaction).not.toHaveBeenCalled();
+    expect(tryClaimProcessedStripeEvent).not.toHaveBeenCalled();
     expect(record).not.toHaveBeenCalled();
     expect(capture).not.toHaveBeenCalled();
   });

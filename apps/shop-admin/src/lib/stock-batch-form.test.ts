@@ -33,7 +33,7 @@ describe("add prints", () => {
   it("shows who the prints go to, apportioned with the prints already given", () => {
     const values = emptyStockBatchForm();
     expect(stockBatchSplitText(values, context({ nextStockRef: 41 }))).toBe(
-      "10 prints: 4 buyer of the original (held by LAX until the original sells), 4 artist, 2 LAX. Stock references OE-0041 to OE-0050.",
+      "10 prints: 4 buyer of the original (held by lax until the original sells), 4 artist, 2 lax. Stock references OE-0041 to OE-0050.",
     );
     // After 9 / 8 / 3 in this period, the next 10 make the running totals 13 / 12 / 5.
     expect(
@@ -42,7 +42,7 @@ describe("add prints", () => {
         context({ periodTotals: { buyer: 9, artist: 8, lax: 3 }, collectorKnown: true }),
       ),
     ).toBe(
-      "10 prints: 4 buyer of the original, 4 artist, 2 LAX. Stock references OE-0001 to OE-0010.",
+      "10 prints: 4 buyer of the original, 4 artist, 2 lax. Stock references OE-0001 to OE-0010.",
     );
   });
 
@@ -51,16 +51,16 @@ describe("add prints", () => {
     expect(stockBatchSplitText(one, context())).toMatch(/^1 print: 1 buyer of the original/);
     expect(
       stockBatchSplitText(one, context({ periodTotals: { buyer: 1, artist: 0, lax: 0 } })),
-    ).toMatch(/^1 print: 1 artist, 0 LAX\./);
+    ).toMatch(/^1 print: 1 artist, 0 lax\./);
     expect(
       stockBatchSplitText(one, context({ periodTotals: { buyer: 1, artist: 1, lax: 0 } })),
-    ).toMatch(/^1 print: 0 artist, 1 LAX\./);
+    ).toMatch(/^1 print: 0 artist, 1 lax\./);
   });
 
   it("splits a run from before the collector share with nothing for the collector", () => {
     const seven = { ...emptyStockBatchForm(), quantityText: "7" };
     expect(stockBatchSplitText(seven, context({ ratio: MIGRATED }))).toBe(
-      "7 prints: 4 artist, 3 LAX. Stock references OE-0001 to OE-0007.",
+      "7 prints: 4 artist, 3 lax. Stock references OE-0001 to OE-0007.",
     );
   });
 
@@ -86,13 +86,13 @@ describe("add prints", () => {
       storageLocation: " Plan chest C ",
     };
     expect(stockBatchOutcome(values, context())).toBe(
-      "LAX prints go on sale now, those held for the buyer of the original included; the artist's go on sale when they offer them.",
+      "lax prints go on sale now, those held for the buyer of the original included; the artist's go on sale when they offer them.",
     );
     expect(stockBatchOutcome(values, context({ collectorKnown: true }))).toBe(
-      "LAX prints go on sale now; the artist and the buyer of the original offer theirs.",
+      "lax prints go on sale now; the artist and the buyer of the original offer theirs.",
     );
     expect(stockBatchOutcome(emptyStockBatchForm(), context({ ratio: MIGRATED }))).toBe(
-      "LAX prints go on sale now; the artist's go on sale when they offer them.",
+      "lax prints go on sale now; the artist's go on sale when they offer them.",
     );
     expect(stockBatchBuyerPart(values, context())).toBe(4);
     expect(stockBatchBuyerPart(values, context({ ratio: MIGRATED }))).toBe(0);

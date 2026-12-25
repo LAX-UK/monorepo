@@ -9,7 +9,7 @@ import { shoot } from "./helpers/collection-journeys";
  * D6, D8; D9 step 3). Staff open a buyer's request in the queue panel, press Can't deliver, are
  * told under the one field that a reason is needed, and send one. When the buyer withdrew and
  * asked again while the dialog was open, the dialog shows the stale Notice and nothing is
- * declined; on the request as it is now, the decline closes it as "Declined by LAX" with the
+ * declined; on the request as it is now, the decline closes it as "Declined by lax" with the
  * reason, and focus is back on the panel's title.
  *
  * The journey makes its own made-up sale, won lot and request, and removes them afterwards, so it
@@ -253,13 +253,13 @@ test.describe("deliveries: can't deliver @smoke @journey", () => {
       await expect(panel.getByText("Waiting for a price").first()).toBeVisible();
     });
 
-    await test.step("declining the request as it is now closes it as Declined by LAX", async () => {
+    await test.step("declining the request as it is now closes it as Declined by lax", async () => {
       await action.click();
       await reason.fill(`  ${REASON}  `);
       await submit.click();
       await expect(decline).toHaveCount(0);
       await expect(page.getByText(/Declined the delivery request for Lot 963/)).toBeVisible();
-      await expect(panel.getByText("Declined by LAX").first()).toBeVisible();
+      await expect(panel.getByText("Declined by lax").first()).toBeVisible();
       await expect(panel.getByText(REASON, { exact: true })).toBeVisible();
       await expect(panel.getByRole("button", { name: "Can't deliver" })).toHaveCount(0);
       await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();

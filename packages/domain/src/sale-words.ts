@@ -19,3 +19,8 @@ export {
   type PartnerBiddingPlatform,
   type SalePlatformWords,
 } from "./sale-platform-words.js";
+export {
+  HOW_TO_BID_OPTIONS,
+  SALE_HOW_TO_BID_WORDS,
+  type HowToBid,
+} from "./sale-how-to-bid.js";

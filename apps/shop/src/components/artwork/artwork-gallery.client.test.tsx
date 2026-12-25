@@ -49,19 +49,6 @@ describe("ArtworkGallery", () => {
     expect(screen.getByText("50 × 40 cm, drawn to scale beside a 1.7 m figure.")).toBeTruthy();
   });
 
-  it("opens the photograph full screen, with zoom and next and previous", () => {
-    render(<ArtworkGallery title="Warm Basket" gallery={gallery} />);
-    fireEvent.click(screen.getByRole("button", { name: "View full screen" }));
-    const zoom = screen.getByRole("button", { name: "Zoom in" });
-    fireEvent.click(zoom);
-    expect(screen.getByRole("button", { name: "Fit to screen" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    // Shown in the bar, and part of the dialog's name for screen readers.
-    expect(screen.getAllByText(/Image 1 of 2/).length).toBeGreaterThan(0);
-    expect(screen.getByRole("dialog", { name: /Image 1 of 2/ })).toBeTruthy();
-  });
-
   it("shows a single photograph without thumbnails or arrows", () => {
     render(
       <ArtworkGallery
@@ -75,7 +62,7 @@ describe("ArtworkGallery", () => {
     );
     expect(screen.queryByRole("list", { name: "Choose an image" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Next image" })).toBeNull();
-    expect(screen.getByRole("button", { name: "View full screen" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "View larger" })).toBeTruthy();
   });
 
   it("leaves out a view without an image", () => {
@@ -103,7 +90,7 @@ describe("ArtworkGallery", () => {
     );
     expect(container.querySelector(".marketing-work-mat")).not.toBeNull();
     expect(screen.queryByRole("list", { name: "Choose an image" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "View full screen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "View larger" })).toBeNull();
   });
 
   it("keeps the hatch as the whole view when there is no image but a size, with the scale beside it", () => {
@@ -118,6 +105,6 @@ describe("ArtworkGallery", () => {
     );
     expect(screen.getByRole("button", { name: "To scale" })).toBeTruthy();
     expect(screen.queryByRole("img", { name: /drawn to scale/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "View full screen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "View larger" })).toBeNull();
   });
 });

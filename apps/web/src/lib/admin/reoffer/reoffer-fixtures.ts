@@ -12,6 +12,7 @@ export const BUYER_DEFAULT: StaffBuyerDefault = {
   buyerRestricted: true,
   buyerUserId: "buyer-1",
   buyerAccountName: "Defaulting Ltd",
+  voidedInvoiceId: "7f3a0a52-0b8e-4a63-b7a9-3c2a4b1f0d11",
   voidedInvoiceNumber: "LAX-B-2026-0412",
   voidedInvoiceTotalMinor: 11_440_000,
   voidedInvoiceDueAt: "2026-11-05T23:59:00.000Z",

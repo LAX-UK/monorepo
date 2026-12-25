@@ -162,6 +162,10 @@
       "types": "./dist/header/load-menu-asides.d.ts",
       "default": "./dist/header/load-menu-asides.js"
     },
+    "./header/marketing-mega-menu-link-column": {
+      "types": "./dist/header/marketing-mega-menu-link-column.d.ts",
+      "default": "./dist/header/marketing-mega-menu-link-column.js"
+    },
     "./header/marketing-mega-menu-tile-row": {
       "types": "./dist/header/marketing-mega-menu-tile-row.d.ts",
       "default": "./dist/header/marketing-mega-menu-tile-row.js"
@@ -281,6 +285,10 @@
     "./face-captions": {
       "types": "./dist/face-captions.d.ts",
       "default": "./dist/face-captions.js"
+    },
+    "./view-larger-button": {
+      "types": "./dist/view-larger-button.d.ts",
+      "default": "./dist/view-larger-button.js"
     },
     "./card-link": {
       "types": "./dist/card-link.d.ts",
@@ -434,6 +442,10 @@
       "types": "./dist/page-title/plain-title.d.ts",
       "default": "./dist/page-title/plain-title.js"
     },
+    "./page-title/title-look": {
+      "types": "./dist/page-title/title-look.d.ts",
+      "default": "./dist/page-title/title-look.js"
+    },
     "./page-title/title-action-class": {
       "types": "./dist/page-title/title-action-class.d.ts",
       "default": "./dist/page-title/title-action-class.js"
@@ -449,6 +461,10 @@
     "./media/media-image": {
       "types": "./dist/media/media-image.d.ts",
       "default": "./dist/media/media-image.js"
+    },
+    "./media/media-preview-layer": {
+      "types": "./dist/media/media-preview-layer.d.ts",
+      "default": "./dist/media/media-preview-layer.js"
     },
     "./media/media-image.server": {
       "types": "./dist/media/media-image.server.d.ts",
@@ -506,9 +522,17 @@
       "types": "./dist/motion/theme-view-transition.d.ts",
       "default": "./dist/motion/theme-view-transition.js"
     },
+    "./motion/view-transition-runtime": {
+      "types": "./dist/motion/view-transition-runtime.d.ts",
+      "default": "./dist/motion/view-transition-runtime.js"
+    },
     "./product-copy/product-copy": {
       "types": "./dist/product-copy/product-copy.d.ts",
       "default": "./dist/product-copy/product-copy.js"
+    },
+    "./testing/view-transitions": {
+      "types": "./dist/testing/view-transitions.d.ts",
+      "default": "./dist/testing/view-transitions.js"
     },
     "./split-filter-sheet": {
       "types": "./dist/split-filter-sheet.d.ts",
@@ -555,6 +579,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "axe-core": "4.11.4",
     "jsdom": "^25.0.1",
+    "postcss": "^8.5.9",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "typescript": "^5.7.3",

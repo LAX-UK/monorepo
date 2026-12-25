@@ -100,6 +100,10 @@ export class IdempotentBidExecutor {
           ? { autoBidStepAmount: input.autoBidStepAmount }
           : {}),
         ...(input.seenNextBid !== undefined ? { seenNextBid: input.seenNextBid } : {}),
+        ...(input.largeBidConfirmation !== undefined
+          ? { largeBidConfirmation: input.largeBidConfirmation }
+          : {}),
+        ...(input.amountChannel !== undefined ? { amountChannel: input.amountChannel } : {}),
         ...(placement !== undefined ? { placement } : {}),
       });
     } catch (e) {

@@ -10,6 +10,10 @@ import {
   buildUserAttentionItems,
 } from "@/lib/admin/admin-user-readiness.vm";
 import { loadAdminUserDetail } from "@/lib/admin/load-admin-user-detail";
+import {
+  type ClientLaxAuctionsView,
+  buildClientLaxAuctionsView,
+} from "@/lib/admin/people/client-lax-auctions.vm";
 import { type EmailChangeAccess, emailChangeAccessFor } from "@/lib/admin/staff-email-change";
 import {
   type AdminKycSessionRow,
@@ -37,6 +41,7 @@ import {
   EMAIL_DELIVERY_READ_ACCESS,
   FINANCE_ACCESS,
   LEGAL_ENTITY_BROWSE_ACCESS,
+  USERS_DIRECTORY_ACCESS,
   USER_MODERATION_ACCESS,
   USER_ROLE_MANAGEMENT_ACCESS,
 } from "@/lib/navigation/staff-nav-access";
@@ -85,6 +90,8 @@ export type AdminClientDetailBundle = {
   }[];
   /** False when the viewer cannot browse organisations: the lists are empty, not the client's. */
   canViewOrganisations: boolean;
+  /** The LAX Auctions line and side panel section; hidden until recording has started. */
+  laxAuctions: ClientLaxAuctionsView;
 };
 
 export const loadAdminClientDetail = cache(
@@ -117,6 +124,9 @@ export const loadAdminClientDetail = cache(
       sessionUser != null && userHasAccessTo(actorRole, actorStaff, EMAIL_DELIVERY_READ_ACCESS);
     const canWriteArtists =
       sessionUser != null && userHasAccessTo(actorRole, actorStaff, ARTIST_WRITE_ACCESS);
+
+    const canViewLaxAuctions =
+      sessionUser != null && userHasAccessTo(actorRole, actorStaff, USERS_DIRECTORY_ACCESS);
 
     const [
       linkedArtists,
@@ -199,6 +209,15 @@ export const loadAdminClientDetail = cache(
         memberSinceIso: user.createdAt,
       }),
       canViewOrganisations,
+      laxAuctions: buildClientLaxAuctionsView({
+        canView: canViewLaxAuctions,
+        // No isStaff: staff accounts are redirected to the staff page above, so none gets here.
+        // The API sends the start date only to viewers who can open Clients; no extra read.
+        recordedFrom: user.laxAuctionsRecordedFrom,
+        joinedAt: user.laxAuctionsJoinedAt,
+        firstSignedInAt: user.laxAuctionsFirstSignedInAt,
+        lastSignedInAt: user.laxAuctionsLastSignedInAt,
+      }),
       legalEntitiesForActions: organisations.map(({ entity, role }) => ({
         id: entity.id,
         displayName: entity.displayName,

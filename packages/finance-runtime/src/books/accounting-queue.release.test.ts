@@ -23,6 +23,7 @@ import type {
 import { ACCOUNTING_RELEASE_UNRESOLVED_TEXT } from "@auction/types";
 import { describe, expect, it } from "vitest";
 import { AccountingQueueService } from "./accounting-queue.service.js";
+import type { ILegalEntityAccessPolicy } from "./legal-entity-access.policy.js";
 
 const BUYER = { legalEntityId: "0b6a7c1e-2222-4a5b-8c9d-000000000002", name: "Ada", email: null };
 const GROUP_ID = "0b6a7c1e-5555-4a5b-8c9d-000000000005";
@@ -79,6 +80,11 @@ function stored(document: AccountingDocument, record: DocumentRecord): StoredAcc
   };
 }
 
+/** Release is decided on the document, not the company; the cross-company rule has its own tests. */
+const BOTH_COMPANIES: ILegalEntityAccessPolicy = {
+  entitiesFor: () => ["london_auction_xchange", "london_art_exchange"],
+};
+
 function setUp(
   rows: readonly StoredAccountingDocument[],
   deliveryBooking: LineBooking | null = null,
@@ -89,6 +95,8 @@ function setUp(
   const applied: DocumentTransition[] = [];
   const audits: unknown[] = [];
   const service = new AccountingQueueService({
+    access: BOTH_COMPANIES,
+    surface: "bid_admin",
     browser: {
       list: async () => {
         throw new Error("unused");

@@ -3,6 +3,7 @@ import { type Database, createDb } from "@auction/db";
 import { domainEvent } from "@auction/db/schema";
 import {
   UNAPPLIED_MONEY_EVENT,
+  UNAPPLIED_MONEY_REFUND_SEEN_EVENT,
   UNAPPLIED_MONEY_RESOLVED_EVENT,
   unappliedMoneyPayload,
 } from "@auction/domain";
@@ -171,5 +172,33 @@ describe.skipIf(!HAS_DB)("unapplied money reader (integration)", () => {
         paymentIntentId: null,
       }),
     ).toBe(true);
+  });
+
+  it("reads the latest report of a refund under a task's key: what is back, what is pending, and none for a key never reported", async () => {
+    const key = `invoice_cancelled:${pi("seen")}`;
+    const aggregateId = `pay-${run}-seen`;
+    const report = (figures: { refundedPence: number; unsettledPence: number }) =>
+      db.insert(domainEvent).values({
+        aggregateType: "payment",
+        aggregateId,
+        eventType: UNAPPLIED_MONEY_REFUND_SEEN_EVENT,
+        payload: { dedupeKey: key, stripeChargeId: `ch_${run}`, ...figures },
+        producer: "integration-test",
+      });
+    expect(await reader.latestRefundSeen(key)).toBeNull();
+    await report({ refundedPence: 0, unsettledPence: 50_000 });
+    expect(await reader.latestRefundSeen(key)).toEqual({
+      refundedPence: 0,
+      unsettledPence: 50_000,
+    });
+    // The refund then failed: the latest report says nothing is back and nothing is pending.
+    await report({ refundedPence: 0, unsettledPence: 0 });
+    expect(await reader.latestRefundSeen(key)).toEqual({ refundedPence: 0, unsettledPence: 0 });
+    await report({ refundedPence: 20_000, unsettledPence: 0 });
+    expect(await reader.latestRefundSeen(key)).toEqual({
+      refundedPence: 20_000,
+      unsettledPence: 0,
+    });
+    expect(await reader.latestRefundSeen(`${key}:other`)).toBeNull();
   });
 });

@@ -47,7 +47,12 @@ function PasswordRow({
   return (
     <li>
       <div className={ROW}>
-        <RowText title={row.title} status={row.status} detail={row.detail} />
+        <RowText
+          title={row.title}
+          status={row.status}
+          statusTone={row.isSet ? "success" : "neutral"}
+          detail={row.detail}
+        />
         <Button
           type="button"
           variant="secondary"

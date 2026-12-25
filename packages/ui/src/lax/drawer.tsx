@@ -3,6 +3,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import * as React from "react";
+import { usePortalContainerScope } from "../lib/portal-container.js";
 import { cn } from "../lib/utils.js";
 import { useLayerAttributes } from "./density.js";
 import { useReturnFocus } from "./return-focus.js";
@@ -91,6 +92,7 @@ export function Drawer({
   overlayClassName,
 }: DrawerProps) {
   const layer = useLayerAttributes();
+  const scope = usePortalContainerScope<HTMLDivElement>();
   const returnFocus = useReturnFocus(open);
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -98,6 +100,7 @@ export function Drawer({
       <DialogPrimitive.Portal>
         <Scrim className={overlayClassName} />
         <DialogPrimitive.Content
+          ref={scope.ref}
           {...layer}
           data-lax-motion="sheet"
           data-side={side}
@@ -114,24 +117,28 @@ export function Drawer({
             className,
           )}
         >
-          {side === "bottom" ? (
-            <div
-              aria-hidden
-              data-slot="drawer-handle"
-              className="absolute inset-x-0 top-3 mx-auto h-1.5 w-9 rounded-full bg-lax-line-strong"
-            />
-          ) : null}
-          {header}
-          {children}
-          {footer ? <div className="mt-auto">{footer}</div> : null}
-          {showClose ? (
-            <DialogPrimitive.Close
-              aria-label={closeLabel}
-              className="lax-focus absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-lax-control opacity-70 transition-[opacity,background-color] hover:bg-lax-hover hover:opacity-100"
-            >
-              <X aria-hidden className="size-5" />
-            </DialogPrimitive.Close>
-          ) : null}
+          {scope.provide(
+            <>
+              {side === "bottom" ? (
+                <div
+                  aria-hidden
+                  data-slot="drawer-handle"
+                  className="absolute inset-x-0 top-3 mx-auto h-1.5 w-9 rounded-full bg-lax-line-strong"
+                />
+              ) : null}
+              {header}
+              {children}
+              {footer ? <div className="mt-auto">{footer}</div> : null}
+              {showClose ? (
+                <DialogPrimitive.Close
+                  aria-label={closeLabel}
+                  className="lax-focus absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-lax-control opacity-70 transition-[opacity,background-color] hover:bg-lax-hover hover:opacity-100"
+                >
+                  <X aria-hidden className="size-5" />
+                </DialogPrimitive.Close>
+              ) : null}
+            </>,
+          )}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

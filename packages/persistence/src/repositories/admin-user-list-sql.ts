@@ -1,6 +1,7 @@
 import {
   bidIdentityDirectory,
   bidUserProfile,
+  laxAuctionsUse,
   type userKycStatusEnum,
   type userStaffRoleEnum,
 } from "@auction/db/schema";
@@ -23,12 +24,30 @@ import {
 import type {
   AdminUserListFilter,
   AdminUserListSort,
+  AdminUserMatchFilter,
 } from "../interfaces/admin-user.repository.js";
 import { activeIdentitySubject } from "../lib/bid-identity-directory-query.js";
 import { containsPattern } from "../lib/like-pattern.js";
 import { holdsStaffRoleNow, staffRolesInForceFor } from "../lib/staff-role-assignment-sql.js";
 
-export function buildAdminUserListWhere(filter: AdminUserListFilter): SQL | undefined {
+/** Joins a person's LAX Auctions record to the identity directory: `leftJoin(laxAuctionsUse, laxAuctionsUseJoin)`. */
+export const laxAuctionsUseJoin = eq(laxAuctionsUse.subjectId, bidIdentityDirectory.subjectId);
+
+function laxAuctionsClause(filter: NonNullable<AdminUserListFilter["laxAuctions"]>): SQL {
+  switch (filter) {
+    case "joined":
+      return isNotNull(laxAuctionsUse.joinedAt);
+    case "existing":
+      return and(isNotNull(laxAuctionsUse.firstSignedInAt), isNull(laxAuctionsUse.joinedAt)) as SQL;
+    case "signed_in":
+      return isNotNull(laxAuctionsUse.firstSignedInAt);
+    case "none":
+      // Joined but not finished, and everyone from before recording started, have no first sign-in.
+      return isNull(laxAuctionsUse.firstSignedInAt);
+  }
+}
+
+export function buildAdminUserListWhere(filter: AdminUserMatchFilter): SQL | undefined {
   const clauses: SQL[] = [activeIdentitySubject()];
 
   const q = filter.q?.trim();
@@ -125,6 +144,16 @@ export function buildAdminUserListWhere(filter: AdminUserListFilter): SQL | unde
     clauses.push(lt(bidUserProfile.kycVerifiedAt, filter.kycVerifiedToExclusive));
   }
 
+  if (filter.laxAuctions) {
+    clauses.push(laxAuctionsClause(filter.laxAuctions));
+  }
+  if (filter.laxFirstFrom) {
+    clauses.push(gte(laxAuctionsUse.firstSignedInAt, filter.laxFirstFrom));
+  }
+  if (filter.laxFirstToExclusive) {
+    clauses.push(lt(laxAuctionsUse.firstSignedInAt, filter.laxFirstToExclusive));
+  }
+
   return clauses.length > 0 ? and(...clauses) : undefined;
 }
 
@@ -138,6 +167,9 @@ export function buildAdminUserListOrderBy(sort: AdminUserListSort | undefined) {
       return desc(bidIdentityDirectory.name);
     case "kyc_status":
       return asc(bidUserProfile.kycStatus);
+    case "lax_first_desc":
+      // Newest first, people with no first sign-in last, newest account first among those.
+      return sql`${laxAuctionsUse.firstSignedInAt} desc nulls last, ${bidIdentityDirectory.identityCreatedAt} desc`;
     default:
       return desc(bidIdentityDirectory.identityCreatedAt);
   }
@@ -166,6 +198,9 @@ export const adminUserListSelect = {
   kycVerifiedAt: bidUserProfile.kycVerifiedAt,
   kycRetryCount: sql<number>`coalesce(${bidUserProfile.kycRetryCount}, 0)::int`,
   deletionRequestedAt: bidIdentityDirectory.deletionRequestedAt,
+  laxAuctionsJoinedAt: laxAuctionsUse.joinedAt,
+  laxAuctionsFirstSignedInAt: laxAuctionsUse.firstSignedInAt,
+  laxAuctionsLastSignedInAt: laxAuctionsUse.lastSignedInAt,
 } as const;
 
 export function mapAdminUserListRow(r: {
@@ -190,6 +225,9 @@ export function mapAdminUserListRow(r: {
   kycVerifiedAt: Date | null;
   kycRetryCount: number;
   deletionRequestedAt: Date | null;
+  laxAuctionsJoinedAt: Date | null;
+  laxAuctionsFirstSignedInAt: Date | null;
+  laxAuctionsLastSignedInAt: Date | null;
 }) {
   return {
     id: r.id,
@@ -214,5 +252,8 @@ export function mapAdminUserListRow(r: {
     kycVerifiedAt: r.kycVerifiedAt ?? null,
     kycRetryCount: r.kycRetryCount,
     deletionRequestedAt: r.deletionRequestedAt ?? null,
+    laxAuctionsJoinedAt: r.laxAuctionsJoinedAt ?? null,
+    laxAuctionsFirstSignedInAt: r.laxAuctionsFirstSignedInAt ?? null,
+    laxAuctionsLastSignedInAt: r.laxAuctionsLastSignedInAt ?? null,
   };
 }

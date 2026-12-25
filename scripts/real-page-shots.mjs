@@ -181,6 +181,7 @@ const IMPERSONATION = {
  * `setup` names an in-page step run before the shot (a dialog open, say).
  * `freshAuth` signs the fixture in again for the route (a step-up needs a sign-in under 15 minutes old).
  * `viewports` narrows the widths when a state only exists at some of them.
+ * `standalone` marks a fixture page (under /dev) that needs no API or sign-in.
  */
 const ROUTES = [
   // lax bid (apps/web)
@@ -257,6 +258,63 @@ const ROUTES = [
   // Bid admin (apps/web /admin, staff fixture)
   { id: "admin-list", app: "web", path: "/admin/lots", auth: "staff" },
   { id: "admin-record", app: "web", path: `/admin/lots/${seeded.adminLot}`, auth: "staff" },
+  // The Buyer default card's Re-invoice row in each state, on the fixture page (no API or sign-in).
+  ...[
+    ["available", null],
+    ["not-available", null],
+    ["money-on-hold", null],
+    ["account-cannot-pay", null],
+    ["money-refund-pending", null],
+    ["money-part-refunded", null],
+    ["money-refunded", null],
+    ["no-permission", null],
+    ["done", null],
+    ["done-no-permission", null],
+    ["confirm", "reinvoice-confirm"],
+    ["confirm-paid", "reinvoice-confirm"],
+    ["saving", "reinvoice-saving"],
+    ["error", "reinvoice-error"],
+  ].map(([state, setup]) => ({
+    id: `reinvoice-${state}`,
+    app: "web",
+    path: `/dev/reinvoice?only=${state}`,
+    standalone: true,
+    ...(setup ? { setup } : {}),
+  })),
+  // The buyer's purchase page for a re-invoiced sale: the new invoice and the replaced one, on
+  // fixture data built with the page's own view models.
+  { id: "reinvoice-purchase", app: "web", path: "/dev/reinvoice/purchase", standalone: true },
+  // Bank refunds, on fixture data. The request and the sending-account dialogs open from a payment
+  // on the Payments page; the approve, withdraw and refused dialogs open on Finance > Bank refunds.
+  // The dialogs open on the page; the setup only waits for them.
+  ...[
+    "payment-request",
+    "payment-source",
+    "approve-screen",
+    "withdraw-dialog",
+    "self-approval-refused",
+    "source-recorder-refused",
+    "empty-state",
+    "requested-list",
+    "list",
+    "withdrawn",
+    "recorded",
+  ].map((state) => ({
+    id: `bank-refunds-${state}`,
+    app: "web",
+    path: `/dev/bank-refunds?only=${state}`,
+    standalone: true,
+    ...([
+      "payment-request",
+      "payment-source",
+      "approve-screen",
+      "withdraw-dialog",
+      "self-approval-refused",
+      "source-recorder-refused",
+    ].includes(state)
+      ? { setup: "bank-refunds-dialog" }
+      : {}),
+  })),
   // Bid admin view models: the dashboard's metric tiles, a submission's header badges, the audit
   // log (event amounts) and the private sales list. The private sale needs `db:seed:demo-full`.
   { id: "admin-dashboard", app: "web", path: "/admin", auth: "staff" },
@@ -832,7 +890,50 @@ async function openAccountSwitcher(page) {
   await page.waitForTimeout(500);
 }
 
+/** The Re-invoice dialog open with a reason typed, as staff see it before they confirm. */
+async function reinvoiceDialog(page) {
+  await page.getByRole("button", { name: "Re-invoice", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.waitFor({ state: "visible", timeout: 20_000 });
+  await dialog
+    .getByRole("textbox")
+    .fill("The buyer asked to complete the purchase after the default.");
+  // Typing scrolls a long dialog (at 375) down to the field; the shot starts from its top.
+  await dialog.evaluate((el) => {
+    el.scrollTop = 0;
+    for (const child of el.querySelectorAll("*")) child.scrollTop = 0;
+  });
+  return dialog;
+}
+
 const SETUPS = {
+  /** A fixture page that opens its dialog itself: wait for it and show it from its top. */
+  "bank-refunds-dialog": async (page) => {
+    const dialog = page.getByRole("dialog");
+    await dialog.waitFor({ state: "visible", timeout: 20_000 });
+    await dialog.evaluate((el) => {
+      el.scrollTop = 0;
+      for (const child of el.querySelectorAll("*")) child.scrollTop = 0;
+    });
+    await page.waitForTimeout(500);
+  },
+  "reinvoice-confirm": async (page) => {
+    await reinvoiceDialog(page);
+  },
+  /** Confirmed, and the stand-in for the action has not answered: the dialog is busy. */
+  "reinvoice-saving": async (page) => {
+    const dialog = await reinvoiceDialog(page);
+    await dialog.getByRole("button", { name: "Raise new invoice", exact: true }).click();
+    await page.waitForTimeout(600);
+  },
+  /** Confirmed, and refused: the refusal stays in the dialog with the reason still typed. */
+  "reinvoice-error": async (page) => {
+    const dialog = await reinvoiceDialog(page);
+    await dialog.getByRole("button", { name: "Raise new invoice", exact: true }).click();
+    await dialog
+      .getByText("That did not go through")
+      .waitFor({ state: "visible", timeout: 20_000 });
+  },
   "account-switcher-open": openAccountSwitcher,
   /** The switcher open and a row reached with the Tab key, so its focus-visible ring shows. */
   async "account-switcher-focus"(page) {
@@ -946,6 +1047,22 @@ async function dismissCookieBanner(page) {
     await reject.click().catch(() => {});
     await banner.waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
   }
+  // A modal dialog takes everything behind it out of the accessibility tree, so the role lookup
+  // above misses a banner that is still on screen behind an open dialog. Press its "Reject all"
+  // directly (the page's own handler runs), so a dialog shot never carries the banner.
+  await page
+    .evaluate(() => {
+      const bar = document.querySelector("[data-cookie-banner]");
+      const button = [...(bar?.querySelectorAll("button") ?? [])].find((b) =>
+        /reject all/i.test(b.textContent ?? ""),
+      );
+      button?.click();
+    })
+    .catch(() => {});
+  await page
+    .locator("[data-cookie-banner]")
+    .waitFor({ state: "detached", timeout: 3000 })
+    .catch(() => {});
 }
 
 async function settle(page) {
@@ -1027,6 +1144,8 @@ async function capture({ chromium, route, url, baseURL, stateFile, side }) {
           await page.addStyleTag({ content: QUIET_CSS });
           await settle(page);
           if (route.setup) await SETUPS[route.setup](page);
+          // The banner mounts after hydration, which can be after the dialog a setup waited for.
+          await dismissCookieBanner(page);
           await page.addStyleTag({ content: QUIET_CSS });
           await page.waitForTimeout(300);
           // Next's dev badge lives in a shadow root that stylesheets do not reach; drop it.
@@ -1070,7 +1189,9 @@ async function pass(root, side) {
   for (const [appName, appRoutes] of byApp) {
     const app = APPS[appName];
     const down = [];
-    for (const u of app.needs) if (!(await reachable(u))) down.push(u);
+    // Fixture pages (a `standalone` route) answer from the app alone, with no API or sign-in behind them.
+    const needs = appRoutes.every((r) => r.standalone) ? [] : app.needs;
+    for (const u of needs) if (!(await reachable(u))) down.push(u);
     if (down.length) {
       for (const r of appRoutes)
         skipped.push({ route: r.id, reason: `backing service not answering: ${down.join(", ")}` });

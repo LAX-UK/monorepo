@@ -29,4 +29,13 @@ export interface ICatalogLotReadHttpApplicationService {
   getWatchCount(input: { lotId: string }): Promise<CatalogHttpJson>;
 
   listLotDocuments(input: { lotId: string }): Promise<CatalogHttpJson>;
+
+  /**
+   * Other public lots consigned by the same seller as this one: open lots first, then upcoming,
+   * at most {@link MORE_FROM_SELLER_LIMIT}. The same for every reader, and it names no seller.
+   */
+  listMoreFromSeller(input: { lotId: string }): Promise<CatalogHttpJson>;
 }
+
+/** The most lots the same-seller read returns. */
+export const MORE_FROM_SELLER_LIMIT = 8;

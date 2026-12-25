@@ -45,6 +45,7 @@ import type {
   IXeroWebhookEventRepository,
 } from "@auction/persistence/interfaces";
 import type { Redis } from "ioredis";
+import type { AccountingScope } from "../../container/create-accounting-queue.js";
 import type { ContainerBooksConnection } from "../../container/create-books-connection.js";
 import type { Env } from "../../env.js";
 import type { PlatformCatalogLegalEntityIdProvider } from "../../lib/platform-catalog-legal-entity.js";
@@ -230,6 +231,7 @@ export type CreateAdminRouteServicesInput = {
   disputeAllocationQueueReader: IDisputeAllocationQueueReader;
   disputeDesk: IAdminDisputeDeskService;
   accountingQueue: IAccountingQueueService;
+  accountingScope: AccountingScope;
   booksConnection: ContainerBooksConnection;
   bidRepo: IBidRepository;
   payoutService: IPayoutAdminService;
@@ -255,6 +257,8 @@ export type CreateAdminRouteServicesInput = {
     | "NODE_ENV"
   > &
     Partial<Pick<Env, "STRIPE_ABSOLUTE_MAX">>;
+  /** The day LAX Auctions recording started, parsed once in the container; null until set. */
+  laxAuctionsRecordingFrom: Date | null;
 };
 
 export function createAdminRouteServices(
@@ -331,6 +335,7 @@ export function createAdminRouteServices(
 
   const finance = createAdminFinanceServices({
     accountingQueue: input.accountingQueue,
+    accountingScope: input.accountingScope,
     booksConnection: input.booksConnection,
     paymentService: input.paymentService,
     unappliedMoneyHandling: input.unappliedMoneyHandling,
@@ -385,6 +390,7 @@ export function createAdminRouteServices(
     adminLegalEntityBrowseReader: input.adminLegalEntityBrowseReader,
     adminOnboardingIssuesReader: input.adminOnboardingIssuesReader,
     adminFinanceIssueSnapshotReader: input.adminFinanceIssueSnapshotReader,
+    laxAuctionsRecordingFrom: input.laxAuctionsRecordingFrom,
   });
 
   const { domainEventsService: _domainEventsService, ...operationsServices } = operations;

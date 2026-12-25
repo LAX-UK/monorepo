@@ -2,9 +2,13 @@ import {
   type IBidAuthority,
   type IBidIdentityEligibilityGate,
   bidAuthorityError,
+  checkBookingLimitCeiling,
 } from "@auction/bidding-runtime";
 import { bidExceedsAuthority } from "@auction/domain";
-import type { ITelephoneBookingUserPhoneReader } from "@auction/persistence/interfaces";
+import type {
+  IBidCeilingReader,
+  ITelephoneBookingUserPhoneReader,
+} from "@auction/persistence/interfaces";
 import type { ITelephoneBidBookingRepository } from "@auction/persistence/interfaces";
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { ILotRepository, ISaleRepository } from "@auction/persistence/interfaces";
@@ -41,6 +45,8 @@ export type TelephoneBookingValidationDeps = {
   saleRepo: ISaleRepository;
   lotRepo: ILotRepository;
   userPhoneReader: ITelephoneBookingUserPhoneReader;
+  /** `null` skips the ceiling check (tests that do not exercise it). */
+  ceilings: IBidCeilingReader | null;
 };
 
 export async function assertBuyerEligible(
@@ -104,7 +110,12 @@ export async function assertOnsiteSaleOpen(
  */
 export async function assertCanBidFor(
   deps: TelephoneBookingValidationDeps,
-  input: { userId: string; buyerLegalEntityId: string; saleId: string; authorizedMax?: number },
+  input: {
+    userId: string;
+    buyerLegalEntityId: string;
+    saleId: string;
+    authorizedMax?: number;
+  },
 ): Promise<Result<void, TelephoneBidBookingServiceError>> {
   const authority = await deps.bidAuthority.resolve({
     userId: input.userId,
@@ -200,4 +211,86 @@ export async function getBookingForSaleOrErr(
     return telephoneBookingErr("Telephone booking does not belong to this sale", 400);
   }
   return found;
+}
+
+const POUNDS = new Intl.NumberFormat("en-GB", {
+  style: "currency",
+  currency: "GBP",
+  maximumFractionDigits: 2,
+});
+
+function pounds(amount: string): string {
+  const value = Number.parseFloat(amount);
+  return POUNDS.format(value).replace(/\.00$/, "");
+}
+
+/** Where a booking's limit applies: one lot, several lots, or the whole sale (no lots named). */
+function bookingScope(lotCount: number): {
+  bidder: string;
+  staff: (amount: string, ceiling: string) => string;
+} {
+  if (lotCount === 0) {
+    return {
+      bidder: "in this sale",
+      staff: (amount, ceiling) =>
+        `${amount} is over the highest bid ceiling in this sale, ${ceiling}. A sales manager can raise it in the sale's or a lot's bidding settings.`,
+    };
+  }
+  if (lotCount === 1) {
+    return {
+      bidder: "on this lot",
+      staff: (amount, ceiling) =>
+        `${amount} is over this lot's bid ceiling of ${ceiling}. A sales manager can raise it in the lot's bidding settings.`,
+    };
+  }
+  return {
+    bidder: "on these lots",
+    staff: (amount, ceiling) =>
+      `${amount} is over the highest bid ceiling of these lots, ${ceiling}. A sales manager can raise it in the lots' bidding settings.`,
+  };
+}
+
+/**
+ * A telephone booking's maximum may not be above the bid ceiling of the lots it covers (the lots
+ * of interest, or every lot of the sale when none are named). The decision is the one a bid gets:
+ * the ceiling reader and `decideBidAmount`. The bidder sees the bidder refusal copy from the
+ * bid-limits design; staff (client services) see the clerk copy, which says who can raise the
+ * ceiling. Both name the scope: this lot, these lots, or this sale.
+ */
+export async function assertBookingLimitWithinCeiling(
+  deps: TelephoneBookingValidationDeps,
+  input: {
+    saleId: string;
+    lotIds: readonly string[];
+    amount: number;
+    audience?: "bidder" | "staff";
+  },
+): Promise<Result<void, TelephoneBidBookingServiceError>> {
+  if (!deps.ceilings) return ok(undefined);
+  const rows =
+    input.lotIds.length > 0
+      ? await deps.lotRepo.findByIds([...input.lotIds])
+      : await deps.lotRepo.findBySaleId(input.saleId);
+  const lots = rows.filter((lot) => lot.saleId === input.saleId && lot.deletedAt == null);
+  const refusal = await checkBookingLimitCeiling(deps.ceilings, {
+    lots,
+    amount: input.amount,
+  });
+  if (!refusal) return ok(undefined);
+  const ceiling = refusal.details?.ceiling ?? "";
+  const highest = refusal.details?.maxAllowed ?? ceiling;
+  const scope = bookingScope(input.lotIds.length);
+  const message =
+    input.audience === "staff"
+      ? scope.staff(
+          pounds(String(input.amount)),
+          pounds(input.lotIds.length === 1 ? ceiling : highest),
+        )
+      : `This amount is too high to bid online. lax bid accepts bids up to ${pounds(ceiling)} ${scope.bidder}. The highest you can set is ${pounds(highest)}. To bid more, contact client services.`;
+  return err({
+    message,
+    status: refusal.status,
+    code: refusal.code ?? "bid_above_ceiling",
+    ...(refusal.details ? { details: refusal.details } : {}),
+  });
 }

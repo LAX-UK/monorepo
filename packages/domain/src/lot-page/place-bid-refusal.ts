@@ -17,7 +17,27 @@ export const PLACE_BID_ERROR_CODES = {
   maximum_not_available: "maximum_not_available",
   /** The bidder asked to delete their account; new bids wait until they cancel. */
   account_deletion_pending: "account_deletion_pending",
+  /** The amount is far above what the lot is expected to make: confirm it, or change it. */
+  large_bid_confirm: "large_bid_confirm",
+  /** The amount, or the lot's next bid, is above the lot's bid ceiling. */
+  above_ceiling: "above_ceiling",
 } as const;
+
+/**
+ * The codes the server raises for the amount rules, with the HTTP status each is sent with. The
+ * ceiling settings codes are raised only by the ceiling settings routes.
+ */
+export const BID_AMOUNT_REFUSAL_STATUS = {
+  large_bid_confirmation_required: 409,
+  large_bid_confirmation_invalid: 409,
+  bid_above_ceiling: 400,
+  lot_at_ceiling: 400,
+  ceiling_below_current: 400,
+  ceiling_above_maximum: 400,
+  ceiling_below_lot_prices: 400,
+} as const;
+
+export type BidAmountRefusalCode = keyof typeof BID_AMOUNT_REFUSAL_STATUS;
 
 export type PlaceBidErrorCode = (typeof PLACE_BID_ERROR_CODES)[keyof typeof PLACE_BID_ERROR_CODES];
 
@@ -35,6 +55,10 @@ const TYPED_CODE_BY_RAISED_CODE: Readonly<Record<string, PlaceBidErrorCode>> = {
   bid_limit_exceeded: "over_limit",
   authorisation_total_limit_exceeded: "over_limit",
   organisation_limit_exceeded: "over_limit",
+  large_bid_confirmation_required: "large_bid_confirm",
+  large_bid_confirmation_invalid: "large_bid_confirm",
+  bid_above_ceiling: "above_ceiling",
+  lot_at_ceiling: "above_ceiling",
 };
 
 /**
@@ -48,6 +72,9 @@ export function typedPlaceBidRefusal(
   if (!code) return null;
   const typed = TYPED_CODE_BY_RAISED_CODE[code];
   if (!typed) return null;
+  // Both ceiling codes arrive as one typed code; the dialog still needs to tell them apart.
+  if (code === "lot_at_ceiling")
+    return { code: typed, details: { ...(details ?? {}), reason: "lot_at_ceiling" } };
   if (typed !== "over_limit") return { code: typed, details: details ?? {} };
   // The room left under the binding limit: the most the bidder can still commit to.
   const remaining = details?.available ?? details?.remaining;

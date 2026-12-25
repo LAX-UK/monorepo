@@ -34,7 +34,7 @@ const proof: AdminEditionRunSpec = {
 
 describe("edition run labels", () => {
   it("labels each run for the list", () => {
-    expect(runListLabel({ type: "lax_standard" })).toBe("LAX standard 24");
+    expect(runListLabel({ type: "lax_standard" })).toBe("lax standard 24");
     expect(runListLabel(custom)).toBe("Custom 40");
     expect(runListLabel({ type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } })).toBe("Open");
     expect(runListLabel(proof)).toBe("AP 3");
@@ -42,10 +42,10 @@ describe("edition run labels", () => {
 
   it("summarises the run for the editor", () => {
     expect(runSummaryText(custom)).toBe(
-      "Custom limited edition of 40 · 0 buyers · 30 artist · 10 LAX",
+      "Custom limited edition of 40 · 0 buyers · 30 artist · 10 lax",
     );
     expect(runSummaryText({ type: "lax_standard" })).toBe(
-      "LAX standard: limited edition of 24 · 10 buyers · 10 artist · 4 LAX",
+      "lax standard: limited edition of 24 · 10 buyers · 10 artist · 4 lax",
     );
     expect(runSummaryText(proof)).toBe("Artist's proofs, 3 · owned by the artist");
     expect(mainRunLine({ title: "Harbour at dusk", spec: { type: "lax_standard" } })).toBe(
@@ -128,16 +128,16 @@ describe("originalAndPrintsCreatedLine", () => {
 describe("allocationSentence", () => {
   it("says who holds which numbers", () => {
     expect(allocationSentence({ buyer: 10, artist: 10, lax: 4 })).toBe(
-      "Prints 1–10 go to the buyer of the original, 11–20 to the artist and 21–24 to LAX.",
+      "Prints 1–10 go to the buyer of the original, 11–20 to the artist and 21–24 to lax.",
     );
   });
   it("leaves out empty groups", () => {
     expect(allocationSentence({ buyer: 0, artist: 20, lax: 4 })).toBe(
-      "Prints 1–20 go to the artist and 21–24 to LAX.",
+      "Prints 1–20 go to the artist and 21–24 to lax.",
     );
-    expect(allocationSentence({ buyer: 0, artist: 0, lax: 4 })).toBe("Prints 1–4 go to LAX.");
+    expect(allocationSentence({ buyer: 0, artist: 0, lax: 4 })).toBe("Prints 1–4 go to lax.");
     expect(allocationSentence({ buyer: 3, artist: 0, lax: 1 })).toBe(
-      "Prints 1–3 go to the buyer of the original and 4 to LAX.",
+      "Prints 1–3 go to the buyer of the original and 4 to lax.",
     );
   });
   it("says nothing without prints", () => {
@@ -174,15 +174,15 @@ describe("openStockFacts", () => {
       id: "held-for-collector",
       label: "Held for the collector",
       value: 13,
-      hint: "LAX's until the original sells",
+      hint: "lax's until the original sells",
     });
   });
 
   it("reads a batch's split in full and its part for the buyer of the original", () => {
     expect(batchSplitInFull({ buyerCount: 0, artistCount: 4, laxCount: 6 })).toBe(
-      "0 buyer of the original, 4 artist, 6 LAX",
+      "0 buyer of the original, 4 artist, 6 lax",
     );
-    expect(batchHeldText({ heldForBuyerCount: 4 }, false)).toBe("4 held by LAX");
+    expect(batchHeldText({ heldForBuyerCount: 4 }, false)).toBe("4 held by lax");
     // Once the original has sold, a held part is history: where the prints are now is above.
     expect(batchHeldText({ heldForBuyerCount: 4 }, true)).toBe("4 held at the time");
     expect(batchHeldText({ heldForBuyerCount: 0 }, true)).toBeNull();

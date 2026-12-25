@@ -33,8 +33,8 @@ import type * as React from "react";
 const TEMPLATES: ReadonlyArray<{ value: RunTemplate; label: string; description: string }> = [
   {
     value: "lax_standard",
-    label: "LAX standard: limited edition of 24",
-    description: "10 for the buyer of the original, 10 for the artist, 4 for LAX.",
+    label: "lax standard: limited edition of 24",
+    description: "10 for the buyer of the original, 10 for the artist, 4 for lax.",
   },
   {
     value: "custom_limited",

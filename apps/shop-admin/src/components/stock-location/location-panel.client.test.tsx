@@ -134,7 +134,7 @@ describe("the Location panel", () => {
     expect(
       within(items[1] as HTMLElement).getByText("First recorded at Framer (retired)"),
     ).toBeVisible();
-    expect(within(items[1] as HTMLElement).getByText(/LAX staff/)).toBeVisible();
+    expect(within(items[1] as HTMLElement).getByText(/lax staff/)).toBeVisible();
   });
 
   it("reads Location not recorded with no moves yet", () => {

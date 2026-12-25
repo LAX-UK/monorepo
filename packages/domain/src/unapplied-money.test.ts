@@ -7,6 +7,7 @@ import {
   unappliedMoneyDedupeKey,
   unappliedMoneyPayload,
   unappliedMoneyWorkItemWording,
+  unappliedRefundStanding,
 } from "./unapplied-money.js";
 
 const base: UnappliedMoney = {
@@ -222,5 +223,19 @@ describe("an invoice refunded on a combined payment with courier delivery", () =
     const wording = unappliedMoneyWorkItemWording(money);
     expect(wording.title).toBe("Invoice refunded on a payment that included courier delivery");
     expect(wording.hint).toContain("The courier charge was not refunded with it.");
+  });
+});
+
+describe("unappliedRefundStanding", () => {
+  it.each([
+    ["no refund", 0, 0, "none"],
+    ["a refund that failed (nothing back, nothing pending)", 0, 0, "none"],
+    ["a refund still pending", 0, 1000, "pending"],
+    ["a part refund that went through", 400, 0, "part"],
+    ["a part refund with the rest pending", 400, 600, "pending"],
+    ["the whole amount back", 1000, 0, "whole"],
+    ["more than the amount back", 1500, 0, "whole"],
+  ])("%s is %s", (_name, refundedPence, unsettledPence, standing) => {
+    expect(unappliedRefundStanding({ refundedPence, unsettledPence }, 1000)).toBe(standing);
   });
 });

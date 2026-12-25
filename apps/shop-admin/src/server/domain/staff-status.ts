@@ -184,7 +184,7 @@ const LAX_STATUS: Record<LaxStatusDomain, Readonly<Record<string, StatusPresenta
     unprinted: { label: "Not printed yet", tone: "neutral" },
     in_production: { label: "In production", tone: "info" },
     qc_failed: { label: "Failed quality check", tone: "danger" },
-    stored: { label: "In LAX storage", tone: "neutral" },
+    stored: { label: "In lax storage", tone: "neutral" },
     in_transit: { label: "In transit", tone: "info" },
     delivered: { label: "Delivered", tone: "success" },
     collected: { label: "Collected", tone: "success" },

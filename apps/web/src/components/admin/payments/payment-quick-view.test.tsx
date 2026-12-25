@@ -30,6 +30,7 @@ const row: PaymentsStaffRow = {
   xero: { invoiceNumber: null, invoiceUrl: null, syncStatus: null, lastError: null },
   canCapture: false,
   canRefund: true,
+  paidByCard: false,
 };
 
 function renderPanel(access: { canOpenLot: boolean; canOpenClient: boolean }) {

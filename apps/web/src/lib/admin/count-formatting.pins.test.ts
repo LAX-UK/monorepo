@@ -3,6 +3,7 @@
  * from a local `Intl.NumberFormat("en-GB")` to the staff kit's `formatStaffNumber`. The reference
  * is the old formatter itself, so a count never changes how it reads (grouping, no compact "k").
  */
+import { accountingRangeSummary } from "@auction/staff-ui/finance";
 import { describe, expect, it } from "vitest";
 import {
   lotCountLabel as artistLotCountLabel,
@@ -21,7 +22,6 @@ import {
   conditionReportsRangeSummary,
 } from "./condition-reports/condition-reports-staff-list.vm";
 import { dataRequestsMetrics } from "./data-requests/data-requests.vm";
-import { accountingRangeSummary } from "./finance/accounting-queue.vm";
 import { disputesRangeSummary } from "./finance/disputes-staff-list.vm";
 import { manualReviewMetrics, paymentsRangeSummary } from "./finance/payments-staff-list.vm";
 import { payoutsMetrics, payoutsRangeSummary } from "./finance/payouts-staff-list.vm";

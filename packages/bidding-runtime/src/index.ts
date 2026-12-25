@@ -124,3 +124,34 @@ export {
   PublicPageCacheNotificationSender,
   type PublicPageCacheInvalidator,
 } from "./public-page-cache-notification.sender.js";
+export {
+  BidAmountGuard,
+  ceilingRefusal,
+  type BidAmountAssessment,
+  type BidAmountGuardDeps,
+  type BidAmountGuardInput,
+  type IBidAmountGuard,
+  type IBidAmountGuardObserver,
+  type IBidAmountLotReader,
+} from "./bid/bid-amount-guard.js";
+export {
+  BID_AMOUNT_CHANNELS,
+  bidAmountChannel,
+  isStaffBidChannel,
+  type BidAmountChannel,
+} from "./bid/bid-amount-channel.js";
+export type {
+  BidAmountGuardOutcome,
+  ConfirmLot,
+  LargeBidConfirmMode,
+} from "./bid/bid-amount-guard.decision.js";
+export { checkBookingLimitCeiling } from "./bid/booking-limit-ceiling.js";
+export { decideConfirmStage } from "./bid/bid-amount-guard.decision.js";
+export {
+  HmacLargeBidConfirmationTokens,
+  LARGE_BID_CONFIRMATION_MIN_SECRET_LENGTH,
+  LARGE_BID_CONFIRMATION_TTL_MS,
+  type ILargeBidConfirmationTokens,
+  type LargeBidConfirmationClaims,
+} from "./bid/large-bid-confirmation.tokens.js";
+export { clampStatesToCeiling } from "./bid/proxy-ceiling.js";

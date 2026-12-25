@@ -39,6 +39,10 @@
       "reason": "Integration settings"
     },
     {
+      "page": "bid-admin:(finance)/integrations/zoho-books/page.tsx",
+      "reason": "Integration settings"
+    },
+    {
       "page": "bid-admin:(finance)/payouts/settlement/page.tsx",
       "reason": "Settlement run workflow"
     },
@@ -108,6 +112,10 @@
     {
       "page": "bid-admin:(finance)/finance/accounting/page.tsx",
       "reason": "Queue panel (pull request 4, Bid admin queues)"
+    },
+    {
+      "page": "lax-admin:accounting/page.tsx",
+      "reason": "Opens a details sheet through the shared queue, like Bid admin's Accounting"
     },
     {
       "page": "bid-admin:(platform)/compliance/data-requests/page.tsx",

@@ -1,3 +1,4 @@
+import type { ClientLaxAuctionsView } from "@/lib/admin/people/client-lax-auctions.vm";
 import { StaffTooltipProvider } from "@auction/staff-ui";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -8,12 +9,17 @@ vi.mock("@/lib/legal-entity/acting-context.actions", () => ({
   startAdminImpersonationAfterLookup: vi.fn(),
 }));
 
-function renderRail(legalEntities: UserDetailOrganisation[], organisationsDenied = false) {
+function renderRail(
+  legalEntities: UserDetailOrganisation[],
+  organisationsDenied = false,
+  laxAuctions?: ClientLaxAuctionsView,
+) {
   return render(
     <StaffTooltipProvider>
       <UserDetailContextRail
         legalEntities={legalEntities}
         organisationsDenied={organisationsDenied}
+        {...(laxAuctions ? { laxAuctions } : {})}
       />
     </StaffTooltipProvider>,
   );
@@ -41,5 +47,36 @@ describe("UserDetailContextRail", () => {
     renderRail([], true);
     expect(screen.getByText("Organisations are not shown")).toBeInTheDocument();
     expect(screen.queryByText("No organisations")).toBeNull();
+  });
+
+  it("adds the LAX Auctions section after Organisations once recording has started", () => {
+    renderRail([], false, {
+      visible: true,
+      recordedFrom: "2026-01-11T00:00:00.000Z",
+      joinedVia: false,
+      state: "signed_in",
+      firstSignedInAt: "2026-01-14T04:53:00.000Z",
+      lastSignedInAt: "2026-02-24T19:12:00.000Z",
+    });
+    const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(titles).toEqual(["Organisations", "LAX Auctions"]);
+  });
+
+  it("shows no LAX Auctions section by default, or when hidden", () => {
+    renderRail([]);
+    expect(screen.queryByRole("heading", { name: "LAX Auctions" })).toBeNull();
+  });
+
+  it("keeps the LAX Auctions section when the viewer cannot browse organisations", () => {
+    renderRail([], true, {
+      visible: true,
+      recordedFrom: "2026-01-11T00:00:00.000Z",
+      joinedVia: false,
+      state: "none",
+      firstSignedInAt: null,
+      lastSignedInAt: null,
+    });
+    expect(screen.getByText("Organisations are not shown")).toBeInTheDocument();
+    expect(screen.getByText("No LAX Auctions sign-in")).toBeInTheDocument();
   });
 });

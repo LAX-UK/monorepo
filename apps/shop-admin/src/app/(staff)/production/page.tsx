@@ -1,4 +1,5 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { FramingDueList } from "@/components/production/framing-due-list.client";
 import { ProductionQueue } from "@/components/production/production-queue.client";
 import { adminListPath } from "@/server/application/admin-list-path";
@@ -18,9 +19,18 @@ const EMPTY: Omit<AdminProductionTaskList, "counts"> = { items: [], nextCursor: 
 export default async function ShopAdminProductionPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = productionList.parse(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="production" searchParams={params}>
+      <ShopAdminProductionPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function ShopAdminProductionPageBody({ params }: { params: SearchParams }) {
+  const state = productionList.parse(params);
   const [tasks, assignees, session, framing] = await Promise.all([
     fetchAdminJson<AdminProductionTaskList>(
       adminListPath("production/tasks", {

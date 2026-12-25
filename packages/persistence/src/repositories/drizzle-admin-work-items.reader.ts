@@ -5,6 +5,7 @@ import {
   adminReviewTask,
   bidIdentityDirectory,
   bidInvoice,
+  buyerDefault,
   conditionReportRequest,
   domainEvent,
   itemSubmission,
@@ -27,7 +28,8 @@ import {
   unappliedMoneyWorkItemWording,
 } from "@auction/domain";
 import { INVOICE_PAYMENT_DUE_DAYS, type UnsoldLotChoiceKind } from "@auction/types";
-import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type {
   AdminAssignableWorkItemsQuery,
   AdminWorkItemSourceRow,
@@ -167,6 +169,7 @@ export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
   }
 
   async listBlockedCaptures(limit: number): Promise<AdminWorkItemSourceRow[]> {
+    const chargeHolder = alias(payment, "charge_holder");
     // One row per payment (its latest event), kept only while the payment is still closed:
     // reinstating it or refunding the buyer moves it on and the item leaves the inbox.
     const rows = await this.db
@@ -178,16 +181,32 @@ export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
         lotNumber: lot.lotNumber,
         winnerEmail: bidIdentityDirectory.email,
         amount: payment.amount,
+        lotId: payment.lotId,
+        defaultId: buyerDefault.id,
       })
       .from(domainEvent)
       .innerJoin(payment, eq(sql`${payment.id}::text`, domainEvent.aggregateId))
       .innerJoin(lot, eq(payment.lotId, lot.id))
+      .leftJoin(buyerDefault, eq(buyerDefault.paymentId, payment.id))
       .leftJoin(bidIdentityDirectory, eq(payment.buyerId, bidIdentityDirectory.subjectId))
       .where(
         and(
           eq(domainEvent.aggregateType, "payment"),
           eq(domainEvent.eventType, BLOCKED_CAPTURE_EVENT),
           eq(payment.status, "cancelled"),
+          // Once another payment holds the charge, the money pays the new invoice: it is no
+          // longer a closed payment to reinstate or refund.
+          notExists(
+            this.db
+              .select({ one: sql`1` })
+              .from(chargeHolder)
+              .where(
+                and(
+                  ne(chargeHolder.id, payment.id),
+                  eq(chargeHolder.stripeChargeId, sql`${domainEvent.payload}->>'stripeChargeId'`),
+                ),
+              ),
+          ),
         ),
       )
       .orderBy(domainEvent.aggregateId, desc(domainEvent.occurredAt))
@@ -202,6 +221,11 @@ export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
         title: lotWorkItemTitle("Payment taken on a closed payment", row.lotNumber, row.lotTitle),
         subtitle: `${row.winnerEmail ?? "Buyer"} · ${formatWorkItemAmount(row.amount)}`,
         href: adminWorkItemHref("payment_capture_blocked", { paymentId: row.aggregateId }),
+        // A payment cancelled by a buyer default is not reinstated (rule 2): the sale is
+        // re-invoiced from the lot's Buyer default card, which applies this money to the new one.
+        reinvoiceHref: row.defaultId
+          ? adminWorkItemHref("reoffer_ready", { subjectId: row.lotId })
+          : null,
         saleId: null,
         createdAt: blocked.blockedAt,
         sourceUpdatedAt: blocked.blockedAt,

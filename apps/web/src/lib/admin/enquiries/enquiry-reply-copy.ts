@@ -93,6 +93,18 @@ export const REPLY_COPY = {
   unsentNote: "It is kept here so you can copy it.",
   blockedAddress: "Replies to this address are blocked; phone the client.",
 
+  /** The draft kept as the person types, and colleagues who have a reply started (never their text). */
+  draft: {
+    saving: "Saving draft…",
+    saved: "Draft saved",
+    notSaved: "Draft not saved",
+    notSavedNote: "Keep typing. Your text stays on this page and we will try again.",
+    writingOne: (name: string, saved: string) => `${name} is writing a reply · saved ${saved}`,
+    writingTwo: (first: string, second: string) => `${first} and ${second} are writing a reply`,
+    writingMany: (first: string, second: string, more: number) =>
+      `${first}, ${second} and ${more} ${more === 1 ? "other is" : "others are"} writing a reply`,
+  },
+
   /** Above the thread, for the latest reply that did not arrive. The message itself carries Try again. */
   banner: {
     notSentTitle: (first: string | null) =>

@@ -210,7 +210,7 @@ describe("drift", () => {
     }
   });
 
-  it("explains why a Product is not in LAX, or that a live run would add it", () => {
+  it("explains why a Product is not in lax, or that a live run would add it", () => {
     expect(leftOutReason(null, () => "x")).toBe("Would be added by a live run");
     expect(leftOutReason("missing_title", (reason) => `why:${reason}`)).toBe("why:missing_title");
   });

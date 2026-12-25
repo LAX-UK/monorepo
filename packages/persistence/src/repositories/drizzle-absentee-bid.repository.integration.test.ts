@@ -181,6 +181,58 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
     ).toBeNull();
   });
 
+  it("records when a large maximum was confirmed, on a booking's replacement, and nothing otherwise", async () => {
+    const confirmedAt = new Date("2026-12-21T12:00:00.000Z");
+    const confirmedOf = async (id: string | undefined) =>
+      (
+        await db
+          .select()
+          .from(absenteeBid)
+          .where(eq(absenteeBid.id, id ?? ""))
+      )[0]?.largeConfirmedAt;
+    const large = await repo.replaceScheduledAmount({
+      lotId: lots.inSale,
+      userId: ownerId,
+      buyerLegalEntityId: orgId,
+      maxAmount: "56000.00",
+      largeConfirmedAt: confirmedAt,
+    });
+    expect(await confirmedOf(large?.id)).toEqual(confirmedAt);
+    const plain = await repo.replaceScheduledAmount({
+      lotId: lots.inSale,
+      userId: ownerId,
+      buyerLegalEntityId: orgId,
+      maxAmount: "1200.00",
+    });
+    expect(await confirmedOf(plain?.id)).toBeNull();
+  });
+
+  it("locks a waiting lot on the given connection and returns the row it locked; null once opened", async () => {
+    const locked = await db.transaction(async (tx) => repo.lockScheduledLot(lots.inSale, tx));
+    expect(locked).toMatchObject({
+      id: lots.inSale,
+      auctionType: "english",
+      currentPrice: "100.00",
+      startingPrice: "100.00",
+      minBidIncrement: "10.00",
+    });
+    await db.update(lot).set({ status: "active" }).where(eq(lot.id, lots.inSale));
+    try {
+      expect(await db.transaction(async (tx) => repo.lockScheduledLot(lots.inSale, tx))).toBeNull();
+    } finally {
+      await db.update(lot).set({ status: "scheduled" }).where(eq(lot.id, lots.inSale));
+    }
+  });
+
+  it("does not lock a soft-deleted waiting lot", async () => {
+    await db.update(lot).set({ deletedAt: new Date() }).where(eq(lot.id, lots.inSale));
+    try {
+      expect(await db.transaction(async (tx) => repo.lockScheduledLot(lots.inSale, tx))).toBeNull();
+    } finally {
+      await db.update(lot).set({ deletedAt: null }).where(eq(lot.id, lots.inSale));
+    }
+  });
+
   it("does not replace once the lot has opened", async () => {
     await db.update(lot).set({ status: "active" }).where(eq(lot.id, lots.loose));
     const before = await repo.listScheduledForLot(lots.loose);
@@ -260,6 +312,24 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
       if (!row) throw new Error("expected the maximum to be booked");
       return row.id;
     };
+
+    it("books a maximum with the time its large amount was confirmed", async () => {
+      const confirmedAt = new Date("2026-12-21T12:00:00.000Z");
+      const row = await repo.insertScheduled({
+        lotId: lots.settled,
+        userId: ownerId,
+        buyerLegalEntityId: orgId,
+        maxAmount: "56000.00",
+        largeConfirmedAt: confirmedAt,
+      });
+      const [stored] = await db
+        .select()
+        .from(absenteeBid)
+        .where(eq(absenteeBid.id, row?.id ?? ""));
+      expect(stored?.largeConfirmedAt).toEqual(confirmedAt);
+      expect(await statusOf(row?.id ?? "")).toBe("scheduled");
+      await repo.markVoided(row?.id ?? "", "test");
+    });
 
     it("loses a waiting maximum and one being bid", async () => {
       const waiting = await book();

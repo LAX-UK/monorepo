@@ -464,7 +464,7 @@ describe.skipIf(!HAS_DB)("Bid payments to Books (integration)", { timeout: 60_00
     // The Accounting page lists them under "Needs a person".
     const page = await repos.browser.list({
       tab: "needs_person",
-      legalEntity: null,
+      legalEntities: ["london_auction_xchange"],
       reference: ref("payment", `grp-${groupId}`),
       limit: 10,
       offset: 0,

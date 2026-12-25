@@ -29,7 +29,7 @@ test.describe("lax art accessibility @a11y", () => {
     { path: "/artworks?view=list", heading: "Artworks" },
     { path: "/artists", heading: "Artists" },
     { path: "/exhibitions", heading: "Exhibitions", editorial: true },
-    { path: "/art-hub", heading: "Inside the world of LAX", editorial: true },
+    { path: "/art-hub", heading: "Inside the world of lax", editorial: true },
     { path: "/stories", heading: "All stories", editorial: true },
     { path: "/stories/podcast", heading: "All stories", editorial: true },
     { path: "/stories/press", heading: "All stories", editorial: true },

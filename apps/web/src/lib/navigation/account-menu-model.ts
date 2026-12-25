@@ -43,7 +43,7 @@ function sellingEntry(facts: AccountMenuFacts): AccountMenuEntry {
   if (facts.hasConsigned || facts.isOrgMember) {
     return { id: "selling", label: "Selling", href: CLIENT_ROUTES.consignments };
   }
-  return { id: "start-selling", label: "Sell with LAX", href: CLIENT_ROUTES.sellingNew };
+  return { id: "start-selling", label: "Sell with lax", href: CLIENT_ROUTES.sellingNew };
 }
 
 /** The admin area this staff member works in, or `null` when their role opens none. */

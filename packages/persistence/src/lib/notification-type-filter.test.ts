@@ -18,6 +18,10 @@ describe("notificationTypesForFilter", () => {
 
   it("treats any other value as a single type", () => {
     expect(notificationTypesForFilter("lot_won")).toEqual(["lot_won"]);
-    expect(notificationTypesForFilter("outbid")).toEqual(["outbid", "bid_refused_limit"]);
+    expect(notificationTypesForFilter("outbid")).toEqual([
+      "outbid",
+      "bid_refused_limit",
+      "bid_amount_capped",
+    ]);
   });
 });

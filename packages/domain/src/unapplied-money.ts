@@ -5,6 +5,41 @@
 export const UNAPPLIED_MONEY_EVENT = "payment.unapplied_money_received";
 /** Recorded when that money is refunded in full, which closes the finance task. */
 export const UNAPPLIED_MONEY_RESOLVED_EVENT = "payment.unapplied_money_resolved";
+/**
+ * Recorded under a task's key when Stripe reports any refund of its charge (in part, pending or
+ * in full). A part refund leaves the task open, so this marker is what tells a re-invoice that the
+ * money is no longer all there to apply.
+ */
+export const UNAPPLIED_MONEY_REFUND_SEEN_EVENT = "payment.unapplied_money_refund_seen";
+
+/**
+ * What Stripe says of the refunds of one charge, in pence: what has gone back (succeeded
+ * refunds) and what is still pending or needs action. A refund that failed or was cancelled is in
+ * neither: it returned nothing and blocks nothing.
+ */
+export type UnappliedRefundFigures = { refundedPence: number; unsettledPence: number };
+
+/** How far the refunds of a task's charge have got, for the money the task holds. */
+export type UnappliedRefundStanding =
+  /** Nothing went back and nothing is on its way (no refund, or every one failed). */
+  | "none"
+  /** A refund is still pending: it may yet go through, so the money is not all there to apply. */
+  | "pending"
+  /** Part of the money went back, none is pending: the rest can still be refunded. */
+  | "part"
+  /** The whole amount went back. */
+  | "whole";
+
+/** The one rule that reads refund figures, shared by the webhook marker and the Stripe read. */
+export function unappliedRefundStanding(
+  figures: UnappliedRefundFigures,
+  amountPence: number,
+): UnappliedRefundStanding {
+  if (figures.refundedPence >= amountPence && figures.refundedPence > 0) return "whole";
+  if (figures.unsettledPence > 0) return "pending";
+  if (figures.refundedPence > 0) return "part";
+  return "none";
+}
 
 export const UNAPPLIED_MONEY_REASONS = [
   /**
@@ -140,10 +175,23 @@ export const UNAPPLIED_MONEY_REASONS = [
 
 export type UnappliedMoneyReason = (typeof UNAPPLIED_MONEY_REASONS)[number];
 
-/** Reasons that close once the money is captured for its invoice (recorded, or reinstated). */
+/**
+ * Money that reached an invoice's payment after the invoice was cancelled by a buyer default: at
+ * its own amount (`invoice_cancelled`) or at another (`amount_mismatch`, which the payment webhook
+ * checks before the status). A re-invoice reads and applies both.
+ */
+export const UNAPPLIED_MONEY_LATE_AFTER_CANCEL: readonly UnappliedMoneyReason[] = [
+  "invoice_cancelled",
+  "amount_mismatch",
+];
+
+/**
+ * Reasons that close once the money is captured for its invoice (recorded, reinstated, or applied
+ * to a re-invoice). Every late-money reason is in it, so applied money never leaves its task open.
+ */
 export const UNAPPLIED_MONEY_CLOSED_BY_CAPTURE: readonly UnappliedMoneyReason[] = [
   "paid_not_recorded",
-  "invoice_cancelled",
+  ...UNAPPLIED_MONEY_LATE_AFTER_CANCEL,
 ];
 
 /** Reasons finance handles from another inbox item (the closed-payment item), not this one. */

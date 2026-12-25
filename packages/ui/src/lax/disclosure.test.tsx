@@ -78,6 +78,41 @@ describe("Disclosure", () => {
     expect(screen.queryByText("Body")).toBeNull();
   });
 
+  it("merges summaryClassName, panelClassName and chevronClassName over the kit's classes", () => {
+    const { container } = render(
+      <Disclosure
+        title="Terms"
+        className="mt-6"
+        summaryClassName="min-h-0 text-sm"
+        panelClassName="pb-0 text-base"
+        chevronClassName="size-5"
+      >
+        Body
+      </Disclosure>,
+    );
+    const summary = container.querySelector('[data-slot="disclosure-summary"]');
+    const panel = container.querySelector('[data-slot="disclosure-panel"]');
+    expect(summary?.className).toContain("min-h-0");
+    expect(summary?.className).not.toContain("min-h-lax-control-lg");
+    expect(summary?.className).not.toContain("text-lax-14");
+    expect(panel?.className).toContain("pb-0");
+    expect(panel?.className).not.toContain("pb-4");
+    expect(panel?.className).toContain("text-base");
+    expect(summary?.querySelector("svg")?.getAttribute("class")).toContain("size-5");
+    expect(container.querySelector("details")?.className).toContain("mt-6");
+  });
+
+  it("leaves out the trailing chevron when hideChevron is set, and keeps data-slot and the body", () => {
+    const { container } = render(
+      <Disclosure title="Terms" hideChevron>
+        Body
+      </Disclosure>,
+    );
+    expect(container.querySelector("details")).toHaveAttribute("data-slot", "disclosure");
+    expect(container.querySelector("summary svg")).toBeNull();
+    expect(screen.getByText("Body")).toBeInTheDocument();
+  });
+
   it("ships as a server component: no client directive and no state hooks", async () => {
     const { readFile } = await import("node:fs/promises");
     const source = await readFile(`${process.cwd()}/src/lax/disclosure.tsx`, "utf8");
@@ -122,6 +157,18 @@ describe("DisclosureGroup", () => {
     );
     expect(names[0]).toBeTruthy();
     expect(new Set(names).size).toBe(1);
+  });
+
+  it("passes the class names through an item", () => {
+    const { container } = render(
+      <DisclosureGroup>
+        <DisclosureItem value="a" title="First" summaryClassName="py-4" panelClassName="pb-8">
+          A
+        </DisclosureItem>
+      </DisclosureGroup>,
+    );
+    expect(container.querySelector("summary")?.className).toContain("py-4");
+    expect(container.querySelector('[data-slot="disclosure-panel"]')?.className).toContain("pb-8");
   });
 
   it("gives multiple items no name", () => {

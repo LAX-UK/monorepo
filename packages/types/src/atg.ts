@@ -165,7 +165,7 @@ export function atgReadinessBlockers(view: {
     blockers.push("This sale is published on lax bid. Unpublish it there first.");
   }
   if (view.saleCancelled) {
-    blockers.push("This sale is cancelled in LAX.");
+    blockers.push("This sale is cancelled in lax.");
   }
   const unnumbered = view.lots.filter((lot) => lot.lotNumber == null).map((lot) => lot.title);
   if (unnumbered.length > 0) {

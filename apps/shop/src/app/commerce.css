@@ -1120,7 +1120,7 @@ a.shop-checkout-steps__link:hover .shop-checkout-steps__label {
 }
 
 .shop-checkout-disclosure__chevron {
-  transition: transform 150ms ease;
+  transition: transform var(--lax-motion-enter) var(--lax-ease-out);
 }
 
 .shop-checkout-disclosure.is-open .shop-checkout-disclosure__chevron {

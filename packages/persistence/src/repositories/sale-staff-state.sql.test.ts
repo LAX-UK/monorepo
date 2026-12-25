@@ -50,4 +50,18 @@ describe("the other staff conditions", () => {
     expect(sql).toContain("is distinct from 'closed'");
     expect(sql).toContain("<= al.closed_at");
   });
+
+  it("needs setup names one reason only when asked", () => {
+    const either = render(saleNeedsSetupSql()).sql;
+    const noLots = render(saleNeedsSetupSql("no_lots")).sql;
+    const noVenue = render(saleNeedsSetupSql("no_venue")).sql;
+    expect(either).toContain("deleted_at is null");
+    expect(either).toContain("trim(");
+    expect(noLots).toContain("deleted_at is null");
+    expect(noLots).not.toContain("trim(");
+    expect(noVenue).toContain("trim(");
+    expect(noVenue).not.toContain("deleted_at is null");
+    // Whatever the reason, ATG's sales stay out.
+    for (const sql of [either, noLots, noVenue]) expect(sql).toContain("<= al.closed_at");
+  });
 });

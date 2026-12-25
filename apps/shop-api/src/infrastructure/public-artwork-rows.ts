@@ -4,6 +4,7 @@ import {
   shopArtwork,
   shopArtworkImage,
   shopEdition,
+  shopMediaAsset,
   shopParty,
 } from "@auction/db/schema";
 import { asc, count, eq, inArray } from "drizzle-orm";
@@ -19,6 +20,7 @@ import {
   parseDbNumeric,
   toPublicArtworkSummary,
 } from "./map-public-artwork.js";
+import { primaryImageAssetsByArtworkId } from "./primary-image-assets.js";
 import { sellableEditionCountSql } from "./shop-edition-availability.js";
 
 type EditionCounts = { total: number; available: number };
@@ -115,6 +117,7 @@ export function toArtworkCatalogueRow(
   editionCounts: Map<string, EditionCounts>,
   resolveMediaUrl: ResolveArtworkMediaUrl,
   images: ArtworkImageReadModel[] = [],
+  primaryImageAsset: ArtworkCatalogueRow["primaryImageAsset"] = null,
 ): ArtworkCatalogueRow {
   const counts = editionCounts.get(row.artworkId) ?? { total: 0, available: 0 };
   return {
@@ -122,6 +125,7 @@ export function toArtworkCatalogueRow(
     title: row.title,
     description: row.description,
     primaryImageUrl: resolveMediaUrl(row.primaryImageUrl),
+    primaryImageAsset,
     images,
     artistName: row.artistName,
     artistSlug: row.artistSlug,
@@ -149,7 +153,12 @@ export function toArtworkCatalogueRow(
   };
 }
 
-type StoredCoverImage = { artworkId: string; mediaKey: string };
+type StoredCoverImage = {
+  artworkId: string;
+  mediaKey: string;
+  blurDataUrl?: string | null;
+  dominantHex?: string | null;
+};
 
 /**
  * The first gallery image of each artwork, in position order, as a public URL. `rows` must already
@@ -163,7 +172,14 @@ export function firstImageByArtworkId(
   for (const row of rows) {
     if (covers.has(row.artworkId)) continue;
     const url = resolveMediaUrl(row.mediaKey);
-    if (url) covers.set(row.artworkId, { url, alt: null, caption: null, blurDataUrl: null });
+    if (url)
+      covers.set(row.artworkId, {
+        url,
+        alt: null,
+        caption: null,
+        blurDataUrl: row.blurDataUrl ?? null,
+        dominantHex: row.dominantHex ?? null,
+      });
   }
   return covers;
 }
@@ -182,8 +198,14 @@ async function coverImagesForWorksWithoutPrimary(
     .map((row) => row.artworkId);
   if (missing.length === 0) return new Map();
   const stored = await db
-    .select({ artworkId: shopArtworkImage.artworkId, mediaKey: shopArtworkImage.mediaKey })
+    .select({
+      artworkId: shopArtworkImage.artworkId,
+      mediaKey: shopArtworkImage.mediaKey,
+      blurDataUrl: shopMediaAsset.blurDataUrl,
+      dominantHex: shopMediaAsset.dominantHex,
+    })
     .from(shopArtworkImage)
+    .leftJoin(shopMediaAsset, eq(shopArtworkImage.mediaKey, shopMediaAsset.key))
     .where(inArray(shopArtworkImage.artworkId, missing))
     .orderBy(asc(shopArtworkImage.position));
   return firstImageByArtworkId(stored, resolveMediaUrl);
@@ -213,12 +235,16 @@ export async function toPublicArtworkSummaries(
   rows: SelectedArtworkRow[],
   resolveMediaUrl: ResolveArtworkMediaUrl,
 ): Promise<ArtworkSummaryReadModel[]> {
-  const [editionCounts, covers, cardLines, workSlugs] = await Promise.all([
+  const [editionCounts, covers, primaryAssets, cardLines, workSlugs] = await Promise.all([
     editionCountsByArtworkId(
       db,
       rows.map((row) => row.artworkId),
     ),
     coverImagesForWorksWithoutPrimary(db, rows, resolveMediaUrl),
+    primaryImageAssetsByArtworkId(
+      db,
+      rows.map((row) => ({ artworkId: row.artworkId, primaryImageUrl: row.primaryImageUrl })),
+    ),
     editionCardLines(
       createDrizzleEditionCardFactsReader(db),
       rows.map((row) => row.artworkId),
@@ -231,7 +257,13 @@ export async function toPublicArtworkSummaries(
   return rows.map((row) => {
     const cover = covers.get(row.artworkId);
     return toPublicArtworkSummary(
-      toArtworkCatalogueRow(row, editionCounts, resolveMediaUrl, cover ? [cover] : []),
+      toArtworkCatalogueRow(
+        row,
+        editionCounts,
+        resolveMediaUrl,
+        cover ? [cover] : [],
+        primaryAssets.get(row.artworkId) ?? null,
+      ),
       cardLines.get(row.artworkId) ?? null,
       workSlugs.get(row.artworkId) ?? row.slug,
     );

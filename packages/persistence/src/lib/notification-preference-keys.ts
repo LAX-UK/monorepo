@@ -84,7 +84,7 @@ const NOTIFICATION_TYPE_CONFIG: Record<string, NotificationTypeConfig> = {
     push: "endingSoonPush",
     email: "endingSoonEmail",
     whatsapp: "endingSoonWhatsapp",
-    template: null,
+    template: "lot-closing-soon",
   },
   watchlist_starting: {
     inApp: "watchlistInApp",
@@ -179,7 +179,7 @@ const NOTIFICATION_TYPE_CONFIG: Record<string, NotificationTypeConfig> = {
     push: "endingSoonPush",
     email: "endingSoonEmail",
     whatsapp: "endingSoonWhatsapp",
-    template: null,
+    template: "lot-closing-soon",
   },
   payment_received: {
     inApp: "paymentInApp",
@@ -246,6 +246,14 @@ const NOTIFICATION_TYPE_CONFIG: Record<string, NotificationTypeConfig> = {
     inApp: "paymentInApp",
     push: null,
     email: "paymentEmail",
+    whatsapp: null,
+    template: null,
+  },
+  /** A maximum lowered to the bid ceiling: told in the product only, under the outbid switch. */
+  bid_amount_capped: {
+    inApp: "outbidInApp",
+    push: null,
+    email: null,
     whatsapp: null,
     template: null,
   },
@@ -368,6 +376,17 @@ export function whatsappPreferenceKey(type: string): keyof NotificationPreferenc
   return NOTIFICATION_TYPE_CONFIG[type]?.whatsapp ?? null;
 }
 
+/**
+ * Templates that are built and mapped but not sent yet: the email channel skips them and their
+ * switches still read as having no email behind them. Remove a template here when its sender ships.
+ */
+const TEMPLATES_NOT_SENT_YET: ReadonlySet<string> = new Set([]);
+
+/** True when the template is one the email channel actually sends. */
+export function emailTemplateIsSent(template: string): boolean {
+  return !TEMPLATES_NOT_SENT_YET.has(template);
+}
+
 export function notificationTypeToTemplate(type: string): string | null {
   return NOTIFICATION_TYPE_CONFIG[type]?.template ?? null;
 }
@@ -378,4 +397,19 @@ export function inAppPreferenceKey(type: string): keyof NotificationPreference |
 
 export function pushPreferenceKey(type: string): keyof NotificationPreference | null {
   return NOTIFICATION_TYPE_CONFIG[type]?.push ?? null;
+}
+
+/**
+ * Email preference keys whose notification types all have no email template, so switching
+ * them on or off changes nothing. Sorted, for comparing with the shared list.
+ */
+export function emailPreferenceKeysWithoutTemplate(): (keyof NotificationPreference)[] {
+  const keys = new Set<keyof NotificationPreference>();
+  const templated = new Set<keyof NotificationPreference>();
+  for (const config of Object.values(NOTIFICATION_TYPE_CONFIG)) {
+    if (!config.email) continue;
+    keys.add(config.email);
+    if (config.template && emailTemplateIsSent(config.template)) templated.add(config.email);
+  }
+  return [...keys].filter((key) => !templated.has(key)).sort();
 }

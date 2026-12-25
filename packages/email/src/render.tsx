@@ -157,6 +157,9 @@ import {
   legalEntityRejectedSubject,
   legalEntitySubmittedAdminSubject,
 } from "./templates/legal-entity-lifecycle-notices.js";
+import LotClosingSoonEmail, {
+  subject as lotClosingSoonSubject,
+} from "./templates/lot-closing-soon.js";
 import LotEndedSellerEmail, {
   subject as lotEndedSellerSubject,
 } from "./templates/lot-ended-seller.js";
@@ -556,6 +559,10 @@ const renderers: { [T in TemplateName]: TemplateRenderer<T> } = {
     component: (vars) => <AccessInviteEmail {...vars} />,
   },
   "bid-outbid": { subject: bidOutbidSubject, component: (vars) => <BidOutbidEmail {...vars} /> },
+  "lot-closing-soon": {
+    subject: lotClosingSoonSubject,
+    component: (vars) => <LotClosingSoonEmail {...vars} />,
+  },
   "watched-lot-reminder": {
     subject: watchedLotReminderSubject,
     component: (vars) => <WatchedLotReminderEmail {...vars} />,

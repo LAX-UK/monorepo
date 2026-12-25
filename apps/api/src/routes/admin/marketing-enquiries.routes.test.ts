@@ -767,3 +767,103 @@ describe("POST /enquiries/:id/replies/:messageId/retry", () => {
     expect(res.headers.get("retry-after")).toBe("90");
   });
 });
+
+describe("GET and PUT /enquiries/:id/reply-draft", () => {
+  const view = {
+    draft: { body: "Hello Alex,", savedAt: "2026-12-12T11:00:00.000Z" },
+    others: [{ userId: "staff-2", name: "Sam", savedAt: "2026-12-12T10:58:00.000Z" }],
+  };
+
+  function draftApp(
+    staffRoles: StaffRoles | undefined,
+    drafts: { read?: ReturnType<typeof vi.fn>; save?: ReturnType<typeof vi.fn> } | null,
+  ) {
+    const app = new Hono<{
+      Variables: { userId?: string; userRole?: string; userStaffRoles?: StaffRoles | undefined };
+    }>();
+    app.use("*", async (c, next) => {
+      c.set("userId", "staff-1");
+      c.set("userRole", "staff");
+      c.set("userStaffRoles", staffRoles);
+      await next();
+    });
+    attachAdminMarketingEnquiryRoutes(
+      app as never,
+      { admin: { enquiryReplyDrafts: drafts } } as never,
+    );
+    return app;
+  }
+  const get = (app: ReturnType<typeof draftApp>, id = ID) =>
+    app.request(`http://test/enquiries/${id}/reply-draft`);
+  const put = (app: ReturnType<typeof draftApp>, payload: unknown, id = ID) =>
+    app.request(`http://test/enquiries/${id}/reply-draft`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+  it("is not found while staff replies are off, for everyone", async () => {
+    const app = draftApp(["administrator"], null);
+    expect((await get(app)).status).toBe(404);
+    expect((await put(app, { body: "x" })).status).toBe(404);
+  });
+
+  it("reads the person's own draft and who else is writing, uncached", async () => {
+    const read = vi.fn().mockResolvedValue({ ok: true, view });
+    const res = await get(draftApp(["client_services"], { read }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ data: view });
+    expect(read).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "staff-1", canReply: true }),
+      ID,
+    );
+  });
+
+  it("saves the text as typed, keeping the spaces at its end", async () => {
+    const save = vi.fn().mockResolvedValue({ ok: true, view });
+    const res = await put(draftApp(["client_services"], { save }), { body: "Hello Alex, " });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ data: view });
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "staff-1" }),
+      ID,
+      "Hello Alex, ",
+    );
+  });
+
+  it("takes an empty text, and refuses an over-long one, other fields and a malformed id", async () => {
+    const save = vi.fn().mockResolvedValue({ ok: true, view: { draft: null, others: [] } });
+    const app = draftApp(["client_services"], { save });
+    expect((await put(app, { body: "" })).status).toBe(200);
+    expect((await put(app, { body: "a".repeat(5001) })).status).toBe(400);
+    expect((await put(app, { body: "a", to: "x@example.com" })).status).toBe(400);
+    expect((await put(app, { body: "a\u0000" })).status).toBe(400);
+    expect((await put(app, { body: "a" }, "not-a-uuid")).status).toBe(400);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["enquiry_not_found", 404],
+    ["reply_forbidden", 403],
+    ["enquiry_closed", 409],
+    ["enquiry_erased", 409],
+  ] as const)("maps %s to %i", async (error, status) => {
+    const save = vi.fn().mockResolvedValue({ ok: false, error });
+    const res = await put(draftApp(["client_services"], { save }), { body: "x" });
+    expect(res.status).toBe(status);
+    expect(await res.json()).toEqual({ error });
+  });
+
+  it("refuses a role without the reply capability before the service is reached", async () => {
+    for (const roles of [["read_only"], ["finance"], ["cataloguer"], undefined] as const) {
+      const read = vi.fn();
+      const save = vi.fn();
+      const app = draftApp(roles as never, { read, save });
+      expect((await get(app)).status).toBe(403);
+      expect((await put(app, { body: "x" })).status).toBe(403);
+      expect(read).not.toHaveBeenCalled();
+      expect(save).not.toHaveBeenCalled();
+    }
+  });
+});

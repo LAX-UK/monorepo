@@ -35,6 +35,8 @@ export type AdminWorkItemSourceRow = {
   /** A hedged pointer finance should read before acting (a payment the money may belong to). */
   hint?: string | null;
   href: string;
+  /** Where the sale is re-invoiced (the lot's Buyer default card), for money taken after a default. */
+  reinvoiceHref?: string | null;
   saleId: string | null;
   createdAt: Date;
   sourceUpdatedAt: Date;

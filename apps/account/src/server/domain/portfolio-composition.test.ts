@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildSourceNotices, composeSources } from "./portfolio-composition";
+import { buildMoneyPage } from "./portfolio-money-page.vm";
 import type { SourceResults } from "./portfolio-sources";
 
 const ok = (rows: string[], partial = false) => ({ status: "ok" as const, rows, partial });
@@ -14,6 +15,13 @@ describe("composeSources", () => {
       partial: [],
       complete: true,
     });
+  });
+
+  it("treats an answered but empty bid source as complete, so the empty state can show", () => {
+    const composed = composeSources<string>({ bid: ok([]), shop: ok([]) });
+    expect(composed).toEqual({ rows: [], unavailable: [], partial: [], complete: true });
+    expect(buildSourceNotices(composed, "money")).toEqual([]);
+    expect(buildMoneyPage([], {}, composed.complete).showEmptyState).toBe(true);
   });
 
   it("leaves a product that is not offered out of the notices and the count", () => {

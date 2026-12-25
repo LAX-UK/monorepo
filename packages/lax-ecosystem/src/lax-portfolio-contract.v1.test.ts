@@ -1,3 +1,4 @@
+import { Type } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { describe, expect, it } from "vitest";
 import {
@@ -33,6 +34,45 @@ describe("LaxPortfolioItemV1", () => {
     ["a negative amount", { paid: { lines: [{ kind: "fees", amount: -1, currency: "GBP" }] } }],
   ])("rejects %s", (_name, patch) => {
     expect(Value.Check(LaxPortfolioItemV1, { ...item(), ...patch })).toBe(false);
+  });
+});
+
+describe("image preview and plate", () => {
+  /**
+   * The item shape as it was before `imageBlur` and `imagePlate`: what a reader that has not
+   * been updated checks a newer product's response against.
+   */
+  const ItemBeforePreview = Type.Omit(LaxPortfolioItemV1, ["imageBlur", "imagePlate"]);
+
+  it("stay optional: an older sender's item validates against the new reader", () => {
+    const older = item({ image: "https://cdn.example/a.jpg" });
+    expect("imageBlur" in older).toBe(false);
+    expect(Value.Check(LaxPortfolioItemV1, older)).toBe(true);
+    expect(parseLaxPortfolioResponse({ items: [older] })).not.toBeNull();
+  });
+
+  it("are accepted when a newer sender fills them", () => {
+    const newer = item({
+      image: "https://cdn.example/a.jpg",
+      imageBlur: "data:image/jpeg;base64,/9j/AAAA",
+      imagePlate: "#a1b2c3",
+    });
+    expect(Value.Check(LaxPortfolioItemV1, newer)).toBe(true);
+  });
+
+  it("a newer sender's item validates against the shape from before them", () => {
+    const newer = item({
+      image: "https://cdn.example/a.jpg",
+      imageBlur: "data:image/jpeg;base64,/9j/AAAA",
+      imagePlate: "#a1b2c3",
+    });
+    expect(Value.Check(ItemBeforePreview, newer)).toBe(true);
+    expect(Value.Check(ItemBeforePreview, item())).toBe(true);
+  });
+
+  it("must be text, so a stray value is the only thing that fails an item", () => {
+    expect(Value.Check(LaxPortfolioItemV1, { ...item(), imageBlur: 12 })).toBe(false);
+    expect(Value.Check(LaxPortfolioItemV1, { ...item(), imagePlate: null })).toBe(false);
   });
 });
 

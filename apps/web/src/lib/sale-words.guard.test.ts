@@ -1,7 +1,11 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { SALE_FORMAT_STAFF_WORDS } from "@auction/domain/sale-staff-words";
-import { SALE_FORMAT_WORDS, SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
+import {
+  SALE_FORMAT_WORDS,
+  SALE_HOW_TO_BID_WORDS,
+  SALE_PLATFORM_WORDS,
+} from "@auction/domain/sale-words";
 import { describe, expect, it } from "vitest";
 
 const REPO = path.resolve(__dirname, "../../../..");
@@ -34,6 +38,9 @@ const NEEDLES = [
           .map(([, value]) => value),
     ),
   ),
+  SALE_HOW_TO_BID_WORDS.title,
+  SALE_HOW_TO_BID_WORDS.helper,
+  SALE_HOW_TO_BID_WORDS.options.online.note,
 ].filter((word) => !GENERIC_WORDS.has(word));
 
 /**
@@ -83,6 +90,7 @@ const TABLE_FILES = [
   "sale-format-words.ts",
   "sale-format-staff-words.ts",
   "sale-platform-words.ts",
+  "sale-how-to-bid.ts",
 ].map((name) => path.join("packages", "domain", "src", name));
 
 function sourceFiles(dir: string): string[] {

@@ -6,6 +6,7 @@ import {
   groupEditionVersions,
 } from "@/lib/catalogue/edition-work-group";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
+import { artworkCardPreview } from "@auction/shop-contracts/image-preview";
 import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 
 /** The id of the sold-out alert on an edition page, so a card can link straight to it. */
@@ -27,6 +28,10 @@ export type EditionCardVm = {
   /** "Editions by {artist}" on Shop. */
   artistHref: string;
   imageUrl: string | null;
+  /** The picture's stored preview, drawn under it while it loads; absent when none is stored. */
+  imageBlurDataUrl?: string;
+  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. */
+  imagePlate?: string;
   /** "Giclée print · Edition of 30 · Hand-signed": one line, from the lead version. */
   factsLine: string | null;
   /** "£340", or "From £95 · 3 versions"; null when sold out (the status takes its place) or unpriced. */
@@ -111,6 +116,7 @@ export function toWorkCardVm(group: EditionWorkGroup, now: Date): EditionCardVm 
     artistName: lead.artistName,
     artistHref: `/artists/${encodeURIComponent(lead.artistSlug)}`,
     imageUrl: lead.imageUrl,
+    ...artworkCardPreview(lead),
     factsLine: editionFactsLine(lead),
     priceLabel: priceLabelFor(group),
     versionCount: group.versions.length,

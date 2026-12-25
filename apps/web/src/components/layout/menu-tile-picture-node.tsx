@@ -11,7 +11,7 @@ export type MenuTilePictureSource =
   | { kind: "none"; src: null };
 
 /** Where the image route serves the picture from, or null when it cannot resize it. */
-function tilePictureSrc(url: string): string | null {
+export function tilePictureSrc(url: string): string | null {
   const set = nextImageSrcSet(resolveMediaSrc(url), [TILE_PICTURE_WIDTH]);
   return set ? set.replace(/ \d+w$/, "") : null;
 }

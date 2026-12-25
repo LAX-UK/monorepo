@@ -52,7 +52,7 @@ export function createMarkRefundSettledOutsideHandler(deps: {
         actorSubjectId: command.actorSubjectId,
         requestPayload: { refundId: command.refundId, reason, reference },
         run: async () => {
-          if (!reason) invalid("Say why the customer was refunded outside LAX");
+          if (!reason) invalid("Say why the customer was refunded outside lax");
           if (reason.length > SETTLED_OUTSIDE_REASON_MAX_LENGTH) invalid("The reason is too long");
           if (!reference)
             invalid("Enter the reference of the refund, such as the Stripe refund ID");
@@ -78,7 +78,7 @@ export function createMarkRefundSettledOutsideHandler(deps: {
               SHOP_API_ERROR_CODES.CONFLICT,
               refund.status === "pending"
                 ? "This refund is still being sent. Wait for it to fail, or let it go through"
-                : "Only a failed refund can be marked as refunded outside LAX",
+                : "Only a failed refund can be marked as refunded outside lax",
               409,
             );
           }

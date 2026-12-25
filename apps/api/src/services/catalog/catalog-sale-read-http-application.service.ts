@@ -2,6 +2,7 @@ import type { ILegalEntityRepository, IRepositoryFactory } from "@auction/persis
 import {
   NO_STAFF_ROLES,
   SALE_ADMIN_DETAIL_ACCESS,
+  SALE_HOME_PINS_MAX,
   type UserRole,
   requirementCapabilities,
   roleHasCapability,
@@ -58,7 +59,8 @@ export class CatalogSaleReadHttpApplicationService
       needsSetup: query.needsSetup === "1",
       staffState: query.staffState ? { bucket: query.staffState, now: new Date() } : undefined,
       saleIds: query.ids,
-      limit: query.limit,
+      pinnedOnly: query.pinned === "1",
+      limit: query.pinned === "1" ? Math.min(query.limit, SALE_HOME_PINS_MAX) : query.limit,
       offset: query.offset,
       sort: query.sort,
     };

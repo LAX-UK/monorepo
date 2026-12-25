@@ -96,7 +96,7 @@ const PORTAL_CUSTODY_STATUS: Record<EditionCustodyStatus, ShopStatusPresentation
   unprinted: { label: "Unprinted", tone: "neutral" },
   in_production: { label: "In production", tone: "info" },
   qc_failed: { label: "QC failed", tone: "danger" },
-  stored: { label: "Stored at LAX", tone: "neutral" },
+  stored: { label: "Stored at lax", tone: "neutral" },
   in_transit: { label: "In transit", tone: "info" },
   delivered: { label: "Delivered", tone: "success" },
   collected: { label: "Collected", tone: "success" },

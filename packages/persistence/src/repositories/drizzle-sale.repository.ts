@@ -2,7 +2,7 @@ import type { Database } from "@auction/db";
 import { saleNotDeleted } from "@auction/db";
 import { lot, payment, sale, saleCategories } from "@auction/db/schema";
 import type { CreateSaleInput, Sale, SaleStatus } from "@auction/types";
-import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { ISaleRepository, ListSalesFilter } from "../interfaces/index.js";
 import { mapSaleRow } from "../lib/entity-row-mappers.js";
 import { containsPattern } from "../lib/like-pattern.js";
@@ -47,12 +47,11 @@ function soldLotMissingSettledPayment() {
 function listWhere(input: Omit<ListSalesFilter, "limit" | "offset" | "sort">) {
   const conditions = [saleNotDeleted()];
   if (input.excludeTestSales) conditions.push(eq(sale.isTest, false));
-  const statuses = input.statuses?.length
-    ? input.statuses
-    : input.status
-      ? [input.status]
-      : undefined;
-  if (statuses) {
+  // An empty status list matches nothing (like an empty saleIds), never "any status".
+  const statuses = input.statuses ? input.statuses : input.status ? [input.status] : undefined;
+  if (statuses && statuses.length === 0) {
+    conditions.push(sql`false`);
+  } else if (statuses) {
     const byStatus = inArray(sale.status, statuses);
     const atgDrafts = input.includeAtgOwnedDrafts
       ? atgOwnedDraftSaleForStatusesSql(statuses)
@@ -93,15 +92,19 @@ function listWhere(input: Omit<ListSalesFilter, "limit" | "offset" | "sort">) {
   }
   if (input.atgOwned) conditions.push(saleIsAtgOwnedForStaffSql());
   if (input.excludeAtgPrivateTest) conditions.push(sql`not ${saleIsAtgPrivateTestSql()}`);
-  if (input.needsSetup) conditions.push(saleNeedsSetupSql());
+  if (input.needsSetup) conditions.push(saleNeedsSetupSql(input.needsSetupReason));
+  if (input.pinnedOnly) conditions.push(isNotNull(sale.homePinOrder));
   return conditions.length > 0 ? and(...conditions) : undefined;
 }
 
-/** Order for each list sort; results read newest first. */
+/** Order for each list sort. The id is a unique tiebreaker so pages never repeat or skip rows. */
 const SALE_LIST_ORDER = {
-  createdDesc: desc(sale.createdAt),
-  startAsc: asc(sale.startTime),
-  endDesc: desc(sale.endTime),
+  createdDesc: [desc(sale.createdAt), desc(sale.id)],
+  createdAsc: [asc(sale.createdAt), asc(sale.id)],
+  startAsc: [asc(sale.startTime), asc(sale.id)],
+  startDesc: [desc(sale.startTime), desc(sale.id)],
+  endAsc: [asc(sale.endTime), asc(sale.id)],
+  endDesc: [desc(sale.endTime), desc(sale.id)],
 } as const;
 
 export class DrizzleSaleRepository implements ISaleRepository {
@@ -219,12 +222,14 @@ export class DrizzleSaleRepository implements ISaleRepository {
 
   async list(filter: ListSalesFilter): Promise<Sale[]> {
     const whereClause = listWhere(filter);
-    const order = SALE_LIST_ORDER[filter.sort ?? "createdDesc"];
+    const order = filter.pinnedOnly
+      ? [asc(sale.homePinOrder), asc(sale.id)]
+      : SALE_LIST_ORDER[filter.sort ?? "createdDesc"];
     const rows = await this.db
       .select()
       .from(sale)
       .where(whereClause)
-      .orderBy(order)
+      .orderBy(...order)
       .limit(filter.limit)
       .offset(filter.offset);
     return this.withCategoryIds(rows);

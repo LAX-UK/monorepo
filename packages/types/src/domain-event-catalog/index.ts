@@ -134,6 +134,7 @@ export {
 export { alertSubscriptionConfirmedPayloadSchemaV1 } from "./alert-payload-schemas.js";
 export {
   invoiceRaisedPayloadSchemaV1,
+  invoiceReinvoicedPayloadSchemaV1,
   paymentCapturedPayloadSchemaV1,
   paymentGroupDeliveryRefundedPayloadSchemaV1,
   paymentGroupSettledPayloadSchemaV1,

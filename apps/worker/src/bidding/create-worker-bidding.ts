@@ -33,6 +33,7 @@ import pino from "pino";
 import type { WorkerEnv } from "../env.js";
 import type { IWorkerDomainEventSink } from "../interfaces/worker-domain-event-sink.js";
 import { WorkerLotLifecycleEventRecorder } from "../lifecycle/worker-lifecycle-event-recorder.js";
+import { createWorkerBidAmountGuard } from "./create-worker-bid-amount-guard.js";
 import {
   createWorkerBidAuthority,
   createWorkerBidEligibility,
@@ -108,6 +109,8 @@ export function createWorkerBiddingComposition(
   );
   const lotLifecycleRecording = new WorkerBidLotLifecycleRecording(lotLifecycleJournal);
 
+  const amountGuard = createWorkerBidAmountGuard({ db, repoFactory, domainEventSink });
+
   const bidPlacer = createBidPlacer({
     repos: repoFactory,
     strategyFactory: new LotStrategyFactory(),
@@ -129,6 +132,7 @@ export function createWorkerBiddingComposition(
     notificationFactory,
     saleRepo: new DrizzleSaleRepository(db),
     limitGuard: new BidPlacementLimitGuard(bidAuthority, biddingLimitGate),
+    amountGuard,
     lotEndedSellerNotice: new LotEndedSellerNoticeStager(
       new DrizzleLotSellerNoticeRecipientReader(db),
       notificationFactory,

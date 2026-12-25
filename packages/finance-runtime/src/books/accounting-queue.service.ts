@@ -61,8 +61,17 @@ import type {
   IAccountingAuditTrail,
   IAccountingQueueService,
 } from "../interfaces/accounting-queue.js";
+import {
+  type ILegalEntityAccessPolicy,
+  type StaffSurface,
+  mayAccess,
+} from "./legal-entity-access.policy.js";
 
 export type AccountingQueueDeps = {
+  /** Which companies a surface may see; the service applies it to every read and action. */
+  access: ILegalEntityAccessPolicy;
+  /** The staff app this instance serves, fixed by the host that builds it, never by a request. */
+  surface: StaffSurface;
   browser: IAccountingDocumentBrowser;
   /** Bank transfers part received (Bid): listed for reconciliation, never booked. */
   partFunded: IPartFundedTransfersReader;
@@ -162,24 +171,41 @@ function toTransfer(transfer: PartFundedTransfer): AccountingPartFundedTransfer 
 }
 
 /**
- * Finance › Accounting. Reads the queue tab by tab for both companies or one, and puts a refused
- * document back in the queue when a person asks: the same document, under the same LAX reference.
- * Whether it may be tried again is the life cycle's own rule (`canTryAgain`), so the page and the
- * request can never disagree; a second request for a document already queued changes nothing.
+ * Finance › Accounting. Reads the queue tab by tab for the companies its surface may see, and puts
+ * a refused document back in the queue when a person asks: the same document, under the same LAX
+ * reference. Whether it may be tried again is the life cycle's own rule (`canTryAgain`), so the page
+ * and the request can never disagree; a second request for a document already queued changes
+ * nothing.
+ *
+ * The surface fixes the company (`ILegalEntityAccessPolicy`). A document of another company is
+ * answered as not found, never as forbidden, so its id is not confirmed to exist.
  */
 export class AccountingQueueService implements IAccountingQueueService {
   constructor(private readonly deps: AccountingQueueDeps) {}
 
+  /** The companies this service's surface may see. */
+  private entities() {
+    return this.deps.access.entitiesFor(this.deps.surface);
+  }
+
+  /** The document, or null when it does not exist or belongs to a company the surface may not see. */
+  private visible(document: StoredAccountingDocument | null): StoredAccountingDocument | null {
+    return document && mayAccess(this.deps.access, this.deps.surface, document.legalEntity)
+      ? document
+      : null;
+  }
+
   async list(request: AccountingQueueRequest): Promise<AccountingQueuePage> {
+    const entities = this.entities();
     const page = await this.deps.browser.list({
       tab: request.tab,
-      legalEntity: request.organisation,
+      legalEntities: entities,
       reference: request.reference,
       limit: request.limit,
       offset: request.offset,
     });
     // Bid takes bank transfers; they belong to London Auction Xchange's books.
-    const bid = request.organisation === null || request.organisation === "london_auction_xchange";
+    const bid = entities.includes("london_auction_xchange");
     const transfers = bid ? await this.deps.partFunded.list(PART_FUNDED_LIMIT) : [];
     const unattributed =
       bid && this.deps.unattributedRefunds
@@ -189,7 +215,6 @@ export class AccountingQueueService implements IAccountingQueueService {
     const awaited = await this.deps.browser.awaitedOf(page.documents);
     return {
       tab: request.tab,
-      organisation: request.organisation,
       reference: request.reference,
       rows: page.documents.map((document) =>
         this.toRow(document, request.canAct, awaited.get(document.id) ?? []),
@@ -217,11 +242,11 @@ export class AccountingQueueService implements IAccountingQueueService {
   }
 
   async tryAgain(request: AccountingTryAgainRequest): Promise<AccountingTryAgainResponse> {
-    const found = await this.deps.browser.findById(request.documentId);
+    const found = await this.deps.browser.findById(request.documentId, this.entities());
     if (!found.ok) {
       return { ok: false, refusal: "unreadable", message: "This document could not be read." };
     }
-    const document = found.value;
+    const document = this.visible(found.value);
     if (!document) {
       return { ok: false, refusal: "not_found", message: "There is no such document." };
     }
@@ -234,7 +259,7 @@ export class AccountingQueueService implements IAccountingQueueService {
     });
     if (!moved.ok) {
       // Someone else moved it first: if it is queued now, the request is already met.
-      const now = await this.deps.browser.findById(document.id);
+      const now = await this.deps.browser.findById(document.id, this.entities());
       if (now.ok && now.value && ALREADY_QUEUED.has(now.value.record.status)) {
         return this.alreadyQueued(now.value);
       }
@@ -263,11 +288,11 @@ export class AccountingQueueService implements IAccountingQueueService {
    * released while an invoice it pays was cancelled in Accounting (it could never be sent).
    */
   async release(request: AccountingReleaseRequest): Promise<AccountingReleaseResponse> {
-    const found = await this.deps.browser.findById(request.documentId);
+    const found = await this.deps.browser.findById(request.documentId, this.entities());
     if (!found.ok) {
       return { ok: false, refusal: "unreadable", message: "This document could not be read." };
     }
-    const document = found.value;
+    const document = this.visible(found.value);
     if (!document) {
       return { ok: false, refusal: "not_found", message: "There is no such document." };
     }
@@ -323,7 +348,7 @@ export class AccountingQueueService implements IAccountingQueueService {
       // The rows changed between the decision and the move (say the invoice was voided again).
       if (moved.refusal.code === "basis_changed")
         return unresolved(ACCOUNTING_RELEASE_CHANGED_TEXT);
-      const now = await this.deps.browser.findById(document.id);
+      const now = await this.deps.browser.findById(document.id, this.entities());
       if (now.ok && now.value && ALREADY_QUEUED.has(now.value.record.status)) {
         return { ok: true, value: released(now.value, "already_queued", false) };
       }

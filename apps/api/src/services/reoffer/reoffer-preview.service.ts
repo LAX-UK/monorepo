@@ -102,6 +102,7 @@ export class ReofferPreviewService {
       buyerRestricted: view.buyerRestricted,
       buyerUserId: view.buyerUserId,
       buyerAccountName: view.buyerAccountName,
+      voidedInvoiceId: view.voidedInvoiceId,
       voidedInvoiceNumber: view.voidedInvoiceNumber,
       voidedInvoiceTotalMinor: view.voidedInvoiceTotalPence,
       voidedInvoiceDueAt: view.voidedInvoiceDueAt?.toISOString() ?? null,

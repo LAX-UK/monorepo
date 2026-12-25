@@ -45,6 +45,7 @@ export default async function AdminClientDetailPage({ params, searchParams }: Pr
       attentionItems={bundle.attentionItems}
       legalEntitiesForActions={bundle.legalEntitiesForActions}
       organisationsDenied={!bundle.canViewOrganisations}
+      laxAuctions={bundle.laxAuctions}
       tabs={buildAdminClientDetailTabs(bundle)}
     />
   );

@@ -151,7 +151,7 @@ describe("artwork list", () => {
   it("shows staff the edition counts and the edition price", () => {
     renderList();
     expect(screen.getAllByText("£450.00").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("LAX standard 24 · 2 sold").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("lax standard 24 · 2 sold").length).toBeGreaterThan(0);
   });
 
   it("offers no selection to staff who cannot change the catalogue", () => {

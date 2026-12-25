@@ -51,6 +51,7 @@ function portfolioApp(opts: {
           async (keys: string[]) => new Map(keys.map((key) => [key, `https://cdn.lax.bid/${key}`])),
         ),
       } as never,
+      mediaAssetEnricher: { buildGalleryImages: vi.fn(async () => undefined) } as never,
     }),
   );
   const container = {

@@ -1,5 +1,5 @@
+import { accountingRow } from "@auction/staff-ui/finance/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { accountingRow } from "./accounting-queue.fixture";
 
 const { getPage } = vi.hoisted(() => ({ getPage: vi.fn() }));
 
@@ -13,7 +13,6 @@ const counts = { needs_person: 1, failed: 120, waiting: 0, issued: 3 };
 function page(overrides: object = {}) {
   return {
     tab: "failed",
-    organisation: null,
     reference: null,
     rows: [accountingRow()],
     total: 120,
@@ -34,7 +33,7 @@ describe("loadAdminAccountingPage", () => {
     getPage.mockReset();
   });
 
-  it("reads the tab, company and page from the URL and pages through a long list", async () => {
+  it("reads the tab and page from the URL, and ignores a retired company filter in it and pages through a long list", async () => {
     getPage.mockResolvedValue(page({ offset: 50, rows: Array(50).fill(accountingRow()) }));
     const loaded = await loadAdminAccountingPage({
       tab: "failed",
@@ -43,14 +42,13 @@ describe("loadAdminAccountingPage", () => {
     });
     expect(getPage).toHaveBeenCalledWith({
       tab: "failed",
-      organisation: "london_art_exchange",
       reference: null,
       limit: 50,
       offset: 50,
     });
     expect(loaded).toMatchObject({
       tab: "failed",
-      filtered: true,
+      filtered: false,
       canAct: true,
       loadError: null,
       issuedToday: 2,
@@ -58,12 +56,12 @@ describe("loadAdminAccountingPage", () => {
     });
     expect(loaded.pagination).toEqual({
       summary: "51–100 of 120 documents",
-      prevHref: "/admin/finance/accounting?tab=failed&organisation=london_art_exchange&offset=0",
-      nextHref: "/admin/finance/accounting?tab=failed&organisation=london_art_exchange&offset=100",
+      prevHref: "/admin/finance/accounting?tab=failed&offset=0",
+      nextHref: "/admin/finance/accounting?tab=failed&offset=100",
     });
   });
 
-  it("passes a valid LAX reference to the API and marks the list filtered", async () => {
+  it("passes a valid lax reference to the API and marks the list filtered", async () => {
     getPage.mockResolvedValue(page());
     const loaded = await loadAdminAccountingPage({ reference: "  LAX-BID-INV-01hx3 " });
     expect(getPage).toHaveBeenCalledWith(
@@ -76,20 +74,18 @@ describe("loadAdminAccountingPage", () => {
     });
   });
 
-  it("rejects a search that is not a LAX reference without troubling the API", async () => {
+  it("rejects a search that is not a lax reference without troubling the API", async () => {
     const loaded = await loadAdminAccountingPage({ reference: "not a reference" });
     expect(getPage).not.toHaveBeenCalled();
     expect(loaded.rows).toEqual([]);
-    expect(loaded.referenceError).toMatch(/LAX reference/);
+    expect(loaded.referenceError).toMatch(/lax reference/);
     expect(loaded.filtered).toBe(true);
   });
 
   it("has no pagination for an empty tab, and passes view-only access through", async () => {
     getPage.mockResolvedValue(page({ rows: [], total: 0, canAct: false }));
     const loaded = await loadAdminAccountingPage({});
-    expect(getPage).toHaveBeenCalledWith(
-      expect.objectContaining({ tab: "needs_person", organisation: null }),
-    );
+    expect(getPage).toHaveBeenCalledWith(expect.objectContaining({ tab: "needs_person" }));
     expect(loaded).toMatchObject({ rows: [], pagination: null, canAct: false, filtered: false });
   });
 

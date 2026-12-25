@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 
 const DateTime = Type.String({ format: "date-time" });

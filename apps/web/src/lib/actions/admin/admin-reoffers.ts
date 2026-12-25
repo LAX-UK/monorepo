@@ -2,7 +2,7 @@
 
 import { denyUnlessAdminCapability } from "@/lib/auth/assert-admin-action-capability";
 import { stepUpErrorCode } from "@/lib/auth/step-up/step-up-error-code";
-import { getLotReofferPreview } from "@/lib/data/http/admin-reoffers.server";
+import { getBuyerDefaultFacts, getLotReofferPreview } from "@/lib/data/http/admin-reoffers.server";
 import { getWriteContainer } from "@/lib/data/write-container.server";
 import {
   type ActionResult,
@@ -20,7 +20,7 @@ import {
   sendReofferBodySchema,
   withdrawReofferBodySchema,
 } from "@auction/validators";
-import type { ReofferPreview } from "@auction/validators";
+import type { BuyerDefaultFacts, ReofferPreview } from "@auction/validators";
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 
@@ -127,6 +127,20 @@ export async function adminWithdrawReofferResultAction(
     schema: withdrawReofferBodySchema,
     body,
     call: (id, parsed) => getWriteContainer().adminReoffers.withdraw(id, parsed),
+  });
+}
+
+/** What the Buyer default dialog notes up front, read from the same facts a default decides on. */
+export async function adminLoadBuyerDefaultFactsAction(
+  lotId: string,
+): Promise<ActionResult<BuyerDefaultFacts>> {
+  return instrumentServerAction("adminLoadBuyerDefaultFactsAction", async () => {
+    const denied = await denyUnlessAdminCapability(BUYER_DEFAULT_ACCESS);
+    if (denied) return denied;
+    const id = lotId.trim();
+    if (!id) return actionFailure("Missing lot");
+    const facts = await getBuyerDefaultFacts(id);
+    return facts ? actionSuccess(facts) : actionFailure("We couldn't check the payment.");
   });
 }
 

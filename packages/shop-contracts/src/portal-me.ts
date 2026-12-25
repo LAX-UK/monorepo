@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 import { EDITION_RUN_MAX_SIZE } from "./edition-run-admin.js";
 

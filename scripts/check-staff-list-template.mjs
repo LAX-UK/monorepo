@@ -23,6 +23,7 @@
 import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
+import { importsKitListScreen } from "./staff-list-template-rule.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const CONFIG_PATH = path.join(import.meta.dirname, "staff-list-template-allowlist.json");
@@ -79,12 +80,12 @@ function resolveImport(app, fromFile, specifier) {
   return null;
 }
 
-/** True when the page, or a component it imports (to MAX_DEPTH), matches `pattern`. */
+/** True when the page, or a component it imports (to MAX_DEPTH), matches `pattern` (a regex or a test on the text). */
 async function pageContains(app, pattern, file, depth = 0, seen = new Set()) {
   if (seen.has(file)) return false;
   seen.add(file);
   const text = await readFile(file, "utf8");
-  if (pattern.test(text)) return true;
+  if (typeof pattern === "function" ? pattern(text) : pattern.test(text)) return true;
   if (depth >= MAX_DEPTH) return false;
   for (const match of text.matchAll(LOCAL_IMPORT)) {
     const specifier = match[1];
@@ -96,7 +97,8 @@ async function pageContains(app, pattern, file, depth = 0, seen = new Set()) {
   return false;
 }
 
-const usesListPage = (app, file) => pageContains(app, LIST_PAGE_IMPORT, file);
+const usesListPage = (app, file) =>
+  pageContains(app, (text) => LIST_PAGE_IMPORT.test(text) || importsKitListScreen(text), file);
 const declaresRowOpen = (app, file) => pageContains(app, ROW_OPEN_DECLARATION, file);
 
 const config = JSON.parse(await readFile(CONFIG_PATH, "utf8"));

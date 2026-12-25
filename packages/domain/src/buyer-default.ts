@@ -19,7 +19,15 @@ export type BuyerDefaultFacts = {
   lotStatus: LotStatus;
   winnerId: string | null;
   /** The invoice for the won lot (latest row), or `null` while none is raised. */
-  payment: { status: PaymentStatus } | null;
+  payment: {
+    status: PaymentStatus;
+    /**
+     * Whether any money has been received on the payment: a charge is recorded or a bank
+     * transfer has delivered some of it (`invoiceHoldsMoney`). Decides whether a payment held
+     * for checks can still be cancelled.
+     */
+    moneyReceived: boolean;
+  } | null;
   fulfilmentStatus: string | null;
   hasOpenDispute: boolean;
   underbidder?: Underbidder | null;
@@ -51,12 +59,25 @@ export function paymentIsSettling(status: PaymentStatus): boolean {
 export function paymentIsPaidOrBeingPaid(status: PaymentStatus): boolean {
   return paymentIsSettling(status) || status === "requires_manual_review";
 }
+
+/**
+ * Whether a default would cancel a payment LAX is holding for checks that has taken no money. The
+ * one rule behind both the refusal in `buyerDefaultBlock` and the note staff see before they
+ * record a default, so the two cannot disagree.
+ */
+export function buyerDefaultCancelsHeldPayment(
+  payment: BuyerDefaultFacts["payment"] | undefined,
+): boolean {
+  return payment?.status === "requires_manual_review" && !payment.moneyReceived;
+}
+
 const DELIVERY_NOT_STARTED: readonly (string | null)[] = [null, "awaiting_payment"];
 
 /**
  * Why a buyer default cannot be recorded for this lot, or `null` when it can. A default cancels
- * an unpaid sale: it never applies once money has moved, while LAX itself is holding the payment
- * for checks (the buyer is not at fault), or once delivery has begun.
+ * an unpaid sale: it never applies once money has moved or once delivery has begun. LAX's hold
+ * for checks protects money already received, so a held payment blocks a default only when
+ * money has been received on it; an unpaid held sale can still be cancelled.
  */
 export function buyerDefaultBlock(
   facts: BuyerDefaultFacts,
@@ -74,7 +95,11 @@ export function buyerDefaultBlock(
   if (facts.fulfilmentStatus === "cancelled") {
     return { code: "already_cancelled", message: "This sale has already been cancelled." };
   }
-  if (facts.payment && facts.payment.status === "requires_manual_review") {
+  if (
+    facts.payment &&
+    facts.payment.status === "requires_manual_review" &&
+    !buyerDefaultCancelsHeldPayment(facts.payment)
+  ) {
     return {
       code: "held_for_checks",
       message:

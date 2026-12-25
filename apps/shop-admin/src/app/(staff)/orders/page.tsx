@@ -1,4 +1,5 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { OrderList } from "@/components/orders/order-list.client";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
@@ -11,9 +12,18 @@ export const metadata = { title: "Orders" };
 export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const query = parseOrderListQuery(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="orders" searchParams={params}>
+      <OrdersPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function OrdersPageBody({ params }: { params: SearchParams }) {
+  const query = parseOrderListQuery(params);
   const [result, summary, session] = await Promise.all([
     fetchAdminJson<AdminOrderList>(
       adminListPath("orders", { cursor: query.cursor, query: orderListApiQuery(query) }),

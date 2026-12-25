@@ -1,5 +1,6 @@
 import type { CatalogActiveFilterChip } from "@/lib/admin/catalog/types";
 import { type SearchParams, omitParamsHref } from "@/lib/admin/filter-chips/shared";
+import { LAX_AUCTIONS_FILTER_CHIP_LABELS } from "@/lib/admin/people/lax-auctions-clients";
 import { signupPersonaFilterLabel } from "@/lib/admin/signup-persona-presenter";
 import { staffIdentityStatus } from "@/lib/admin/staff-kit-status";
 import type { UsersListFilters } from "@/lib/admin/users-list-query";
@@ -98,6 +99,20 @@ export function buildUsersActiveFilterChips(
       id: "kycVerified",
       label: `Identity verified ${dayRangeLabel(filters.kycVerifiedFrom, filters.kycVerifiedTo)}`,
       clearHref: omitParamsHref(basePath, sp, ["kycVerifiedFrom", "kycVerifiedTo"]),
+    });
+  }
+  if (filters.laxAuctions) {
+    chips.push({
+      id: "laxAuctions",
+      label: LAX_AUCTIONS_FILTER_CHIP_LABELS[filters.laxAuctions],
+      clearHref: omitParamsHref(basePath, sp, ["laxAuctions"]),
+    });
+  }
+  if (filters.laxFirstFrom || filters.laxFirstTo) {
+    chips.push({
+      id: "laxFirst",
+      label: `First LAX Auctions sign-in ${dayRangeLabel(filters.laxFirstFrom, filters.laxFirstTo)}`,
+      clearHref: omitParamsHref(basePath, sp, ["laxFirstFrom", "laxFirstTo"]),
     });
   }
   return chips;

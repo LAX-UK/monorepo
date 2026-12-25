@@ -1,7 +1,12 @@
 import crypto from "node:crypto";
 
 /** Notice types a person can turn off from the email itself (their email switch for it). */
-export const OPT_OUT_TYPES = ["lot_ended_seller", "watchlist_reminder"] as const;
+export const OPT_OUT_TYPES = [
+  "lot_ended_seller",
+  "watchlist_reminder",
+  "lot_ending_soon",
+  "watchlist_ending_soon",
+] as const;
 export type OptOutType = (typeof OPT_OUT_TYPES)[number];
 
 /**

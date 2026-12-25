@@ -64,21 +64,37 @@ describe("limits for a typed maximum", () => {
 });
 
 describe("isLargeMaximum", () => {
-  it("asks again over ten times the high estimate", () => {
-    expect(isLargeMaximum({ amount: "90000.01", estimateHigh: "9000", nextBid: "7250.00" })).toBe(
-      true,
-    );
-    expect(isLargeMaximum({ amount: "90000.00", estimateHigh: "9000", nextBid: "7250.00" })).toBe(
-      false,
-    );
+  const lot = { estimateHigh: null, nextBid: "10.00", startingPrice: "10.00" };
+
+  it("asks again over ten times the high estimate and £1,000", () => {
+    const base = { estimateHigh: "9000", nextBid: "7250.00", startingPrice: "5000.00" };
+    expect(isLargeMaximum({ ...base, amount: "90000.01" })).toBe(true);
+    expect(isLargeMaximum({ ...base, amount: "90000.00" })).toBe(false);
   });
 
   it("falls back to the next bid when there is no estimate", () => {
-    expect(isLargeMaximum({ amount: "72501.00", estimateHigh: null, nextBid: "7250.00" })).toBe(
-      true,
-    );
-    expect(isLargeMaximum({ amount: "9000.00", estimateHigh: null, nextBid: "7250.00" })).toBe(
-      false,
-    );
+    const base = { estimateHigh: null, nextBid: "7250.00", startingPrice: "5000.00" };
+    expect(isLargeMaximum({ ...base, amount: "72500.01" })).toBe(true);
+    expect(isLargeMaximum({ ...base, amount: "9000.00" })).toBe(false);
+  });
+
+  it("does not ask for a £150 maximum on a £10 lot, as the server does not", () => {
+    expect(isLargeMaximum({ ...lot, amount: "150.00" })).toBe(false);
+  });
+
+  it("asks when over ten times the reference and over £1,000", () => {
+    expect(isLargeMaximum({ ...lot, amount: "1000.01" })).toBe(true);
+  });
+
+  it("does not ask at exactly £1,000, or at exactly ten times the reference", () => {
+    expect(isLargeMaximum({ ...lot, amount: "1000.00" })).toBe(false);
+    const dear = { estimateHigh: null, nextBid: "2000.00", startingPrice: "2000.00" };
+    expect(isLargeMaximum({ ...dear, amount: "20000.00" })).toBe(false);
+    expect(isLargeMaximum({ ...dear, amount: "20000.01" })).toBe(true);
+  });
+
+  it("never measures below the starting price", () => {
+    const low = { estimateHigh: null, nextBid: "100.00", startingPrice: "2500.00" };
+    expect(isLargeMaximum({ ...low, amount: "25000.00" })).toBe(false);
   });
 });

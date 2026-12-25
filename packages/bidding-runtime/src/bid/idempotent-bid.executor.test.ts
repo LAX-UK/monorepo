@@ -46,4 +46,48 @@ describe("IdempotentBidExecutor", () => {
     }
     expect(idempotencyStore.get).toHaveBeenCalled();
   });
+
+  it("passes the confirmation token and channel on to the placement", async () => {
+    const placeBid = vi.fn().mockResolvedValue({ isErr: () => false, value: { id: "bid-1" } });
+    const executor = new IdempotentBidExecutor(
+      { placeBid } as unknown as IBidPlacerForIdempotency,
+      { ensurePersonalEntity: vi.fn() } as unknown as ILegalEntityRepository,
+      null,
+    );
+    await executor.placeBidWithIdempotency({
+      placedByUserId: "u1",
+      buyerLegalEntityId: "le-1",
+      lotId: "lot-1",
+      amount: 56_000,
+      largeBidConfirmation: "tok",
+      amountChannel: "auto_bid",
+      placedVia: "telephone",
+      clerkUserId: "clerk-1",
+    });
+    expect(placeBid).toHaveBeenCalledWith(
+      expect.objectContaining({
+        largeBidConfirmation: "tok",
+        amountChannel: "auto_bid",
+        placement: { placedVia: "telephone", clerkUserId: "clerk-1" },
+      }),
+    );
+  });
+
+  it("sends neither when the request carries none", async () => {
+    const placeBid = vi.fn().mockResolvedValue({ isErr: () => false, value: { id: "bid-1" } });
+    const executor = new IdempotentBidExecutor(
+      { placeBid } as unknown as IBidPlacerForIdempotency,
+      { ensurePersonalEntity: vi.fn() } as unknown as ILegalEntityRepository,
+      null,
+    );
+    await executor.placeBidWithIdempotency({
+      placedByUserId: "u1",
+      buyerLegalEntityId: "le-1",
+      lotId: "lot-1",
+      amount: 100,
+    });
+    const sent = placeBid.mock.calls[0]?.[0] ?? {};
+    expect(sent).not.toHaveProperty("largeBidConfirmation");
+    expect(sent).not.toHaveProperty("amountChannel");
+  });
 });

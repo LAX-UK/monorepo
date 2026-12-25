@@ -56,6 +56,14 @@ export class InMemoryPaymentRefunds
     return this.unrecordedPence.get(payment.id) ?? 0;
   }
 
+  /** Live direct bank refunds per payment id, as a test sets them. */
+  readonly bankRefundPence = new Map<string, number>();
+
+  async sumLiveBankRefundPenceInTransaction(_tx: unknown, paymentId: string): Promise<number> {
+    this.calls.push(`bank:${paymentId}`);
+    return this.bankRefundPence.get(paymentId) ?? 0;
+  }
+
   async hasStripeRefundInTransaction(
     _tx: unknown,
     paymentId: string,

@@ -22,6 +22,7 @@ export function CatalogLotView({
   canParticipate,
   treatments,
   catalogLinkParams,
+  saleTitles,
 }: CatalogLotViewProps) {
   const viewProps = {
     lots,
@@ -32,6 +33,7 @@ export function CatalogLotView({
     canParticipate,
     ...(treatments ? { treatments } : {}),
     ...(catalogLinkParams ? { catalogLinkParams } : {}),
+    ...(saleTitles ? { saleTitles } : {}),
   };
 
   return (

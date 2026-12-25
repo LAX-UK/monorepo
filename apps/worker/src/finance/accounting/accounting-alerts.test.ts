@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ACCOUNTING_ALERTS,
   ACCOUNTING_CRON_MONITORS,
+  accountingAlertTags,
   booksLoggerWithAlerts,
   createAccountingAlertSink,
 } from "./accounting-alerts.js";
@@ -24,6 +25,38 @@ describe("accounting alerts", () => {
       level: "error",
       extra: { count: 5 },
     });
+  });
+
+  it("tags an alert with the company it concerns, so the Sentry rules can route it", () => {
+    const log = { warn: vi.fn(), error: vi.fn() };
+    const capture = vi.fn();
+    const sink = createAccountingAlertSink(log, capture);
+    sink.raise(ACCOUNTING_ALERTS.reconciliationMismatch, {
+      legalEntity: "london_art_exchange",
+      day: "2026-12-22",
+    });
+    sink.raise(ACCOUNTING_ALERTS.creditNoteRefundRefused, {
+      legalEntity: "london_auction_xchange",
+    });
+    expect(capture).toHaveBeenNthCalledWith(
+      1,
+      "accounting_reconciliation_mismatch",
+      expect.objectContaining({ tags: { legal_entity: "london_art_exchange" } }),
+    );
+    expect(capture).toHaveBeenNthCalledWith(
+      2,
+      "accounting_credit_note_refund_refused",
+      expect.objectContaining({ tags: { legal_entity: "london_auction_xchange" } }),
+    );
+  });
+
+  it("leaves an alert with no company, or one it does not know, untagged: it goes to both", () => {
+    const capture = vi.fn();
+    const sink = createAccountingAlertSink({ warn: vi.fn(), error: vi.fn() }, capture);
+    sink.raise(ACCOUNTING_ALERTS.senderMissed, { count: 5 });
+    sink.raise(ACCOUNTING_ALERTS.needsPersonOverdue, { legalEntity: "someone_else" });
+    for (const [, context] of capture.mock.calls) expect(context).not.toHaveProperty("tags");
+    expect(accountingAlertTags({ legalEntity: 7 })).toEqual({});
   });
 
   it("raises the Books client's budget warning and circuit events, and only those", () => {

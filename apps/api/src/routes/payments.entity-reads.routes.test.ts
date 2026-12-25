@@ -60,6 +60,7 @@ describe("GET /payments/entity", () => {
     expect(res.status).toBe(200);
     expect(buyerPaymentHttp.listEntityPayments).toHaveBeenCalledWith(entityId, {
       status: "pending",
+      viewer: { userId: "user-1", role, isImpersonation: false },
     });
     expect(buyerPaymentHttp.listMyPayments).not.toHaveBeenCalled();
   });

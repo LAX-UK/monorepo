@@ -81,6 +81,56 @@ describe("BidContextEnrichedAuthenticator", () => {
     ).resolves.toBeNull();
   });
 
+  describe("which local check refused a verified credential", () => {
+    const profile = (over: Record<string, unknown>) => ({
+      role: "client",
+      staffRole: null,
+      suspendedAt: null,
+      identityDisabledAt: null,
+      mergedIntoSubjectId: null,
+      ...over,
+    });
+    const refused = async (context: unknown, sid: string | undefined) => {
+      const identity: IAuthenticator = {
+        getSessionUser: vi.fn().mockResolvedValue({
+          id: "user_1",
+          role: "client",
+          staffRoles: [],
+          scopes: [],
+          ...(sid ? { identitySessionId: sid } : {}),
+        }),
+      };
+      const auth = new BidContextEnrichedAuthenticator(
+        new IdentityPrincipalAuthenticator(identity),
+        {
+          loadContext: vi.fn().mockResolvedValue(context),
+        },
+      );
+      const headers = new Headers();
+      await expect(auth.getSessionUser(headers)).resolves.toBeNull();
+      return auth.refusalBranch(headers);
+    };
+
+    it.each([
+      ["no_bid_profile", null],
+      ["identity_disabled", profile({ identityDisabledAt: new Date() })],
+      ["merged", profile({ mergedIntoSubjectId: "other" })],
+    ])("names %s, and only whether the token had a sid", async (branch, context) => {
+      expect(await refused(context, "sid-secret")).toEqual({ branch, hasSessionId: true });
+      expect(await refused(context, undefined)).toEqual({ branch, hasSessionId: false });
+    });
+
+    it("names nothing when the credential did not verify or the user was let in", async () => {
+      const auth = new BidContextEnrichedAuthenticator(
+        new IdentityPrincipalAuthenticator({ getSessionUser: async () => null }),
+        { loadContext: vi.fn() },
+      );
+      const headers = new Headers();
+      await auth.getSessionUser(headers);
+      expect(auth.refusalBranch(headers)).toBeNull();
+    });
+  });
+
   describe("within one request", () => {
     const profile = {
       role: "staff" as const,

@@ -1,4 +1,5 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { SaleRequestsList } from "@/components/requests/sale-requests-list.client";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
@@ -13,9 +14,18 @@ const EMPTY: AdminSaleAuthorityRequestList = { items: [], nextCursor: null };
 export default async function RequestsPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = saleRequestsList.parse(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="saleRequests" searchParams={params}>
+      <RequestsPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function RequestsPageBody({ params }: { params: SearchParams }) {
+  const state = saleRequestsList.parse(params);
   const [result, session] = await Promise.all([
     fetchAdminJson<AdminSaleAuthorityRequestList>(
       adminListPath("sale-authority-requests", {

@@ -89,6 +89,8 @@ export type StaffRefundable =
       pence: number;
       /** Refunds already asked of Stripe that are not on the record yet (already taken off). */
       unrecordedPence: number;
+      /** Direct bank refunds live on the payment (already taken off): that money goes by bank. */
+      bankRefundPence: number;
     }
   /** A refund in another currency is on the record, so what is left cannot be measured. */
   | { kind: "other_currency" };
@@ -121,10 +123,18 @@ export async function staffRefundablePence(
       stripeChargeId: payment.stripeChargeId ?? null,
       paymentGroupId: payment.paymentGroupId ?? null,
     });
+    // Money a direct bank refund is already sending back (requested, approved or paid) is not
+    // refundable here: the buyer would be paid twice. Read under the same payment lock the bank
+    // refund's request and approval take, so the two cannot both count the same money.
+    const bankRefundPence = await deps.paymentRefunds.sumLiveBankRefundPenceInTransaction(
+      tx,
+      payment.id,
+    );
     return {
       kind: "refundable",
-      pence: Math.max(0, refundablePence - unrecordedPence),
+      pence: Math.max(0, refundablePence - unrecordedPence - bankRefundPence),
       unrecordedPence,
+      bankRefundPence,
     };
   });
 }
@@ -142,6 +152,12 @@ export function staffRefundBlocked(refundable: StaffRefundable): PaymentProvider
     );
   }
   if (refundable.pence > 0) return null;
+  if (refundable.bankRefundPence > 0) {
+    return new PaymentProviderError(
+      "Cannot refund: a bank refund of this payment is waiting or already paid. Nothing was refunded; withdraw it first if the money should go back through Stripe.",
+      409,
+    );
+  }
   return refundable.unrecordedPence > 0
     ? new PaymentProviderError(
         "Cannot refund: a refund of this payment is still being completed by Stripe. Nothing was refunded; check it in Stripe once it has finished.",

@@ -31,6 +31,9 @@ export const ALERT_ROW_COPY = {
   searches: { label: "Saved searches", description: "New lots that match a search with email on" },
 } as const;
 
+/** The quiet note under an alert whose Email switch is kept but no email is sent for it. */
+export const NOT_SENT_BY_EMAIL = "Not sent by email";
+
 /** Why an email that records a decision about you stays on. */
 export const ALWAYS_EMAILED_REASON = {
   identity:

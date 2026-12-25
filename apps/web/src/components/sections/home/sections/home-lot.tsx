@@ -3,6 +3,7 @@ import { lotCardGridAction } from "@/components/lot-card/lot-card-action";
 import { LotCardBidderState } from "@/components/lot-card/lot-card-bidder-state";
 import { LotCardFigures } from "@/components/lot-card/lot-card-figures";
 import { LotCardQuickLook } from "@/components/lot-card/lot-card-quick-look";
+import { LotCardSaleLine } from "@/components/lot-card/lot-card-sale-line";
 import { lotQuickLookFromHomeLot } from "@/components/marketing/lot-quick-look/home-lot-quick-look";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import { MediaImage } from "@/components/ui/media-image";
@@ -47,7 +48,7 @@ export function HomeLot({
       mediaStyle={lot.displayStyle}
       media={
         <MediaImage
-          src={lot.imageUrl}
+          {...lot.image}
           // alt: inside a card whose title link names the lot
           alt=""
           label="Lot artwork"
@@ -87,11 +88,7 @@ export function HomeLot({
               {lot.inRoomLine}
             </p>
           ) : null}
-          {showSale && lot.saleTitle ? (
-            <p className="m-0 mt-1 line-clamp-1 border-t border-outline-variant/40 pt-1.5 font-body text-xs leading-4 text-on-surface-variant">
-              {lot.saleTitle}
-            </p>
-          ) : null}
+          {showSale && lot.saleTitle ? <LotCardSaleLine title={lot.saleTitle} /> : null}
           <LotCardBidderState lotId={lot.id} lotHref={lot.href} lotTitle={lot.title} />
         </>
       }

@@ -1,4 +1,10 @@
-import { type BidFailure, type BidMode, keepMaximum } from "@auction/domain";
+import {
+  type BidFailure,
+  type BidMode,
+  type LargeBidCheck,
+  keepMaximum,
+  largeBidCheckFromDetails,
+} from "@auction/domain";
 
 /**
  * Where the bid dialog is:
@@ -18,11 +24,13 @@ export type BidDialogState = {
   /** How a maximum is given: picked from the valid amounts, or typed and snapped to a step. */
   entry: "choose" | "type";
   typedText: string;
-  /** The bidder confirmed a very large typed maximum. */
-  largeConfirmed: boolean;
+  /** The amount is far above what the lot is expected to make and waits for a second yes. */
+  check: LargeBidCheck | null;
   failure: BidFailure | null;
   /** Counts changes to what will be sent. A retry of the same bid keeps the count, and so the key. */
   attempt: number;
+  /** The bid on its way is a "Try again" of one that got no answer; the yes it holds stays out of sight. */
+  resending: boolean;
 };
 
 export type BidDialogAction =
@@ -30,10 +38,19 @@ export type BidDialogAction =
   | { type: "chose_maximum"; maximum: string }
   | { type: "chose_entry"; entry: "choose" | "type" }
   | { type: "typed"; text: string }
-  | { type: "confirmed_large" }
+  | { type: "asked_check"; check: LargeBidCheck }
+  | { type: "changed_amount" }
   | { type: "submitted" }
   | { type: "placed" }
-  | { type: "failed"; failure: BidFailure; ladder: readonly string[] }
+  | {
+      type: "failed";
+      failure: BidFailure;
+      ladder: readonly string[];
+      /** The request that failed carried a confirmation token. */
+      sentToken?: boolean;
+      /** The check the bidder said yes to, with the token the server gave for it. */
+      check?: LargeBidCheck | null;
+    }
   | { type: "price_moved"; nextBid: string; ladder: readonly string[] }
   | { type: "used_amount"; amount: string }
   | { type: "dismissed_notice" };
@@ -50,14 +67,16 @@ export function openBidDialog(input: {
     maximum: keepMaximum(input.ladder, null),
     entry: "choose",
     typedText: "",
-    largeConfirmed: false,
+    check: null,
     failure: null,
     attempt: 0,
+    resending: false,
   };
 }
 
 function changed(state: BidDialogState, patch: Partial<BidDialogState>): BidDialogState {
-  return { ...state, failure: null, ...patch, attempt: state.attempt + 1 };
+  // What was confirmed was one exact amount: any change to what will be sent ends the check.
+  return { ...state, failure: null, check: null, ...patch, attempt: state.attempt + 1 };
 }
 
 /** The new next bid a refusal names, when it names one. */
@@ -83,17 +102,43 @@ export function reduceBidDialog(state: BidDialogState, action: BidDialogAction):
       return changed(state, { maximum: action.maximum });
     case "chose_entry":
       if (state.phase !== "choosing" || action.entry === state.entry) return state;
-      return changed(state, { entry: action.entry, largeConfirmed: false });
+      return changed(state, { entry: action.entry });
     case "typed":
       if (state.phase !== "choosing") return state;
-      return changed(state, { typedText: action.text, largeConfirmed: false });
-    case "confirmed_large":
-      return state.phase === "choosing" ? { ...state, largeConfirmed: true } : state;
+      return changed(state, { typedText: action.text });
+    case "asked_check":
+      return state.phase === "choosing" ? { ...state, check: action.check, failure: null } : state;
+    case "changed_amount":
+      // The check was for one amount; without it the next send is a different request, so a new key.
+      return state.check ? { ...state, check: null, attempt: state.attempt + 1 } : state;
     case "submitted":
-      return state.phase === "choosing" ? { ...state, phase: "submitting", failure: null } : state;
+      return state.phase === "choosing"
+        ? {
+            ...state,
+            phase: "submitting",
+            resending: state.failure?.kind === "unreachable",
+            failure: null,
+          }
+        : state;
     case "placed":
       return { ...state, phase: "placed", failure: null };
     case "failed": {
+      const asked =
+        action.failure.kind === "refused" && action.failure.refusal.code === "large_bid_confirm"
+          ? largeBidCheckFromDetails(action.failure.refusal.details, action.sentToken === true)
+          : null;
+      // The server asks for the check (or asks again, the token having timed out): show it with
+      // the token it gave, and send nothing until the bidder says yes to this amount.
+      if (asked) {
+        return {
+          ...state,
+          phase: "choosing",
+          failure: null,
+          check: asked,
+          attempt: state.attempt + 1,
+          resending: false,
+        };
+      }
       const nextBid = nextBidOf(action.failure);
       // The server names the new next bid; the dialog knows which one the bidder was looking at.
       const failure: BidFailure = nextBid
@@ -105,7 +150,11 @@ export function reduceBidDialog(state: BidDialogState, action: BidDialogAction):
       return {
         ...state,
         phase: "choosing",
+        resending: false,
         failure,
+        // The yes (and the server's token for it) stays with a request that got no answer, so
+        // trying again sends the same key and token and the server replays what it did.
+        check: keepAttempt ? (action.check ?? state.check) : null,
         shownNextBid: nextBid ?? state.shownNextBid,
         maximum: nextBid ? keepMaximum(action.ladder, state.maximum) : state.maximum,
         attempt: keepAttempt ? state.attempt : state.attempt + 1,
@@ -116,6 +165,7 @@ export function reduceBidDialog(state: BidDialogState, action: BidDialogAction):
       return {
         ...state,
         failure: { kind: "moved", seenNextBid: state.shownNextBid, nextBid: action.nextBid },
+        check: null,
         shownNextBid: action.nextBid,
         maximum: keepMaximum(action.ladder, state.maximum),
         attempt: state.attempt + 1,
@@ -124,7 +174,7 @@ export function reduceBidDialog(state: BidDialogState, action: BidDialogAction):
     case "used_amount":
       if (state.phase !== "choosing") return state;
       if (state.mode === "maximum" && state.entry === "type") {
-        return changed(state, { typedText: action.amount, largeConfirmed: false });
+        return changed(state, { typedText: action.amount });
       }
       return state.mode === "maximum"
         ? changed(state, { maximum: action.amount })

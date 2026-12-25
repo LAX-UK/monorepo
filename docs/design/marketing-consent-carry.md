@@ -175,9 +175,17 @@ Recommendations:
    sign-in, if the cookie says marketing is off and its `ts` is newer than an open record, the web
    app makes the same revoke call. One call per sign-in, no extra work on other requests.
 4. **Restarting the action with marketing off** revokes that action's record (D1).
-5. **Pending outbox rows.** The revoke call also marks `pending` outbox rows built from carried
-   consent for that person as `skipped` (`consent_withdrawn`). The window is normally seconds,
-   but this closes it.
+5. **Unsent outbox rows.** The revoke call also marks every `pending` and `claimed` outbox row
+   built from carried consent for that person as `skipped` (`consent_withdrawn`), in the same
+   transaction as the revoke, whatever the age of the consent behind the row (skipping too many is
+   the safe side). A pending row can no longer be claimed. A claimed row is the worker's send in
+   progress: marking it skipped is the stop request. The worker checks the row is still `claimed`
+   before it sends (in the event job and again in the batch job), and it never writes `pending`
+   or `failed` over a row that is no longer `claimed` (retry, failure and stale-claim reset all
+   say `WHERE state = 'claimed'`). The one case this cannot stop is a request already handed to
+   the provider. A capture still open when the withdrawal arrives is ordered by a row lock: the
+   conversion reads the record `FOR UPDATE`, so the revoke waits for the capture's commit and
+   then skips the row the capture staged; a revoke that came first is seen as `revoked_at`.
 6. **The rule enforces age at send time too.** The event payload carries `capturedAt` (D5), so
    the worker refuses a carried event whose record is older than 30 days. A replay from the admin
    tool of an old row is skipped by the same rule.
@@ -215,21 +223,29 @@ Ports (narrow, in `apps/api/src/services/interfaces/`):
 - `IMarketingConsentRecorder` with `record(action, subjectId, requestConsent)` and
   `revokeAllFor(subjectId, reason)`. Used by the four start routes and the revoke route.
   Implemented by a Drizzle repository.
-- `IServerConversions` with `purchaseCaptured({ paymentId, paymentGroupId, lotId, valueMinor,
-  currency }, tx)` and `identityCheckApproved({ kycSessionId, userId }, tx)`. This is what
-  `PaymentCaptureService` and `KycDecisionProcessor` receive (nullable, like other optional
-  dependencies). They pass facts; they never see consent.
+- `IServerConversions` with three methods. `purchaseCaptured({ paymentId, paymentGroupId, lotId,
+  valueMinor, currency }, tx)` and `privateSalePaymentSettled({ dealPaymentId, valueMinor,
+  currency }, tx)` build a Purchase. `identityCheckApproved({ kycSessionId, userId }, tx)` builds a
+  CompleteRegistration. `PaymentCaptureService`, `DealPaymentSettlementService` and
+  `KycDecisionProcessor` receive it (nullable, like other optional dependencies). They pass facts;
+  they never see consent.
 
-Inside `IServerConversions`:
+Inside `IServerConversions`, each method names the records it may use (the payment, then its group
+for `purchaseCaptured`; the deal payment for `privateSalePaymentSettled`; the KYC session for
+`identityCheckApproved`) and runs the same steps. The built order is:
 
-1. Find the record for the action (payment, else its group, else private-sale payment; or the KYC
-   session). None, revoked, or older than 30 days → count the reason and stop.
-2. Build the event with `actionSource: "system_generated"`, `consent: { marketing: true,
+1. Open a savepoint inside the caller's transaction, so a failure here is rolled back alone and
+   the capture, settlement or approval is never undone by marketing.
+2. Lock the record with `FOR UPDATE`. None, revoked, or older than 30 days → count the reason and
+   stop.
+3. Build the event with `actionSource: "system_generated"`, `consent: { marketing: true,
    analytics: false, basis: "consent", source: "carried", capturedAt }`, and the record's
    `_fbp`/`_fbc`.
-3. Call `MarketingEventService.stage(event, tx)` in the capture/approval transaction, then
-   `enqueue` after commit, as before the removal. The gate decides; the service does not.
-4. Set `used_at` on the record.
+4. Call `MarketingEventService.stage(event, tx)`. If a row with the event id already exists
+   (a duplicate), stop and leave the record unused. Otherwise set `used_at` on the record
+   (`markUsed`).
+5. Commit. Only then call `enqueue` for the staged event, as before the removal. The gate
+   decides; the service does not.
 
 Type changes in `packages/types/src/marketing-events.ts`:
 
@@ -314,26 +330,37 @@ Recording first lets us check counts and withdrawal handling with nothing leavin
   `capturedAt`; old `legitimate_interest` rows still refused.
 - Recorder: headers parsed only with marketing `1`; restart with `0` revokes; missing cookie
   `ts` means no record; staff requests write nothing; click-id length caps.
-- `CarriedConsentConversions`: each outcome (no record, revoked, expired, group lookup, private
-  sale, sent), and that it stages through the gate.
+- `CarriedConsentConversions`: each outcome (no record, revoked, expired, duplicate, failed,
+  group lookup, sent), and that it stages through the gate. Private sale payments have their own
+  port method, `privateSalePaymentSettled({ dealPaymentId, valueMinor, currency }, tx)`, called by
+  `DealPaymentSettlementService` after `markPaid` (they do not settle through
+  `PaymentCaptureService`); event id `private_sale_paid_<dealPaymentId>`, no lot.
+- A failing port never undoes the capture, the settlement or the approval: the conversion runs in
+  a savepoint and is caught; tests cover a throwing port in each caller and a database error that
+  leaves the outer transaction usable.
 - `PaymentCaptureService` and `KycDecisionProcessor`: call the port once on a first capture or
   approval, not on repeats; nothing when the port is null.
 - Worker: carried event older than 30 days is skipped; `clickIds` on the event win over the
   per-user store.
 - Erasure policy and export contract tests include the new table.
-- One integration test: start payment with marketing on → Stripe webhook capture → outbox row with
-  carried consent; same with withdrawal before capture → no row.
+- One integration test (`carried-consent-conversions.integration.test.ts`, runs in CI with the
+  database): start payment with marketing on → capture → outbox row with carried consent; same
+  with withdrawal before capture → no row; withdrawal after staging skips every unsent row of the
+  person; a withdrawal during an open capture waits and then skips the row.
 - Test environment (test.lax.bid): send with `META_CAPI_TEST_EVENT_CODE` and check events in Meta's test tool.
 
 **Observability (no personal data).**
 
-- `marketing_consent_record_total{action_kind, outcome}` with `recorded`,
-  `revoked_restart`, `revoked_withdrawn`, `purged`.
+- `marketing_consent_record_total{action_kind, outcome}` with `recorded`, `revoked_restart`,
+  `revoked_withdrawn`, `pending_skipped` (unsent outbox rows skipped by a withdrawal), `failed`
+  (and `purged` once the purge job reports it).
 - `marketing_carried_conversion_total{name, outcome}` with `staged`, `no_record`, `revoked`,
-  `expired`, `flag_off`.
+  `expired`, `duplicate` (the event id already had a row), `failed` (contained: the capture,
+  settlement or approval is never rolled back by marketing), `flag_off`.
 - The existing worker `marketing_events_outcome_total` covers sent and skipped by reason; add
   `consent_withdrawn`.
-- Logs carry event name, action kind and reason only. Never user ids, emails, click ids, IPs or
+- Logs carry event name, action kind and reason only (event ids embed user ids, so they are not
+  logged either, nor sent as Sentry extras). Never user ids, emails, click ids, IPs or
   the consent cookie value.
 
 **PR breakdown (small, in order).**

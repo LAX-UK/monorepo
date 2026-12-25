@@ -308,4 +308,33 @@ describe("classifyReplyFailure", () => {
       kind: "other",
     });
   });
+
+  it("waits for beforeSend before the call goes out, each time", async () => {
+    const order: string[] = [];
+    const machine = createReplySendMachine(
+      {
+        send: async () => {
+          order.push("send");
+          return queued;
+        },
+        newMessageId: () => "id-1",
+        lastSeenMessageId: () => null,
+        beforeSend: async () => {
+          await Promise.resolve();
+          order.push("before");
+        },
+      },
+      "Hello",
+    );
+    await sendOnce(machine);
+    expect(order).toEqual(["before", "send"]);
+  });
+
+  it("answers a refusal learned elsewhere as a refused send, closing the dialog", () => {
+    const { machine } = setup([]);
+    machine.requestSend();
+    machine.refuse({ kind: "closed" });
+    expect(machine.getState()).toMatchObject({ phase: "editing", failure: { kind: "closed" } });
+    expect(machine.getState().text).toBe("Thursday at 2pm is booked.");
+  });
 });

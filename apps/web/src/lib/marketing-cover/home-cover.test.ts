@@ -150,7 +150,7 @@ describe("home cover by state", () => {
     expect(state.state).toBe("justEnded");
     expect(cover.slides[0]?.badge).toBe("Ended");
     expect(cover.slides[0]?.primary.label).toBe("See the results");
-    expect(cover.slides[0]?.link?.label).toBe("Sell with LAX");
+    expect(cover.slides[0]?.link?.label).toBe("Sell with lax");
   });
 
   it("upcoming: opens wording and a preview action", () => {

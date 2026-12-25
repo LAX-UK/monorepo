@@ -1,14 +1,15 @@
 import type { BidDialogState } from "@/lib/lot-page/bid-dialog/bid-dialog-state";
 import { IN_ROOM_CHANGE_ABSENTEE } from "@/lib/lot-page/in-room-controls";
 import {
+  type BidDialogCheck,
   type BidMode,
   type BidNotice,
   type BuyersPremiumTerms,
   IN_ROOM_COPY,
   type NextBidLot,
+  bidDialogCheckCopy,
   bidFailureNotice,
   bidSummary,
-  isLargeMaximum,
   limitCovers,
   noticeBlocksConfirm,
   snapTypedMaximum,
@@ -51,6 +52,8 @@ export type BidDialogConfirm =
   | { kind: "ready"; label: string }
   | { kind: "retry"; label: string }
   | { kind: "submitting"; label: string }
+  /** The bid is in: the button says so, as the dialog closes. */
+  | { kind: "placed"; label: string }
   | { kind: "disabled"; label: string; reason: string };
 
 export type BidDialogView = {
@@ -68,15 +71,17 @@ export type BidDialogView = {
     error: string | null;
     /** "Your maximum will be £49,500, the nearest valid step": said before confirming. */
     snapNote: string | null;
-    /** A very large amount waiting for the bidder to say they meant it. */
-    large: { amount: string } | null;
   } | null;
   accountNote: { title: string; detail: string | null } | null;
+  /** The second yes an amount far above the lot's estimate needs; it takes the summary's place. */
+  check: BidDialogCheck | null;
   notice: BidNotice | null;
   summary: BidDialogSummary | null;
   confirm: BidDialogConfirm;
-  /** Cancel reads "Close" once there is nothing left to confirm. */
+  /** Cancel reads "Close" once there is nothing left to confirm, and "Change amount" in a check. */
   cancelLabel: string;
+  /** What the secondary button does: leave the dialog, or go back to the amount. */
+  cancelKind: "close" | "change_amount";
   /** What bidding for them means, under the title when there is no choice of bid type. */
   maximumNote: string;
   /** The amount the confirm button names, which is also what the summary works from. */
@@ -165,6 +170,11 @@ function submittingLabel(input: BidDialogViewInput): string {
   return input.scheduled ? "Saving your maximum…" : "Setting your maximum…";
 }
 
+function placedLabel(input: BidDialogViewInput): string {
+  if (input.state.mode === "next") return "Bid placed";
+  return input.scheduled ? "Maximum saved" : "Maximum set";
+}
+
 function confirmOf(
   input: BidDialogViewInput,
   amount: string | null,
@@ -172,7 +182,8 @@ function confirmOf(
   held: string | null,
 ): BidDialogConfirm {
   const { state, format } = input;
-  if (state.phase === "submitting" || state.phase === "placed") {
+  if (state.phase === "placed") return { kind: "placed", label: placedLabel(input) };
+  if (state.phase === "submitting") {
     return { kind: "submitting", label: submittingLabel(input) };
   }
   if (notice?.remedy.kind === "close") return { kind: "none" };
@@ -246,44 +257,29 @@ function titleOf(input: BidDialogViewInput): string {
  */
 /** The typed maximum's own words: why it can't be used, what it snaps to, whether to ask again. */
 function typedField(input: BidDialogViewInput, typed: NonNullable<ReturnType<typeof typedOf>>) {
-  const { format, state } = input;
+  const { format } = input;
   switch (typed.kind) {
     case "empty":
-      return { error: null, snapNote: null, large: null, held: "Type an amount to continue." };
+      return { error: null, snapNote: null, held: "Type an amount to continue." };
     case "invalid":
       return {
         error: "Enter an amount in pounds, for example 9,000.",
         snapNote: null,
-        large: null,
         held: "Enter a valid amount to continue.",
       };
     case "below_next": {
       const error = `Enter at least ${format.money(typed.nextBid)}, the next bid.`;
-      return { error, snapNote: null, large: null, held: error };
+      return { error, snapNote: null, held: error };
     }
-    case "ok": {
-      const large =
-        isLargeMaximum({
-          amount: typed.snapped,
-          estimateHigh: input.pricing.estimateHigh,
-          nextBid: nextBidOfLot(input),
-        }) && !state.largeConfirmed
-          ? { amount: typed.snapped }
-          : null;
+    case "ok":
       return {
         error: null,
         snapNote: typed.exact
           ? null
           : `Your maximum will be ${format.money(typed.snapped)}, the nearest valid step.`,
-        large,
-        held: large ? "Confirm this large amount first." : null,
+        held: null,
       };
-    }
   }
-}
-
-function nextBidOfLot(input: BidDialogViewInput): string {
-  return input.state.shownNextBid;
 }
 
 /**
@@ -299,6 +295,22 @@ export function buildBidDialogView(input: BidDialogViewInput): BidDialogView {
   const failure = state.failure ?? limitFailure(input, amount, typed);
   const notice = failure ? bidFailureNotice(failure, { mode: state.mode, format }) : null;
   const choosable = input.modes.length > 1;
+  const asking = state.phase === "choosing";
+  const check =
+    state.check &&
+    state.phase !== "placed" &&
+    // A resend of a lost answer keeps the check out of sight, as it was behind "Try again": it
+    // would otherwise come back, take focus and be read out while the bid is already on its way.
+    !(state.phase === "submitting" && state.resending) &&
+    // After a lost answer the yes stands: "Try again" resends it, without asking a second time.
+    !(notice && (noticeBlocksConfirm(notice) || notice.remedy.kind === "retry"))
+      ? bidDialogCheckCopy({
+          check: state.check,
+          mode: state.mode,
+          absentee: Boolean(input.scheduled || input.inRoom),
+          money: format.money,
+        })
+      : null;
   return {
     title: titleOf(input),
     maximumNote: input.inRoom ? IN_ROOM_COPY.absenteeDialogNote : MAXIMUM_NOTE,
@@ -313,14 +325,18 @@ export function buildBidDialogView(input: BidDialogViewInput): BidDialogView {
             typedText: state.typedText,
             error: field?.error ?? null,
             snapNote: field?.snapNote ?? null,
-            large: field?.large ?? null,
           }
         : null,
     accountNote: accountNoteOf(input),
+    check,
     notice,
-    summary: notice?.remedy.kind === "close" ? null : summaryOf(input, amount),
-    confirm: confirmOf(input, amount, notice, field?.held ?? null),
-    cancelLabel: notice?.remedy.kind === "close" ? "Close" : "Cancel",
+    summary: check || notice?.remedy.kind === "close" ? null : summaryOf(input, amount),
+    // The check's words stay while the bid is on its way; only whether they can be pressed changes.
+    confirm: check
+      ? { kind: asking ? "ready" : "submitting", label: check.confirmLabel }
+      : confirmOf(input, amount, notice, field?.held ?? null),
+    cancelLabel: notice?.remedy.kind === "close" ? "Close" : check ? check.changeLabel : "Cancel",
+    cancelKind: check ? "change_amount" : "close",
     amount,
   };
 }

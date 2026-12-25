@@ -7,12 +7,14 @@ import type {
   IRecipientZoneReader,
   IUserRepository,
 } from "@auction/persistence/interfaces";
-import { notificationTypeToTemplate } from "@auction/persistence/lib";
+import { emailTemplateIsSent, notificationTypeToTemplate } from "@auction/persistence/lib";
+import { lotPath } from "@auction/types";
 import {
   OPT_OUT_TYPES,
   type OptOutType,
   createUnsubscribeToken,
 } from "../lib/email-unsubscribe-token.js";
+import type { ClosingSoonEmailPlanner } from "../services/closing-soon/closing-soon-email.planner.js";
 import type {
   INotificationChannel,
   NotificationPayload,
@@ -83,15 +85,19 @@ export class EmailNotificationChannel implements INotificationChannel {
     /** LAX Account's address book: where a person adds the billing address for their invoices. */
     private readonly addressBookUrl: string,
     private readonly now: () => Date = () => new Date(),
+    /** Builds the closing-soon email at send time; without it that email is never built. */
+    private readonly closingSoon: ClosingSoonEmailPlanner | null = null,
   ) {}
 
   supports(type: string): boolean {
-    return notificationTypeToTemplate(type) !== null;
+    const template = notificationTypeToTemplate(type);
+    // A template that is built but not sent yet is skipped, not rendered.
+    return template !== null && emailTemplateIsSent(template);
   }
 
   async send(userId: string, payload: NotificationPayload): Promise<void> {
     const template = notificationTypeToTemplate(payload.type) as TemplateName | null;
-    if (!template) return;
+    if (!template || !emailTemplateIsSent(template)) return;
     // The receipt is worded for the buyer ("we received your payment"); the seller side of the same
     // event has no email template, so sellers are told in-app and by push only.
     if (template === "payment-receipt" && payload.meta?.audience === "seller") return;
@@ -102,6 +108,10 @@ export class EmailNotificationChannel implements INotificationChannel {
       this.now(),
       this.changeZoneUrl,
     );
+    if (template === "lot-closing-soon") {
+      await this.sendClosingSoon(userId, payload, recipient, clock);
+      return;
+    }
     let invoice: PaymentInvoiceDetails | null = null;
     if (template === "payment-invoice") {
       const found = await this.invoiceFor(payload, userId);
@@ -123,6 +133,66 @@ export class EmailNotificationChannel implements INotificationChannel {
     if (template === "payment-invoice" || template === "payment-reminder") {
       await this.copyInvoiceToBilling(template, payload, recipient.email);
     }
+  }
+
+  /**
+   * The closing-soon email, built now from the lot and the person's own bids. A skip is not an
+   * error: the row is done and nothing retries it. Once queued, every lot it covers is recorded durably as sent.
+   */
+  private async sendClosingSoon(
+    userId: string,
+    payload: NotificationPayload,
+    recipient: { email: string; name: string },
+    clock: RecipientClock,
+  ) {
+    if (!this.closingSoon || !payload.lotId) return;
+    const plan = await this.closingSoon.plan({
+      emailChannel: this,
+      userId,
+      legalEntityId: payload.legalEntityId,
+      notificationType: payload.type,
+      lotId: payload.lotId,
+      runLotIds: payload.meta?.closingSoon?.runLotIds ?? [payload.lotId],
+      ...(payload.meta?.closingSoon?.accountByLot
+        ? { accountByLot: payload.meta.closingSoon.accountByLot }
+        : {}),
+      clock,
+      lotUrl: (lot) => `${this.baseUrl()}${lotPath(lot)}`,
+      now: this.now(),
+    });
+    if (plan.kind === "skip") {
+      // Skipped, not failed: the row is acknowledged and not retried.
+      console.info("[closing-soon-email] skipped", { lotId: payload.lotId, reason: plan.reason });
+      return;
+    }
+    try {
+      await this.email.enqueue({
+        template: "lot-closing-soon",
+        to: recipient.email,
+        userId,
+        category: "transactional",
+        idempotencyKey: plan.idempotencyKey,
+        vars: {
+          ...plan.vars,
+          userName: firstName(recipient.name),
+          unsubscribeUrl: this.unsubscribeUrl(userId, payload.type),
+          manageUrl: this.manageUrl(),
+        },
+      });
+    } catch (err) {
+      // Nothing was queued: give the run back so a later row of it can send the email. A failed
+      // release must not hide the error that matters, so it is logged and the enqueue error is rethrown.
+      try {
+        await this.closingSoon.releaseClaim(plan.claimKey);
+      } catch (releaseErr) {
+        console.error("[closing-soon-email] could not release the run claim", {
+          lotId: payload.lotId,
+          error: releaseErr,
+        });
+      }
+      throw err;
+    }
+    await this.closingSoon.markSent(userId, plan.coveredLotIds, plan.idempotencyKey);
   }
 
   /**

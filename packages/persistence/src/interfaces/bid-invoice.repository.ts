@@ -17,6 +17,8 @@ export type BidInvoiceRecord = {
   number: string | null;
   source: InvoiceSource;
   voidedAt: Date | null;
+  /** The cancelled, credited invoice this one replaces; absent or null on any other invoice. */
+  followsInvoiceId?: string | null;
   lines: InvoiceLine[];
 };
 

@@ -28,12 +28,12 @@ function custom(size: string, buyer: string, artist: string, lax: string) {
 }
 
 describe("run form", () => {
-  it("starts as LAX standard with its numbering, and is valid as it is", () => {
+  it("starts as lax standard with its numbering, and is valid as it is", () => {
     const values = emptyRunForm();
     expect(values.template).toBe("lax_standard");
     expect(validateRunForm(values, unlinked)).toEqual({});
     expect(formNumberingText(values)).toBe(
-      "Prints 1–10 go to the buyer of the original, 11–20 to the artist and 21–24 to LAX.",
+      "Prints 1–10 go to the buyer of the original, 11–20 to the artist and 21–24 to lax.",
     );
     expect(runSpecInput(values)).toEqual({ type: "lax_standard" });
   });
@@ -57,9 +57,9 @@ describe("run form", () => {
     );
   });
 
-  it("numbers buyers first, then the artist, then LAX, leaving out empty groups", () => {
+  it("numbers buyers first, then the artist, then lax, leaving out empty groups", () => {
     expect(formNumberingText(custom("40", "0", "30", "10"))).toBe(
-      "Prints 1–30 go to the artist and 31–40 to LAX.",
+      "Prints 1–30 go to the artist and 31–40 to lax.",
     );
     expect(formNumberingText(custom("40", "0", "30", "9"))).toBeNull();
   });
@@ -71,7 +71,7 @@ describe("run form", () => {
     [
       custom("4", "4", "0", "0"),
       "allocation",
-      "At least one print must belong to the artist or LAX",
+      "At least one print must belong to the artist or lax",
     ],
     [custom("24", "a", "20", "4"), "allocation", "Enter whole numbers of prints, 0 or more"],
   ] as const)("refuses %#: %s", (values, field, message) => {
@@ -117,7 +117,7 @@ describe("run form", () => {
       lax: 3,
     });
     expect(batchSummaryText({ quantity: 20, buyer: 9, artist: 8, lax: 3, firstStockRef: 1 })).toBe(
-      "20 prints: 9 buyer of the original (held by LAX until the original sells), 8 artist, 3 LAX. Stock references OE-0001 to OE-0020.",
+      "20 prints: 9 buyer of the original (held by lax until the original sells), 8 artist, 3 lax. Stock references OE-0001 to OE-0020.",
     );
     expect(
       batchSummaryText({
@@ -129,10 +129,10 @@ describe("run form", () => {
         collectorKnown: true,
       }),
     ).toBe(
-      "20 prints: 9 buyer of the original, 8 artist, 3 LAX. Stock references OE-0001 to OE-0020.",
+      "20 prints: 9 buyer of the original, 8 artist, 3 lax. Stock references OE-0001 to OE-0020.",
     );
     expect(batchSummaryText({ quantity: 20, artist: 10, lax: 10, firstStockRef: 1 })).toBe(
-      "20 prints: 10 artist, 10 LAX. Stock references OE-0001 to OE-0020.",
+      "20 prints: 10 artist, 10 lax. Stock references OE-0001 to OE-0020.",
     );
     expect(validateRunForm({ ...values, firstBatchCustody: "stored" }, unlinked)).toEqual({
       firstBatchLocation: "Say where the printed stock is stored",
@@ -163,9 +163,9 @@ describe("run form", () => {
 
   it("says what happens to the buyer's part of an open edition", () => {
     expect(openBuyerHint({ linkedToOriginal: false })).toBe(
-      "No linked original: LAX holds these prints",
+      "No linked original: lax holds these prints",
     );
-    expect(openBuyerHint({ linkedToOriginal: true })).toBe("Held by LAX until the original sells");
+    expect(openBuyerHint({ linkedToOriginal: true })).toBe("Held by lax until the original sells");
     expect(openBuyerHint({ linkedToOriginal: true, collectorKnown: true })).toBeNull();
   });
 

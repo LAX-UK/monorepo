@@ -41,6 +41,7 @@ export type DealActionBlocker = {
     | "no_payment_to_refund"
     | "payout_queued"
     | "refund_unavailable"
+    | "source_account_unknown"
     | "refund_amount_invalid"
     | "transfer_details_required"
     | "bank_refund_details_required"

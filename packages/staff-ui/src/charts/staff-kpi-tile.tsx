@@ -57,7 +57,7 @@ function FittedSpark({
       width={width}
       height={SPARK_HEIGHT}
       viewBox={`0 0 ${width} ${SPARK_HEIGHT}`}
-      className={cn("block shrink-0 overflow-visible text-staff-ink", className)}
+      className={cn("block overflow-visible text-staff-ink", className)}
     >
       <path
         d={points.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x} ${y}`).join(" ")}
@@ -73,7 +73,15 @@ function FittedSpark({
   );
 }
 
-/** The tile's sparkline at both sizes: 88 wide, 56 on a phone. */
+/**
+ * The tile's sparkline at its spec size: 88 wide, 56 on a phone. It never scales down. Hiding is
+ * content-based: the value row is a single-line flex-wrap row, so a spark that does not fit beside
+ * the value wraps onto a second line the row clips; the change row still states the trend in words.
+ *
+ * Two SVGs are rendered (one is display:none at any breakpoint) because a single SVG scaled from
+ * 88 to 56 wide would squash the end dot into an ellipse and thin the stroke; each size is drawn
+ * at its own width so the dot stays round.
+ */
 export function KpiSpark({
   metric,
   values,
@@ -89,21 +97,21 @@ export function KpiSpark({
           values={values}
           width={SPARK_WIDTH_PHONE}
           height={SPARK_HEIGHT}
-          className="sm:hidden"
+          className="shrink-0 sm:hidden"
         />
         <Sparkline
           values={values}
           width={SPARK_WIDTH}
           height={SPARK_HEIGHT}
-          className="max-sm:hidden"
+          className="shrink-0 max-sm:hidden"
         />
       </>
     );
   }
   return (
     <>
-      <FittedSpark values={values} width={SPARK_WIDTH_PHONE} className="sm:hidden" />
-      <FittedSpark values={values} width={SPARK_WIDTH} className="max-sm:hidden" />
+      <FittedSpark values={values} width={SPARK_WIDTH_PHONE} className="shrink-0 sm:hidden" />
+      <FittedSpark values={values} width={SPARK_WIDTH} className="shrink-0 max-sm:hidden" />
     </>
   );
 }
@@ -180,7 +188,7 @@ export type StaffKpiTileProps = {
 
 /** The tile's frame: 112px tall (104 on a phone) in every state, so a block never changes height. */
 const FRAME =
-  "relative flex h-28 min-w-0 flex-col justify-between rounded-staff-lg border border-staff-line bg-staff-surface px-3 py-3 max-sm:h-26 sm:px-4";
+  "@container relative flex h-28 min-w-0 flex-col justify-between rounded-staff-lg border border-staff-line bg-staff-surface px-3 py-3 max-sm:h-26 sm:px-4";
 
 /**
  * One KPI: four fixed rows (label, value with sparkline, change, context), 112px tall. The value
@@ -245,10 +253,11 @@ export function StaffKpiTile({
           />
         ) : null}
       </div>
-      <div className="flex min-w-0 items-center justify-between gap-2">
+      <div className="flex h-8 min-w-0 flex-wrap items-center gap-x-2 overflow-hidden max-sm:h-7">
+        {/* The value keeps its natural width and the sparkline wraps out of sight when it does not fit; the value only truncates (exact amount in the title) when it alone exceeds the tile. */}
         <span
           title={missing ? undefined : shown.exact}
-          className="min-w-0 font-staff-display text-staff-xl font-semibold tabular-nums lining-nums whitespace-nowrap text-staff-fg sm:text-lax-24"
+          className="max-w-full shrink-0 truncate font-staff-display text-staff-xl font-semibold tabular-nums lining-nums text-staff-fg sm:text-lax-24"
         >
           {linked && href ? (
             <Link
@@ -268,7 +277,11 @@ export function StaffKpiTile({
             </>
           )}
         </span>
-        {!missing && series ? <KpiSpark metric={metric} values={series} /> : null}
+        {!missing && series ? (
+          <span className="ml-auto flex shrink-0 items-center">
+            <KpiSpark metric={metric} values={series} />
+          </span>
+        ) : null}
       </div>
       <div className="flex h-4 min-w-0 items-center">
         {!missing && change ? <KpiChange change={change} basis={basis} /> : null}

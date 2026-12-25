@@ -82,6 +82,8 @@ export type CreateAdminServicesInput = {
   userMisc: ContainerUserMiscServices;
   payoutStatementApplication: IPayoutStatementApplicationService;
   buyerDefaultService: BuyerDefaultService;
+  /** Parsed once in the container, shared with the sign-in route. */
+  laxAuctionsRecordingFrom: Date | null;
 };
 
 export function createAdminServices(input: CreateAdminServicesInput): ContainerAdminServices {
@@ -278,6 +280,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     disputeAllocationQueueReader,
     disputeDesk: createAdminDisputeDesk({ db, allocator: payments.disputeAllocationService }),
     accountingQueue: accounting.accountingQueue,
+    accountingScope: accounting.scope,
     booksConnection: createBooksConnection({
       db,
       redis,
@@ -290,6 +293,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     payoutSettlementService: platform.payoutSettlementService,
     payoutStatementApplication: input.payoutStatementApplication,
     env,
+    laxAuctionsRecordingFrom: input.laxAuctionsRecordingFrom,
   });
 
   const adminLotsKpiTrendService = new AdminLotsKpiTrendService(lotRepo);
@@ -414,7 +418,10 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
             deliveries: new DrizzleDomainEventDeliveryRepository(db),
             webhooks: integrationDeadLetterRepository,
           }),
-          new AccountingDocumentsSource({ browser: accounting.accountingBrowser }),
+          new AccountingDocumentsSource({
+            browser: accounting.accountingBrowser,
+            ...accounting.scope,
+          }),
         ],
         audit: new DomainEventFailedJobAuditTrail(domainEventSink, adminDomainEventReader),
         actionsEnabled: env.FAILED_JOB_ACTIONS_ENABLED,

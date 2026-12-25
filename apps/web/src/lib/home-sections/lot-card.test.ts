@@ -22,6 +22,30 @@ const lot = (over: Partial<Lot> = {}) =>
   }) as unknown as Lot;
 
 describe("homeLotCard", () => {
+  it("carries the first picture's preview and colour for the card to draw while it loads", () => {
+    const card = homeLotCard(
+      lot({
+        images: ["a.jpg"],
+        imageAssets: [
+          { src: "a.jpg", blurDataURL: "data:image/jpeg;base64,AA", dominantHex: "#112233" },
+        ],
+      }),
+      null,
+      {},
+      now,
+    );
+    expect(card.image).toEqual({
+      src: "a.jpg",
+      blurDataURL: "data:image/jpeg;base64,AA",
+      plate: "#112233",
+    });
+  });
+
+  it("carries neither for a lot whose pictures have no stored preview", () => {
+    const card = homeLotCard(lot({ images: ["a.jpg"] }), null, {}, now);
+    expect(card.image).toEqual({ src: "a.jpg" });
+  });
+
   it("lets a lot LAX runs be watched", () => {
     expect(homeLotCard(lot(), null, {}, now).watchable).toBe(true);
   });

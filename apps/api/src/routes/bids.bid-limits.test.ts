@@ -173,6 +173,40 @@ describe("typed place-bid refusals", () => {
     expect(placeBid).toHaveBeenCalledWith(expect.objectContaining({ seenNextBid: "100.00" }));
   });
 
+  it("passes the confirmation token to bid placement", async () => {
+    const { app, placeBid } = mount();
+    const res = await app.request("/bids", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lotId, amount: 56_000, largeBidConfirmation: "tok" }),
+    });
+    expect(res.status).toBe(201);
+    expect(placeBid).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 56_000, largeBidConfirmation: "tok" }),
+    );
+  });
+
+  it("sends no confirmation to bid placement when the request carries none", async () => {
+    const { app, placeBid } = mount();
+    await app.request("/bids", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: bidBody(),
+    });
+    expect(placeBid.mock.calls[0]?.[0]).not.toHaveProperty("largeBidConfirmation");
+  });
+
+  it("refuses an amount over the technical maximum before placement", async () => {
+    const { app, placeBid } = mount();
+    const res = await app.request("/bids", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lotId, amount: 5_600_000_000 }),
+    });
+    expect(res.status).toBe(400);
+    expect(placeBid).not.toHaveBeenCalled();
+  });
+
   it("refuses a malformed seen next bid before placement", async () => {
     const { app, placeBid } = mount();
     const res = await app.request("/bids", {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { staffBidLimitRefusalFrom } from "./staff-bid-limit-refusal.js";
+import { STAFF_BID_LIMIT_KINDS, staffBidLimitRefusalFrom } from "./staff-bid-limit-refusal.js";
 
 describe("staffBidLimitRefusalFrom", () => {
   it("reads a paddle's limit, which shares its code with a buyer agent's per-lot limit", () => {
@@ -104,5 +104,39 @@ describe("staffBidLimitRefusalFrom", () => {
     expect(
       staffBidLimitRefusalFrom("authorized_max_exceeded", { limitKind: "paddle", limit: "1.00" }),
     ).toBeNull();
+  });
+
+  describe("the bid ceiling", () => {
+    it.each(["bid_above_ceiling", "lot_at_ceiling"])(
+      "reads the ceiling from a %s refusal, with the highest amount that fits",
+      (code) => {
+        expect(
+          staffBidLimitRefusalFrom(code, {
+            ceiling: "100000000.00",
+            maxAllowed: "99999900.00",
+          }),
+        ).toEqual({ kind: "ceiling", limit: "100000000.00", available: "99999900.00" });
+      },
+    );
+
+    it("has no room to show when no step fits under the ceiling", () => {
+      expect(staffBidLimitRefusalFrom("lot_at_ceiling", { ceiling: "100000000.00" })).toEqual({
+        kind: "ceiling",
+        limit: "100000000.00",
+        available: null,
+      });
+    });
+
+    it("ignores a refusal that carries no usable ceiling", () => {
+      expect(staffBidLimitRefusalFrom("bid_above_ceiling", undefined)).toBeNull();
+      expect(staffBidLimitRefusalFrom("bid_above_ceiling", { ceiling: "lots" })).toBeNull();
+      expect(
+        staffBidLimitRefusalFrom("bid_above_ceiling", { ceiling: "5.00", maxAllowed: "lots" }),
+      ).toEqual({ kind: "ceiling", limit: "5.00", available: null });
+    });
+
+    it("is one of the kinds staff refusals can name", () => {
+      expect(STAFF_BID_LIMIT_KINDS).toContain("ceiling");
+    });
   });
 });

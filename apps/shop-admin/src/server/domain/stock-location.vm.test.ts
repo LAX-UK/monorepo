@@ -159,7 +159,7 @@ describe("the Location panel's history", () => {
       {
         id: "m1",
         at: "2026-11-10T10:00:00.000Z",
-        actor: "LAX staff",
+        actor: "lax staff",
         title: "First recorded at Framer (retired)",
       },
     ]);

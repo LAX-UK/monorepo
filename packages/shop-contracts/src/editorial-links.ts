@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 
 /** Upper bound for one curated list; the storefront shows far fewer, so this only stops runaway bodies. */

@@ -1,12 +1,13 @@
-import type {
-  GalleryImage,
-  ItemSubmission,
-  Lot,
-  Sale,
-  SaleCoverSlotAssets,
-  SaleDayMedia,
-  SaleDayMediaRef,
-  SaleDayPhoto,
+import {
+  type GalleryImage,
+  type ItemSubmission,
+  type Lot,
+  type Sale,
+  type SaleCoverSlotAssets,
+  type SaleDayMedia,
+  type SaleDayMediaRef,
+  type SaleDayPhoto,
+  listPreview,
 } from "@auction/types";
 import type { IMediaAssetEnricher } from "../services/interfaces/media-asset-enricher.js";
 import type { IMediaUrlResolver } from "../services/interfaces/media-url-resolver.js";
@@ -95,6 +96,17 @@ function mergeDayMediaAssets(
   });
 }
 
+/**
+ * A list carries a picture's preview only when it is small (`listPreview`); a larger one is left
+ * off and the card draws the picture's main colour instead. Pure: the input is not changed.
+ */
+export function withListPreviews(assets: GalleryImage[]): GalleryImage[] {
+  return assets.map(({ blurDataURL, ...rest }) => {
+    const preview = listPreview(blurDataURL);
+    return preview ? { ...rest, blurDataURL: preview } : rest;
+  });
+}
+
 async function enrichImageAssets(
   enricher: IMediaAssetEnricher | undefined,
   keys: readonly string[],
@@ -167,7 +179,9 @@ export async function presentLotsImages<
       const imageAssets = enricher
         ? await buildGalleryFromBatch(enricher, keys, images, assetLookup)
         : await enrichImageAssets(enricher, keys, images);
-      return imageAssets ? { ...row, images, imageAssets } : { ...row, images };
+      return imageAssets
+        ? { ...row, images, imageAssets: withListPreviews(imageAssets) }
+        : { ...row, images };
     }),
   );
 }
@@ -371,7 +385,9 @@ export async function presentSalesWithLotsImages<
         const imageAssets = enricher
           ? await buildGalleryFromBatch(enricher, keys, images, assetLookup)
           : await enrichImageAssets(enricher, keys, images);
-        return imageAssets ? { ...row, images, imageAssets } : { ...row, images };
+        return imageAssets
+          ? { ...row, images, imageAssets: withListPreviews(imageAssets) }
+          : { ...row, images };
       };
       const presentedLots = await Promise.all(lots.map(presentCarrier));
       const presentedExtras = extras ? await Promise.all(extras.map(presentCarrier)) : undefined;

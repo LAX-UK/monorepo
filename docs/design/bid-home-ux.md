@@ -99,7 +99,7 @@ round the row. Ended lots offer no Quick look or heart.
 
 ### Also live (approved 8 Dec 2026)
 
-With two or more live sales the cover leads with one, and "Also live" lists the others as compact rows. A row is a single line of content beside a small picture, so the section is short and the first lot card of "Bid now" starts within the second screen on a phone. It replaces the earlier row of tall live sale cards, each with its own lot strip. One live sale shows no "Also live"; the "In this sale" hang stays.
+With two or more live sales the cover leads with one (the first pinned live sale in pin order, otherwise the one closing soonest), and "Also live" lists the others as compact rows. A row is a single line of content beside a small picture, so the section is short and the first lot card of "Bid now" starts within the second screen on a phone. It replaces the earlier row of tall live sale cards, each with its own lot strip. One live sale shows no "Also live"; the "In this sale" hang stays.
 
 - **Which sales.** The live sales the cover does not show, soonest close first, at most two. Sales the cover shows (the lead and any pinned slide) are left out.
 - **Heading link.** With more live sales than the cover and the rows hold the heading links to "All live sales (n)", the calendar's Live tab. With three or fewer there is no link.

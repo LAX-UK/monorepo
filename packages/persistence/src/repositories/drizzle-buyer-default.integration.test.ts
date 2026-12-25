@@ -9,13 +9,16 @@ import {
   lot,
   lotFulfilment,
   payment,
+  paymentGroup,
   paymentReminder,
+  sourceOfFunds as sourceOfFundsCase,
   user,
 } from "@auction/db/schema";
 import { invoiceDueAt } from "@auction/domain";
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BuyerDefaultConflictError } from "../interfaces/buyer-default.js";
+import { DrizzleAdminManualReviewPaymentReader } from "./drizzle-admin-manual-review-payment.reader.js";
 import { DrizzleAdminWorkItemsReader } from "./drizzle-admin-work-items.reader.js";
 import {
   DrizzleBuyerDefaultReader,
@@ -23,7 +26,9 @@ import {
 } from "./drizzle-buyer-default.repository.js";
 import { DrizzleLotTransitionRepository } from "./drizzle-lot-transition.repository.js";
 import { DrizzlePaymentReminderStore } from "./drizzle-payment-reminder.store.js";
+import { DrizzlePaymentRepository } from "./drizzle-payment.repository.js";
 import { DrizzlePayoutRepository } from "./drizzle-payout.repository.js";
+import { DrizzleSourceOfFundsSettlementReader } from "./drizzle-source-of-funds-settlement.reader.js";
 import { DrizzleAccountPurchaseFactsReader } from "./drizzle-workspace-buying.readers.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
@@ -38,6 +43,7 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
   const purchases = new DrizzleAccountPurchaseFactsReader(db);
   const payouts = new DrizzlePayoutRepository(db);
 
+  let groupId: string | null = null;
   const day = 86_400_000;
   const nowMs = Date.now();
   const buyerId = `bd-buyer-${randomUUID()}`;
@@ -51,6 +57,18 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
     overdue: randomUUID(),
     notYetOverdue: randomUUID(),
     held: randomUUID(),
+    /** Held for checks with nothing received: a default may cancel it. */
+    heldUnpaid: randomUUID(),
+    /** Held for checks with a charge recorded. */
+    heldCharge: randomUUID(),
+    /** Held for checks with part of a bank transfer received. */
+    heldTransfer: randomUUID(),
+    /** Held for checks: the succeeded intent was moved to review with no charge id. */
+    heldMarker: randomUUID(),
+    /** Held for checks with nothing received, but a member of a payment group whose other member is paid. */
+    heldGroup: randomUUID(),
+    /** Held for checks; a part bank transfer arrives on it later. */
+    heldPartTransfer: randomUUID(),
     paid: randomUUID(),
     cancelledSale: randomUUID(),
     /** Raised just now: due days away, so no reminder step is open yet. */
@@ -79,6 +97,12 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
     lotId: string,
     status: "pending" | "captured" | "requires_manual_review" | "cancelled",
     raisedDaysAgo: number,
+    money: {
+      stripeChargeId?: string;
+      transferReceivedPence?: number;
+      stripePaymentIntentId?: string;
+      heldMoneyReceivedAt?: Date;
+    } = {},
   ) => ({
     lotId,
     buyerId,
@@ -89,6 +113,7 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
     status,
     // A captured payment is backed by a charge, as a real one is.
     ...(status === "captured" ? { stripeChargeId: `ch_${lotId}` } : {}),
+    ...money,
     createdAt: new Date(nowMs - raisedDaysAgo * day),
   });
 
@@ -162,6 +187,17 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
       invoice(lots.overdue, "pending", 9),
       invoice(lots.notYetOverdue, "pending", 7),
       invoice(lots.held, "requires_manual_review", 9),
+      invoice(lots.heldUnpaid, "requires_manual_review", 9),
+      invoice(lots.heldCharge, "requires_manual_review", 9, { stripeChargeId: "ch_held_charge" }),
+      invoice(lots.heldTransfer, "requires_manual_review", 9, { transferReceivedPence: 50_000 }),
+      invoice(lots.heldMarker, "requires_manual_review", 9, {
+        stripePaymentIntentId: "pi_held_marker",
+        heldMoneyReceivedAt: new Date(nowMs - day),
+      }),
+      invoice(lots.heldGroup, "requires_manual_review", 9),
+      invoice(lots.heldPartTransfer, "requires_manual_review", 9, {
+        stripePaymentIntentId: "pi_held_part",
+      }),
       invoice(lots.paid, "captured", 9),
       invoice(lots.cancelledSale, "cancelled", 9),
       invoice(lots.notYetOpen, "pending", 0),
@@ -180,6 +216,21 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
         .returning({ id: bidInvoice.id });
       await db.insert(payment).values({ ...row, invoiceId: stored?.id });
     }
+    // "Pay several": the paid invoice and the held one were checked out together.
+    const [group] = await db
+      .insert(paymentGroup)
+      .values({
+        buyerLegalEntityId: buyerEntity,
+        totalAmount: "2400.00",
+        checkoutRail: "card",
+        status: "paid",
+      })
+      .returning({ id: paymentGroup.id });
+    groupId = group?.id ?? null;
+    await db
+      .update(payment)
+      .set({ paymentGroupId: groupId })
+      .where(inArray(payment.lotId, [lots.paid, lots.heldGroup]));
     await db.insert(lotFulfilment).values([
       { lotId: lots.defaulted, status: "awaiting_payment" },
       { lotId: lots.cancelledSale, status: "cancelled" },
@@ -192,6 +243,8 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
     await db.delete(lotFulfilment).where(inArray(lotFulfilment.lotId, lotIds));
     await db.delete(payment).where(inArray(payment.lotId, lotIds));
     await db.delete(bidInvoice).where(inArray(bidInvoice.lotId, lotIds));
+    if (groupId) await db.delete(paymentGroup).where(eq(paymentGroup.id, groupId));
+    await db.delete(sourceOfFundsCase).where(eq(sourceOfFundsCase.userId, buyerId));
     await db.delete(bid).where(inArray(bid.lotId, lotIds));
     await db.delete(lot).where(inArray(lot.id, lotIds));
     await db
@@ -356,6 +409,233 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
       expect(await repository.isVoided(voided?.id ?? "")).toBe(true);
       const other = await paymentOf(lots.overdue);
       expect(await repository.isVoided(other?.id ?? "")).toBe(false);
+    });
+
+    describe("a payment held for checks", () => {
+      const REPEATABLE = { isolationLevel: "repeatable read" } as const;
+      const rollback = new Error("rollback");
+      const manualReview = new DrizzleAdminManualReviewPaymentReader(db);
+      const sourceOfFunds = new DrizzleSourceOfFundsSettlementReader(db);
+
+      it("reads whether any money was received on it", async () => {
+        expect((await reader.readFacts(lots.heldUnpaid))?.payment?.moneyReceived).toBe(false);
+        expect((await reader.readFacts(lots.heldCharge))?.payment?.moneyReceived).toBe(true);
+        expect((await reader.readFacts(lots.heldTransfer))?.payment?.moneyReceived).toBe(true);
+        expect((await reader.readFacts(lots.paid))?.payment?.moneyReceived).toBe(true);
+        expect((await reader.readFacts(lots.overdue))?.payment?.moneyReceived).toBe(false);
+      });
+
+      it("cancels it when no money was received, and it leaves every manual-review reader", async () => {
+        const held = await paymentOf(lots.heldUnpaid);
+        let before = 0;
+        let after = 0;
+        await expect(
+          db.transaction(async (tx) => {
+            const reviewCount = async () =>
+              await new DrizzleAdminManualReviewPaymentReader(
+                tx as never,
+              ).countManualReviewPayments();
+            before = await reviewCount();
+            await repository.record(tx as never, defaultInput(held?.id ?? null, lots.heldUnpaid));
+            after = await reviewCount();
+            const [row] = await tx
+              .select()
+              .from(payment)
+              .where(eq(payment.id, held?.id ?? ""));
+            expect(row?.status).toBe("cancelled");
+            throw rollback;
+          }, REPEATABLE),
+        ).rejects.toBe(rollback);
+        expect(after).toBe(before - 1);
+        // The sentinel rolled everything back: the payment is held again.
+        expect((await paymentOf(lots.heldUnpaid))?.status).toBe("requires_manual_review");
+      });
+
+      it("no longer lists the payment for review or counts it against the buyer's settlement", async () => {
+        const held = await paymentOf(lots.heldUnpaid);
+        expect(
+          (await manualReview.listManualReviewPaymentRows()).map((r) => r.paymentId),
+        ).toContain(held?.id);
+        expect(
+          (await sourceOfFunds.fetchBlockedPaymentsForBuyer(buyerId)).map((r) => r.lotId),
+        ).toContain(lots.heldUnpaid);
+        // The buyer's open source-of-funds case: it gets a note and stays pending.
+        await db.insert(sourceOfFundsCase).values({
+          userId: buyerId,
+          trigger: "threshold",
+          thresholdAmount: "10000.00",
+          exposureAmount: "12000.00",
+        });
+        let result: Awaited<ReturnType<typeof repository.record>> | undefined;
+        await db.transaction(async (tx) => {
+          result = await repository.record(
+            tx as never,
+            defaultInput(held?.id ?? null, lots.heldUnpaid),
+          );
+        });
+        expect(result?.paymentStatusBefore).toBe("requires_manual_review");
+        expect((await paymentOf(lots.heldUnpaid))?.status).toBe("cancelled");
+        const [sofCase] = await db
+          .select()
+          .from(sourceOfFundsCase)
+          .where(eq(sourceOfFundsCase.userId, buyerId));
+        expect(sofCase?.status).toBe("pending");
+        expect(sofCase?.reviewedAt).toBeNull();
+        expect(sofCase?.triageNotes).toContain(held?.id ?? "missing");
+        expect(sofCase?.triageNotes).toContain("close it deliberately");
+        expect(
+          (await manualReview.listManualReviewPaymentRows()).map((r) => r.paymentId),
+        ).not.toContain(held?.id);
+        expect(
+          (await sourceOfFunds.fetchBlockedPaymentsForBuyer(buyerId)).map((r) => r.lotId),
+        ).not.toContain(lots.heldUnpaid);
+        const active = await sourceOfFunds.fetchActivePaymentSettlementRows(buyerId);
+        expect(active.map((r) => r.paymentId)).not.toContain(held?.id);
+      });
+
+      it("reads money as received when the held row carries the marker but no charge id", async () => {
+        const row = await paymentOf(lots.heldMarker);
+        expect(row?.stripePaymentIntentId).toBe("pi_held_marker");
+        expect(row?.stripeChargeId).toBeNull();
+        expect((await reader.readFacts(lots.heldMarker))?.payment?.moneyReceived).toBe(true);
+      });
+
+      it("reads money as received while the payment group is not cancelled", async () => {
+        expect((await reader.readFacts(lots.heldGroup))?.payment?.moneyReceived).toBe(true);
+      });
+
+      it("refuses a held group member unless its group is cancelled, even when every invoice is in review", async () => {
+        const held = await paymentOf(lots.heldGroup);
+        const other = await paymentOf(lots.paid);
+        const originalOther = other?.status;
+        // Every invoice of the group is held for review: none is "paid", yet the group's money
+        // arrived (or is arriving) as one payment.
+        await db
+          .update(payment)
+          .set({ status: "requires_manual_review" })
+          .where(eq(payment.id, other?.id ?? ""));
+        try {
+          for (const status of ["processing", "paid", "open"]) {
+            await db
+              .update(paymentGroup)
+              .set({ status })
+              .where(eq(paymentGroup.id, groupId ?? ""));
+            expect((await reader.readFacts(lots.heldGroup))?.payment?.moneyReceived).toBe(true);
+            await expect(
+              db.transaction((tx) =>
+                repository.record(tx as never, defaultInput(held?.id ?? null, lots.heldGroup)),
+              ),
+            ).rejects.toBeInstanceOf(BuyerDefaultConflictError);
+            expect((await paymentOf(lots.heldGroup))?.status).toBe("requires_manual_review");
+          }
+          // Only a cancelled group lets the member be cancelled on its own.
+          await db
+            .update(paymentGroup)
+            .set({ status: "cancelled" })
+            .where(eq(paymentGroup.id, groupId ?? ""));
+          expect((await reader.readFacts(lots.heldGroup))?.payment?.moneyReceived).toBe(false);
+          await expect(
+            db.transaction(async (tx) => {
+              await repository.record(tx as never, defaultInput(held?.id ?? null, lots.heldGroup));
+              throw rollback;
+            }, REPEATABLE),
+          ).rejects.toBe(rollback);
+        } finally {
+          await db
+            .update(payment)
+            .set({ status: originalOther ?? "captured" })
+            .where(eq(payment.id, other?.id ?? ""));
+          await db
+            .update(paymentGroup)
+            .set({ status: "paid" })
+            .where(eq(paymentGroup.id, groupId ?? ""));
+        }
+      });
+
+      it("records the marker when money is applied to a held row, with or without a charge id", async () => {
+        const repo = new DrizzlePaymentRepository(db);
+        const row = await paymentOf(lots.heldPartTransfer);
+        expect(row?.heldMoneyReceivedAt).toBeNull();
+        expect(
+          await repo.applyHeldMoneyInTransaction(db, row?.id ?? "", {
+            stripePaymentIntentId: "pi_held_part",
+            stripeChargeId: null,
+          }),
+        ).toBe(true);
+        const after = await paymentOf(lots.heldPartTransfer);
+        expect(after?.stripeChargeId).toBeNull();
+        expect(after?.heldMoneyReceivedAt).toBeInstanceOf(Date);
+        expect((await reader.readFacts(lots.heldPartTransfer))?.payment?.moneyReceived).toBe(true);
+        // Reset for the transfer test below.
+        await db
+          .update(payment)
+          .set({ heldMoneyReceivedAt: null })
+          .where(eq(payment.id, row?.id ?? ""));
+      });
+
+      it("records a part bank transfer on a held invoice, and the default is then refused", async () => {
+        const repo = new DrizzlePaymentRepository(db);
+        const held = await paymentOf(lots.heldPartTransfer);
+        expect((await reader.readFacts(lots.heldPartTransfer))?.payment?.moneyReceived).toBe(false);
+        expect(
+          await repo.recordTransferReceivedInTransaction(
+            db,
+            held?.id ?? "",
+            40_000,
+            "pi_held_part",
+          ),
+        ).toBe(true);
+        // A notice for another intent is not recorded against the held invoice.
+        expect(
+          await repo.recordTransferReceivedInTransaction(db, held?.id ?? "", 90_000, "pi_other"),
+        ).toBe(false);
+        const after = await paymentOf(lots.heldPartTransfer);
+        expect(after?.status).toBe("requires_manual_review");
+        expect(after?.transferReceivedPence).toBe(40_000);
+        expect(after?.heldMoneyReceivedAt).toBeInstanceOf(Date);
+        expect((await reader.readFacts(lots.heldPartTransfer))?.payment?.moneyReceived).toBe(true);
+        await expect(
+          db.transaction((tx) =>
+            repository.record(tx as never, defaultInput(held?.id ?? null, lots.heldPartTransfer)),
+          ),
+        ).rejects.toBeInstanceOf(BuyerDefaultConflictError);
+        expect((await paymentOf(lots.heldPartTransfer))?.status).toBe("requires_manual_review");
+      });
+
+      it.each([["heldCharge"], ["heldTransfer"], ["heldMarker"], ["heldGroup"]] as const)(
+        "refuses when money was received (%s) and leaves it held",
+        async (key) => {
+          const held = await paymentOf(lots[key]);
+          await expect(
+            db.transaction((tx) =>
+              repository.record(tx as never, defaultInput(held?.id ?? null, lots[key])),
+            ),
+          ).rejects.toBeInstanceOf(BuyerDefaultConflictError);
+          expect((await paymentOf(lots[key]))?.status).toBe("requires_manual_review");
+        },
+      );
+
+      it("re-checks under the lock: money that lands after the facts were read blocks the default", async () => {
+        const held = await paymentOf(lots.heldTransfer);
+        // A held payment that looked unpaid when read: the earlier read must not be trusted.
+        await db
+          .update(payment)
+          .set({ transferReceivedPence: 0 })
+          .where(eq(payment.id, held?.id ?? ""));
+        expect((await reader.readFacts(lots.heldTransfer))?.payment?.moneyReceived).toBe(false);
+        await db
+          .update(payment)
+          .set({ transferReceivedPence: 50_000 })
+          .where(eq(payment.id, held?.id ?? ""));
+        await expect(
+          db.transaction((tx) =>
+            repository.record(tx as never, defaultInput(held?.id ?? null, lots.heldTransfer)),
+          ),
+        ).rejects.toBeInstanceOf(BuyerDefaultConflictError);
+        expect((await paymentOf(lots.heldTransfer))?.status).toBe("requires_manual_review");
+        const [stillWon] = await db.select().from(lot).where(eq(lot.id, lots.heldTransfer));
+        expect(stillWon?.winnerId).toBe(buyerId);
+      });
     });
 
     it("refuses to void a payment that has been paid in the meantime", async () => {

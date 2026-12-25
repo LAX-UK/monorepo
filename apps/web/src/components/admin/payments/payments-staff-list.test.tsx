@@ -1,3 +1,4 @@
+import { ELIGIBLE } from "@/lib/admin/finance/bank-refunds.fixtures";
 import type { PaymentsStaffRow } from "@/lib/admin/finance/payments-staff-list.vm";
 import { queuePanel } from "@/test/queue-panel";
 import { StaffTooltipProvider } from "@auction/staff-ui";
@@ -10,6 +11,19 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/admin/payments",
   useSearchParams: () => new URLSearchParams(),
+}));
+
+vi.mock("@/lib/actions/admin/admin-bank-refunds", () => ({
+  approveBankRefundResultAction: vi.fn(),
+  lookUpBankRefundResultAction: vi.fn(),
+  recordBankRefundResultAction: vi.fn(),
+  requestBankRefundResultAction: vi.fn(),
+  withdrawBankRefundResultAction: vi.fn(),
+  recordBankSourceResultAction: vi.fn(),
+  correctBankSourceResultAction: vi.fn(),
+}));
+vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({
+  useAdminStepUp: () => ({ handle: () => false, dialog: null }),
 }));
 
 vi.mock("@/components/exports/export-jobs-provider", () => ({
@@ -34,6 +48,7 @@ const row: PaymentsStaffRow = {
   xero: { invoiceNumber: null, invoiceUrl: null, syncStatus: null, lastError: null },
   canCapture: false,
   canRefund: true,
+  paidByCard: false,
 };
 
 function payment(id: string, lotTitle: string, createdAt: string): PaymentsStaffRow {
@@ -173,5 +188,66 @@ describe("PaymentsStaffList queue panel", () => {
     expect(
       within(panel() as HTMLElement).queryByRole("button", { name: /Refund|Capture/ }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("PaymentsStaffList bank refunds", () => {
+  const lookUp = vi.fn(async (_paymentId: string) => ({
+    ok: true as const,
+    data: ELIGIBLE,
+  }));
+  const bankRefund = {
+    lookUp,
+    request: vi.fn(),
+    approve: vi.fn(),
+    record: vi.fn(),
+    withdraw: vi.fn(),
+    recordSource: vi.fn(),
+    correctSource: vi.fn(),
+  } as unknown as NonNullable<PaymentsStaffListProps["bankRefund"]>;
+
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/admin/payments");
+    lookUp.mockClear();
+  });
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("offers Record sending account and Request bank refund from the payment, to finance only", () => {
+    renderList({ canOpenLot: true, canOpenClient: true }, { canBankRefund: true, bankRefund });
+    fireEvent.click(screen.getAllByText("Golden Hour")[0] as HTMLElement);
+    const menu = queuePanel.openMenu();
+    expect(menu.getByRole("menuitem", { name: "Record sending account" })).toBeInTheDocument();
+    expect(menu.getByRole("menuitem", { name: "Request bank refund" })).toBeInTheDocument();
+  });
+
+  it("offers no bank action on a card payment, which goes back to the card", () => {
+    renderList(
+      { canOpenLot: true, canOpenClient: true },
+      { canBankRefund: true, bankRefund, rows: [{ ...row, paidByCard: true }] },
+    );
+    fireEvent.click(screen.getAllByText("Golden Hour")[0] as HTMLElement);
+    const menu = queuePanel.openMenu();
+    expect(menu.queryByRole("menuitem", { name: "Record sending account" })).toBeNull();
+    expect(menu.queryByRole("menuitem", { name: "Request bank refund" })).toBeNull();
+  });
+
+  it("offers neither to someone without finance write access", () => {
+    renderList({ canOpenLot: true, canOpenClient: true }, { canBankRefund: false, bankRefund });
+    fireEvent.click(screen.getAllByText("Golden Hour")[0] as HTMLElement);
+    const menu = queuePanel.openMenu();
+    expect(menu.queryByRole("menuitem", { name: "Record sending account" })).toBeNull();
+    expect(menu.queryByRole("menuitem", { name: "Request bank refund" })).toBeNull();
+  });
+
+  it("starts the request from the payment: no payment ID to paste, the payment is read for them", async () => {
+    renderList({ canOpenLot: true, canOpenClient: true }, { canBankRefund: true, bankRefund });
+    fireEvent.click(screen.getAllByText("Golden Hour")[0] as HTMLElement);
+    fireEvent.click(queuePanel.openMenu().getByRole("menuitem", { name: "Request bank refund" }));
+    expect(await screen.findByText("Request a bank refund")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Payment ID/)).not.toBeInTheDocument();
+    await waitFor(() => expect(lookUp).toHaveBeenCalledWith("pay_1"));
+    expect(await screen.findByText("12-34-56 · ending 5678")).toBeInTheDocument();
   });
 });

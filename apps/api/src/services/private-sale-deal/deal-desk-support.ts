@@ -1,3 +1,4 @@
+import { STRIPE_SOURCE_ACCOUNT_UNKNOWN_COPY } from "@auction/accounting-domain";
 import {
   type DealBlocker,
   type DealCommand,
@@ -74,6 +75,7 @@ export const REFUND_BLOCKERS: Readonly<
     | "invalid_amount"
     | "payout_queued"
     | "refund_unavailable"
+    | "source_account_unknown"
     | "bank_transfer_payment"
     | "not_a_recorded_transfer",
     DealActionBlocker
@@ -104,6 +106,10 @@ export const REFUND_BLOCKERS: Readonly<
   refund_unavailable: {
     code: "refund_unavailable",
     message: "The refund could not be made. Finance can return the money from the payment.",
+  },
+  source_account_unknown: {
+    code: "source_account_unknown",
+    message: STRIPE_SOURCE_ACCOUNT_UNKNOWN_COPY,
   },
 };
 

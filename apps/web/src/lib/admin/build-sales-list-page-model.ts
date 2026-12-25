@@ -3,8 +3,7 @@ import { adminSaleListPath } from "@/lib/admin/catalog-routes";
 import { saleActiveLensId, saleLensItems } from "@/lib/admin/catalog/sales-lenses";
 import type { SaleLensId } from "@/lib/admin/catalog/sales-lenses";
 import type { CatalogSegmentItem } from "@/lib/admin/catalog/types";
-import { buildSortHref } from "@/lib/admin/list-sort";
-import { isSaleListSortKey } from "@/lib/admin/sales-list-sort";
+import { SALE_LENS_DEFAULT_SORT, isSaleListSortKey } from "@/lib/admin/sales-list-sort";
 import { salesListController } from "./admin-list-controllers";
 import { buildListHref } from "./admin-list-params";
 import { salesListExportFilters } from "./sales-list-export-filters";
@@ -36,10 +35,12 @@ export function buildSalesListPageModel(sp: SalesListSearchParams) {
   const sort = isSaleListSortKey(sp.sort) ? sp.sort : undefined;
   const activeLensId = saleActiveLensId(sp);
   const setupLens = activeLensId === "setup";
+  // What the table is sorted by: the URL's choice, or the order the tab opens in.
+  const effectiveSort = sort ?? SALE_LENS_DEFAULT_SORT[activeLensId];
 
   const query = salesListController.parseQuery({
     ...sp,
-    ...(sort ? { sort } : {}),
+    sort: effectiveSort,
     ...(activeLensId === "upcoming" ? { lifecycle: "upcoming" } : {}),
     ...(activeLensId === "live" ? { lifecycle: "live" } : {}),
     ...(activeLensId === "closed" ? { lifecycle: "closed" } : {}),
@@ -77,19 +78,12 @@ export function buildSalesListPageModel(sp: SalesListSearchParams) {
 
   const lenses: CatalogSegmentItem[] = [...saleLensItems(sp)];
 
-  const columnSort = {
-    current: sort,
-    hrefs: {
-      createdDesc: buildSortHref(adminSaleListPath(), sp, "createdDesc", sort),
-      startAsc: buildSortHref(adminSaleListPath(), sp, "startAsc", sort),
-    },
-  } as const;
-
-  const exportFilters = salesListExportFilters(query, sort);
+  const exportFilters = salesListExportFilters(query, effectiveSort);
 
   return {
     query,
     sort,
+    effectiveSort,
     q,
     statusFilter,
     lifecycleSlug,
@@ -100,7 +94,6 @@ export function buildSalesListPageModel(sp: SalesListSearchParams) {
     activeFilterCount,
     salesEmptyDescription,
     lenses,
-    columnSort,
     exportFilters,
     presetLabels: LENS_LABELS,
     buildPaginationHref: (patch: Record<string, string | number | undefined>) =>

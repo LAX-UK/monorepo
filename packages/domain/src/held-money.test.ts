@@ -6,9 +6,14 @@ import {
   refundableAfterRefunds,
 } from "./held-money.js";
 
-const money = (stripeChargeId: string | null, transferReceivedPence = 0) => ({
+const money = (
+  stripeChargeId: string | null,
+  transferReceivedPence = 0,
+  heldMoneyReceivedAt: Date | null = null,
+) => ({
   stripeChargeId,
   transferReceivedPence,
+  heldMoneyReceivedAt,
 });
 
 describe("invoiceHoldsMoney", () => {
@@ -17,6 +22,12 @@ describe("invoiceHoldsMoney", () => {
     expect(invoiceHoldsMoney(money(null, 1))).toBe(true);
     expect(invoiceHoldsMoney(money(null))).toBe(false);
     expect(invoiceHoldsMoney(money(""))).toBe(false);
+  });
+
+  it("is money when money was marked as applied to the held row, with no charge id", () => {
+    const marked = { ...money(null), heldMoneyReceivedAt: new Date("2026-12-01T10:00:00Z") };
+    expect(invoiceHoldsMoney(marked)).toBe(true);
+    expect(invoiceHoldsMoney({ ...money(null), heldMoneyReceivedAt: null })).toBe(false);
   });
 });
 

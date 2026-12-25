@@ -309,6 +309,12 @@ export const API_PAYMENT_TRANSFER_REFERENCE_TABLES = ["payment_transfer_referenc
  */
 export const API_REFUND_REVERSAL_TABLES = ["stripe_refund_reversal"] as const;
 /**
+ * Each lot a "closing soon" email covered for a person (migration 0450), the durable once-only
+ * guard for the lots in a digest. Append-only, so api_app (which builds and queues the email)
+ * gets INSERT and SELECT only; worker_app and every other role have no access.
+ */
+export const API_CLOSING_SOON_EMAIL_LOT_TABLES = ["closing_soon_email_lot"] as const;
+/**
  * Staff courier refund requests on a combined payment (migration 0395): written before Stripe is
  * asked and updated with Stripe's answer. api_app gets INSERT, SELECT and UPDATE, never DELETE (the
  * rows are the finance record of each request); the worker has no access.
@@ -320,6 +326,19 @@ export const API_DELIVERY_REFUND_TABLES = ["payment_group_delivery_refund"] as c
  * worker has no access.
  */
 export const API_SALE_PADDLE_TABLES = ["sale_paddle"] as const;
+/**
+ * The platform bidding settings (migration 0449), today the default bid ceiling. api_app reads
+ * and updates them (a later release lets an administrator change one) and never deletes a row;
+ * worker_app reads them (the absentee replay checks the ceiling).
+ */
+export const API_BID_BIDDING_SETTING_TABLES = ["bid_bidding_setting"] as const;
+/**
+ * The large-bid confirmation tokens that have been used (migration 0449). Append-only for the Bid
+ * API, so api_app gets INSERT and SELECT only: the primary key is what makes a token single-use,
+ * and a row may not be changed or removed to free one. Only worker_app purges, after 30 days
+ * (SELECT and DELETE).
+ */
+export const BID_LARGE_CONFIRMATION_USE_TABLES = ["bid_large_confirmation_use"] as const;
 /**
  * Who has used LAX Auctions (migration 0427). api_app records a sign-in (insert, then update the
  * latest time) and never deletes; worker_app also writes it (the joined projector and merges) and
@@ -343,6 +362,44 @@ export const API_PAYOUT_RECORD_TABLES = [
   "payout_reversal_request",
 ] as const;
 export const API_PAYOUT_FREE_UPDATE_TABLES = ["payout_seller_preference"] as const;
+/**
+ * Refunds paid outside Stripe back to the account the money came from (migration 0447): the known
+ * sending account of a bank payment, each refund's request, approval and recording, and its
+ * append-only audit trail. api_app adds and reads them and never deletes one; it updates a refund
+ * only in the columns below (the approval and the recording), so who asked, how much and where it
+ * goes are never rewritten. worker_app reads the refunds and their audit, adds audit rows and
+ * records the books' answer in its own columns; it has no access to the sending account (the only
+ * place a full account number is held). No other role has access.
+ */
+export const API_DIRECT_BANK_REFUND_TABLES = [
+  "payment_bank_source",
+  "direct_bank_refund",
+  "direct_bank_refund_audit",
+] as const;
+export const API_DIRECT_BANK_REFUND_UPDATE_COLUMNS = [
+  "status",
+  "approved_by",
+  "approved_at",
+  "paid_on",
+  "recorded_by",
+  "recorded_at",
+  "withdrawn_by",
+  "withdrawn_at",
+  "updated_at",
+] as const;
+/** The one column of a sending account api_app may change: the mark that a correction replaced it. */
+export const API_BANK_SOURCE_UPDATE_COLUMNS = ["superseded_at"] as const;
+export const WORKER_DIRECT_BANK_REFUND_READ_TABLES = [
+  "direct_bank_refund",
+  "direct_bank_refund_audit",
+] as const;
+export const WORKER_DIRECT_BANK_REFUND_UPDATE_COLUMNS = [
+  "books_outcome",
+  "books_settled_at",
+  "books_reason",
+  "books_rehearsal",
+  "updated_at",
+] as const;
 /**
  * The worker finishes a send that stopped and settles transfers nobody answered, so it writes the
  * Stripe transfers of a payout: it adds one (before Stripe is asked) and records Stripe's answer.
@@ -733,30 +790,43 @@ export const WORKER_SHOP_INVOICE_READ_COLUMNS = [
 ] as const;
 
 /**
- * What the Shop app reads to show a buyer their invoice card and serve LAX's stored copy of it
- * (Shop invoices, plan v2): a document's state, number and target, its copy's key, and the moment
- * it was issued. Column by column and read only: the document's payload (names, lines), its totals
- * and every write stay denied to shop_app, and the Shop never changes a document.
+ * What the Shop app reads to serve LAX's stored copy of a buyer's invoice (Shop invoices, plan v2)
+ * and to know which Books each product's documents go to: a copy's key and when it was stored, and
+ * the per-product source switch. Column by column and read only. The documents themselves and
+ * their history are read whole (`SHOP_ACCOUNTING_QUEUE_READ_TABLES`), which is what the buyer's
+ * invoice card also needs of them.
  */
 export const SHOP_ACCOUNTING_READ_COLUMNS = [
-  [
-    "accounting_document",
-    [
-      "id",
-      "product",
-      "legal_entity",
-      "kind",
-      "lax_reference",
-      "target_provider",
-      "target_mode",
-      "state",
-      "provider_number",
-      "created_at",
-    ],
-  ],
   ["accounting_document_copy", ["document_id", "storage_key", "rehearsal", "stored_at"]],
-  ["accounting_document_event", ["document_id", "to_state", "occurred_at"]],
   ["accounting_source_setting", ["product", "xero_mode", "books_mode"]],
+] as const;
+/**
+ * LAX Admin's Finance › Accounting (shop-api, London Art Exchange Ltd's documents): reads the
+ * accounting documents and their history, puts a refused one back in the queue or releases a
+ * parked one, and adds the history row naming who asked. The same grants as the Bid API's
+ * (`API_ACCOUNTING_*`), and the same triggers hold it to the same moves (migration 0448 extends
+ * 0379's and 0382's rules to shop_app). Nothing is deleted, and no document is created or rewritten
+ * beyond a requeue and a release.
+ */
+export const SHOP_ACCOUNTING_QUEUE_READ_TABLES = API_ACCOUNTING_READ_TABLES;
+export const SHOP_ACCOUNTING_QUEUE_UPDATE_TABLES = API_ACCOUNTING_REQUEUE_TABLES;
+export const SHOP_ACCOUNTING_QUEUE_UPDATE_COLUMNS = [
+  ...API_ACCOUNTING_REQUEUE_COLUMNS,
+  ...API_ACCOUNTING_RELEASE_COLUMNS,
+] as const;
+export const SHOP_ACCOUNTING_QUEUE_HISTORY_TABLES = API_ACCOUNTING_HISTORY_TABLES;
+/**
+ * LAX Admin shows London Art Exchange Ltd's Books connection read only: which company, whether it
+ * needs reconnecting, and when it was made and last renewed. Never a sealed token, its expiry, who
+ * connected it or the Books organisation; no write of any kind.
+ */
+export const SHOP_ZOHO_BOOKS_TABLES = ["zoho_books_connection"] as const;
+export const SHOP_ZOHO_BOOKS_SELECT_COLUMNS = [
+  "legal_entity",
+  "connection_status",
+  "connected_at",
+  "last_refreshed_at",
+  "last_refresh_error_code",
 ] as const;
 /**
  * What a seller is paid for each sale, fixed when the buyer's invoice is raised (migration 0372).
@@ -950,8 +1020,12 @@ export const WORKER_DENY_TABLES = [
   ...API_DELIVERY_REFUND_TABLES,
   /** The paddle ledger is the API's alone (migration 0424). */
   ...API_SALE_PADDLE_TABLES,
+  /** The sending account of a bank payment, with its full number, is the API's alone (migration 0447). */
+  "payment_bank_source",
 ] as const;
 export const WORKER_READ_TABLES = [
+  /** The absentee replay checks the platform default bid ceiling (0449). */
+  ...API_BID_BIDDING_SETTING_TABLES,
   /** Identity lifecycle outbox relay reads pending rows before inserting into domain_events. */
   "identity_lifecycle_outbox",
   /** Catalogue tables scanned by backfill-media-assets (read image key columns only). */
@@ -1190,7 +1264,7 @@ export const LIFT_ZOHO_CAMPAIGNS_OPT_OUT_ROLES = ["api_app", "worker_app"] as co
  */
 export const ACCOUNTING_RELEASE_SHOP_ORDER_BASIS_FUNCTION =
   "accounting_release_shop_order_basis(uuid)";
-export const ACCOUNTING_RELEASE_SHOP_ORDER_BASIS_ROLES = ["api_app"] as const;
+export const ACCOUNTING_RELEASE_SHOP_ORDER_BASIS_ROLES = ["api_app", "shop_app"] as const;
 /** Migration 0344's top-up of the buyer refund record from the payout ledger. */
 export const PAYMENT_REFUND_BACKFILL_FUNCTION = "payment_refund_backfill_from_payout_lines(uuid)";
 /** Roles that may call it: the API (refund webhooks, staff refunds) and the worker. Not shop_app. */
@@ -2084,7 +2158,8 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
             (API_COLLECTION_STORAGE_AUDIT_TABLES as readonly string[]).includes(tableName) ||
             (API_PAYMENT_REFUND_TABLES as readonly string[]).includes(tableName) ||
             (API_PAYMENT_TRANSFER_REFERENCE_TABLES as readonly string[]).includes(tableName) ||
-            (API_REFUND_REVERSAL_TABLES as readonly string[]).includes(tableName)
+            (API_REFUND_REVERSAL_TABLES as readonly string[]).includes(tableName) ||
+            (API_CLOSING_SOON_EMAIL_LOT_TABLES as readonly string[]).includes(tableName)
           ) {
             await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
             continue;
@@ -2122,6 +2197,37 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
             }
             continue;
           }
+          if ((API_BID_BIDDING_SETTING_TABLES as readonly string[]).includes(tableName)) {
+            await grantIfExists(client, "api_app", tableName, "INSERT, SELECT, UPDATE");
+            await revokeIfExists(client, "api_app", tableName, "DELETE, TRUNCATE");
+            continue;
+          }
+          if ((BID_LARGE_CONFIRMATION_USE_TABLES as readonly string[]).includes(tableName)) {
+            await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
+            await revokeIfExists(client, "api_app", tableName, "UPDATE, DELETE, TRUNCATE");
+            continue;
+          }
+          if ((API_DIRECT_BANK_REFUND_TABLES as readonly string[]).includes(tableName)) {
+            await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
+            await revokeIfExists(client, "api_app", tableName, "UPDATE, DELETE, TRUNCATE");
+            if (tableName === "direct_bank_refund") {
+              await grantColumnUpdateIfExists(
+                client,
+                "api_app",
+                tableName,
+                API_DIRECT_BANK_REFUND_UPDATE_COLUMNS,
+              );
+            }
+            if (tableName === "payment_bank_source") {
+              await grantColumnUpdateIfExists(
+                client,
+                "api_app",
+                tableName,
+                API_BANK_SOURCE_UPDATE_COLUMNS,
+              );
+            }
+            continue;
+          }
           if ((API_PAYOUT_STATEMENT_TABLES as readonly string[]).includes(tableName)) {
             await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
             await revokeIfExists(client, "api_app", tableName, "UPDATE, DELETE, TRUNCATE");
@@ -2142,6 +2248,10 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         }
         for (const tableName of WORKER_READ_TABLES) {
           await grantIfExists(client, "worker_app", tableName, "SELECT");
+        }
+        /** The 30-day purge of used confirmation tokens (0449). */
+        for (const tableName of BID_LARGE_CONFIRMATION_USE_TABLES) {
+          await grantIfExists(client, "worker_app", tableName, "SELECT, DELETE");
         }
         for (const tableName of SHOP_PRODUCT_PROFILE_TABLES) {
           await grantIfExists(
@@ -2395,6 +2505,29 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         for (const [tableName, columns] of SHOP_ACCOUNTING_READ_COLUMNS) {
           await grantColumnSelectIfExists(client, "shop_app", tableName, columns);
         }
+        for (const tableName of SHOP_ACCOUNTING_QUEUE_READ_TABLES) {
+          await grantIfExists(client, "shop_app", tableName, "SELECT");
+        }
+        for (const tableName of SHOP_ACCOUNTING_QUEUE_UPDATE_TABLES) {
+          await grantColumnUpdateIfExists(
+            client,
+            "shop_app",
+            tableName,
+            SHOP_ACCOUNTING_QUEUE_UPDATE_COLUMNS,
+          );
+        }
+        for (const tableName of SHOP_ACCOUNTING_QUEUE_HISTORY_TABLES) {
+          await grantIfExists(client, "shop_app", tableName, "INSERT");
+        }
+        for (const tableName of SHOP_ZOHO_BOOKS_TABLES) {
+          await grantColumnPrivilegeIfExists(
+            client,
+            "shop_app",
+            tableName,
+            "select",
+            SHOP_ZOHO_BOOKS_SELECT_COLUMNS,
+          );
+        }
         for (const tableName of WORKER_STRIPE_ACCOUNT_READ_TABLES) {
           await grantIfExists(client, "worker_app", tableName, "SELECT");
         }
@@ -2593,6 +2726,16 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
           "worker_app",
           WORKER_PAYOUT_DISBURSEMENT_TABLE,
           WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS,
+        );
+        for (const tableName of WORKER_DIRECT_BANK_REFUND_READ_TABLES) {
+          await grantIfExists(client, "worker_app", tableName, "SELECT");
+        }
+        await grantIfExists(client, "worker_app", "direct_bank_refund_audit", "INSERT");
+        await grantColumnUpdateIfExists(
+          client,
+          "worker_app",
+          "direct_bank_refund",
+          WORKER_DIRECT_BANK_REFUND_UPDATE_COLUMNS,
         );
         await grantColumnUpdateIfExists(
           client,

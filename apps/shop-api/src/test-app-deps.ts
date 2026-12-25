@@ -437,6 +437,12 @@ export function createMinimalShopApiTestDeps(
         settings: async () => ({ blockUnlinkedPublish: false }),
         updateSettings: unstubbed("zohoLink.updateSettings"),
       },
+      accountingQueue: {
+        list: unstubbed("accountingQueue.list"),
+        tryAgain: unstubbed("accountingQueue.tryAgain"),
+        release: unstubbed("accountingQueue.release"),
+      },
+      accountingBooksStatus: { read: unstubbed("accountingBooksStatus.read") },
       stockLocations: {
         listLocations: async () => ({ items: [] }),
         artworkLocation: unstubbed("stockLocations.artworkLocation"),

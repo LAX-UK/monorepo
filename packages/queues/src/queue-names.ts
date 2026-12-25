@@ -21,6 +21,8 @@ export const PURGE_ALERT_RETENTION_QUEUE_NAME = "purge-alert-retention" as const
 export const PURGE_COLLECTION_HANDOVER_QUEUE_NAME = "purge-collection-handover" as const;
 /** Clears the recipient address and variables kept on sent mail once its 30 days are up. */
 export const PURGE_EMAIL_SNAPSHOTS_QUEUE_NAME = "purge-email-snapshots" as const;
+/** Deletes used large-bid confirmation token ids once the token has long expired. */
+export const PURGE_BID_LARGE_CONFIRMATIONS_QUEUE_NAME = "purge-bid-large-confirmations" as const;
 /** Clears the stored payload of retried and discarded failed jobs after 90 days. */
 export const PURGE_FAILED_JOB_PAYLOADS_QUEUE_NAME = "purge-failed-job-payloads" as const;
 /** Deletes inbound enquiry mail held in quarantine once its `purge_at` (30 days) has passed. */

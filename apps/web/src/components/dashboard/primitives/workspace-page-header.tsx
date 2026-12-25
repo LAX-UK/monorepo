@@ -3,9 +3,22 @@ import { pageTitleClass } from "@auction/ui/lax/styles";
 import { cn } from "@auction/ui/lib/utils";
 import type { ReactNode } from "react";
 
+/**
+ * The description's type, shared with its loading placeholder so a line of either is the same
+ * height. This is the description's established type (leading-relaxed, 22.75px), unchanged.
+ */
+export const WORKSPACE_DESCRIPTION_CLASS = "font-body text-sm leading-relaxed";
+
 export type WorkspacePageHeaderProps = Omit<PageHeaderProps, "title"> & {
   title: ReactNode;
   meta?: ReactNode;
+  /** The masthead line above the title (the date on Home). Quiet, and not a heading. */
+  eyebrow?: ReactNode;
+  /**
+   * While loading: stands where the description will be, at its line height, so the content below
+   * does not move when the description arrives. Ignored once there is a description.
+   */
+  descriptionSkeleton?: ReactNode;
   listHeadingId?: string;
 };
 
@@ -15,6 +28,8 @@ export type WorkspacePageHeaderProps = Omit<PageHeaderProps, "title"> & {
  */
 export function WorkspacePageHeader({
   meta,
+  eyebrow,
+  descriptionSkeleton,
   title,
   listHeadingId,
   className,
@@ -37,13 +52,21 @@ export function WorkspacePageHeader({
           </div>
         ) : null}
         {meta ? <div className="mb-2 text-lax-muted">{meta}</div> : null}
+        {eyebrow ? <div className="mb-1">{eyebrow}</div> : null}
         <h1 id={listHeadingId} className={pageTitleClass} data-page-title="">
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 max-w-[640px] text-pretty font-body text-sm leading-relaxed text-lax-muted">
+          <p
+            className={cn(
+              "mt-2 max-w-[640px] text-pretty text-lax-muted",
+              WORKSPACE_DESCRIPTION_CLASS,
+            )}
+          >
             {description}
           </p>
+        ) : descriptionSkeleton ? (
+          <div className="mt-2 max-w-[640px]">{descriptionSkeleton}</div>
         ) : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}

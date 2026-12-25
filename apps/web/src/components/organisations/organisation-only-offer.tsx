@@ -50,9 +50,11 @@ export function OrganisationOnlyOffer({ page }: { page: OrganisationOnlyPage }) 
               {action.label}
             </ButtonLink>
           )}
-          <ButtonLink variant="secondary" Link={Link} href={view.back.href}>
-            {view.back.label}
-          </ButtonLink>
+          {view.back ? (
+            <ButtonLink variant="secondary" Link={Link} href={view.back.href}>
+              {view.back.label}
+            </ButtonLink>
+          ) : null}
         </div>
       }
     />

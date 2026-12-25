@@ -43,7 +43,7 @@ import { DrizzleDataRequestErasureHistory } from "./container/adapters/drizzle-d
 import { DrizzleHeldErasures } from "./container/adapters/drizzle-data-request-held-erasures.js";
 import type { Container, ContainerComposedSlices } from "./container/container-slices.js";
 import { createAdminServices } from "./container/create-admin-services.js";
-import { createContainerAuthenticator } from "./container/create-auth.js";
+import { createContainerAuthenticators } from "./container/create-auth.js";
 import { createBidAuthority, createBiddingLimitGate } from "./container/create-bid-eligibility.js";
 import { createBiddingRouteServices } from "./container/create-bidding-route-services.js";
 import { createBiddingSaleroom } from "./container/create-bidding-saleroom.js";
@@ -56,6 +56,7 @@ import { createConsignmentMessageServices } from "./container/create-consignment
 import { createCronServices } from "./container/create-cron-services.js";
 import { createDealArtworkSearch } from "./container/create-deal-artwork-search.js";
 import { createDealLockLinks } from "./container/create-deal-lock-links.js";
+import { createDirectBankRefundServices } from "./container/create-direct-bank-refund-services.js";
 import { createFinanceRouteServices } from "./container/create-finance-route-services.js";
 import { createIdentityRouteServices } from "./container/create-identity-route-services.js";
 import { createInfra } from "./container/create-infra.js";
@@ -149,6 +150,10 @@ export function createContainer(env: Env): Container {
     createDbPoolErrorReporter(createBaseLogger(env)),
   );
   const infra = createInfra(env, db);
+  // Parsed once: the sign-in route and the Bid admin summary must read the same start.
+  const laxAuctionsRecordingFrom = env.LAX_AUCTIONS_RECORDING_FROM
+    ? new Date(env.LAX_AUCTIONS_RECORDING_FROM)
+    : null;
   const oauthAttributionStore = new RedisOAuthAttributionStore(infra.redis);
   const identityIssuer = new HttpIdentityIssuerClient({
     issuerBaseUrl: env.OIDC_INTERNAL_BASE_URL ?? env.OIDC_ISSUER_URL,
@@ -167,7 +172,7 @@ export function createContainer(env: Env): Container {
   const sessionRevocation = new SessionRevocationService(identityIssuer);
   const subjectUsageReader = new DrizzleSubjectUsageReader(db);
   const ensurePersonalLegalEntityService = new EnsurePersonalLegalEntityService(db);
-  const authenticator = createContainerAuthenticator({ env, db });
+  const { authenticator, portfolioReadAuthenticator } = createContainerAuthenticators({ env, db });
 
   const repos = createRepositories(
     db,
@@ -401,6 +406,7 @@ export function createContainer(env: Env): Container {
     userMisc,
     buyerDefaultService: buyerDefault.buyerDefaultService,
     payoutStatementApplication: finance.payoutStatement,
+    laxAuctionsRecordingFrom,
   });
 
   const twoFactorPolicy = new TwoFactorPolicyService({
@@ -565,6 +571,7 @@ export function createContainer(env: Env): Container {
       createBaseLogger(env).warn(report, "payout totals differ from payout lines"),
   });
   const reoffer = createReofferServices({ db, platform, repos, payments });
+  const directBankRefund = createDirectBankRefundServices({ db, env, platform });
   const sellerProceeds = createSellerProceedsServices({
     db,
     platform,
@@ -735,6 +742,7 @@ export function createContainer(env: Env): Container {
     rateLimitStore: infra.rateLimitStore,
     vapidPublicKey: env.VAPID_PUBLIC_KEY ?? null,
     authenticator,
+    portfolioReadAuthenticator,
     identityIssuer,
     subjectUsageReader,
     oauthAttributionStore,
@@ -904,7 +912,7 @@ export function createContainer(env: Env): Container {
     accountDeletionEligibilityService: cron.accountDeletionEligibilityService,
     auctionsBidderProfile: new AuctionsBidderProfileService(auctionsSignInAccounts),
     laxAuctionsSignIn: new LaxAuctionsSignInService(
-      env.LAX_AUCTIONS_RECORDING_FROM ? new Date(env.LAX_AUCTIONS_RECORDING_FROM) : null,
+      laxAuctionsRecordingFrom,
       new DrizzleLaxAuctionsSubjectReader(db),
       new DrizzleLaxAuctionsUseRepository(db),
     ),
@@ -1022,6 +1030,7 @@ export function createContainer(env: Env): Container {
       deliveries: adminDeliveries,
       marketingEnquiries: marketingEnquiries.desk,
       enquiryReplies: marketingEnquiries.replies,
+      enquiryReplyDrafts: marketingEnquiries.replyDrafts,
       enquiryQuarantine: marketingEnquiries.quarantine,
       privateSaleDeals: payments.privateSaleDeals.desk,
       enquiryConversion: payments.privateSaleDeals.conversion,
@@ -1047,6 +1056,7 @@ export function createContainer(env: Env): Container {
     organisationBuying: organisationBuying.client,
     organisationSelling,
     reoffer,
+    directBankRefund,
     sellerProceeds,
     organisationAccess,
     organisationWorkspace,

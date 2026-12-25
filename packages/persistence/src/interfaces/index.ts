@@ -4,6 +4,7 @@ export type {
   ListLotsSort,
   ListSalesFilter,
   ListSalesSort,
+  SaleSetupReason,
 } from "./filters.js";
 
 export type {
@@ -238,6 +239,9 @@ export type {
   IOrganisationBiddingLimitWriter,
   OrganisationBiddingLimitRecord,
 } from "./bidding-limits.repository.js";
+
+export type { IBidCeilingReader } from "./bid-ceiling.reader.js";
+export type { ILargeBidConfirmationUseStore } from "./large-bid-confirmation-use.store.js";
 
 export type {
   ILotViewerFactsReader,
@@ -598,6 +602,7 @@ export type {
   INotificationWriteRepository,
 } from "./notification-write.repository.js";
 
+export type { IClosingSoonEmailLotRepository } from "./closing-soon-email-lot.repository.js";
 export type {
   INotificationAccountMuteReader,
   INotificationAccountMuteStore,
@@ -708,6 +713,20 @@ export type {
 } from "./lax-admin-roles.repository.js";
 export { LaxLastAdministratorRefused } from "./lax-admin-roles.repository.js";
 
+export type {
+  IBidReinvoiceReader,
+  IBidReinvoiceRepository,
+  IReinvoiceLateMoneyCapture,
+  IReinvoiceReaders,
+  LateMoneyBlock,
+  ReinvoiceBooksMode,
+  ReinvoiceInput,
+  ReinvoiceLateMoney,
+  ReinvoiceOutcome,
+  ReinvoiceRepositoryRefusalCode,
+  ReinvoiceStoredRefusalCode,
+  ReinvoiceView,
+} from "./bid-reinvoice.js";
 export {
   BidInvoiceLotMovedError,
   BidInvoiceTotalMismatchError,
@@ -942,11 +961,13 @@ export type {
   AdminUserBidListResult,
   AdminUserBidRow,
   AdminUserDetail,
+  AdminUserLaxAuctionsFilter,
   AdminUserListFilter,
   AdminUserListResult,
   AdminUserListRow,
   AdminUserListSort,
   AdminUserListSummary,
+  AdminUserMatchFilter,
   IAdminUserActivityReader,
   IAdminUserBidsReader,
   IAdminUserBrowseReader,
@@ -1278,6 +1299,11 @@ export type {
   IEnquiryReplyDeliveryReader,
   OutboundReplyDelivery,
 } from "./enquiry-reply-delivery.reader.js";
+export type {
+  IEnquiryReplyDraftRepository,
+  ReplyDraftPresence,
+  ReplyDraftRecord,
+} from "./enquiry-reply-draft.repository.js";
 export type {
   IEnquiryReplyRepository,
   NewOutboundReply,
@@ -1876,3 +1902,6 @@ export type {
   SaleLiveProgressRow,
 } from "./admin-sale-live-progress.reader.js";
 export type { IStaffDepartmentReader } from "./staff-department.reader.js";
+
+export type { BuyerInvoiceFacts, IBuyerInvoiceReader } from "./buyer-invoice.reader.js";
+export type * from "./direct-bank-refund.js";

@@ -1,13 +1,15 @@
 import { LegalUL } from "@/components/marketing/legal-page";
 import { WIZARD_STEPS } from "@/lib/forms/submission/step-validation";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
-import { SELL_PREREQUISITES, WIZARD_STEP_SUMMARIES } from "@/lib/marketing/sell-flow-copy";
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@auction/ui/components/accordion";
+  DISCLOSURE_ROW,
+  DISCLOSURE_ROW_CHEVRON,
+  DISCLOSURE_ROW_PANEL,
+  DISCLOSURE_ROW_SUMMARY,
+} from "@/lib/marketing/disclosure-look";
+import { SELL_PREREQUISITES, WIZARD_STEP_SUMMARIES } from "@/lib/marketing/sell-flow-copy";
+import { Disclosure } from "@auction/ui/lax/disclosure";
+import { cn } from "@auction/ui/lib/utils";
 
 /** Prerequisites and wizard preview — heading lives on parent `LegalH2`. */
 export function SellPrepareSection() {
@@ -32,18 +34,26 @@ export function SellPrepareSection() {
           See the six steps of Sell a work. Sign in when you are ready; your progress saves
           automatically.
         </p>
-        <Accordion type="single" collapsible className="mt-4">
+        <div className="mt-4">
           {WIZARD_STEPS.map((step, index) => (
-            <AccordionItem key={step.id} value={step.id}>
-              <AccordionTrigger className="font-label text-xs">
-                Step {index + 1} — {step.label}
-              </AccordionTrigger>
-              <AccordionContent className="font-body text-sm text-on-surface-variant">
-                {WIZARD_STEP_SUMMARIES[step.id] ?? step.label}
-              </AccordionContent>
-            </AccordionItem>
+            <Disclosure
+              key={step.id}
+              name="sell-wizard-steps"
+              headingAs="h3"
+              className={DISCLOSURE_ROW}
+              summaryClassName={cn(DISCLOSURE_ROW_SUMMARY, "mt-8 mb-2 font-label text-xs")}
+              chevronClassName={DISCLOSURE_ROW_CHEVRON}
+              panelClassName={cn(DISCLOSURE_ROW_PANEL, "font-body text-on-surface-variant")}
+              title={
+                <>
+                  Step {index + 1} — {step.label}
+                </>
+              }
+            >
+              {WIZARD_STEP_SUMMARIES[step.id] ?? step.label}
+            </Disclosure>
           ))}
-        </Accordion>
+        </div>
       </div>
     </div>
   );

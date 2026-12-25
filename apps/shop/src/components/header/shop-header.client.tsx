@@ -1,7 +1,10 @@
 "use client";
 
-import type { ShopHeaderNavData } from "@/components/header/header-nav.config";
-import { buildShopMegaMenuSections } from "@/components/header/header-nav.config";
+import {
+  type ShopHeaderNavData,
+  type ShopMegaMenuSection,
+  buildShopPhoneMenuSections,
+} from "@/components/header/header-nav.config";
 import { ShopBottomBar } from "@/components/header/shop-bottom-bar.client";
 import { ShopHeaderAccountUtility } from "@/components/header/shop-header-account-utility";
 import { ShopHeaderBasketLink } from "@/components/header/shop-header-basket-link";
@@ -61,6 +64,12 @@ type ShopHeaderClientProps = {
   accountNeedsAction?: boolean;
   merchandiseEnabled: boolean;
   navData?: ShopHeaderNavData | null;
+  /**
+   * The desktop menu's sections, composed on the server with the Editions and Artists picture
+   * tiles in place, so no tile or merge code is sent to the browser. The phone menu keeps
+   * building its own names-only list from `navData`.
+   */
+  desktopSections: readonly ShopMegaMenuSection[];
 };
 
 export function ShopHeaderClient({
@@ -70,6 +79,7 @@ export function ShopHeaderClient({
   accountNeedsAction = false,
   merchandiseEnabled,
   navData = null,
+  desktopSections,
 }: ShopHeaderClientProps) {
   const pathname = usePathname();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -134,7 +144,7 @@ export function ShopHeaderClient({
           resetKey={pathname}
           lockup={homeLockup(() => setMenuOpen(false))}
           familyLinks={familyLinks}
-          sections={buildShopMegaMenuSections(merchandiseEnabled, navData)}
+          sections={buildShopPhoneMenuSections(merchandiseEnabled, navData)}
           isSectionActive={(section) => shopMegaMenuSectionActive(pathname, section)}
           isLinkCurrent={(href) => pathname === href || pathname.startsWith(`${href}/`)}
           helpLinks={SHOP_HELP_LINKS}
@@ -170,8 +180,7 @@ export function ShopHeaderClient({
         return (
           <ShopMegaMenu
             pathname={pathname}
-            merchandiseEnabled={merchandiseEnabled}
-            navData={navData}
+            sections={desktopSections}
             headerTone={headerTone}
             megaMenuResetKey={`${pathname}:${megaMenuResetNonce}`}
             onOpenChange={(open) => {

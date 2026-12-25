@@ -605,7 +605,7 @@ describe("OfferAtAuctionDialog and the consignor agreement", () => {
     expect(screen.getByText("Below the lowest price agreed (£2,000.50).")).toBeTruthy();
   });
 
-  it("shows no line when LAX owns the work", async () => {
+  it("shows no line when lax owns the work", async () => {
     assess.mockResolvedValue(
       withAgreement({ state: "lax_owns", outcome: "allowed", consignor: null, agreement: null }),
     );

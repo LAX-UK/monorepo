@@ -8,7 +8,7 @@ export const CATALOGUE_RUN_STATUS_LABEL: Record<AdminCatalogueCheckRun["status"]
   running: "Running",
   finished: "Finished",
   stopped_credit_floor: "Stopped: Zoho API credits are low",
-  scope_missing: "Stopped: LAX may not read Print_Products in Zoho",
+  scope_missing: "Stopped: lax may not read Print_Products in Zoho",
   failed: "Failed",
 };
 
@@ -46,23 +46,23 @@ export const CATALOGUE_HOLD_REASON_LABEL: Record<HoldReason, string> = {
   run_link_locked: "Original, role or main run changed after import",
   print_spec_locked: "Size or paper changed after the run reference was issued",
   base_price_below_floor: "Base price below the artist's floor",
-  base_price_missing: "Base price blank on prints LAX already offers",
+  base_price_missing: "Base price blank on prints lax already offers",
   original_link_missing: "No original linked",
-  original_not_in_register: "Original not in the LAX register yet",
+  original_not_in_register: "Original not in the lax register yet",
   frame_in_use: "A removed frame is still in use",
   run_spec_taken: "Another run of the original has the same size and paper",
   companion_main_run_missing: "Companion run without its main run",
   companion_main_run_mismatch: "Main run is not the original's main run",
   original_has_several_main_runs: "The original already has a main run",
-  run_deleted_with_sales: "Deleted in Zoho, but it has sales in LAX",
+  run_deleted_with_sales: "Deleted in Zoho, but it has sales in lax",
   lax_shop_refused: "lax shop's rules refused the change",
   stock_code_part_locked: "Artist or collection changed after the stock code was issued",
-  stock_code_typed: "Stock code typed in Zoho (LAX issues it)",
-  identity_code_conflict: "Stock code changed in Zoho (LAX keeps its own)",
+  stock_code_typed: "Stock code typed in Zoho (lax issues it)",
+  identity_code_conflict: "Stock code changed in Zoho (lax keeps its own)",
   collection_code_missing: "No Collection_Code to issue the stock code",
   item_type_locked: "Item type changed after a lot was created",
-  restricted_material: "Restricted material not cleared in LAX",
-  unknown_code: "A value LAX does not know",
+  restricted_material: "Restricted material not cleared in lax",
+  unknown_code: "A value lax does not know",
 };
 
 /** Reasons a record is left out, or would be added, rather than held. */
@@ -94,7 +94,7 @@ export const CATALOGUE_OTHER_REASON_LABEL: Record<OtherCatalogueReason, string> 
   missing_title: "No title",
   missing_artist: "No artist",
   missing_stock_code: "No stock code",
-  invalid_stock_code: "Stock code is not in the LAX format",
+  invalid_stock_code: "Stock code is not in the lax format",
   missing_artist_code: "The artist has no code",
   duplicate_stock_code: "Another record already has this stock code",
   not_an_original: "A print in Products, not an original",
@@ -107,8 +107,8 @@ export const CATALOGUE_OTHER_REASON_LABEL: Record<OtherCatalogueReason, string> 
   apply_failed: "Not applied yet: read again on the next check",
   record_busy: "Busy in another check: read again on the next one",
   // Creates.
-  would_issue_stock_code: "LAX would issue the stock code",
-  first_import: "First time LAX reads this run",
+  would_issue_stock_code: "lax would issue the stock code",
+  first_import: "First time lax reads this run",
 };
 
 const REASON_LABEL: Readonly<Record<string, string>> = {

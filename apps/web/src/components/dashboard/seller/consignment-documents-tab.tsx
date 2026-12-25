@@ -63,14 +63,14 @@ export function ConsignmentDocumentsTab({ view, failed, retryHref, sellerDocumen
             id="lax-documents-heading"
             className="font-lax-display text-lax-18 font-semibold text-lax-fg"
           >
-            From LAX
+            From lax
           </h2>
           <p className="mt-1 text-lax-14 leading-5 text-lax-muted">
             The agreement, condition report and statement for this work, to open or keep.
           </p>
         </div>
         {view.fromLax.length > 0 ? (
-          <ul aria-label="Files from LAX" className="flex flex-col gap-2 px-4 pb-5 sm:px-6">
+          <ul aria-label="Files from lax" className="flex flex-col gap-2 px-4 pb-5 sm:px-6">
             {view.fromLax.map((row) => (
               <li key={row.id}>
                 <FileAttachment

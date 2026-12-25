@@ -1,5 +1,9 @@
 import type { Database } from "@auction/db";
-import type { UnappliedMoneyPayload, UnappliedMoneyReason } from "@auction/domain";
+import type {
+  UnappliedMoneyPayload,
+  UnappliedMoneyReason,
+  UnappliedRefundFigures,
+} from "@auction/domain";
 
 /** A finance task for money we could not apply, still open. */
 export type OpenUnappliedMoney = UnappliedMoneyPayload & {
@@ -14,6 +18,8 @@ export type OpenUnappliedMoneyFilter = {
   reasons?: readonly UnappliedMoneyReason[];
   excludeReasons?: readonly UnappliedMoneyReason[];
   dedupeKey?: string;
+  /** The payment the money was received for. */
+  paymentId?: string;
   /** Balance money: one Stripe customer's open tasks. */
   stripeCustomerId?: string;
   /** One currency's tasks (case-insensitive): a balance in one currency never closes another's. */
@@ -40,11 +46,12 @@ export interface IUnappliedMoneyReader {
    * Whether the charge pays a captured (or since refunded) invoice: it is that invoice's money.
    * Matched by the invoice's recorded charge, or by its recorded payment intent when it recorded
    * no charge (the charge id lookup can fail at capture): the same rule as the refund handler's.
+   * Pass the caller's transaction to read it as that transaction sees it (under its locks).
    */
-  isChargeOfPaidInvoice(charge: {
-    chargeId: string;
-    paymentIntentId: string | null;
-  }): Promise<boolean>;
+  isChargeOfPaidInvoice(
+    charge: { chargeId: string; paymentIntentId: string | null },
+    tx?: Database,
+  ): Promise<boolean>;
   /**
    * Whether the charge was ever reported as unapplied money, open or closed, by its charge id or
    * by its payment intent (a task recorded before the charge id was known carries only the
@@ -56,6 +63,13 @@ export interface IUnappliedMoneyReader {
    * at once cannot both open a task. Released when the transaction ends.
    */
   lockKey(tx: Database, dedupeKey: string): Promise<void>;
+  /**
+   * What the latest report of a refund of the task's charge said (what went back, what is still
+   * pending), or null when none was ever reported. A task still open may then no longer hold all
+   * of its money. The latest report wins, so a refund that later failed (nothing back, nothing
+   * pending) no longer counts. Pass the caller's transaction to read it under the task's lock.
+   */
+  latestRefundSeen(dedupeKey: string, tx?: Database): Promise<UnappliedRefundFigures | null>;
   /** Open tasks, newest first. Pass the caller's transaction to read what it has locked. */
   listOpen(
     input: OpenUnappliedMoneyFilter & { limit: number },

@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { ArtistApplicationsList } from "@/components/artist-applications/artist-applications-list.client";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import {
@@ -24,9 +25,18 @@ const EMPTY: AdminArtistApplicationListResponse = {
 export default async function ArtistApplicationsPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = parseArtistApplicationsState(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="artistApplications" searchParams={params}>
+      <ArtistApplicationsPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function ArtistApplicationsPageBody({ params }: { params: SearchParams }) {
+  const state = parseArtistApplicationsState(params);
   // A link to the application panel that used to be here now opens the application.
   if (state.open) {
     redirect(

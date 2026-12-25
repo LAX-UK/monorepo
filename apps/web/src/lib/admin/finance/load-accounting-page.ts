@@ -1,22 +1,21 @@
 import "server-only";
 
 import { firstString, parseListSearchParams } from "@/lib/admin/admin-list-params";
+import { accountingHref } from "@/lib/admin/finance/accounting-queue.vm";
+import { getAccountingQueuePage } from "@/lib/data/http/admin-accounting.reader";
+import { parseStaffPageSize } from "@auction/staff-ui";
 import {
   type AccountingPartFundedRow,
   type AccountingSearch,
   type AccountingStaffRow,
   type AccountingUnattributedRow,
-  accountingHref,
   accountingRangeSummary,
   activeAccountingTab,
-  activeOrganisation,
   activeReference,
   toAccountingStaffRows,
   toPartFundedRows,
   toUnattributedRows,
-} from "@/lib/admin/finance/accounting-queue.vm";
-import { getAccountingQueuePage } from "@/lib/data/http/admin-accounting.reader";
-import { parseStaffPageSize } from "@auction/staff-ui";
+} from "@auction/staff-ui/finance";
 import type { AccountingLastSent, AccountingQueueTab } from "@auction/types";
 import { adminAccountingReferenceSchema } from "@auction/validators";
 
@@ -31,7 +30,7 @@ const EMPTY_COUNTS: Record<AccountingQueueTab, number> = {
 const ACCOUNTING_LOAD_ERROR = "We could not reach the accounting service. Try again in a moment.";
 const ACCOUNTING_FORBIDDEN = "You do not have access to accounting documents.";
 /** Shown under the search box when what was typed is not a LAX reference. */
-const ACCOUNTING_BAD_REFERENCE = "Enter a LAX reference, e.g. LAX-BID-INV-….";
+const ACCOUNTING_BAD_REFERENCE = "Enter a lax reference, e.g. LAX-BID-INV-….";
 
 function plainSearch(sp: AccountingSearch): Record<string, string> {
   return Object.fromEntries(
@@ -48,7 +47,6 @@ export type AdminAccountingPage = {
   counts: Record<AccountingQueueTab, number>;
   issuedToday: number;
   lastSent: AccountingLastSent | null;
-  organisation: ReturnType<typeof activeOrganisation>;
   /** What is in the toolbar search box, as typed. */
   reference: string;
   /** The search box holds something that is not a LAX reference. */
@@ -69,7 +67,6 @@ export async function loadAdminAccountingPage(sp: AccountingSearch): Promise<Adm
   const limit = parseStaffPageSize(firstString(sp.limit));
   const search = plainSearch(sp);
   const tab = activeAccountingTab(search);
-  const organisation = activeOrganisation(search);
   const typedReference = activeReference(search);
   // Only a well-formed reference reaches the API; anything else is a gentle error, not a 400.
   const parsedReference = typedReference
@@ -82,10 +79,9 @@ export async function loadAdminAccountingPage(sp: AccountingSearch): Promise<Adm
     search,
     tab,
     pageSize: limit,
-    organisation,
     reference: typedReference,
     referenceError,
-    filtered: organisation !== null || typedReference !== "",
+    filtered: typedReference !== "",
   };
 
   // A reference that is not valid narrows to nothing without troubling the service.
@@ -109,7 +105,6 @@ export async function loadAdminAccountingPage(sp: AccountingSearch): Promise<Adm
   try {
     const page = await getAccountingQueuePage({
       tab,
-      organisation,
       reference,
       limit,
       offset: base.offset,

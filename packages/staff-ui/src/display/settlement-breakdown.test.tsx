@@ -93,7 +93,7 @@ describe("SettlementBreakdown", () => {
     );
     expect(
       screen.getByText(
-        "Buyer's premium 20% is kept by LAX and isn't part of the seller's proceeds. The buyer paid £7,440.00.",
+        "Buyer's premium 20% is kept by lax and isn't part of the seller's proceeds. The buyer paid £7,440.00.",
       ),
     ).toBeInTheDocument();
     expect(within(document.querySelector("dl") as HTMLElement).queryByText(/premium/i)).toBeNull();
@@ -121,11 +121,11 @@ describe("SettlementBreakdown", () => {
         {...ready}
         status={{ kind: "settle_by_hand" }}
         note="Sold through ATG."
-        action={<button type="button">Mark as settled outside LAX</button>}
+        action={<button type="button">Mark as settled outside lax</button>}
       />,
     );
     expect(screen.getByText("Sold through ATG.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Mark as settled outside LAX" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mark as settled outside lax" })).toBeInTheDocument();
   });
 });
 

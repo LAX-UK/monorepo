@@ -37,7 +37,7 @@ export async function ArtStoriesIndex({ tab }: { tab: StoriesTabId }) {
       <MarketingPageTitle
         eyebrow="Art Hub"
         title="All stories"
-        subtitle="Conversations, films, episodes and press from the artists and exhibitions behind LAX."
+        subtitle="Conversations, films, episodes and press from the artists and exhibitions behind lax."
       />
       <div className={cn(MARKETING_PAGE_SHELL, "flex flex-col gap-10 pt-2")}>
         {result.status === "disabled" ? null : (

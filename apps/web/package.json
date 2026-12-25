@@ -75,7 +75,6 @@
     "socket.io-client": "^4.8.1",
     "sonner": "^2.0.7",
     "tinykeys": "^3.1.0",
-    "yet-another-react-lightbox": "^3.32.0",
     "zod": "^3.24.1",
     "zustand": "^5.0.14"
   },
@@ -97,6 +96,7 @@
     "@tailwindcss/postcss": "^4.2.2",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "^14.5.2",
     "@types/node": "^22.10.5",
     "@types/react": "^19.0.6",
     "@types/react-dom": "^19.0.2",

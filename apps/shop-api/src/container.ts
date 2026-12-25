@@ -12,6 +12,7 @@ import {
   DrizzleCodeRegistryStore,
   DrizzleConsignorAgreementStore,
   DrizzleLotNumberReader,
+  DrizzleShopDeliveryReader,
   DrizzleSoldAttentionStore,
   DrizzleStockLocationStore,
   DrizzleUnappliedMoneyReader,
@@ -22,6 +23,7 @@ import {
   DrizzleZohoMirrorLedgerReader,
   DrizzleZohoOutboundQueueReader,
   DrizzleZohoSyncHealthStore,
+  createAccountingRepositories,
   createShopAlertRetentionStore,
   registerRowToEntry,
 } from "@auction/persistence/repositories";
@@ -112,6 +114,10 @@ import type {
   IdentityDeletionRouteDeps,
   IdentitySubjectExportRouteDeps,
 } from "./identity-route-deps.js";
+import {
+  createBooksStatusReader,
+  createLaxAdminAccountingQueue,
+} from "./infrastructure/accounting/lax-admin-accounting.js";
 import { createShopAlertRuntime } from "./infrastructure/alerts/create-shop-alert-runtime.js";
 import { ShopAlertSubscriberEraser } from "./infrastructure/alerts/drizzle-shop-alert-subscriber-erasure.js";
 import { createArtistApplicationServices } from "./infrastructure/artist-applications/create-artist-application-services.js";
@@ -244,6 +250,10 @@ import {
   noopArtCacheInvalidator,
 } from "./infrastructure/http-art-cache-invalidator.js";
 import { createHttpAuctionOfferGateway } from "./infrastructure/http-auction-offer.gateway.js";
+import {
+  createHttpShopCacheInvalidator,
+  noopShopCacheInvalidator,
+} from "./infrastructure/http-shop-cache-invalidator.js";
 import { idempotentAdminCommand } from "./infrastructure/idempotent-admin-command.js";
 import { createInMemoryFixedWindowCounter } from "./infrastructure/in-memory-fixed-window-counter.js";
 import { createDrizzleOriginalSaleWriter } from "./infrastructure/phase/drizzle-original-sale.writer.js";
@@ -696,6 +706,13 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
           secret: env.ART_REVALIDATE_SECRET,
         })
       : noopArtCacheInvalidator;
+  const shopCache =
+    env.SHOP_REVALIDATE_URL && env.SHOP_REVALIDATE_SECRET
+      ? createHttpShopCacheInvalidator({
+          url: env.SHOP_REVALIDATE_URL,
+          secret: env.SHOP_REVALIDATE_SECRET,
+        })
+      : noopShopCacheInvalidator;
   const adjustMerchandiseStock = createAdjustMerchandiseStockHandler({ merchandiseStock });
   const createMerchandiseProduct = createCreateMerchandiseProductHandler({ merchandiseStock });
   const invoiceGateway = createStripeShopInvoiceGateway({ secretKey: env.STRIPE_SECRET_KEY });
@@ -908,6 +925,12 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
           }),
           settings: createDrizzleZohoLinkSettings(db),
         }),
+        accountingQueue: createLaxAdminAccountingQueue({
+          repos: createAccountingRepositories(db, { now: () => new Date() }),
+          uow: shopUow,
+          shopDelivery: new DrizzleShopDeliveryReader(db),
+        }),
+        accountingBooksStatus: createBooksStatusReader(db),
         stockLocations: createStockLocationService({
           uow: shopUow,
           reads: createDrizzleStockLocationReads(db, stockLocationStoreOn),
@@ -974,6 +997,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
         printFulfilment,
         artistCatalogue,
         artCache,
+        shopCache,
         homeFeatures,
         homeCover: createAdminHomeCoverPort(homeCoverService, resolveMediaUrl),
         framing,

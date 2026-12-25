@@ -56,7 +56,7 @@ export function buildLegalEntityOverviewViewModel(
     },
     {
       id: "managed",
-      label: "LAX managed",
+      label: "Managed by lax",
       value: entity.isLaxManaged ? "Yes" : "No",
       trendTone: "muted",
     },

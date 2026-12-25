@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { DisputesList } from "@/components/disputes/disputes-list.client";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson } from "@/server/application/load-admin-data";
 import { disputeOrderHref, disputesList } from "@/server/domain/sales-lists.vm";
@@ -13,9 +14,18 @@ const EMPTY: AdminDisputeList = { items: [], nextCursor: null };
 export default async function DisputesPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = disputesList.parse(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="disputes" searchParams={params}>
+      <DisputesPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function DisputesPageBody({ params }: { params: SearchParams }) {
+  const state = disputesList.parse(params);
   const result = await fetchAdminJson<AdminDisputeList>(
     adminListPath("disputes", { cursor: state.cursor, query: disputesList.apiQuery(state) }),
   );

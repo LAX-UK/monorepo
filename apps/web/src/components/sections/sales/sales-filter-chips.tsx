@@ -4,6 +4,7 @@ import { MarketingChipStrip } from "@/components/marketing/marketing-chip-strip"
 import type { CalendarSalesUrlState } from "@/lib/marketing/sales-calendar-params";
 import { calendarSalesHrefFromState } from "@/lib/marketing/sales-calendar-params";
 import { getSaleDeliveryModeLabel } from "@/lib/sale-type-presentation";
+import { HOW_TO_BID_OPTIONS, SALE_HOW_TO_BID_WORDS } from "@auction/domain/sale-words";
 import { FilterChip } from "@auction/ui/lax/filter-chip";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@auction/ui/lax/menu";
 import Link from "next/link";
@@ -22,11 +23,9 @@ export function SalesFilterChips({ state, categories }: Props) {
     : "Category";
 
   const deliveryLabel =
-    state.deliveryMode === "online"
-      ? getSaleDeliveryModeLabel("online")
-      : state.deliveryMode === "onsite"
-        ? getSaleDeliveryModeLabel("onsite")
-        : "Auction type";
+    state.deliveryMode === "all"
+      ? SALE_HOW_TO_BID_WORDS.title
+      : SALE_HOW_TO_BID_WORDS.options[state.deliveryMode].label;
 
   const locationLabel =
     state.location === "all"
@@ -35,7 +34,7 @@ export function SalesFilterChips({ state, categories }: Props) {
         ? getSaleDeliveryModeLabel("online")
         : state.location;
 
-  const deliveryApplied = state.deliveryMode === "online" || state.deliveryMode === "onsite";
+  const deliveryApplied = state.deliveryMode !== "all";
   const categoryApplied = Boolean(state.categoryId);
   const locationApplied = state.location !== "all";
 
@@ -55,20 +54,22 @@ export function SalesFilterChips({ state, categories }: Props) {
               All types
             </Link>
           </MenuItem>
-          <MenuItem asChild>
-            <Link
-              href={calendarSalesHrefFromState(state, { deliveryMode: "online", page: undefined })}
-            >
-              {getSaleDeliveryModeLabel("online")}
-            </Link>
-          </MenuItem>
-          <MenuItem asChild>
-            <Link
-              href={calendarSalesHrefFromState(state, { deliveryMode: "onsite", page: undefined })}
-            >
-              {getSaleDeliveryModeLabel("onsite")}
-            </Link>
-          </MenuItem>
+          {HOW_TO_BID_OPTIONS.map((way) => {
+            const { label, note } = SALE_HOW_TO_BID_WORDS.options[way];
+            return (
+              <MenuItem key={way} asChild>
+                <Link
+                  href={calendarSalesHrefFromState(state, { deliveryMode: way, page: undefined })}
+                  className="flex-col items-start gap-0"
+                >
+                  <span>{label}</span>
+                  {note ? (
+                    <span className="font-body text-xs text-on-surface-variant">{note}</span>
+                  ) : null}
+                </Link>
+              </MenuItem>
+            );
+          })}
         </MenuContent>
       </Menu>
 

@@ -28,6 +28,7 @@
     "@auction/shop-contracts": "workspace:*",
     "@auction/shop-domain": "workspace:*",
     "@auction/staff-ui": "workspace:*",
+    "@auction/types": "workspace:*",
     "@auction/ui": "workspace:*",
     "@sentry/nextjs": "10.51.0",
     "@sinclair/typebox": "^0.34.41",

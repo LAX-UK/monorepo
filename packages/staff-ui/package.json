@@ -18,9 +18,21 @@
       "types": "./dist/charts/index.d.ts",
       "default": "./dist/charts/index.js"
     },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
     "./kit": {
       "types": "./dist/kit/index.d.ts",
       "default": "./dist/kit/index.js"
+    },
+    "./finance": {
+      "types": "./dist/finance/index.d.ts",
+      "default": "./dist/finance/index.js"
+    },
+    "./finance/testing": {
+      "types": "./dist/finance/testing.d.ts",
+      "default": "./dist/finance/testing.js"
     },
     "./theme.css": "./src/theme.css"
   },
@@ -39,6 +51,7 @@
     "@auction/branding": "workspace:*",
     "@auction/datetime": "workspace:*",
     "@auction/identity-contracts": "workspace:*",
+    "@auction/types": "workspace:*",
     "@auction/ui": "workspace:*",
     "@radix-ui/react-slot": "^1.2.4",
     "class-variance-authority": "^0.7.1",

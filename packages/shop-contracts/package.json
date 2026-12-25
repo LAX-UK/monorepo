@@ -3,10 +3,19 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": ["./dist/contract-formats.js", "./dist/index.js"],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./image-preview": {
+      "types": "./dist/artwork-card-preview.d.ts",
+      "default": "./dist/artwork-card-preview.js"
+    },
+    "./admin-accounting": {
+      "types": "./dist/admin-accounting.d.ts",
+      "default": "./dist/admin-accounting.js"
     }
   },
   "scripts": {
@@ -22,6 +31,7 @@
   "devDependencies": {
     "@auction/config-ts": "workspace:*",
     "typescript": "^5.7.3",
-    "vitest": "^3.0.5"
+    "vitest": "^3.0.5",
+    "webpack": "^5.110.3"
   }
 }

@@ -14,9 +14,9 @@ const FORM_HINT = "Use the secure form below to update your details.";
 
 export const CONNECT_GAP_STAGE_REGISTRY: Record<ConnectGapStage, ConnectGapStageCopy> = {
   managed_by_lax: {
-    label: "Managed by LAX",
+    label: "Managed by lax",
     badgeVariant: "success",
-    summary: "LAX manages payouts for these works, so there is nothing to set up.",
+    summary: "Payouts for these works are managed by lax, so there is nothing to set up.",
     readOnlySummary:
       "Payout setup is incomplete. Ask an organisation owner or admin to finish setup.",
     actionHint: null,

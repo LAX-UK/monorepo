@@ -66,7 +66,7 @@ describe("lead list view model", () => {
   it("names a lead that joined LAX that way, whatever its last status", () => {
     expect(presentLeadStatus({ status: "ordered", joinedAt: null }).label).toBe("Ordered");
     expect(presentLeadStatus({ status: "ordered", joinedAt: "2026-10-21T00:00:00Z" }).label).toBe(
-      "Joined LAX",
+      "Joined lax",
     );
   });
 
@@ -112,7 +112,7 @@ describe("the Leads page's view tabs", () => {
       "Ordered",
       "Abandoned checkout",
       "Enquired",
-      "Joined LAX",
+      "Joined lax",
       "Release alerts",
     ]);
     expect(views.at(-1)).toEqual({

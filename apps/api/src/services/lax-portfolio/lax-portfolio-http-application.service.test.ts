@@ -61,6 +61,7 @@ function build(bid: BidPortfolioFacts, lots: ReturnType<typeof lotRow>[]) {
     reader,
     amountsOwed,
     mediaUrlResolver: { resolveManyUnique: async () => new Map() } as never,
+    mediaAssetEnricher: { buildGalleryImages: async () => undefined },
     webOrigin: "https://lax.bid",
     legalName: "London Auction Xchange LTD",
   });

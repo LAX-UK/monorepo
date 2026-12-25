@@ -71,6 +71,9 @@ export function buildAdminUserSearchParams(params: AdminUserPageParams): URLSear
   if (params.createdTo) qs.set("createdTo", params.createdTo);
   if (params.kycVerifiedFrom) qs.set("kycVerifiedFrom", params.kycVerifiedFrom);
   if (params.kycVerifiedTo) qs.set("kycVerifiedTo", params.kycVerifiedTo);
+  if (params.laxAuctions) qs.set("laxAuctions", params.laxAuctions);
+  if (params.laxFirstFrom) qs.set("laxFirstFrom", params.laxFirstFrom);
+  if (params.laxFirstTo) qs.set("laxFirstTo", params.laxFirstTo);
   if (params.sort) qs.set("sort", params.sort);
   return qs;
 }

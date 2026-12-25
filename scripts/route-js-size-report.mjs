@@ -37,7 +37,8 @@ const CONFIG_PATH = path.join(import.meta.dirname, "route-js-budgets.json");
  */
 export const REPORT_ONLY_APPS = ["apps/shop-admin"];
 
-export const REPORT_VERSION = 1;
+// 2: every route also records `rawBytes` (it is the basis of the gzip-noise waiver).
+export const REPORT_VERSION = 2;
 
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 

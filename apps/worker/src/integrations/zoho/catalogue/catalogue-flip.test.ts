@@ -204,7 +204,7 @@ describe("the revert after the flip", () => {
         lastLiveAt: live,
         lastCopyBack: { status: "finished", finishedAt: new Date("2026-11-24T08:00:00Z") },
       }),
-    ).toMatch(/copy Zoho's edits into LAX first/);
+    ).toMatch(/copy Zoho's edits into lax first/);
     expect(
       copyBackPending({
         lastLiveAt: live,

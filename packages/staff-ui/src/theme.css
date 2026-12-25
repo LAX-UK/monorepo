@@ -390,14 +390,17 @@
 
 /* Staff motion: quicker than the public timings and without a press beat (docs/design/motion.md).
    The tokens are defined in lax-system.css; only the durations differ here, the easings are shared.
-   Menus, tooltips, dialogs, their scrims and toasts render in a portal at the end of <body>,
+   Menus, tooltips, dialogs, their scrims, toasts and the phone bottom sheet (vaul) with its scrim
+   render in a portal at the end of <body>,
    outside the shell. The staff shell's `data-lax-density="staff"` on the page is the scope that
    gives them the staff values, so no layer needs to carry the density itself. A page view
    transition (admin navigation) is drawn on the root, outside the shell, so it opts into the same
-   values through `data-view-transition="admin"` (see apps/web view-transition-runtime). */
+   values through `data-view-transition="admin"` (set by apps/web `use-view-transition-router.ts`).
+   */
 [data-staff-ui],
 [data-lax-density="staff"],
-:root:has([data-lax-density="staff"]) :is([data-lax-motion], [data-sonner-toaster]),
+:root:has([data-lax-density="staff"])
+  :is([data-lax-motion], [data-sonner-toaster], [data-vaul-drawer], [data-vaul-overlay]),
 :root[data-view-transition="admin"] {
   --lax-motion-press: 0ms;
   --lax-motion-hover: 100ms;
@@ -408,12 +411,28 @@
   --lax-motion-panel-exit: 150ms;
   --lax-motion-page-out: 100ms;
   --lax-motion-page-in: 150ms;
+  /* The returned row's tint holds for two seconds before it fades. */
+  --lax-motion-highlight: 2000ms;
   /* The live dot's breath: slower than the 1.6s skeleton pulse, so a live sale reads as calm. */
   --staff-motion-live-pulse: 2s;
 }
 
+/* Tailwind declares its bare `transition-*` default on :root, so it resolves to the public hover
+   duration and is inherited as that value. Re-declared here against the staff hover token, a bare `transition-*`
+   inside the staff scope runs at the staff hover duration (TCM-20). Colour-class transitions only: the
+   staff scope has no press, lift or zoom. The selector list is the staff token block's, so the
+   portalled layers (menus, tooltips, dialogs, toasts) and the admin view transition, which sit
+   outside the shell, hover at the staff duration too. */
+[data-staff-ui],
+[data-lax-density="staff"],
+:root:has([data-lax-density="staff"])
+  :is([data-lax-motion], [data-sonner-toaster], [data-vaul-drawer], [data-vaul-overlay]),
+:root[data-view-transition="admin"] {
+  --default-transition-duration: var(--lax-motion-hover);
+}
+
 [data-staff-returned] {
-  animation: staff-row-returned 2s ease-out;
+  animation: staff-row-returned var(--lax-motion-highlight) ease-out;
 }
 
 /* The sidebar's collapse (staff-shell.tsx). Its width switches at once and never animates (TCM-22:

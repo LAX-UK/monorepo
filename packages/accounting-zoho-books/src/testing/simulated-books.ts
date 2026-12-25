@@ -362,7 +362,10 @@ export class SimulatedBooks implements ZohoTransport {
     if (fault === "rate_limited") return reply(429, { code: 45 });
     const note = this.held(org, "credit_note").find((d) => d.id === creditNoteId);
     if (!note) return failure(404, 1002, "does not exist");
-    if (body.from_account_id !== org.payments.depositAccountId) {
+    if (
+      body.from_account_id !== org.payments.depositAccountId &&
+      body.from_account_id !== org.stripe?.bankAccountId
+    ) {
       return failure(400, 1009, "account cannot be used for a refund");
     }
     const amount = pence(body.amount as number);

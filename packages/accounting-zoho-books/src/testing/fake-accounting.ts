@@ -181,7 +181,7 @@ export class InMemoryAccounting implements AccountingPorts {
   /** Refunds recorded on credit notes, by credit note key: amount and reference. */
   private readonly creditNoteRefunded = new Map<
     string,
-    { amountPence: number; reference: string }
+    { amountPence: number; reference: string; account: CreditNoteRefund["account"] }
   >();
   /**
    * As the adapter: the same checks as a document, then the credit note's refunds read first, so a
@@ -195,7 +195,7 @@ export class InMemoryAccounting implements AccountingPorts {
       const entity = legalEntityFor(r.product);
       if (r.entity !== entity) return rejected(R.entityMismatch);
       if (!this.orgs[entity]) return rejected(R.organisationNotConfigured);
-      if (r.account !== "stripe_clearing" || !(r.amountPence > 0)) {
+      if (!(r.amountPence > 0)) {
         return rejected(R.creditNoteRefundDiffers);
       }
       for (const need of [
@@ -212,7 +212,9 @@ export class InMemoryAccounting implements AccountingPorts {
       const key = this.key(entity, "credit_note", r.creditNoteReference);
       const already = this.creditNoteRefunded.get(key);
       if (already) {
-        return already.amountPence === r.amountPence && already.reference === r.creditNoteReference
+        return already.amountPence === r.amountPence &&
+          already.reference === r.creditNoteReference &&
+          already.account === r.account
           ? { status: "already_refunded", rehearsal: false }
           : rejected(R.creditNoteRefundDiffers);
       }
@@ -220,10 +222,19 @@ export class InMemoryAccounting implements AccountingPorts {
       this.creditNoteRefunded.set(key, {
         amountPence: r.amountPence,
         reference: r.creditNoteReference,
+        account: r.account,
       });
       return { status: "refunded", rehearsal: false };
     },
   };
+  /** The account a credit note's refund was paid from, for assertions; null when none. */
+  creditNoteRefundAccountOf(
+    product: Product,
+    creditNoteReference: string,
+  ): CreditNoteRefund["account"] | null {
+    const key = this.key(legalEntityFor(product), "credit_note", creditNoteReference);
+    return this.creditNoteRefunded.get(key)?.account ?? null;
+  }
   /** The refund recorded on a credit note held under a reference, for assertions. */
   creditNoteRefundOf(product: Product, creditNoteReference: string): number | null {
     const key = this.key(legalEntityFor(product), "credit_note", creditNoteReference);

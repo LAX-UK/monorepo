@@ -1,4 +1,5 @@
 import { formatArtworkDimensionsCm, publicEditionAvailability } from "@auction/shop-domain";
+import { listPlate, listPreview } from "@auction/types";
 import type {
   ArtworkDetailReadModel,
   ArtworkImageReadModel,
@@ -10,6 +11,8 @@ export type ArtworkCatalogueRow = {
   title: string;
   description: string | null;
   primaryImageUrl: string | null;
+  /** The stored preview and main colour of the primary picture; list reads only. */
+  primaryImageAsset?: Pick<ArtworkImageReadModel, "blurDataUrl" | "dominantHex"> | null;
   images: ArtworkImageReadModel[];
   artistName: string;
   artistSlug: string;
@@ -72,6 +75,19 @@ function primaryImageUrl(row: ArtworkCatalogueRow): string | null {
   return row.primaryImageUrl;
 }
 
+/**
+ * The preview and colour a card draws under the picture it shows: the first gallery image when
+ * the row has one (it is the picture `imageUrl` names), otherwise the primary picture's asset.
+ * The preview is dropped when it is too large for a list.
+ */
+function cardImagePreview(row: ArtworkCatalogueRow) {
+  const source = row.images[0] ?? row.primaryImageAsset;
+  return {
+    imageBlurDataUrl: listPreview(source?.blurDataUrl),
+    imagePlate: listPlate(source?.dominantHex),
+  };
+}
+
 export function toPublicArtworkSummary(
   row: ArtworkCatalogueRow,
   editionCardLine: string | null = null,
@@ -83,6 +99,7 @@ export function toPublicArtworkSummary(
     artistName: row.artistName,
     artistSlug: row.artistSlug,
     imageUrl: primaryImageUrl(row),
+    ...cardImagePreview(row),
     saleState: row.saleState,
     dimensions: row.dimensions,
     dimensionsCmDisplay: dimensionsCmDisplay(row),
@@ -106,8 +123,17 @@ export function toPublicArtworkSummary(
 }
 
 export function toPublicArtworkDetail(row: ArtworkCatalogueRow): ArtworkDetailReadModel {
+  // A work's page carries every picture's own preview in `images`, so the card's pair is left
+  // off. An older work with no gallery rows keeps it: the stage has nothing else to draw under
+  // its one picture.
+  const {
+    imageBlurDataUrl: _preview,
+    imagePlate: _plate,
+    ...withoutPair
+  } = toPublicArtworkSummary(row);
+  const summary = row.images.length === 0 ? toPublicArtworkSummary(row) : withoutPair;
   return {
-    ...toPublicArtworkSummary(row),
+    ...summary,
     description: row.description,
     images: row.images,
     heightCm: row.heightCm,

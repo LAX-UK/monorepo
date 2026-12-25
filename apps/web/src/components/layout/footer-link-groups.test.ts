@@ -31,8 +31,10 @@ describe("buildBidFooterColumns", () => {
       "Terms",
       "Privacy notice",
       "Cookie policy",
+      "Shipping & logistics",
       "Cookie settings",
     ]);
+    expect(legal?.links).toContainEqual({ label: "Shipping & logistics", href: "/shipping" });
     expect(legal?.links.at(-1)?.href).toBe(BID_COOKIE_PREFERENCES_HREF);
   });
 

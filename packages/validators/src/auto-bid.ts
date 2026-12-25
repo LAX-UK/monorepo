@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { bidMoneyAmount, largeBidConfirmationField } from "./bid-amount.js";
 
 export type AutoBidLotRules = {
   autoBidEnabled?: boolean | undefined;
@@ -72,8 +73,9 @@ export function validateAutoBidStepAmount(rules: AutoBidLotRules, step: number):
 
 export const setAutoBidBodySchema = z
   .object({
-    maxAutoBidAmount: z.number().positive().finite(),
-    autoBidStepAmount: z.number().positive().finite(),
+    maxAutoBidAmount: bidMoneyAmount,
+    autoBidStepAmount: bidMoneyAmount,
+    largeBidConfirmation: largeBidConfirmationField,
   })
   .strict();
 

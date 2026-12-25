@@ -94,7 +94,7 @@ export function AgreementsSection({
         size="compact"
         headingLevel="h3"
         title="No agreements"
-        description={`When ${consignorName} consigns works to LAX, record what they agreed here, with the signed file.`}
+        description={`When ${consignorName} consigns works to lax, record what they agreed here, with the signed file.`}
       />
     );
   } else {
@@ -119,7 +119,7 @@ export function AgreementsSection({
       <Section
         id="agreements"
         title="Agreements"
-        description="What they agreed LAX may sell for them, where and on what terms."
+        description="What they agreed lax may sell for them, where and on what terms."
         action={agreements === null ? null : add}
         bodyClassName="p-0"
       >

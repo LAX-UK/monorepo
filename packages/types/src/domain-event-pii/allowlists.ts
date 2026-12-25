@@ -256,6 +256,13 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     // An invoice refund on a combined payment with courier delivery: payment id and pence.
     "invoiceRefundKey",
   ]),
+  /** A refund of the charge was reported: the task key, the charge and the pence refunded. */
+  "payment.unapplied_money_refund_seen": new Set([
+    "dedupeKey",
+    "stripeChargeId",
+    "refundedPence",
+    "unsettledPence",
+  ]),
   /** How it was closed; a staff note is kept, as a refund's staff reason is. */
   "payment.unapplied_money_resolved": new Set(["dedupeKey", "stripeChargeId", "via", "note"]),
   /** Several invoices of one account put into one checkout ("Pay several"); amounts and rail. */
@@ -498,6 +505,16 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "paddle_number",
     "request_key",
   ]),
+  /** a confirmed large bid: the channel, what it was measured against and money only. */
+  "bid.large_bid_confirmed": new Set([
+    "channel",
+    "reference",
+    "reference_kind",
+    "clerk_user_id",
+    "bidder_user_id",
+  ]),
+  /** an absentee maximum bid at the ceiling: the channel and money only. */
+  "bid.amount_capped_at_ceiling": new Set(["channel", "ceiling"]),
   /** Automatic or self-service status progression (Stripe, KYC, org submit, etc.). */
   "legal_entity.lifecycle_progressed": new Set([
     "from_status",

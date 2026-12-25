@@ -54,8 +54,9 @@ function dtoFromPaymentRecord(row: PaymentRecord): MyPaymentRowDTO {
     currency: "GBP",
     status: row.status,
     createdAt: row.createdAt.toISOString(),
-    invoiceUrl: row.xeroOnlineInvoiceUrl ?? null,
-    invoiceNumber: row.xeroInvoiceNumber ?? null,
+    invoiceDocumentId: null,
+    invoiceNumber: null,
+    invoiceLink: null,
     checkoutRail: null,
     manualReviewReason: null,
   };
@@ -313,6 +314,7 @@ describe("GET /payments/me", () => {
       stripeRefundId: null,
       status: "captured",
       createdAt: new Date("2026-04-01T10:00:00.000Z"),
+      heldMoneyReceivedAt: null,
       ...overrides,
     };
   }
@@ -432,8 +434,9 @@ describe("GET /payments/me", () => {
         "createdAt",
         "currency",
         "id",
+        "invoiceDocumentId",
+        "invoiceLink",
         "invoiceNumber",
-        "invoiceUrl",
         "lotId",
         "lotImageUrl",
         "lotTitle",

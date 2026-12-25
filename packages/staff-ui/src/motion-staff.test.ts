@@ -19,21 +19,19 @@ const theme = readFileSync(path.join(here, "theme.css"), "utf8");
 /** A row stagger, row enter animation or hand-written tab fade (docs/design/motion.md, MO11). */
 const STAGGER =
   /animation-delay|transition-delay|\bdelay-\d+\b|stagger|row-enter|tab-crossfade|nth-child\([^)]*\)[^{]*\{[^}]*animation/;
-/** A literal duration: Tailwind `duration-150`, or a `150ms` inside an animation or transition. */
-const LITERAL = /\bduration-\d+\b|(?:animation|transition)[^;\n]*\b\d+(?:\.\d+)?m?s\b/;
+/**
+ * A literal duration: Tailwind `duration-150`, or a `150ms` inside an animation or transition. The
+ * reduced-motion override's `0.01ms` is not a duration anyone sees, so it is the one allowed spelling.
+ */
+const LITERAL =
+  /\bduration-\d+\b|(?:animation|transition)[^;\n]*(?<![\d.])(?!0\.01ms\b)\d+(?:\.\d+)?m?s\b/;
 
 /**
- * Staff kit files that still carry a literal duration from before the motion tokens. Tracked as a
- * follow-up toward "tokens only"; the list only shrinks (a fixed file must leave it), and nothing
- * new may join it. The returned-row tint's `2s` is the one deliberate exception.
+ * Staff kit files that still carry a literal duration from before the motion tokens. The list is
+ * empty: every staff duration reads a `--lax-motion-*` token (the returned-row tint's length is
+ * `--lax-motion-highlight`), and nothing may join it.
  */
-const KNOWN_LITERALS = [
-  "data/data-table.tsx",
-  "display/image-gallery.tsx",
-  "forms/file-dropzone.tsx",
-  "shell/sidebar-nav.tsx",
-  "theme.css",
-];
+const KNOWN_LITERALS: string[] = [];
 
 describe("staff kit motion (docs/design/motion.md, MO11)", () => {
   it("has no row stagger, row enter animation or local tab fade", () => {
@@ -42,6 +40,11 @@ describe("staff kit motion (docs/design/motion.md, MO11)", () => {
 
   it("keeps the returned-row tint, colour only", () => {
     expect(theme).toMatch(/\[data-staff-returned\]\s*\{\s*animation: staff-row-returned/);
+    // Its length is the highlight token (2000ms on staff pages), not a literal (MC9).
+    expect(theme).toMatch(
+      /\[data-staff-returned\]\s*\{\s*animation: staff-row-returned var\(--lax-motion-highlight\) ease-out;/,
+    );
+    expect(theme).toMatch(/--lax-motion-highlight: 2000ms;/);
     expect(theme).toMatch(/@keyframes staff-row-returned\s*\{\s*from \{\s*background-color/);
   });
 
@@ -59,6 +62,37 @@ describe("staff kit motion (docs/design/motion.md, MO11)", () => {
     expect(reduced).toMatch(
       /\[data-staff-nav-motion\] \[data-staff-nav-reveal\] \{\s*animation: none;\s*\}/,
     );
+  });
+
+  it("runs a bare transition-* in the staff scope at the staff hover token, 100ms (MC9)", () => {
+    // The same selectors as the staff token block, so the portalled layers and the admin view
+    // transition (outside the shell) get the staff hover duration too, not the public 150ms.
+    const selectorsOf = (declaration: string) => {
+      const at = theme.indexOf(declaration);
+      expect(at).toBeGreaterThan(-1);
+      return theme
+        .slice(theme.lastIndexOf("}", at) + 1, theme.lastIndexOf("{", at))
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .trim();
+    };
+    const tokenSelectors = selectorsOf("--lax-motion-press: 0ms;");
+    const flat = tokenSelectors.replace(/\s+/g, " ");
+    expect(flat).toContain(
+      ':root:has([data-lax-density="staff"]) :is([data-lax-motion], [data-sonner-toaster], [data-vaul-drawer], [data-vaul-overlay])',
+    );
+    expect(tokenSelectors).toContain(':root[data-view-transition="admin"]');
+    expect(selectorsOf("--default-transition-duration: var(--lax-motion-hover);")).toBe(
+      tokenSelectors,
+    );
+    expect(theme).toMatch(/--lax-motion-hover: 100ms;/);
+  });
+
+  it("leaves the hover duration to the bare transition and names enter as duration-lax-enter", () => {
+    const redundant = /duration-\[var\(--lax-motion-hover\)\]|ease-\[var\(--lax-ease-out\)\]/;
+    const arbitraryEnter = /duration-\[var\(--lax-motion-enter\)\]/;
+    const tsx = files.filter((f) => /\.tsx?$/.test(f));
+    expect(tsx.filter((f) => redundant.test(readFileSync(f, "utf8"))).map(rel)).toEqual([]);
+    expect(tsx.filter((f) => arbitraryEnter.test(readFileSync(f, "utf8"))).map(rel)).toEqual([]);
   });
 
   it("adds no new literal duration; motion runs on the --lax-motion-* tokens", () => {

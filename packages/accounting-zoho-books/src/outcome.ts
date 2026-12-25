@@ -1,5 +1,16 @@
 import type { IssueOutcome, LookupOutcome } from "@auction/accounting-domain";
+import { ZOHO_BOOKS_REJECTIONS } from "./adapter/rejections.js";
 import type { ZohoBooksError } from "./errors.js";
+
+/**
+ * The reason a failure is reported under. The write gate's backstop refusal of an unmarked body is
+ * the same refusal as an organisation with no test data tag, so both come out as one code.
+ */
+function reasonOf(error: ZohoBooksError): string {
+  return error.kind === "validation" && error.code === "test_stamp_missing"
+    ? ZOHO_BOOKS_REJECTIONS.testStampMissing
+    : error.reason;
+}
 
 /**
  * What the domain is told when a create/update call fails. `rejected` means Zoho did not act, so the
@@ -10,7 +21,7 @@ export function toIssueFailure(
   error: ZohoBooksError,
 ): Extract<IssueOutcome, { status: "rejected" | "unknown" }> {
   return error.certainty === "rejected"
-    ? { status: "rejected", reason: error.reason }
+    ? { status: "rejected", reason: reasonOf(error) }
     : { status: "unknown", detail: error.reason };
 }
 

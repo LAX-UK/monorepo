@@ -9,7 +9,7 @@ import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 import { lowerSharedChunkSize } from "./src/lib/build/shared-chunk-size";
 import { laxAccountOrigin } from "./src/lib/lax-account-url";
-import { LAX_MEDIA_HOSTS } from "./src/lib/media/bid-image-hosts";
+import { LAX_MEDIA_DOMAINS, LAX_MEDIA_HOSTS } from "./src/lib/media/bid-image-hosts";
 import {
   LEGACY_DASHBOARD_REDIRECTS,
   identitySettingsRedirects,
@@ -114,11 +114,6 @@ const nextConfig: NextConfig = {
         hostname,
         pathname: "/**",
       })),
-      {
-        protocol: "https",
-        hostname: "media.lax.bid",
-        pathname: "/**",
-      },
       // Public-domain pictures used by the test environment's demo catalogue.
       {
         protocol: "https",
@@ -135,11 +130,11 @@ const nextConfig: NextConfig = {
         hostname: "test.lax.bid",
         pathname: "/demo/**",
       },
-      {
-        protocol: "https",
-        hostname: "test-media.lax.bid",
+      ...LAX_MEDIA_DOMAINS.map((hostname) => ({
+        protocol: "https" as const,
+        hostname,
         pathname: "/**",
-      },
+      })),
     ],
   },
   experimental: {
@@ -269,10 +264,15 @@ const hasSentry = Boolean(process.env.SENTRY_DSN_WEB || process.env.NEXT_PUBLIC_
 const sentryBuildOptions = {
   org: resolveSentryOrg(),
   project: process.env.SENTRY_PROJECT ?? "lax-dev-web",
-  silent: !process.env.CI,
+  // Show the plugin's upload log whenever a token is present (the image build sets no CI flag), so
+  // a skipped or failed source map upload is visible in the build log instead of silent.
+  silent: !process.env.CI && !process.env.SENTRY_AUTH_TOKEN,
   widenClientFileUpload: true,
   tunnelRoute: "/sentry-tunnel",
   automaticVercelMonitors: false,
+  // Upload the browser source maps, then delete them: they must never reach `.next/static`, which
+  // the image serves.
+  sourcemaps: { deleteSourcemapsAfterUpload: true },
   webpack: {
     // Strip the SDK's debug logging from every bundle (`__SENTRY_DEBUG__ = false`); it only
     // prints with `debug: true`, which no build sets. Tracing code stays: the account and staff

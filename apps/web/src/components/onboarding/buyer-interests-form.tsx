@@ -103,7 +103,7 @@ export function BuyerInterestsForm({ next, source, categoryIdBySlug, initialCate
               htmlFor={controlId}
               // lax-card: the kit's card hover (packages/ui/src/lax/hover-press.css) lifts an
               // unchecked card 1px and zooms its picture; the border and shadow change at once.
-              className={`lax-card relative flex h-[190px] cursor-pointer flex-col overflow-hidden rounded-xl border bg-lax-surface text-lax-fg shadow-sm transition-colors duration-[var(--lax-motion-hover)] ease-[var(--lax-ease-out)] motion-reduce:transition-none sm:h-[clamp(170px,23vh,239px)] ${
+              className={`lax-card relative flex h-[190px] cursor-pointer flex-col overflow-hidden rounded-xl border bg-lax-surface text-lax-fg shadow-sm transition-colors motion-reduce:transition-none sm:h-[clamp(170px,23vh,239px)] ${
                 checked
                   ? "border-lax-ink shadow-md ring-2 ring-lax-ink ring-offset-2 ring-offset-lax-surface"
                   : "lax-card-lift border-lax-line-strong/40 hover:border-lax-line-strong hover:shadow-md"

@@ -3,6 +3,11 @@
 import { SellingPlatformBadge } from "@/components/admin/atg/selling-platform-badge";
 import { LotDetailReadinessProvider } from "@/components/admin/lot-detail/lot-detail-readiness-context";
 import { lotDetailTabHref } from "@/components/admin/lot-detail/lot-detail-types";
+import {
+  type FeatureOnHomeTarget,
+  FeaturedOnHomeBadge,
+  useFeatureOnHome,
+} from "@/components/admin/lots/use-feature-on-home";
 import { type LotActionTarget, useLotActions } from "@/components/admin/lots/use-lot-actions";
 import { RecordAgreementDialog } from "@/components/admin/seller-proceeds/record-agreement-dialog";
 import { ListRecordPager } from "@/components/admin/staff/list-record-pager";
@@ -149,6 +154,22 @@ export function LotDetailShell({
     { afterDelete, onConnectRequired },
   );
 
+  const { itemFor, badgeFor } = useFeatureOnHome({ canManage: canManageAuction });
+  const featuredIds = parentSale?.featuredLotIds ?? [];
+  const featureTarget: FeatureOnHomeTarget = {
+    lotId,
+    lotNumber: auction.lotNumber ?? null,
+    title: auction.title,
+    photos: auction.images.length,
+    sale: parentSale
+      ? { id: parentSale.id, title: parentSale.title, status: parentSale.status }
+      : null,
+    featuredRank: featuredIds.includes(lotId) ? featuredIds.indexOf(lotId) + 1 : null,
+    saleFeaturedCount: featuredIds.length,
+  };
+  const featureItem = itemFor(featureTarget);
+  const featuredBadge = badgeFor(featureTarget);
+
   const target: LotActionTarget = {
     id: lotId,
     title: auction.title,
@@ -186,6 +207,7 @@ export function LotDetailShell({
           },
         ]
       : []),
+    ...(featureItem ? [featureItem] : []),
     ...stateActions.filter((action) => action.id !== "publish"),
   ];
 
@@ -266,6 +288,9 @@ export function LotDetailShell({
             <StatusBadge tone={status.tone} live={status.live ?? false}>
               {status.label}
             </StatusBadge>
+            {featuredBadge && parentSale ? (
+              <FeaturedOnHomeBadge text={featuredBadge} saleId={parentSale.id} />
+            ) : null}
             {sellingBadge ? (
               <SellingPlatformBadge
                 badge={sellingBadge}

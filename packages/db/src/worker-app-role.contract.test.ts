@@ -26,6 +26,7 @@ import {
   WORKER_ANONYMISATION_SCRUB_COLUMNS,
   WORKER_CODE_REGISTRY_TABLES,
   WORKER_DENY_TABLES,
+  WORKER_DIRECT_BANK_REFUND_UPDATE_COLUMNS,
   WORKER_EMAIL_SUPPRESSION_UPDATE_COLUMNS,
   WORKER_PAYOUT_DISBURSEMENT_INSERT_COLUMNS,
   WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS,
@@ -207,6 +208,17 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
     });
   });
 
+  it("has no access to the closing-soon email record the Bid API keeps", async () => {
+    await withWorkerClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        ["closing_soon_email_lot"],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      expectTablePrivileges(rows, () => false);
+    });
+  });
+
   it("reads the refund watch a payout send checks before paying a lot, and never writes it", async () => {
     await withWorkerClient(async (client) => {
       const rows = await readTablePrivileges(
@@ -255,6 +267,51 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
           never,
         ).not.toContain(never);
       }
+    });
+  });
+
+  it("records the books' answer on a direct bank refund and adds audit rows, and cannot read the sending account", async () => {
+    await withWorkerClient(async (client) => {
+      const columns = await client.query<{ column_name: string }>(
+        `select column_name::text from information_schema.columns
+          where table_schema = 'public' and table_name = 'direct_bank_refund'
+            and has_column_privilege(current_user, 'public.direct_bank_refund', column_name, 'UPDATE')
+          order by column_name`,
+      );
+      expect(columns.rows.map((row) => row.column_name)).toEqual(
+        [...WORKER_DIRECT_BANK_REFUND_UPDATE_COLUMNS].sort(),
+      );
+      const refunds = await readTablePrivileges(
+        client,
+        ["direct_bank_refund"],
+        ["SELECT", "INSERT", "DELETE", "TRUNCATE"],
+      );
+      expectTablePrivileges(refunds, (row) => row.privilege === "SELECT");
+      const audit = await readTablePrivileges(
+        client,
+        ["direct_bank_refund_audit"],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      expectTablePrivileges(audit, (row) => ["SELECT", "INSERT"].includes(row.privilege));
+      // information_schema hides columns a role cannot see, so the catalogue is read directly.
+      const source = await client.query<{ column_name: string; allowed: boolean }>(
+        `select attname::text as column_name,
+                has_column_privilege(current_user, attrelid, attname, 'SELECT') as allowed
+           from pg_attribute
+          where attrelid = 'public.payment_bank_source'::regclass and attnum > 0 and not attisdropped`,
+      );
+      expect(source.rows.length).toBeGreaterThan(0);
+      for (const column of source.rows) expect(column.allowed, column.column_name).toBe(false);
+    });
+  });
+
+  it("reads the bidding settings, and reads and purges used confirmation tokens without adding or changing any", async () => {
+    await withWorkerClient(async (client) => {
+      const privileges = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"];
+      const settings = await readTablePrivileges(client, ["bid_bidding_setting"], privileges);
+      expectTablePrivileges(settings, (row) => row.privilege === "SELECT");
+      const uses = await readTablePrivileges(client, ["bid_large_confirmation_use"], privileges);
+      expectTablePrivileges(uses, (row) => ["SELECT", "DELETE"].includes(row.privilege));
     });
   });
 

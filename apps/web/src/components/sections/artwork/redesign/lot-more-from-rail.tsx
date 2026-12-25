@@ -10,11 +10,9 @@ import {
 import { OutboundMark } from "@/components/marketing/outbound-mark";
 import { OwnerBadge } from "@/components/marketing/owner-badge";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
-import type {
-  LotRailCardVM,
-  LotRelatedRailVM,
-} from "@/components/sections/artwork/artwork-view-models";
+import type { LotRailCardVM } from "@/components/sections/artwork/artwork-view-models";
 import { ArtworkWatchToggle } from "@/components/sections/artwork/artwork-watch-toggle";
+import type { LotRailWithNodes } from "@/components/sections/artwork/redesign/rail-server-nodes";
 import { AdaptiveFrameImage } from "@/components/ui/adaptive-frame-image";
 import {
   AdaptiveMediaFrame,
@@ -34,7 +32,7 @@ import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
 type Props = {
-  rail: LotRelatedRailVM;
+  rail: LotRailWithNodes;
   currentUserId?: string | null;
   isAuthenticated: boolean;
   /** Lot ids in the user's watchlist (for `initialWatching`). */
@@ -94,14 +92,7 @@ export function LotMoreFromRail({
   return (
     <section className="mt-20 w-full border-t border-border-hairline pt-16">
       <div className="mb-10 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-base leading-4 text-on-surface-variant">More from</p>
-          <h2 className="mt-1 text-2xl font-semibold leading-6 text-on-surface">
-            {rail.heading.startsWith("More from ")
-              ? rail.heading.slice("More from ".length)
-              : rail.heading}
-          </h2>
-        </div>
+        <div>{rail.headingNode}</div>
         {rail.viewAuctionHref ? (
           <TextLink Link={Link} href={rail.viewAuctionHref} chevron>
             View auction
@@ -137,6 +128,7 @@ export function LotMoreFromRail({
                         // alt: inside a card whose title link names the lot
                         alt=""
                         objectFit="contain"
+                        preview={c.preview}
                         label="Lot artwork"
                         sizes="200px"
                       />
@@ -171,6 +163,7 @@ export function LotMoreFromRail({
                         }}
                       />
                     }
+                    meta={c.saleName}
                     subtitle={
                       <p className="m-0 text-xs text-on-surface-variant">
                         {c.artistName ? `${c.artistName} \u00B7 ` : null}
@@ -211,6 +204,7 @@ export function LotMoreFromRail({
                           src={c.imageUrl}
                           alt={c.imageAlt}
                           objectFit="cover"
+                          preview={c.preview}
                           label="Lot artwork"
                           className="size-full"
                           imgClassName="size-full object-cover lax-card-zoom"
@@ -227,6 +221,7 @@ export function LotMoreFromRail({
                     <p className="text-sm font-bold leading-4 text-warning-on-surface">
                       {c.lotNumber != null ? `Lot ${c.lotNumber}` : "Lot"}
                     </p>
+                    {c.saleName}
                     <div>
                       <p className="text-sm font-semibold leading-5 text-on-surface underline-offset-2 group-hover:underline">
                         {c.title}

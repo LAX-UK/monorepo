@@ -65,6 +65,20 @@ export function attachAdminUsersDirectoryRoutes(
     },
   );
 
+  // The overview's LAX Auctions strip. Same access as the list whose counts it repeats.
+  platform.get("/clients/lax-auctions-summary", requireUsersDirectory, async (c) => {
+    const data = await container.admin.laxAuctionsSummary.getSummary();
+    c.header("Cache-Control", "private, no-store");
+    return c.json({ data });
+  });
+
+  // The light read for screens that only need the start date: no counts are run.
+  platform.get("/clients/lax-auctions-recording", requireUsersDirectory, (c) => {
+    const data = container.admin.laxAuctionsSummary.getRecording();
+    c.header("Cache-Control", "private, no-store");
+    return c.json({ data });
+  });
+
   platform.get(
     "/users/lookup",
     requireUsersDirectory,
@@ -105,7 +119,15 @@ export function attachAdminUsersDirectoryRoutes(
       const actorStaff = c.get("userStaffRoles") as StaffRoles | undefined;
       const row = await container.admin.users.getById(actorRole, actorStaff, userId);
       if (!row) return c.json({ error: "Not found" }, 404);
-      return c.json({ data: row });
+      // Same gate as the route (client.read or platform.admin.full): the client page's LAX
+      // Auctions section needs the start date without reading the directory-wide summary.
+      const recording = container.admin.laxAuctionsSummary.getRecording();
+      return c.json({
+        data: {
+          ...row,
+          laxAuctionsRecordedFrom: recording.recordingStarted ? recording.recordedFrom : null,
+        },
+      });
     },
   );
 

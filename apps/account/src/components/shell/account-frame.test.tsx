@@ -84,7 +84,7 @@ describe("AccountFrame signed in", () => {
   const html = render(true);
 
   it("shows the product bar with Account as the current product", () => {
-    expect(html).toContain('aria-label="LAX family"');
+    expect(html).toContain('aria-label="lax family"');
     for (const label of ["lax art", "lax shop", "lax bid", "lax account"]) {
       expect(html).toContain(label);
     }

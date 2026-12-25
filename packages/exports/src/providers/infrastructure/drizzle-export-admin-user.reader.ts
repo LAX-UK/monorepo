@@ -1,9 +1,10 @@
 import type { Database } from "@auction/db";
-import { bidIdentityDirectory, bidUserProfile } from "@auction/db/schema";
+import { bidIdentityDirectory, bidUserProfile, laxAuctionsUse } from "@auction/db/schema";
 import {
   adminUserListSelect,
   buildAdminUserListOrderBy,
   buildAdminUserListWhere,
+  laxAuctionsUseJoin,
   mapAdminUserListRow,
 } from "@auction/persistence/repositories";
 import { count, eq } from "drizzle-orm";
@@ -22,7 +23,8 @@ export class DrizzleExportAdminUserReader implements Pick<IAdminUserReader, "lis
     const countQuery = this.db
       .select({ n: count() })
       .from(bidIdentityDirectory)
-      .leftJoin(bidUserProfile, eq(bidUserProfile.userId, bidIdentityDirectory.subjectId));
+      .leftJoin(bidUserProfile, eq(bidUserProfile.userId, bidIdentityDirectory.subjectId))
+      .leftJoin(laxAuctionsUse, laxAuctionsUseJoin);
     const [countRow] = whereClause ? await countQuery.where(whereClause) : await countQuery;
 
     const orderBy = buildAdminUserListOrderBy(filter.sort);
@@ -30,6 +32,7 @@ export class DrizzleExportAdminUserReader implements Pick<IAdminUserReader, "lis
       .select(adminUserListSelect)
       .from(bidIdentityDirectory)
       .leftJoin(bidUserProfile, eq(bidUserProfile.userId, bidIdentityDirectory.subjectId))
+      .leftJoin(laxAuctionsUse, laxAuctionsUseJoin)
       .orderBy(orderBy)
       .limit(filter.limit)
       .offset(filter.offset);

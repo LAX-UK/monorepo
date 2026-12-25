@@ -24,6 +24,7 @@ type BlockedCaptureDeps = Pick<
   | "domainEventSink"
   | "paymentRefunds"
   | "paymentEligibility"
+  | "checkoutOrchestratorDeps"
 >;
 
 type Outcome = Result<void, AuthzError | PaymentProviderError>;
@@ -65,6 +66,16 @@ function reinstateRefusal(block: PaymentCaptureBlock): AuthzError {
     "Cannot reinstate: the payer's account cannot pay yet. Resolve that first, or refund the payment.",
     409,
     { code: "payment_release_blocked_account" },
+  );
+}
+
+function moneyAppliedRefusal(): AuthzError {
+  return new AuthzError(
+    "This money now pays the new invoice. Check that the refund shows on that invoice.",
+    409,
+    {
+      code: "blocked_capture_money_applied",
+    },
   );
 }
 
@@ -174,8 +185,20 @@ export async function refundBlockedCapture(
   const refundedPence =
     blocked.amountCents > 0 ? blocked.amountCents : gbpAmountToPence(payment.amount);
 
+  // After a re-invoice the money pays the new invoice: refunding the charge from here would take
+  // it back from a paid invoice. It is refunded from that invoice instead. Asked under the
+  // payment's lock, so a re-invoice applying the money cannot slip in unseen; the lock is let go
+  // before Stripe is called.
+  const appliedBeforeStripe = await transactionRunner.runInTransaction(async (tx) => {
+    await paymentRefunds.lockPaymentInTransaction(tx, paymentId);
+    return deps.payments.isBlockedMoneyAppliedInTransaction(tx, paymentId, chargeId);
+  });
+  if (appliedBeforeStripe) return err(moneyAppliedRefusal());
+
   let stripeRefundId: string | null = null;
   try {
+    // Stripe's idempotency key is built from the charge, this payment and the amount, so a retry
+    // of the same refund is the same refund.
     const outcome = await deps.stripePayments.createRefund({
       chargeId,
       amount: refundedPence,
@@ -187,9 +210,17 @@ export async function refundBlockedCapture(
     return err(paymentProviderErrorFromUnknown(e));
   }
 
+  let appliedMeanwhile = false;
   try {
     await transactionRunner.runInTransaction(async (tx) => {
       await paymentRefunds.lockPaymentInTransaction(tx, paymentId);
+      // A re-invoice may have applied the money since the check above. Nothing is recorded on
+      // this closed payment then: the charge.refunded webhook records the refund on the payment
+      // that holds the charge.
+      if (await deps.payments.isBlockedMoneyAppliedInTransaction(tx, paymentId, chargeId)) {
+        appliedMeanwhile = true;
+        return;
+      }
       const refunded = await deps.payments.applyRefundedFromCancelledInTransaction(
         tx,
         paymentId,
@@ -235,6 +266,34 @@ export async function refundBlockedCapture(
       new PaymentProviderError(
         "Stripe refund succeeded but the ledger update failed. Reconcile manually.",
         500,
+      ),
+    );
+  }
+  if (appliedMeanwhile) {
+    recordMoneyPathEvent("blocked_capture_refund_after_reinvoice");
+    console.error(
+      JSON.stringify({
+        msg: "blocked_capture_refund_after_reinvoice",
+        paymentId,
+        stripeRefundId,
+        chargeId,
+        amountPence: refundedPence,
+      }),
+    );
+    deps.checkoutOrchestratorDeps?.errorReporter?.report({
+      message:
+        "A refund of the money taken on a closed payment was sent to Stripe after a re-invoice applied that money to the new invoice. The charge.refunded webhook records the refund on the new invoice, with the seller's clawback, once it is handled. Check that the refund shows on that invoice.",
+      status: 409,
+      code: "blocked_capture_refund_after_reinvoice",
+      severity: "error",
+      cause: new Error(
+        JSON.stringify({ paymentId, stripeRefundId, chargeId, amountPence: refundedPence }),
+      ),
+    });
+    return err(
+      new PaymentProviderError(
+        "This money was applied to the new invoice while the refund was being sent, and Stripe has been asked to refund it. Check that the refund shows on the new invoice.",
+        409,
       ),
     );
   }

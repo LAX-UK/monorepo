@@ -54,7 +54,7 @@ export function createShopSellingGateway(deps: {
     init: { method: "GET" | "POST"; body?: unknown },
     signal: AbortSignal,
   ): Promise<Response> {
-    const token = await deps.tokens.tokenFor(handle, SHOP_RESOURCE, scope);
+    const token = await deps.tokens.tokenFor(handle, SHOP_RESOURCE, { scope });
     return fetchImpl(`${deps.apiUrl}${path}`, {
       method: init.method,
       headers: {

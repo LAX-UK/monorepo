@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { coercedBidMoneyAmount, largeBidConfirmationField } from "./bid-amount.js";
 
 export const PADDLE_NUMBER_MIN = 100;
 /** Five digits, what a paddle card and the room's paper sheets hold. The database enforces it too. */
@@ -48,8 +49,9 @@ export const adminPaddlePlaceBidBodySchema = z.object({
   saleId: z.string().uuid(),
   lotId: z.string().uuid(),
   paddleNumber: paddleNumberSchema,
-  amount: z.coerce.number().finite().positive().max(1e12),
-  maxAutoBidAmount: z.coerce.number().finite().positive().max(1e12).optional(),
+  amount: coercedBidMoneyAmount,
+  maxAutoBidAmount: coercedBidMoneyAmount.optional(),
+  largeBidConfirmation: largeBidConfirmationField,
   idempotencyKey: staffBidIdempotencyKeySchema.optional(),
 });
 

@@ -46,6 +46,29 @@ const purchase = (patch: Partial<NonNullable<ReturnType<typeof edition>["purchas
 };
 
 describe("buildShopPortfolioItems: editions", () => {
+  it("carries the picture's small preview and colour, and leaves out a preview that is too large", () => {
+    const small = `data:image/jpeg;base64,${"A".repeat(400)}`;
+    const large = `data:image/jpeg;base64,${"A".repeat(3000)}`;
+    const [withSmall] = itemsFor({
+      editions: [edition({ work: work({ imageBlurDataUrl: small, imageDominantHex: "#a1b2c3" }) })],
+      orders: [order()],
+    });
+    expect(withSmall).toMatchObject({ imageBlur: small, imagePlate: "#a1b2c3" });
+
+    const [withLarge] = itemsFor({
+      editions: [edition({ work: work({ imageBlurDataUrl: large, imageDominantHex: "#a1b2c3" }) })],
+      orders: [order()],
+    });
+    expect(withLarge && "imageBlur" in withLarge).toBe(false);
+    expect(withLarge).toMatchObject({ imagePlate: "#a1b2c3" });
+  });
+
+  it("carries neither for a work with nothing stored, so an older reader sees the same item", () => {
+    const [item] = itemsFor({ editions: [edition()], orders: [order()] });
+    expect(item && "imageBlur" in item).toBe(false);
+    expect(item && "imagePlate" in item).toBe(false);
+  });
+
   it("presents a delivered edition as owned with price and shipping lines", () => {
     const [item] = itemsFor({ editions: [edition()], orders: [order()] });
     expect(item).toMatchObject({

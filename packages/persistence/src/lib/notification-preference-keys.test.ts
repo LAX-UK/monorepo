@@ -1,6 +1,8 @@
+import { EMAIL_NOT_SENT_PREFERENCES } from "@auction/domain";
 import { describe, expect, it } from "vitest";
 import {
   emailPreferenceKey,
+  emailPreferenceKeysWithoutTemplate,
   inAppPreferenceKey,
   notificationTypeToTemplate,
   pushPreferenceKey,
@@ -37,6 +39,7 @@ const NOTIFICATION_TYPES = [
   "delivery_quote_declined",
   "payout_problem",
   "bid_refused_limit",
+  "bid_amount_capped",
   "access_requested",
   "access_request_decided",
   "watchlist_reminder",
@@ -86,7 +89,7 @@ const EXPECTED: Record<(typeof NOTIFICATION_TYPES)[number], ExpectedRow> = {
     whatsapp: "endingSoonWhatsapp",
     inApp: "endingSoonInApp",
     push: "endingSoonPush",
-    template: null,
+    template: "lot-closing-soon",
   },
   watchlist_starting: {
     email: "watchlistEmail",
@@ -100,7 +103,7 @@ const EXPECTED: Record<(typeof NOTIFICATION_TYPES)[number], ExpectedRow> = {
     whatsapp: "endingSoonWhatsapp",
     inApp: "endingSoonInApp",
     push: "endingSoonPush",
-    template: null,
+    template: "lot-closing-soon",
   },
   payment_received: {
     email: "paymentEmail",
@@ -214,6 +217,13 @@ const EXPECTED: Record<(typeof NOTIFICATION_TYPES)[number], ExpectedRow> = {
     push: null,
     template: null,
   },
+  bid_amount_capped: {
+    email: null,
+    whatsapp: null,
+    inApp: "outbidInApp",
+    push: null,
+    template: null,
+  },
   lot_ended_seller: {
     email: "lotEndedSellerEmail",
     whatsapp: "lotEndedSellerWhatsapp",
@@ -316,5 +326,15 @@ describe("notification-preference-keys", () => {
     expect(inAppPreferenceKey("not_a_real_type")).toBeNull();
     expect(pushPreferenceKey("not_a_real_type")).toBeNull();
     expect(notificationTypeToTemplate("not_a_real_type")).toBeNull();
+  });
+});
+
+describe("email switches with no email behind them", () => {
+  it("are exactly the lost email: closing soon is sent", () => {
+    expect(emailPreferenceKeysWithoutTemplate()).toEqual(["lostEmail"]);
+  });
+
+  it("match the list settings use to say Not sent by email", () => {
+    expect([...EMAIL_NOT_SENT_PREFERENCES].sort()).toEqual(emailPreferenceKeysWithoutTemplate());
   });
 });

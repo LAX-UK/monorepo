@@ -11,7 +11,7 @@ import { Suspense } from "react";
 
 export const metadata: Metadata = metadataForPrivate(
   "Organisation onboarding",
-  "Set up your organisation to consign with LAX.",
+  "Set up your organisation to consign with lax.",
 );
 
 export default async function OrganisationOnboardingLayout({ children }: { children: ReactNode }) {
@@ -31,7 +31,7 @@ export default async function OrganisationOnboardingLayout({ children }: { child
     <main id="main-content" className="min-h-screen bg-surface">
       <div className="border-b border-border-hairline bg-surface-container-low/40 py-4 lg:py-6">
         <div className="container mx-auto max-w-6xl px-4">
-          <h1 className="text-2xl font-semibold text-on-surface lg:text-3xl">Submit to LAX</h1>
+          <h1 className="text-2xl font-semibold text-on-surface lg:text-3xl">Submit to lax</h1>
           <p className="mt-2 max-w-2xl text-sm text-on-surface-variant">
             Set up your gallery, dealer, or estate. Progress is saved — use{" "}
             <strong className="text-on-surface">Finish later</strong> to return to your{" "}

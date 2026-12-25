@@ -25,7 +25,7 @@ const PARTY_KIND_LABELS: Record<string, string> = {
   artist: "Artist",
   broker: "Broker",
   marketplace: "Marketplace",
-  lax: "LAX",
+  lax: "lax",
 };
 
 export function partyKindLabel(kind: string): string {

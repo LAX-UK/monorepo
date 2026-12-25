@@ -146,12 +146,22 @@ export const sale = pgTable(
       .notNull()
       .references(() => legalEntity.id, { onDelete: "restrict" }),
     venueId: uuid("venue_id").references(() => venue.id, { onDelete: "set null" }),
+    /**
+     * Highest amount a bid or maximum on any lot in this sale may commit to (migration 0449). Null
+     * uses the platform default. A lot's own ceiling wins; an override only raises, never above the
+     * technical maximum.
+     */
+    bidCeiling: numeric("bid_ceiling", { precision: 18, scale: 2 }),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
     deletedByUserId: text("deleted_by_user_id").references(() => user.id, { onDelete: "set null" }),
   },
   (table) => [
+    check(
+      "sale_bid_ceiling_range_check",
+      sql`${table.bidCeiling} IS NULL OR (${table.bidCeiling} > 0 AND ${table.bidCeiling} <= 1000000000.00)`,
+    ),
     index("sale_status_end_time_idx").on(table.status, table.endTime),
     index("sale_created_by_legal_entity_id_idx").on(table.createdByLegalEntityId),
     index("sale_venue_id_idx").on(table.venueId),

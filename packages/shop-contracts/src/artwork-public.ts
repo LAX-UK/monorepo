@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { Type } from "@sinclair/typebox";
 import { PublicSeoFieldsProperties } from "./seo-fields.js";
 
@@ -46,11 +47,23 @@ export const PublicArtworkRaritySchema = Type.Union([
   Type.Literal("open_edition"),
 ]);
 
+/** A picture's stored preview; optional so storefronts parse a response from an older shop-api. */
+const ImageBlurDataUrlSchema = Type.Optional(Type.Union([Type.String(), Type.Null()]));
+/** A picture's main colour as `#rrggbb`; optional like the preview. */
+const ImagePlateSchema = Type.Optional(
+  Type.Union([Type.String({ pattern: "^#[0-9a-f]{6}$" }), Type.Null()]),
+);
+
 export const PublicArtworkImageSchema = Type.Object({
   url: Type.String({ minLength: 1, maxLength: 2048 }),
   alt: Type.Union([Type.String({ maxLength: 500 }), Type.Null()]),
   caption: Type.Union([Type.String({ maxLength: 1000 }), Type.Null()]),
   blurDataUrl: Type.Union([Type.String(), Type.Null()]),
+  /**
+   * The picture's main colour as `#rrggbb`, drawn under it while it loads when there is no
+   * preview. Optional so storefronts parse a response from an older shop-api.
+   */
+  dominantHex: ImagePlateSchema,
 });
 
 export const PublicArtworkSummarySchema = Type.Object(
@@ -60,6 +73,13 @@ export const PublicArtworkSummarySchema = Type.Object(
     artistName: Type.String({ minLength: 1 }),
     artistSlug: Type.String({ minLength: 1 }),
     imageUrl: Type.Union([Type.String({ minLength: 1, maxLength: 2048 }), Type.Null()]),
+    /**
+     * The picture's stored preview, an inline image under 1 KB, drawn under the picture while it
+     * loads. Null when it is larger or not stored. Optional so storefronts parse an older shop-api.
+     */
+    imageBlurDataUrl: ImageBlurDataUrlSchema,
+    /** The picture's main colour as `#rrggbb`; drawn when there is no preview. Optional like the preview. */
+    imagePlate: ImagePlateSchema,
     saleState: PublicArtworkSaleStateSchema,
     dimensions: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     // 0215 fields stay optional so storefronts parse responses from an older shop-api.
@@ -332,6 +352,12 @@ export const PublicArtworkDetailSchema = Type.Object(
     artistSlug: Type.String({ minLength: 1 }),
     description: Type.Union([Type.String(), Type.Null()]),
     imageUrl: Type.Union([Type.String({ minLength: 1, maxLength: 2048 }), Type.Null()]),
+    /**
+     * The card's preview and main colour for `imageUrl`, sent only when `images` is empty (an older
+     * work with no gallery rows): the stage then has no image of its own to take them from.
+     */
+    imageBlurDataUrl: ImageBlurDataUrlSchema,
+    imagePlate: ImagePlateSchema,
     // 0215 fields stay optional so storefronts parse responses from an older shop-api.
     images: Type.Optional(Type.Array(PublicArtworkImageSchema)),
     saleState: PublicArtworkSaleStateSchema,

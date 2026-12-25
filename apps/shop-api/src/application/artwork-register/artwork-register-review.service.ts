@@ -139,7 +139,7 @@ function consignorChoices(
 ): NonNullable<AdminRegisterAllList["consignors"]> {
   return [
     { value: REGISTER_CONSIGNOR_NONE, label: "Not set", count: counts.none },
-    { value: REGISTER_CONSIGNOR_LAX, label: "LAX owns this work", count: counts.lax },
+    { value: REGISTER_CONSIGNOR_LAX, label: "lax owns this work", count: counts.lax },
     ...counts.clients.map((client) => ({
       value: client.partyId,
       label: client.displayName,

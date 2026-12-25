@@ -8,7 +8,7 @@ export function KbdHint({ className, children, ...rest }: KbdHintProps) {
   return (
     <kbd
       className={cn(
-        "pointer-coarse:hidden rounded border border-lax-control-edge bg-transparent px-1.5 py-0.5 font-mono text-xs font-medium text-lax-fg transition-colors duration-300 motion-reduce:transition-none dark:border-outline-variant/50 dark:text-on-surface sm:inline",
+        "pointer-coarse:hidden rounded border border-lax-control-edge bg-transparent px-1.5 py-0.5 font-mono text-xs font-medium text-lax-fg transition-colors motion-reduce:transition-none dark:border-outline-variant/50 dark:text-on-surface sm:inline",
         className,
       )}
       {...rest}

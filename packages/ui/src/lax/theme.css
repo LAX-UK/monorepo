@@ -16,6 +16,7 @@
  */
 
 @import "./motion.css";
+@import "./bottom-sheet.css";
 @import "./skeleton.css";
 @import "./live-dot.css";
 @import "./hover-press.css";

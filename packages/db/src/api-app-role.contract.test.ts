@@ -5,7 +5,10 @@ import {
   API_ACCOUNTING_RELEASE_COLUMNS,
   API_ACCOUNTING_REQUEUE_COLUMNS,
   API_ACCOUNTING_SETTING_TABLES,
+  API_BID_BIDDING_SETTING_TABLES,
   API_DENY_TABLES,
+  API_DIRECT_BANK_REFUND_TABLES,
+  API_DIRECT_BANK_REFUND_UPDATE_COLUMNS,
   API_PAYOUT_COLUMN_UPDATE_TABLES,
   API_PAYOUT_FREE_UPDATE_TABLES,
   API_PAYOUT_RECORD_TABLES,
@@ -20,6 +23,7 @@ import {
   API_ZOHO_BOOKS_INSERT_COLUMNS,
   API_ZOHO_BOOKS_SELECT_COLUMNS,
   API_ZOHO_BOOKS_UPDATE_COLUMNS,
+  BID_LARGE_CONFIRMATION_USE_TABLES,
   FINANCE_SETTING_READ_TABLES,
   LAX_AUCTIONS_USE_TABLES,
   SELLER_TERMS_INSERT_SELECT_TABLES,
@@ -968,6 +972,46 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
     });
   });
 
+  it("adds and reads direct bank refunds, updates only their approval and recording columns, and never deletes", async () => {
+    await withApiClient(async (client) => {
+      const rows = await readTablePrivileges(client, API_DIRECT_BANK_REFUND_TABLES, [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+      ]);
+      expectTablePrivileges(rows, (row) => ["SELECT", "INSERT"].includes(row.privilege));
+      const columns = await client.query<{ column_name: string; allowed: boolean }>(
+        `select column_name,
+                has_column_privilege(current_user, 'public.direct_bank_refund', column_name, 'UPDATE') as allowed
+           from information_schema.columns
+          where table_schema = 'public' and table_name = 'direct_bank_refund'`,
+      );
+      for (const column of columns.rows) {
+        expect(column.allowed, column.column_name).toBe(
+          (API_DIRECT_BANK_REFUND_UPDATE_COLUMNS as readonly string[]).includes(column.column_name),
+        );
+      }
+    });
+  });
+
+  it("reads and updates the bidding settings, only adds and reads used confirmation tokens, and deletes neither", async () => {
+    await withApiClient(async (client) => {
+      const privileges = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"];
+      const settings = await readTablePrivileges(
+        client,
+        API_BID_BIDDING_SETTING_TABLES,
+        privileges,
+      );
+      expectTablePrivileges(settings, (row) =>
+        ["SELECT", "INSERT", "UPDATE"].includes(row.privilege),
+      );
+      const uses = await readTablePrivileges(client, BID_LARGE_CONFIRMATION_USE_TABLES, privileges);
+      expectTablePrivileges(uses, (row) => ["SELECT", "INSERT"].includes(row.privilege));
+    });
+  });
+
   it("records and reads LAX Auctions use, and never deletes or truncates it", async () => {
     await withApiClient(async (client) => {
       const rows = await readTablePrivileges(client, LAX_AUCTIONS_USE_TABLES, [
@@ -1122,6 +1166,17 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
       const rows = await readTablePrivileges(
         client,
         ["stripe_refund_reversal"],
+        ["SELECT", "INSERT", "UPDATE", "DELETE"],
+      );
+      expectTablePrivileges(rows, (row) => ["SELECT", "INSERT"].includes(row.privilege));
+    });
+  });
+
+  it("appends the closing-soon email record and reads it, never changing or removing a row", async () => {
+    await withApiClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        ["closing_soon_email_lot"],
         ["SELECT", "INSERT", "UPDATE", "DELETE"],
       );
       expectTablePrivileges(rows, (row) => ["SELECT", "INSERT"].includes(row.privilege));

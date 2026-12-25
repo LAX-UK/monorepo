@@ -1,6 +1,6 @@
 import type { Sale } from "@auction/types";
 import { describe, expect, it } from "vitest";
-import { calendarDeliveryLabel } from "./marketing/sales-calendar-params";
+import { calendarDeliveryLabel } from "./marketing/sales-calendar-active-chips";
 import { saleMarketingLocationLabel } from "./sale-location-label";
 import {
   getOnlineCloseStepDescription,

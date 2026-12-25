@@ -305,7 +305,10 @@ export function createApp(container: Container, env: Env, authenticator: IAuthen
     .route("/", createSaleroomDisplayRoutes(container))
     .route("/sales", createSaleDocumentRoutes(container, authenticator))
     .route("/bids", createBidRoutes(container, authenticator, requireAccountOnboarding))
-    .route("/users", createUserRoutes(container, authenticator))
+    .route(
+      "/users",
+      createUserRoutes(container, authenticator, container.portfolioReadAuthenticator),
+    )
     .route("/users", createActingContextUserRoutes(container, authenticator))
     .route("/legal-entities", createLegalEntityPayoutStatementRoutes(container, authenticator))
     .route("/legal-entities", createLegalEntityMemberRoutes(container, authenticator))

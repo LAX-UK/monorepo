@@ -1,7 +1,7 @@
 /**
  * New money stops while Zoho says an artwork is Sold or Reserved and LAX still has it for sale.
  * One guard covers every path that takes money or accepts an offer: lax art checkout, and the
- * re-offer Send and Accept steps. Live bidding mid-sale is not touched.
+ * re-offer Send and Accept steps and a new invoice after a credit note. Live bidding mid-sale is not touched.
  */
 
 import type { RegisterLink } from "./offer-lock.js";
@@ -13,7 +13,12 @@ export const MONEY_PAUSED_BUYER_MESSAGE = "This artwork is no longer available t
 export const MONEY_PAUSED_STAFF_MESSAGE =
   "Zoho says this artwork is Sold or Reserved. New payments and acceptances are paused until staff decide.";
 
-export const MONEY_PAUSE_ACTIONS = ["checkout", "reoffer_send", "reoffer_accept"] as const;
+export const MONEY_PAUSE_ACTIONS = [
+  "checkout",
+  "reoffer_send",
+  "reoffer_accept",
+  "reinvoice",
+] as const;
 export type MoneyPauseAction = (typeof MONEY_PAUSE_ACTIONS)[number];
 
 /**

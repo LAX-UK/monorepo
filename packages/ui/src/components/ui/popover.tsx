@@ -3,11 +3,13 @@
 import { Popover as PopoverPrimitive } from "radix-ui";
 import type * as React from "react";
 
+import { usePopoverPortal } from "../../lib/portal-container.js";
 import { cn } from "../../lib/utils.js";
 import { InertOutside } from "./inert-outside.js";
 
-function Popover({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+function Popover({ modal, ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
+  const portal = usePopoverPortal();
+  return <PopoverPrimitive.Root data-slot="popover" modal={modal ?? portal.modal} {...props} />;
 }
 
 function PopoverTrigger({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
@@ -21,8 +23,10 @@ function PopoverContent({
   children,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+  const { container, ready } = usePopoverPortal();
+  if (!ready) return null;
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal {...(container ? { container } : {})}>
       <PopoverPrimitive.Content
         data-slot="popover-content"
         data-lax-motion="float"

@@ -17,7 +17,7 @@ const LOT: HomeLotCard = {
   title: "Flow Field No. 7",
   imageAlt: "Flow Field No. 7, by A. Painter.",
   artistName: "A. Painter",
-  imageUrl: "/demo/flow-field-no-7.jpg",
+  image: { src: "/demo/flow-field-no-7.jpg" },
   displayStyle: "wall",
   watchable: true,
   status: "scheduled",

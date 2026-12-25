@@ -32,7 +32,7 @@ describe("home card, from the page's viewer read", () => {
     href: "/lot/x/l1",
     title: "Screenprint",
     artistName: "A. Painter",
-    imageUrl: null,
+    image: { src: null },
     displayStyle: "wall",
     watchable: true,
     status: "active",

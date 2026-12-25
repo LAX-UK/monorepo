@@ -58,6 +58,8 @@ function SingleRow({ row, imageOrigins }: { row: HoldingRowVm; imageOrigins: rea
         <div className="flex items-center gap-3">
           <WorkThumbnail
             src={safeImageUrl(row.item.image, imageOrigins)}
+            blurDataURL={row.item.imageBlur}
+            plate={row.item.imagePlate}
             className="size-12 shrink-0"
           />
           <div className="min-w-0">
@@ -123,6 +125,8 @@ function SingleCard({ row, imageOrigins }: { row: HoldingRowVm; imageOrigins: re
     <li className="flex gap-3 rounded-lax-card border border-border-hairline bg-surface p-4">
       <WorkThumbnail
         src={safeImageUrl(row.item.image, imageOrigins)}
+        blurDataURL={row.item.imageBlur}
+        plate={row.item.imagePlate}
         className="size-16 shrink-0"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-2">

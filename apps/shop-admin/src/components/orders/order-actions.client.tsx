@@ -384,10 +384,10 @@ export function FailedRefundActions({
         variant="secondary"
         requires="refund.write"
         icon={<HandCoins aria-hidden />}
-        aria-label={`Mark refund of ${formatGbp(amountPence)} as refunded outside LAX`}
+        aria-label={`Mark refund of ${formatGbp(amountPence)} as refunded outside lax`}
         onClick={() => setSettling(true)}
       >
-        Mark as refunded outside LAX
+        Mark as refunded outside lax
       </StaffButton>
       <StaffButton
         size="sm"

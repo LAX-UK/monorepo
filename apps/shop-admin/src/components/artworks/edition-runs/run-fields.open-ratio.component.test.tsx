@@ -88,33 +88,33 @@ describe("open edition: who holds new prints", () => {
     expect(screen.getByRole("group", { name: /Who holds new prints/ })).toBeInTheDocument();
     expect(ratioInput(/^Buyer of the original/)).toHaveValue("10");
     expect(ratioInput(/^Artist$/)).toHaveValue("10");
-    expect(ratioInput(/^LAX$/)).toHaveValue("4");
+    expect(ratioInput(/^lax$/)).toHaveValue("4");
     expect(screen.getByText("Per 24 prints")).toBeInTheDocument();
-    expect(screen.getByText("No linked original: LAX holds these prints")).toBeInTheDocument();
+    expect(screen.getByText("No linked original: lax holds these prints")).toBeInTheDocument();
   });
 
   it("says the buyer's part is held until the original sells, then that it is theirs", () => {
     const values = { ...withTemplate(emptyRunForm(), "open"), firstBatchText: "20" };
     const { unmount } = render(<Harness initial={values} linkedToOriginal />);
-    expect(screen.getByText("Held by LAX until the original sells")).toBeInTheDocument();
+    expect(screen.getByText("Held by lax until the original sells")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "20 prints: 9 buyer of the original (held by LAX until the original sells), 8 artist, 3 LAX. Stock references OE-0001 to OE-0020.",
+        "20 prints: 9 buyer of the original (held by lax until the original sells), 8 artist, 3 lax. Stock references OE-0001 to OE-0020.",
       ),
     ).toBeInTheDocument();
     unmount();
     render(<Harness initial={values} linkedToOriginal collectorKnown />);
-    expect(screen.queryByText("Held by LAX until the original sells")).toBeNull();
+    expect(screen.queryByText("Held by lax until the original sells")).toBeNull();
     expect(
       screen.getByText(
-        "20 prints: 9 buyer of the original, 8 artist, 3 LAX. Stock references OE-0001 to OE-0020.",
+        "20 prints: 9 buyer of the original, 8 artist, 3 lax. Stock references OE-0001 to OE-0020.",
       ),
     ).toBeInTheDocument();
   });
 
   it("shows the ratio's error beside the rows and keeps the total live", () => {
     render(<Harness initial={withTemplate(emptyRunForm(), "open")} linkedToOriginal showErrors />);
-    for (const owner of [/^Buyer of the original/, /^Artist$/, /^LAX$/]) {
+    for (const owner of [/^Buyer of the original/, /^Artist$/, /^lax$/]) {
       fireEvent.change(ratioInput(owner), { target: { value: "0" } });
     }
     expect(screen.getByText("The ratio needs at least 1 print in total")).toBeInTheDocument();
@@ -130,16 +130,16 @@ describe("open edition: who holds new prints", () => {
     render(<Harness initial={migrated} linkedToOriginal editing />);
     expect(ratioInput(/^Buyer of the original/)).toHaveValue("0");
     expect(ratioInput(/^Artist$/)).toHaveValue("50");
-    expect(ratioInput(/^LAX$/)).toHaveValue("50");
+    expect(ratioInput(/^lax$/)).toHaveValue("50");
     expect(
       screen.getByText("The buyer of the original gets no prints from new batches"),
     ).toBeInTheDocument();
     // Nothing is held for a part of 0, so the row says nothing about holding.
-    expect(screen.queryByText("Held by LAX until the original sells")).toBeNull();
+    expect(screen.queryByText("Held by lax until the original sells")).toBeNull();
     fireEvent.change(ratioInput(/^Buyer of the original/), { target: { value: "10" } });
     expect(
       screen.queryByText("The buyer of the original gets no prints from new batches"),
     ).toBeNull();
-    expect(screen.getByText("Held by LAX until the original sells")).toBeInTheDocument();
+    expect(screen.getByText("Held by lax until the original sells")).toBeInTheDocument();
   });
 });

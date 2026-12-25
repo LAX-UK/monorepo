@@ -44,7 +44,7 @@ const SENTENCE_START: Record<BadgeState, RegExp> = {
     String.raw`^Waiting to send the latest change\.( Tries again at ${TIME} \(attempt \d+\)\.)?$`,
   ),
   failed: /^Zoho refused the last change.*Staff in Failed jobs can fix and replay it\.$/,
-  dry_run: /^LAX worked out what it would send and wrote nothing to Zoho\.$/,
+  dry_run: /^lax worked out what it would send and wrote nothing to Zoho\.$/,
 };
 
 export function badgeName(state: BadgeState): string {

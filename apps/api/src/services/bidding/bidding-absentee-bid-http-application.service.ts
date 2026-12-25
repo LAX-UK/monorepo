@@ -31,6 +31,7 @@ export class BiddingAbsenteeBidHttpApplicationService
     bodyLegalEntityId?: string | undefined;
     memberRole?: LegalEntityMemberRole | undefined;
     maxAmount: number;
+    largeBidConfirmation?: string | undefined;
     idempotencyKey?: string | undefined;
   }): Promise<BiddingRouteOutcome<ScheduledMaximumResult>> {
     const entity = resolveActingBuyerLegalEntity({
@@ -45,6 +46,7 @@ export class BiddingAbsenteeBidHttpApplicationService
       buyerLegalEntityId: entity.value,
       memberRole: input.memberRole,
       maxAmount: input.maxAmount,
+      ...(input.largeBidConfirmation ? { largeBidConfirmation: input.largeBidConfirmation } : {}),
       idempotencyKey: input.idempotencyKey,
     });
     const outcome = biddingRouteFromServiceResult(result, 201);

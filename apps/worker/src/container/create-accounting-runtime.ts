@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { TargetMode } from "@auction/accounting-domain";
-import { BOOKS_ORGANISATIONS } from "@auction/accounting-zoho-books";
+import { booksOrganisationsFor } from "@auction/accounting-zoho-books";
 import type { createDb } from "@auction/db";
 import type { IEmailService } from "@auction/email";
 import {
@@ -23,6 +23,7 @@ import type { WorkerEnv } from "../env.js";
 import { createAccountingAlertSink } from "../finance/accounting/accounting-alerts.js";
 import { ACCOUNTING_CRON_MONITORS } from "../finance/accounting/accounting-alerts.js";
 import { AccountingCreditNoteRefund } from "../finance/accounting/accounting-credit-note-refund.service.js";
+import { AccountingDirectBankRefund } from "../finance/accounting/accounting-direct-bank-refund.service.js";
 import { AccountingInvoiceCopy } from "../finance/accounting/accounting-invoice-copy.service.js";
 import { AccountingPayoutBillReconcile } from "../finance/accounting/accounting-payout-bill-reconcile.service.js";
 import { AccountingProjection } from "../finance/accounting/accounting-projection.service.js";
@@ -79,13 +80,17 @@ export function createAccountingRuntime(deps: {
   /** Where the status check's finance tasks are written (domain events, with their alert). */
   domainEventSink: IWorkerDomainEventSink;
 }): AccountingRuntime | undefined {
-  const adapters = createBooksAccountingAdapters(deps.env, BOOKS_ORGANISATIONS, {
-    redis: deps.redis,
-    tokenStore: new DrizzleZohoTokenStore(deps.db),
-    logger: {
-      log: (level, event, fields) => deps.log[level]({ ...fields, event }, event),
+  const adapters = createBooksAccountingAdapters(
+    deps.env,
+    booksOrganisationsFor(deps.env.APP_ENV),
+    {
+      redis: deps.redis,
+      tokenStore: new DrizzleZohoTokenStore(deps.db),
+      logger: {
+        log: (level, event, fields) => deps.log[level]({ ...fields, event }, event),
+      },
     },
-  });
+  );
   if (!adapters) return undefined;
   const repos = createAccountingRepositories(deps.db, { now: () => new Date() });
   // One sink for every accounting alert: logged, and sent to Sentry where the alert rules page.
@@ -194,6 +199,15 @@ export function createAccountingRuntime(deps: {
     }),
     creditNoteRefund: new AccountingCreditNoteRefund({
       refunds: repos.creditNoteRefunds,
+      settings: repos.settingReader,
+      portsByMode: Object.fromEntries(
+        Object.entries(adapters.byMode).map(([mode, ports]) => [mode, ports.creditNoteRefunds]),
+      ),
+      log: deps.log,
+      alerts,
+    }),
+    directBankRefund: new AccountingDirectBankRefund({
+      refunds: repos.directBankRefunds,
       settings: repos.settingReader,
       portsByMode: Object.fromEntries(
         Object.entries(adapters.byMode).map(([mode, ports]) => [mode, ports.creditNoteRefunds]),

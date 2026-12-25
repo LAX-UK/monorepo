@@ -82,7 +82,7 @@ const LINES: Record<string, (line: Line) => string> = {
   },
   payout_sent: ({ detail }) => {
     const amount = money(detail.netAmount);
-    return amount ? `LAX sent a payout of ${amount}` : "LAX sent a payout";
+    return amount ? `Payout of ${amount} sent by lax` : "Payout sent by lax";
   },
   bank_details_changed: ({ actor, detail }) => {
     const bank = text(detail.bank_name);

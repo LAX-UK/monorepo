@@ -25,6 +25,8 @@ export interface IAbsenteeBidService {
     memberRole?: LegalEntityMemberRole | undefined;
     maxAmount: number;
     idempotencyKey?: string | undefined;
+    /** The confirmation token sent back after a large maximum was flagged. */
+    largeBidConfirmation?: string | undefined;
   }): Promise<Result<ScheduledMaximumResult, AbsenteeBidServiceError>>;
   /** The maximums waiting on a lot that has not opened, highest first. For staff reads only. */
   listScheduledForLot(lotId: string): Promise<ScheduledMaximum[]>;

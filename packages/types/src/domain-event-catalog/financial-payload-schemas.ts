@@ -23,6 +23,22 @@ export const invoiceRaisedPayloadSchemaV1 = z.object({
 });
 
 /**
+ * Staff raised a new invoice for a sale whose invoice a credit note cancelled. Ids, the total and
+ * the staff member's reason: the credit note stays, the new invoice follows the credited one, and
+ * `invoice.raised` for the new invoice is written beside this event for the books.
+ */
+export const invoiceReinvoicedPayloadSchemaV1 = z.object({
+  creditedInvoiceId: z.string().uuid(),
+  newInvoiceId: z.string().uuid(),
+  lotId: z.string().uuid(),
+  buyerLegalEntityId: z.string().uuid(),
+  totalPence: z.number().int().positive(),
+  /** `reinvoice:<credited invoice>`: one new invoice per credited invoice. */
+  key: z.string().min(1),
+  reason: z.string().min(1).max(1000),
+});
+
+/**
  * A "Pay several" payment settled: the one charge arrived and every invoice in it was marked paid,
  * in the same transaction as this event. References only (no amounts, no names): the accounting
  * projection reads every amount from the stored group, payment and courier-quote rows, and checks

@@ -39,7 +39,6 @@ function build(
   const service = {
     list: vi.fn(async (request) => ({
       tab: request.tab,
-      organisation: request.organisation,
       rows: [],
       total: 0,
       reference: request.reference,
@@ -93,15 +92,12 @@ function tryAgain(app: AdminHono, key = "key-0001-try-again", id = DOC_ID) {
 }
 
 describe("GET /finance/accounting", () => {
-  it("passes the tab, company and page, and says whether the person may act", async () => {
+  it("passes the tab and page, and says whether the person may act", async () => {
     const { app, service } = build(["finance"]);
-    const res = await app.request(
-      "/finance/accounting?tab=failed&organisation=london_art_exchange&limit=20&offset=40",
-    );
+    const res = await app.request("/finance/accounting?tab=failed&limit=20&offset=40");
     expect(res.status).toBe(200);
     expect(service.list).toHaveBeenCalledWith({
       tab: "failed",
-      organisation: "london_art_exchange",
       reference: null,
       limit: 20,
       offset: 40,
@@ -110,12 +106,11 @@ describe("GET /finance/accounting", () => {
     expect((await read(res)).data).toMatchObject({ canAct: true, counts });
   });
 
-  it("defaults to Needs a person for both companies, 50 at a time", async () => {
+  it("defaults to Needs a person, 50 at a time", async () => {
     const { app, service } = build(["administrator"]);
     await app.request("/finance/accounting");
     expect(service.list).toHaveBeenCalledWith({
       tab: "needs_person",
-      organisation: null,
       reference: null,
       limit: 50,
       offset: 0,
@@ -132,10 +127,22 @@ describe("GET /finance/accounting", () => {
     );
   });
 
-  it("refuses an unknown tab or company, or a reference that is not one", async () => {
+  it("has no company parameter: asking for the other company changes nothing the service is given", async () => {
+    const { app, service } = build(["administrator"]);
+    const res = await app.request("/finance/accounting?organisation=london_art_exchange");
+    expect(res.status).toBe(200);
+    expect(service.list).toHaveBeenCalledWith({
+      tab: "needs_person",
+      reference: null,
+      limit: 50,
+      offset: 0,
+      canAct: true,
+    });
+  });
+
+  it("refuses an unknown tab, or a reference that is not one", async () => {
     const { app, service } = build();
     expect((await app.request("/finance/accounting?tab=cancelled")).status).toBe(400);
-    expect((await app.request("/finance/accounting?organisation=bid")).status).toBe(400);
     expect((await app.request("/finance/accounting?reference=not a reference")).status).toBe(400);
     expect(
       (await app.request("/finance/accounting?reference=DROP%20TABLE%20accounting")).status,

@@ -12,6 +12,10 @@ import type {
   IStripeRefundWatchRepository,
   ITransactionRunner,
 } from "@auction/persistence/interfaces";
+import {
+  RefundSourceAccountUnknownError,
+  RefundSourceCheckFailedError,
+} from "../stripe/refund-source-guard.js";
 import type { IStripeCaptureRefundGateway } from "../stripe/stripe-payment-gateway.js";
 import { isCountedRefund, isReturnedNothing } from "../stripe/stripe-refund-status.js";
 import type { IDealCheckoutGateway } from "./deal-payment-ports.js";
@@ -33,6 +37,8 @@ export type RefundDealError =
   | "not_a_recorded_transfer"
   /** The payout already includes the deal, so the money cannot be pulled back from here. */
   | "payout_queued"
+  /** Stripe did not report the account a bank transfer came from: it is returned by bank, not here. */
+  | "source_account_unknown"
   | "refund_unavailable";
 
 export type RefundDealResult =
@@ -102,14 +108,26 @@ export class DealReversalService {
       return { ok: false, error: "refund_unavailable" };
     }
     // Idempotent per payment: a retry after a failure returns the refund already made.
-    const refund = await this.deps.refunds.createRefund({
-      chargeId: paid.stripeChargeId,
-      amount,
-      paymentId: paid.id,
-      // The amount already returned tells this refund from an earlier one of the same size.
-      sequence: paid.refundedMinor,
-      reason: "requested_by_customer",
-    });
+    let refund: Awaited<ReturnType<DealReversalDeps["refunds"]["createRefund"]>>;
+    try {
+      refund = await this.deps.refunds.createRefund({
+        chargeId: paid.stripeChargeId,
+        amount,
+        paymentId: paid.id,
+        // The amount already returned tells this refund from an earlier one of the same size.
+        sequence: paid.refundedMinor,
+        reason: "requested_by_customer",
+      });
+    } catch (e) {
+      if (e instanceof RefundSourceAccountUnknownError) {
+        return { ok: false, error: "source_account_unknown" };
+      }
+      // The check could not read Stripe: nothing was sent, so it is simply unavailable for now.
+      if (e instanceof RefundSourceCheckFailedError) {
+        return { ok: false, error: "refund_unavailable" };
+      }
+      throw e;
+    }
     // Only a refund that went through is recorded (see `stripe-refund-status`). One Stripe did not
     // make records nothing; one still pending is watched and recorded once it succeeds, by the
     // deal's refund webhook path, which measures the charge's succeeded refunds.

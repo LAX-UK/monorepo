@@ -1,5 +1,6 @@
 import type { ILotEndedSellerNotice } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
+import { stageClosingSoonRows } from "@auction/domain";
 import type { LotCloseOutcome } from "@auction/lot-lifecycle-app";
 import type { ILotLifecycleNotifications } from "@auction/lot-lifecycle-app";
 import type {
@@ -68,29 +69,33 @@ export class WorkerLotLifecycleNotifications implements ILotLifecycleNotificatio
     const windowStart = new Date(now.getTime() + 59 * 60_000);
     const windowEnd = new Date(now.getTime() + 61 * 60_000);
     const almostEnding = await lots.findActiveByEndTimeBetween(windowStart, windowEnd);
-    for (const a of almostEnding) {
-      const cacheKey = `endingSoonLot:${a.id}`;
-      const sent = await this.deps.redis.get(cacheKey);
-      if (sent) continue;
-      await this.deps.redis.set(cacheKey, "1", "EX", 7200);
-      const bidderAccounts = new Map(
-        (await bids.listDistinctBidderAccounts(a.id)).map((b) => [b.userId, b.legalEntityId]),
-      );
-      const watchers = await this.deps.watchlist.listUserIdsForLot(a.id);
-      const recipients = new Set([...bidderAccounts.keys(), ...watchers]);
-      for (const uid of recipients) {
-        const account = bidderAccounts.get(uid);
+    await stageClosingSoonRows({
+      lots: almostEnding,
+      claimLot: async (lot) => {
+        const cacheKey = `endingSoonLot:${lot.id}`;
+        if (await this.deps.redis.get(cacheKey)) return false;
+        await this.deps.redis.set(cacheKey, "1", "EX", 7200);
+        return true;
+      },
+      audienceOf: async (lot) => ({
+        bidderAccounts: new Map(
+          (await bids.listDistinctBidderAccounts(lot.id)).map((b) => [b.userId, b.legalEntityId]),
+        ),
+        watchers: await this.deps.watchlist.listUserIdsForLot(lot.id),
+      }),
+      stageRow: async ({ lot, userId, account, closingSoon }) => {
         const row =
           account === undefined
-            ? this.factory.createWatchlistEndingSoon(a, uid)
-            : this.factory.createEndingSoon(a, uid, account);
+            ? this.factory.createWatchlistEndingSoon(lot, userId)
+            : this.factory.createEndingSoon(lot, userId, account);
+        const payload = notificationRowToPayload(row);
         await this.deps.notificationOutbox.stage({
-          userId: uid,
-          payload: notificationRowToPayload(row),
-          idempotencyKey: `ending_soon:${a.id}:${uid}`,
+          userId,
+          payload: { ...payload, meta: { ...payload.meta, closingSoon } },
+          idempotencyKey: `ending_soon:${lot.id}:${userId}`,
         });
-      }
-    }
+      },
+    });
   }
 
   async stageLotCloseNotificationsInTransaction(params: {

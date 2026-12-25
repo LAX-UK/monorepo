@@ -1,7 +1,7 @@
 import type { LotOwnership } from "@auction/domain";
 
 /** The step that moves money towards a new buyer, named for the pause guard. */
-export type ReofferMoneyStep = "reoffer_send" | "reoffer_accept";
+export type ReofferMoneyStep = "reoffer_send" | "reoffer_accept" | "reinvoice";
 
 /**
  * The Zoho sold-while-live guard. It throws (a `ReofferError` with code `money_paused`) when
@@ -12,7 +12,7 @@ export type ReofferMoneyStep = "reoffer_send" | "reoffer_accept";
 export interface IReofferMoneyPauseGuard {
   assertNotPaused(
     step: ReofferMoneyStep,
-    context: { lotId: string; reofferId: string },
+    context: { lotId: string; reofferId?: string; invoiceId?: string },
   ): Promise<void>;
 }
 

@@ -9,6 +9,7 @@ import {
   MARKETING_CATALOG_LIST_SHELL,
   MARKETING_PAGE_INNER,
 } from "@/lib/marketing/chrome";
+import { lotImagePreview } from "@/lib/media/lot-image-preview";
 import { sparseGridClasses } from "@/lib/ui/sparse-grid-classes";
 import { MarketingCardReveal } from "@auction/marketing-ui/motion/index";
 import type { Lot } from "@auction/types";
@@ -117,6 +118,7 @@ export function ArchiveLotListView({
                     <span className="relative size-20 shrink-0 overflow-hidden rounded-md bg-surface-container-low sm:size-24">
                       <MediaImage
                         src={img}
+                        {...lotImagePreview(a)}
                         alt=""
                         label="Lot artwork"
                         className="size-full"

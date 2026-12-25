@@ -60,7 +60,7 @@ type Outcome = {
 };
 
 /** `undefined` is the unmarked public page change (the lot morph); the others mark their kind. */
-type Kind = "theme" | "admin" | undefined;
+type Kind = "theme" | "admin" | "viewer" | undefined;
 
 async function runTransition(
   page: Page,
@@ -184,7 +184,7 @@ test.describe("view transition CSS in the browser @optin", () => {
     expect(outcome.animations.every((a) => a.duration === 360)).toBe(true);
   });
 
-  for (const kind of ["theme", undefined, "admin"] as const) {
+  for (const kind of ["theme", undefined, "admin", "viewer"] as const) {
     test(`OS reduced motion cancels the ${kind ?? "page change"} transition`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       const outcome = await runTransition(page, kind);
@@ -205,6 +205,14 @@ test.describe("view transition CSS in the browser @optin", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const outcome = await runTransition(page, "theme", "force-allow");
     expect(outcome.animations.map((a) => a.name)).toContain("theme-reveal");
+  });
+
+  test("the viewer opening runs the morph timing and never the wipe", async ({ page }) => {
+    const outcome = await runTransition(page, "viewer");
+    expect(outcome.animations.length).toBeGreaterThan(0);
+    expect(outcome.animations.map((a) => a.name)).not.toContain("theme-reveal");
+    // `--lax-motion-morph`, with the root cross-fade timed alongside the picture.
+    expect(outcome.animations.every((a) => a.duration === 360)).toBe(true);
   });
 
   test("an admin navigation runs the page cross-fade timing and never the wipe", async ({

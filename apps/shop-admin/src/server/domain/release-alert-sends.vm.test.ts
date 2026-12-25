@@ -75,7 +75,7 @@ describe("the status badge", () => {
 });
 
 describe("when and by whom", () => {
-  it("writes the London time in the LAX date style, in summer and in winter", () => {
+  it("writes the London time in the lax date style, in summer and in winter", () => {
     expect(releaseAlertPublishedAt({ publishedAt: "2026-07-01T15:02:00.000Z" })).toEqual({
       text: "1 Jul 2026, 16:02",
       dateTime: "2026-07-01T15:02:00.000Z",

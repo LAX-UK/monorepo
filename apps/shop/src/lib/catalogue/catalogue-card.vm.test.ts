@@ -32,6 +32,32 @@ describe("catalogue card view models", () => {
     });
   });
 
+  it("hands the card the stored preview and colour, and nothing from an older shop-api", () => {
+    const item = {
+      slug: "work",
+      title: "Work",
+      artistName: "Artist",
+      artistSlug: "artist",
+      imageUrl: "/work.webp",
+      saleState: "for_sale" as const,
+      dimensions: null,
+      yearCreated: null,
+      medium: null,
+      salesChannel: "shop" as const,
+      eligibleForEditionAllocation: true,
+      printPricePence: null,
+      availability: { totalEditions: 24, state: "available" as const },
+    };
+    expect(
+      toCatalogueArtworkCardVm({
+        ...item,
+        imageBlurDataUrl: "data:image/jpeg;base64,AA",
+        imagePlate: "#112233",
+      }),
+    ).toMatchObject({ imageBlurDataUrl: "data:image/jpeg;base64,AA", imagePlate: "#112233" });
+    expect("imageBlurDataUrl" in toCatalogueArtworkCardVm(item)).toBe(false);
+  });
+
   it("shows listed price on cards when the work is for sale", () => {
     expect(
       toCatalogueArtworkCardVm({

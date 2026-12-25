@@ -20,6 +20,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import { describe, expect, it } from "vitest";
 import { AccountingQueueService } from "./accounting-queue.service.js";
+import { type StaffSurface, SurfaceLegalEntityAccessPolicy } from "./legal-entity-access.policy.js";
 
 function must<T>(result: Result<T, string>): T {
   if (!result.ok) throw new Error(result.refusal.message);
@@ -115,11 +116,14 @@ class FakeQueue implements IAccountingDocumentBrowser, IAccountingDocumentTransi
 function setUp(
   document: StoredAccountingDocument | null,
   transfers: readonly PartFundedTransfer[] = [],
+  surface: StaffSurface = "bid_admin",
 ) {
   const queue = new FakeQueue(document);
   const audits: unknown[] = [];
   const partFundedCalls: number[] = [];
   const service = new AccountingQueueService({
+    access: new SurfaceLegalEntityAccessPolicy(),
+    surface,
     browser: queue,
     partFunded: {
       list: async (limit) => {
@@ -153,7 +157,6 @@ describe("AccountingQueueService.list", () => {
     const { queue, service } = setUp(stored(failed));
     const page = await service.list({
       tab: "failed",
-      organisation: "london_auction_xchange",
       reference: "LAX-BID-INV-abc",
       limit: 25,
       offset: 50,
@@ -162,7 +165,7 @@ describe("AccountingQueueService.list", () => {
     expect(queue.queries).toEqual([
       {
         tab: "failed",
-        legalEntity: "london_auction_xchange",
+        legalEntities: ["london_auction_xchange"],
         reference: "LAX-BID-INV-abc",
         limit: 25,
         offset: 50,
@@ -208,7 +211,6 @@ describe("AccountingQueueService.list", () => {
     );
     const page = await service.list({
       tab: "needs_person",
-      organisation: null,
       reference: null,
       limit: 50,
       offset: 0,
@@ -226,7 +228,6 @@ describe("AccountingQueueService.list", () => {
     const { service } = setUp(stored(failed));
     const page = await service.list({
       tab: "failed",
-      organisation: null,
       reference: null,
       limit: 50,
       offset: 0,
@@ -242,7 +243,6 @@ describe("AccountingQueueService.list", () => {
     const lockedRow = (
       await locked.service.list({
         tab: "needs_person",
-        organisation: null,
         reference: null,
         limit: 50,
         offset: 0,
@@ -258,7 +258,6 @@ describe("AccountingQueueService.list", () => {
     const row = (
       await issued.service.list({
         tab: "issued",
-        organisation: null,
         reference: null,
         limit: 50,
         offset: 0,
@@ -369,7 +368,6 @@ describe("AccountingQueueService.list: payments", () => {
   };
   const request = {
     tab: "needs_person" as const,
-    organisation: null,
     reference: null,
     limit: 50,
     offset: 0,
@@ -447,8 +445,8 @@ describe("AccountingQueueService.list: payments", () => {
         since: new Date("2026-11-13T09:00:00Z"),
       },
     ];
-    const both = setUp(null, transfers);
-    expect((await both.service.list(request)).partFundedTransfers).toEqual([
+    const bid = setUp(null, transfers);
+    expect((await bid.service.list(request)).partFundedTransfers).toEqual([
       {
         reference: "LAX-BID-PAY-0b6a7c1e-3333-4a5b-8c9d-000000000003",
         paySeveral: false,
@@ -467,8 +465,8 @@ describe("AccountingQueueService.list: payments", () => {
       },
     ]);
     // London Art Exchange takes no bank transfers for Bid: nothing is read for it.
-    const art = setUp(null, transfers);
-    const page = await art.service.list({ ...request, organisation: "london_art_exchange" });
+    const art = setUp(null, transfers, "lax_admin");
+    const page = await art.service.list(request);
     expect(page.partFundedTransfers).toEqual([]);
     expect(art.partFundedCalls).toEqual([]);
   });

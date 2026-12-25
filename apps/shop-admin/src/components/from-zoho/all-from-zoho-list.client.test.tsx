@@ -406,7 +406,7 @@ describe("AllFromZohoList Consignor column and filter", () => {
   const PARTY = "22222222-2222-4222-8222-222222222222";
   const CONSIGNORS = [
     { value: "none", label: "Not set", count: 1 },
-    { value: "lax", label: "LAX owns this work", count: 1 },
+    { value: "lax", label: "lax owns this work", count: 1 },
     { value: PARTY, label: "Ivo Marren", count: 1 },
   ];
   const rows = [
@@ -435,12 +435,12 @@ describe("AllFromZohoList Consignor column and filter", () => {
     expect(screen.queryByRole("columnheader", { name: "Consignor" })).not.toBeInTheDocument();
   });
 
-  it("names the client, LAX or Not set once shown", () => {
+  it("names the client, lax or Not set once shown", () => {
     showConsignor();
     inShell(<AllFromZohoList query={{ tab: "all" }} page={withConsignors(rows)} />);
     expect(screen.getByRole("columnheader", { name: "Consignor" })).toBeInTheDocument();
     expect(rowOf("Work 1").getByText("Ivo Marren")).toBeInTheDocument();
-    expect(rowOf("Work 2").getByText("LAX owns this work")).toBeInTheDocument();
+    expect(rowOf("Work 2").getByText("lax owns this work")).toBeInTheDocument();
     expect(rowOf("Work 3").getByText("Not set")).toBeInTheDocument();
   });
 
@@ -455,7 +455,7 @@ describe("AllFromZohoList Consignor column and filter", () => {
     );
     expect(rowOf("Work 3").getByText("Not set")).toBeInTheDocument();
     expect(rowOf("Work 4").queryByText("Not set")).not.toBeInTheDocument();
-    expect(rowOf("Work 4").queryByText("LAX owns this work")).not.toBeInTheDocument();
+    expect(rowOf("Work 4").queryByText("lax owns this work")).not.toBeInTheDocument();
   });
 
   it("is not there at all for people shop-api sends no consignors to", () => {

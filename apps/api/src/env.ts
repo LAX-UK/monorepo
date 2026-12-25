@@ -264,6 +264,12 @@ const envSchema = z
     ZOHO_BOOKS_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().optional()),
     ZOHO_BOOKS_CLIENT_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
     ZOHO_BOOKS_TOKEN_DEK_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+    /**
+     * Seals the sending account numbers of bank payments (Finance › Bank refunds), the same
+     * AES-256-GCM envelope as the token keys: 64 hex chars or base64 of 32 bytes, its own key.
+     * Unset, recording or reading a sending account is refused (503) and nothing is stored in plain.
+     */
+    BANK_SOURCE_DEK_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
     /** The web page Zoho sends the person back to, registered with the Zoho client (https, EU accounts). */
     ZOHO_BOOKS_REDIRECT_URI: z.preprocess(emptyToUndefined, z.string().url().optional()),
     ZOHO_BOOKS_API_BASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
@@ -541,6 +547,14 @@ const envSchema = z
     ENGLISH_ONLY_AUCTIONS: z
       .preprocess((v) => v === "true" || v === true, z.boolean())
       .default(true),
+    /**
+     * What the server does with a large amount (bid limits design, "Shadow mode"). `shadow` logs
+     * and counts what it would have asked and refuses nothing; `enforce` asks for a confirmation
+     * token. The bid ceiling is enforced in both.
+     */
+    BID_LARGE_CONFIRM_MODE: z.enum(["shadow", "enforce"]).default("shadow"),
+    /** Signs the large-bid confirmation tokens. Required for `enforce`; 32 characters or more. */
+    BID_LARGE_CONFIRM_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
     /** Anti-sniping: extend end when bid arrives within this many ms of close. */
     ANTI_SNIPING_WINDOW_MS: z.coerce.number().int().positive().default(120_000),
     /** Anti-sniping: seconds added to lot endTime on extension. */
@@ -603,8 +617,8 @@ const envSchema = z
     MARKETING_ATTRIBUTION_ENABLED: z.preprocess(trimEmptyToUndefined, z.string().optional()),
     /**
      * Carry the marketing choice made when a payment or identity check starts: `off` does
-     * nothing, `record` writes and revokes the records, `send` is reserved for building the
-     * conversions from them.
+     * nothing, `record` writes and revokes the records, `send` also builds the
+     * Purchase and CompleteRegistration conversions from them.
      */
     MARKETING_CONSENT_CARRY: z.preprocess(
       trimEmptyToUndefined,
@@ -641,6 +655,13 @@ const envSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "POSTMARK_SERVER_TOKEN is required when EMAIL_PROVIDER=postmark",
+      });
+    }
+    if (e.BID_LARGE_CONFIRM_MODE === "enforce" && !e.BID_LARGE_CONFIRM_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "BID_LARGE_CONFIRM_SECRET is required when BID_LARGE_CONFIRM_MODE=enforce",
+        path: ["BID_LARGE_CONFIRM_SECRET"],
       });
     }
     if (e.ENQUIRY_STAFF_REPLIES_ENABLED && !e.ENQUIRY_INBOUND_REPLIES_ENABLED) {
@@ -692,6 +713,17 @@ const envSchema = z
     }
     const appEnv = e.APP_ENV;
 
+    if (e.BANK_SOURCE_DEK_KEY) {
+      try {
+        parseAuthDekKey(e.BANK_SOURCE_DEK_KEY);
+      } catch {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "BANK_SOURCE_DEK_KEY must be 64 hex chars or base64 of exactly 32 bytes",
+          path: ["BANK_SOURCE_DEK_KEY"],
+        });
+      }
+    }
     if (e.XERO_CLIENT_ID) {
       if (!e.XERO_TOKEN_DEK_KEY) {
         ctx.addIssue({

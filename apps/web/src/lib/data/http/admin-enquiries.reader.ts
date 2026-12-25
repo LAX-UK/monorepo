@@ -10,6 +10,7 @@ import {
   enquiryViewSchema,
   quarantineListPageSchema,
   quarantineMessageSchema,
+  replyDraftViewSchema,
 } from "./admin-enquiries.schema";
 import type {
   EnquiryAssignee,
@@ -19,6 +20,7 @@ import type {
   EnquiryView,
   QuarantineListPage,
   QuarantineMessage,
+  ReplyDraftView,
 } from "./admin-enquiries.schema";
 
 /** One page of the Enquiries list; throws when the Bid API does not answer. */
@@ -37,6 +39,22 @@ export async function getAdminEnquiry(ref: string): Promise<EnquiryView | null> 
     nullStatuses: [404],
     notOkMessage: (status) => (status === 403 ? "forbidden" : `Enquiry unavailable: ${status}`),
   });
+}
+
+/**
+ * The person's saved reply draft and who else is writing one. Null when the Bid API does not
+ * answer: the page opens with an empty box rather than not at all.
+ */
+export async function getReplyDraft(enquiryId: string): Promise<ReplyDraftView | null> {
+  const res = await authedServerFetch(
+    `/admin/enquiries/${encodeURIComponent(enquiryId)}/reply-draft`,
+  ).catch(() => null);
+  if (!res?.ok) return null;
+  return readDataEnvelope(
+    await readJsonBody(res),
+    replyDraftViewSchema,
+    "GET /admin/enquiries/:id/reply-draft",
+  );
 }
 
 /** The staff an enquiry may be given to. Empty when the Bid API does not answer. */

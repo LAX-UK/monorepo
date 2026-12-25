@@ -18,11 +18,13 @@ import type { ZohoDocumentLookup } from "./lookup.js";
 import { contactReferenceValue } from "./mappers/contact.js";
 import type { ZohoOrgConfig, ZohoOrgConfigs } from "./org-config.js";
 import { ZOHO_BOOKS_REJECTIONS } from "./rejections.js";
+import type { DocumentStamp, StampPolicy } from "./test-stamp.js";
 
 type ReadBackFor = (
   lookup: ZohoDocumentLookup,
   document: AccountingDocument,
   org: ZohoOrgConfig,
+  stamp: DocumentStamp,
 ) => Promise<ReadBack>;
 
 const TOTALS_ONLY: ReadBackFor = () => Promise.resolve({ check: null });
@@ -34,9 +36,9 @@ const TOTALS_ONLY: ReadBackFor = () => Promise.resolve({ check: null });
  */
 const READ_BACKS: Readonly<Record<DocumentKind, ReadBackFor>> = {
   // An invoice LAX numbered must still carry that number; one Books numbers is read by totals.
-  invoice: (_lookup, document) =>
+  invoice: (_lookup, document, _org, stamp) =>
     Promise.resolve({
-      check: document.kind === "invoice" ? invoiceNumberCheck(document) : null,
+      check: document.kind === "invoice" ? invoiceNumberCheck(document, stamp) : null,
     }),
   credit_note: TOTALS_ONLY,
   bill: TOTALS_ONLY,
@@ -72,18 +74,21 @@ export class ZohoReadBackLookup implements DocumentLookupPort {
   constructor(
     private readonly lookup: ZohoDocumentLookup,
     private readonly orgs: ZohoOrgConfigs,
+    private readonly stamps: StampPolicy,
   ) {}
 
   async findDocument(document: AccountingDocument): Promise<LookupOutcome> {
     const choice = orgFor(this.orgs, document);
     if (!choice.ok) return { status: "unavailable", reason: choice.reason };
+    const marked = this.stamps.for(choice.org);
+    if (!marked.ok) return { status: "unavailable", reason: marked.reason };
     const { product, kind, reference } = document;
     const stored =
       kind === "contact" ? contactReferenceValue(reference, contactPartyOf(reference)) : reference;
     const found = await this.lookup.findIn(choice.org, product, kind, reference, stored);
     if (found.outcome.status !== "found") return found.outcome;
     const { status: _found, ...held } = found.outcome;
-    const readBack = await READ_BACKS[kind](this.lookup, document, choice.org);
+    const readBack = await READ_BACKS[kind](this.lookup, document, choice.org, marked.stamp);
     if ("stop" in readBack) {
       const { stop } = readBack;
       return stop.status === "unknown"

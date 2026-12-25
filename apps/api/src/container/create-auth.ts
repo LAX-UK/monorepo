@@ -8,6 +8,7 @@ import {
 } from "../infrastructure/bid-context-enriched-authenticator.js";
 import { DrizzleBidUserContextLoader } from "../infrastructure/drizzle-bid-user-context.loader.js";
 import { JwtAuthenticator } from "../infrastructure/jwt-authenticator.js";
+import { ProfilelessPortfolioReadAuthenticator } from "../infrastructure/profileless-portfolio-read-authenticator.js";
 import { ShortLivedStaffContextLoader } from "../infrastructure/short-lived-staff-context.loader.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
 
@@ -16,7 +17,19 @@ export type CreateAuthenticatorInput = {
   db: Database;
 };
 
+export type ContainerAuthenticators = {
+  authenticator: IAuthenticator;
+  /** Same checks, but a verified identity with no Bid profile yet is let through as holding nothing. */
+  portfolioReadAuthenticator: IAuthenticator;
+};
+
 export function createContainerAuthenticator(input: CreateAuthenticatorInput): IAuthenticator {
+  return createContainerAuthenticators(input).authenticator;
+}
+
+export function createContainerAuthenticators(
+  input: CreateAuthenticatorInput,
+): ContainerAuthenticators {
   const { env, db } = input;
   const issuer = env.OIDC_ISSUER_URL;
   const internalBaseUrl = env.OIDC_INTERNAL_BASE_URL ?? issuer;
@@ -38,8 +51,10 @@ export function createContainerAuthenticator(input: CreateAuthenticatorInput): I
   const bidContextLoader = new ShortLivedStaffContextLoader(
     new DrizzleBidUserContextLoader(db, new DrizzleStaffRoleAssignmentReader(db)),
   );
-  return new BidContextEnrichedAuthenticator(
-    new IdentityPrincipalAuthenticator(identityResolver),
-    bidContextLoader,
-  );
+  const identity = new IdentityPrincipalAuthenticator(identityResolver);
+  const authenticator = new BidContextEnrichedAuthenticator(identity, bidContextLoader);
+  return {
+    authenticator,
+    portfolioReadAuthenticator: new ProfilelessPortfolioReadAuthenticator(authenticator, identity),
+  };
 }

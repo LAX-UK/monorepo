@@ -31,6 +31,7 @@ import type { MediaUrlResolver } from "../media-url-resolver.js";
 import type { NotificationDispatcher } from "../notification.dispatcher.js";
 import type { NotificationFactory } from "../notification.factory.js";
 import type { IStripePaymentGateway } from "../stripe/stripe-payment-gateway.js";
+import type { IBuyerInvoiceCopies } from "./buyer-invoice-copies.js";
 import type { CheckoutOrchestratorDeps } from "./checkout-orchestrator.js";
 import type { IPaymentCaptureGate, IPaymentEligibilityGate } from "./payment-eligibility.gate.js";
 import type { PaymentRefundReconcileService } from "./payment-refund-reconcile.service.js";
@@ -93,4 +94,6 @@ export type PaymentServiceDeps = {
   heldCheckouts: Pick<IHeldInvoiceCheckouts, "close"> | null;
   /** Who is told an invoice is due: the winner and the account's payers. */
   invoiceRecipients: IInvoiceRecipients;
+  /** The invoice Books issued for a buyer's payment rows; none wired means no invoice shown. */
+  buyerInvoiceCopies?: IBuyerInvoiceCopies | null;
 };

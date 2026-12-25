@@ -17,6 +17,7 @@ import {
   expectedTotals,
   isLockedPeriodReason,
   legalEntityFor,
+  planBankCreditNoteRefund,
   planCreditNoteRefund,
   vendorContactSourceId,
 } from "@auction/accounting-domain";
@@ -879,6 +880,47 @@ export function runAccountingContract(
         expect(await s.settle(s.ports.creditNoteRefunds.refundCreditNote(refund))).toEqual({
           status: "rejected",
           reason: R.creditNoteRefundDiffers,
+        });
+      });
+
+      describe("a direct bank refund", () => {
+        async function bankRefund(sourceId: string, amountPence: number) {
+          const issued = await issuedRefund(sourceId);
+          const plan = must(
+            planBankCreditNoteRefund({
+              creditNote: issued.note,
+              amountPence,
+              paidOn: "2026-11-20",
+            }),
+          );
+          return { ...issued, plan };
+        }
+
+        it("refunds part of the credit note from the bank once; a second run sends nothing", async () => {
+          const { s, plan } = await bankRefund("cnr-bank", 2_500);
+          expect(plan.account).toBe("bank");
+          expect(await s.settle(s.ports.creditNoteRefunds.refundCreditNote(plan))).toEqual({
+            status: "refunded",
+            rehearsal: false,
+          });
+          expect(await s.settle(s.ports.creditNoteRefunds.refundCreditNote(plan))).toEqual({
+            status: "already_refunded",
+            rehearsal: false,
+          });
+        });
+
+        it("never tops up a credit note that has a refund of another amount or from another account", async () => {
+          const { s, plan, refund } = await bankRefund("cnr-bank-other", 2_500);
+          await s.settle(s.ports.creditNoteRefunds.refundCreditNote(plan));
+          expect(
+            await s.settle(
+              s.ports.creditNoteRefunds.refundCreditNote({ ...plan, amountPence: 3_000 }),
+            ),
+          ).toEqual({ status: "rejected", reason: R.creditNoteRefundDiffers });
+          expect(await s.settle(s.ports.creditNoteRefunds.refundCreditNote(refund))).toEqual({
+            status: "rejected",
+            reason: R.creditNoteRefundDiffers,
+          });
         });
       });
 

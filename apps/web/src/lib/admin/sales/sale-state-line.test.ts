@@ -221,7 +221,7 @@ describe("sale state line", () => {
     expect(unsold.badge).toBe("Draft");
   });
 
-  it("adds Room paused to a live LAX sale whose room is paused", () => {
+  it("adds Room paused to a live lax sale whose room is paused", () => {
     const facts: SaleStaffStateFacts = {
       status: "active",
       startTime: "2026-12-12T09:00:00.000Z",
@@ -251,7 +251,7 @@ describe("sale when", () => {
     ["bidding_closed", "Ends", "2026-12-20T21:00:00.000Z"],
     ["ended", "Ended", "2026-12-20T21:00:00.000Z"],
     ["cancelled", "Planned for", "2026-12-20T18:00:00.000Z"],
-  ] as const)("a LAX sale in phase %s says %s", (phase, label, at) => {
+  ] as const)("a lax sale in phase %s says %s", (phase, label, at) => {
     expect(saleWhen({ ...base, state: { phase, runsOn: "lax" } })).toEqual({
       phoneLabel: label,
       phoneAt: at,
@@ -299,7 +299,7 @@ describe("sale when", () => {
     });
   });
 
-  it("follows a live ATG auction like a LAX sale, without First lot", () => {
+  it("follows a live ATG auction like a lax sale, without First lot", () => {
     expect(
       saleWhen({ ...base, atgAuctionType: "Live", state: { phase: "live", runsOn: "atg" } }),
     ).toMatchObject({ phoneLabel: "Ends", endsNote: null });

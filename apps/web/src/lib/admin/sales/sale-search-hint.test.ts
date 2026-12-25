@@ -28,7 +28,7 @@ const onAtg = (patch: Record<string, unknown> = {}): SaleStaffRead => ({
 });
 
 describe("saleSearchHint", () => {
-  it("names the state a sale that LAX runs is in", () => {
+  it("names the state a sale that lax runs is in", () => {
     expect(saleSearchHint({ sale: sale("active") }, NOW)).toBe("Sale · Live");
     expect(saleSearchHint({ sale: sale("scheduled") }, NOW)).toBe("Sale · Upcoming");
     expect(saleSearchHint({ sale: sale("draft") }, NOW)).toBe("Sale · Draft");
@@ -46,7 +46,7 @@ describe("saleSearchHint", () => {
     );
   });
 
-  it("reads a sale without staff facts as LAX stores it", () => {
+  it("reads a sale without staff facts as lax stores it", () => {
     expect(saleSearchHint({ sale: { ...sale("draft"), endTime: null } }, NOW)).toBe("Sale · Draft");
   });
 });

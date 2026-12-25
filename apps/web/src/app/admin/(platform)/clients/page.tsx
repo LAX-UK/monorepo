@@ -31,7 +31,8 @@ export default async function AdminClientsPage({
   // Rows open the person's page now; an old link to the list's panel opens the page instead.
   const panelRedirect = peoplePanelRedirect("/admin/clients", sp);
   if (panelRedirect) redirect(panelRedirect);
-  const { model, rows, summary, total, loadError, pagination } = await loadAdminClientsListPage(sp);
+  const { model, rows, summary, total, loadError, pagination, laxAuctions } =
+    await loadAdminClientsListPage(sp);
 
   return (
     <ClientsStaffList
@@ -60,6 +61,7 @@ export default async function AdminClientsPage({
       canModerateStaff={mayModerateStaffAccounts(staffRoles)}
       canManageRoles={userHasAccessTo(role, staffRoles, USER_ROLE_MANAGEMENT_ACCESS)}
       exportFilters={model.exportFilters}
+      laxAuctions={laxAuctions}
       loadError={loadError}
       notice={<AdminFlashNotice path="/admin/clients" />}
       filtered={model.hasFilters}

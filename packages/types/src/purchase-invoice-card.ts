@@ -38,6 +38,22 @@ export type PurchaseInvoiceCard = {
    * ("Pay several" by its checkout's rail). Null when it is not known.
    */
   paidWith: "card" | "bank_transfer" | null;
+  /**
+   * The cancelled, credited invoice this one replaces, when the sale was invoiced again after its
+   * credit note. Its own PDF is not offered (it was cancelled); its credit notes are, once Books
+   * issued them live. Null or absent on any other invoice.
+   */
+  replaces?: PurchaseReplacedInvoice | null;
+};
+
+/** The invoice a re-invoiced sale replaces: it stays visible to the buyer, as cancelled and credited. */
+export type PurchaseReplacedInvoice = {
+  /** Books' number for it, only once Books issued it live with LAX's copy stored. */
+  number: string | null;
+  /** When it was cancelled (ISO 8601); null when not known. */
+  cancelledAt: string | null;
+  /** The credit notes that credit it, oldest first: only those Books issued live with LAX's copy. */
+  creditNotes: PurchaseCreditNote[];
 };
 
 /** A credit note on a Bid invoice: a refund's, or the one that cancels it after a default. */

@@ -394,6 +394,7 @@ export class AdminWorkItemsService {
         subtitle: row.subtitle,
         hint: row.hint ?? null,
         href: row.href,
+        reinvoiceHref: row.reinvoiceHref ?? null,
         saleId: row.saleId,
         createdAt: row.createdAt.toISOString(),
         sourceUpdatedAt: row.sourceUpdatedAt.toISOString(),

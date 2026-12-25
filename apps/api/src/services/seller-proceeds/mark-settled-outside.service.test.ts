@@ -90,7 +90,7 @@ describe("MarkSettledOutsideService", () => {
     expect((error as SellerProceedsError).status).toBe(409);
     expect((error as SellerProceedsError).code).toBe("already_settled_outside");
     expect((error as SellerProceedsError).message).toBe(
-      "This sale was already marked as settled outside LAX on 12/11/2026.",
+      "This sale was already marked as settled outside lax on 12/11/2026.",
     );
     expect(publish).not.toHaveBeenCalled();
   });

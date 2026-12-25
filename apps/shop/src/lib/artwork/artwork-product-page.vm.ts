@@ -18,6 +18,10 @@ import type {
   PublicArtworkSummary,
 } from "@auction/shop-contracts";
 import {
+  type ArtworkImagePreview,
+  artworkImagePreview,
+} from "@auction/shop-contracts/image-preview";
+import {
   type PublicEditionRun,
   describeOtherRun,
   describePrintException,
@@ -34,7 +38,14 @@ import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
  * rendering.
  */
 
-export type ArtworkGalleryImageVm = { url: string; alt: string };
+export type ArtworkGalleryImageVm = {
+  url: string;
+  alt: string;
+  /** The picture's stored preview, drawn under it while it loads; absent when none is stored. */
+  blurDataUrl?: string;
+  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. */
+  plate?: string;
+};
 
 export type ArtworkGalleryVm = {
   /** What the work looks like, for the stage when it has no picture yet. */
@@ -101,6 +112,10 @@ export type ArtworkProductPageVm = {
   eyebrow: string | null;
   /** "Giclée print on cotton rag · 60 × 45 cm (23.6 × 17.7 in)". */
   metaLine: string | null;
+  /** "Giclée print on cotton rag", the material half of the meta line. */
+  material: string | null;
+  /** "60 × 45 cm (23.6 × 17.7 in)", the size half of the meta line. */
+  sizeText: string | null;
   gallery: ArtworkGalleryVm;
   /** Null when the edition has no price yet, so it cannot be bought. */
   purchase: ArtworkPurchaseVm | null;
@@ -135,17 +150,29 @@ export function artworkImageAlt(artwork: AltSubject): string {
 /** Every image the API returns, in order; the primary image alone for older records. */
 export function buildGalleryImages(artwork: PublicArtworkDetail): ArtworkGalleryImageVm[] {
   const seen = new Set<string>();
-  const pictures: Array<{ url: string; staffAlt: string | null | undefined }> = [];
+  const pictures: Array<{
+    url: string;
+    staffAlt: string | null | undefined;
+    preview: ArtworkImagePreview;
+  }> = [];
   for (const image of artwork.images ?? []) {
     if (!image.url || seen.has(image.url)) continue;
     seen.add(image.url);
-    pictures.push({ url: image.url, staffAlt: image.alt });
+    pictures.push({ url: image.url, staffAlt: image.alt, preview: artworkImagePreview(image) });
   }
   if (pictures.length === 0 && artwork.imageUrl) {
-    pictures.push({ url: artwork.imageUrl, staffAlt: null });
+    pictures.push({
+      url: artwork.imageUrl,
+      staffAlt: null,
+      preview: artworkImagePreview({
+        blurDataUrl: artwork.imageBlurDataUrl,
+        dominantHex: artwork.imagePlate,
+      }),
+    });
   }
-  return pictures.map(({ url, staffAlt }, i) => ({
+  return pictures.map(({ url, staffAlt, preview }, i) => ({
     url,
+    ...preview,
     alt: artworkAlt({
       ...altSubject(artwork),
       staffAlt,
@@ -286,15 +313,18 @@ function buildAbout(artwork: PublicArtworkDetail): ArtworkAboutVm {
 }
 
 /** "Giclée print on cotton rag · 60 × 45 cm (23.6 × 17.7 in)": whatever of the two is known. */
-function buildMetaLine(artwork: PublicArtworkDetail): string | null {
+function buildMeta(artwork: PublicArtworkDetail): {
+  material: string | null;
+  sizeText: string | null;
+  metaLine: string | null;
+} {
   const material =
     artwork.medium && artwork.printPaper
       ? `${artwork.medium} on ${artwork.printPaper}`
       : (artwork.medium ?? artwork.printPaper ?? null);
-  const parts = [material, artworkSizeText(artwork)].filter((part): part is string =>
-    Boolean(part),
-  );
-  return parts.length > 0 ? parts.join(" · ") : null;
+  const sizeText = artworkSizeText(artwork) || null;
+  const parts = [material, sizeText].filter((part): part is string => Boolean(part));
+  return { material, sizeText, metaLine: parts.length > 0 ? parts.join(" · ") : null };
 }
 
 export function buildArtworkProductPage(input: {
@@ -325,7 +355,7 @@ export function buildArtworkProductPage(input: {
     artistName: artwork.artistName,
     artistHref,
     eyebrow,
-    metaLine: buildMetaLine(artwork),
+    ...buildMeta(artwork),
     gallery: {
       alt: artworkImageAlt(artwork),
       images: buildGalleryImages(artwork),

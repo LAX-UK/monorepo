@@ -1,4 +1,5 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { MerchandiseList } from "@/components/merchandise/merchandise-list.client";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
@@ -11,9 +12,18 @@ export const metadata = { title: "Products" };
 export default async function ShopAdminMerchandisePage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = merchandiseList.parse(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="merchandise" searchParams={params}>
+      <ShopAdminMerchandisePageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function ShopAdminMerchandisePageBody({ params }: { params: SearchParams }) {
+  const state = merchandiseList.parse(params);
   // A link to the product panel that used to be here now opens the product's editor.
   if (state.open) {
     redirect(merchandiseList.recordHref(state, `/merchandise/${encodeURIComponent(state.open)}`));

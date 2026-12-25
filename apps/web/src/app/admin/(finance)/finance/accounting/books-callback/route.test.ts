@@ -38,7 +38,7 @@ describe("GET /admin/finance/accounting/books-callback", () => {
     expect(path).toBe("/admin/finance/integrations/books/oauth/complete");
     expect(JSON.parse(init.body)).toEqual({ state: STATE, code: CODE });
     const location = new URL(res.headers.get("location") ?? "");
-    expect(location.pathname).toBe("/admin/finance/accounting");
+    expect(location.pathname).toBe("/admin/integrations/zoho-books");
     expect(location.search).toBe("?books=connected");
   }, 30_000);
 

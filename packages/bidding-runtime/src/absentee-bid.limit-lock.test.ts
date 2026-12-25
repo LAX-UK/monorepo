@@ -13,7 +13,7 @@ function setup(
   const absenteeBidRepo = {
     lockScheduledLot: vi.fn(async (_lotId: string, conn?: unknown) => {
       calls.push(conn === tx ? "lot-lock:in-tx" : "lot-lock:outside-tx");
-      return !opts.lotOpened;
+      return opts.lotOpened ? null : { id: lotId, saleId: null, status: "scheduled" };
     }),
     insertScheduled: vi.fn(async (_input: unknown, conn?: unknown) => {
       calls.push(conn === tx ? "insert:in-tx" : "insert:outside-tx");

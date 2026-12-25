@@ -1,5 +1,7 @@
 import type { IBidPortfolioReader } from "@auction/persistence/interfaces";
+import { portfolioImagePreview } from "@auction/types";
 import type { IAmountsOwedService } from "../interfaces/amounts-owed.js";
+import type { IMediaAssetEnricher } from "../interfaces/media-asset-enricher.js";
 import type { IMediaUrlResolver } from "../interfaces/media-url-resolver.js";
 import type { IUserLaxPortfolioHttpApplicationService } from "../interfaces/user-routes/user-lax-portfolio-http.js";
 import type { UserHttpJson } from "../interfaces/user-routes/user-route-http.js";
@@ -13,6 +15,7 @@ export type LaxPortfolioHttpDeps = {
   reader: IBidPortfolioReader;
   amountsOwed: Pick<IAmountsOwedService, "forPerson">;
   mediaUrlResolver: IMediaUrlResolver;
+  mediaAssetEnricher: Pick<IMediaAssetEnricher, "buildGalleryImages">;
   webOrigin: string;
   legalName: string;
 };
@@ -27,12 +30,19 @@ export class LaxPortfolioHttpApplicationService implements IUserLaxPortfolioHttp
       ...facts.submissions.map((submission) => submission.firstImageKey),
       ...facts.sellerLots.map((lot) => lot.firstImageKey),
     ].filter((key): key is string => key !== null);
-    const urls = await this.deps.mediaUrlResolver.resolveManyUnique([...new Set(keys)]);
+    const uniqueKeys = [...new Set(keys)];
+    const urls = await this.deps.mediaUrlResolver.resolveManyUnique(uniqueKeys);
+    const pictures = await this.deps.mediaAssetEnricher.buildGalleryImages(
+      uniqueKeys,
+      uniqueKeys.map((key) => urls.get(key) ?? key),
+    );
+    const previews = new Map(uniqueKeys.map((key, i) => [key, pictures?.[i]]));
     const items = buildBidPortfolioItems(
       facts,
       {
         ...this.context(),
         imageUrl: (key) => (key === null ? null : (urls.get(key) ?? null)),
+        imagePreview: (key) => portfolioImagePreview(key === null ? undefined : previews.get(key)),
       },
       owed,
     );
@@ -41,7 +51,11 @@ export class LaxPortfolioHttpApplicationService implements IUserLaxPortfolioHttp
 
   async getMoney(input: { userId: string }): Promise<UserHttpJson> {
     const { facts, owed } = await this.loadFactsAndOwed(input.userId);
-    const entries = buildBidMoneyEntries(facts, { ...this.context(), imageUrl: () => null }, owed);
+    const entries = buildBidMoneyEntries(
+      facts,
+      { ...this.context(), imageUrl: () => null, imagePreview: () => ({}) },
+      owed,
+    );
     return { status: 200, body: { entries } };
   }
 
@@ -57,7 +71,7 @@ export class LaxPortfolioHttpApplicationService implements IUserLaxPortfolioHttp
     return { facts, owed: new Map(payable.map((entry) => [entry.lotId, entry])) };
   }
 
-  private context(): Omit<BidPortfolioContext, "imageUrl"> {
+  private context(): Omit<BidPortfolioContext, "imageUrl" | "imagePreview"> {
     return { webOrigin: this.deps.webOrigin, legalName: this.deps.legalName };
   }
 }

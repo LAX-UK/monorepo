@@ -22,6 +22,8 @@ export type ListLotsParams = {
   sellerId?: string;
   winnerId?: string;
   saleId?: string;
+  /** Exactly these lots (at most 100), read in one request. */
+  ids?: string[];
   /** Filter to a single canonical artist via `lot.artist_id` FK. Used by the
    * admin "Lots by this artist" panel and the public artist detail rail. */
   artistId?: string;
@@ -70,6 +72,8 @@ export type PlaceBidInput = {
   idempotencyKey?: string;
   /** The next bid the bidder was shown, so the server can tell them they were outbid while confirming. */
   seenNextBid?: string;
+  /** The confirmation token the server gave for this exact amount, once the bidder confirmed it. */
+  largeBidConfirmation?: string;
 };
 
 export type PlaceBidResult =
@@ -96,6 +100,8 @@ export type AbsenteeBidInput = {
   buyerLegalEntityId: string;
   /** Kept across a retry of the same submit, so the server places the maximum once. */
   idempotencyKey?: string;
+  /** The confirmation token the server gave for this exact maximum, once the bidder confirmed it. */
+  largeBidConfirmation?: string;
 };
 
 export type AbsenteeBidResult =

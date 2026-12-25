@@ -24,8 +24,8 @@ describe("buildAccountMenu", () => {
     expect(labels().flat()).not.toContain("Dashboard");
   });
 
-  it("offers Sell with LAX to people who have never consigned", () => {
-    expect(labels()[1]).toEqual(["Sell with LAX"]);
+  it("offers Sell with lax to people who have never consigned", () => {
+    expect(labels()[1]).toEqual(["Sell with lax"]);
     const entry = buildAccountMenu(facts())[1]?.[0];
     expect(entry?.href).toBe("/selling/new");
   });
@@ -40,7 +40,7 @@ describe("buildAccountMenu", () => {
 
   it("lets someone with invitations but no organisation answer them from the menu", () => {
     expect(labels({ pendingInvitations: 2 })[1]).toEqual([
-      "Sell with LAX",
+      "Sell with lax",
       "Pending invitations (2)",
     ]);
     const entry = buildAccountMenu(facts({ pendingInvitations: 2 }))[1]?.[1];
@@ -120,7 +120,7 @@ describe("buildAccountMenu for staff", () => {
       "Purchases",
       "Watching",
       "Notifications",
-      "Sell with LAX",
+      "Sell with lax",
       "Selling",
       "Your organisations",
       "Bid settings",

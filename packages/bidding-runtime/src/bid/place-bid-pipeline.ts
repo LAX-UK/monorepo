@@ -19,6 +19,7 @@ import {
 } from "../bid-money.js";
 import type { BidPolicyConfig } from "../bid-policy.js";
 import type { IDomainEventSink, ILotStrategyFactory, PlaceBidInput } from "../ports.js";
+import type { BidAmountAssessment, IBidAmountGuard } from "./bid-amount-guard.js";
 import type { BidCriticalNotificationStager } from "./bid-critical-notification.stager.js";
 import { publishBidMilestoneDomainEvents } from "./bid-milestone-domain-events.js";
 import type { BidNotificationCoordinator } from "./bid-notification.coordinator.js";
@@ -42,6 +43,8 @@ export type PlaceBidPipelineDeps = {
   domainEventSink?: IDomainEventSink | null;
   /** Organisation bidding limits, checked again under a lock once the lot is locked. */
   limitGuard?: IBidPlacementLimitGuard | null;
+  /** The bid ceiling and the large-bid confirmation, checked once the lot is locked. */
+  amountGuard?: IBidAmountGuard | null;
 };
 
 export type PlaceBidTxOutcome = {
@@ -49,6 +52,8 @@ export type PlaceBidTxOutcome = {
   lot: Lot;
   nextEnd: Date;
   endedEarly: boolean;
+  /** What the amount guard held back to count once this transaction commits. */
+  amountAssessment?: BidAmountAssessment | undefined;
 };
 
 export type PlaceBidInTransactionInput = PlaceBidInput & {
@@ -115,6 +120,27 @@ export async function validateLotForBid(
   return { lotRow, prevWinnerId, prevWinningBid: prevWinning };
 }
 
+/** The standing maximum and step a bid carries, as money; none unless the maximum reaches the bid. */
+export function deriveProxyTerms(input: {
+  amount: number;
+  maxAutoBidAmount?: number | undefined;
+  autoBidStepAmount?: number | undefined;
+}): { maxStr: string | null; stepStr: string | null; hasMax: boolean } {
+  const { amount, maxAutoBidAmount, autoBidStepAmount } = input;
+  const hasMax =
+    maxAutoBidAmount !== undefined &&
+    Number.isFinite(maxAutoBidAmount) &&
+    maxAutoBidAmount >= amount;
+  const maxStr = hasMax ? numberToMoneyString(maxAutoBidAmount) : null;
+  const hasStep =
+    hasMax &&
+    autoBidStepAmount !== undefined &&
+    Number.isFinite(autoBidStepAmount) &&
+    autoBidStepAmount > 0;
+  const stepStr = hasStep ? numberToMoneyString(autoBidStepAmount) : null;
+  return { maxStr, stepStr, hasMax };
+}
+
 export function applyStrategyBidValidation(
   deps: PlaceBidPipelineDeps,
   input: PlaceBidInTransactionInput,
@@ -163,18 +189,11 @@ export function applyStrategyBidValidation(
 
   const nextPrice = strategy.getNextPrice(lotRow, amount);
   const amountStr = numberToMoneyString(nextPrice);
-
-  const hasMax =
-    maxAutoBidAmount !== undefined &&
-    Number.isFinite(maxAutoBidAmount) &&
-    maxAutoBidAmount >= amount;
-  const maxStr = hasMax ? numberToMoneyString(maxAutoBidAmount) : null;
-  const hasStep =
-    hasMax &&
-    autoBidStepAmount !== undefined &&
-    Number.isFinite(autoBidStepAmount) &&
-    autoBidStepAmount > 0;
-  const stepStr = hasStep ? numberToMoneyString(autoBidStepAmount) : null;
+  const { maxStr, stepStr, hasMax } = deriveProxyTerms({
+    amount,
+    maxAutoBidAmount,
+    autoBidStepAmount,
+  });
 
   return { strategy, nextPrice, amountStr, maxStr, stepStr, hasMax };
 }
@@ -270,6 +289,8 @@ export async function applyProxyResolution(
   bids: IBidRepository,
   tx: Database,
   lastBid: Bid,
+  /** The lot's effective ceiling: a proxy answer never goes above it. */
+  ceiling: string | null = null,
 ): Promise<Bid> {
   const { lotId } = input;
 
@@ -284,7 +305,15 @@ export async function applyProxyResolution(
   }
 
   if (lotRow.auctionType === "english" || lotRow.auctionType === "buy_it_now") {
-    return deps.proxyResolver.resolve(bids, lotId, lotRow, lastBid, tx, input.pendingProxyCancels);
+    return deps.proxyResolver.resolve(
+      bids,
+      lotId,
+      lotRow,
+      lastBid,
+      tx,
+      input.pendingProxyCancels,
+      ceiling,
+    );
   }
 
   return lastBid;
@@ -418,9 +447,18 @@ export async function runPlaceBidInTransaction(
   const validated = await validateLotForBid(deps, rawInput, lots, bids, tx);
   const { lotRow, prevWinnerId, prevWinningBid } = validated;
   const openingInput = rawInput.openingMaximum ? withOpeningBid(rawInput, lotRow) : rawInput;
-  const input = openingInput.raiseOwnMaximum
+  const openedInput = openingInput.raiseOwnMaximum
     ? await prepareOwnMaximumRaise(openingInput, lotRow, bids, prevWinningBid)
     : openingInput;
+  // R4: strategy rules, then the ceiling, then the organisation limits, then the large-bid
+  // confirmation. The confirmation comes last so nobody is asked to confirm a bid a limit refuses.
+  const strategyChecked = applyStrategyBidValidation(deps, openedInput, lotRow, prevWinningBid);
+  const assessment = await deps.amountGuard?.assessInTransaction(tx, openedInput, lotRow);
+  // An absentee maximum above the ceiling is bid at the ceiling.
+  const input =
+    assessment?.cappedMaximum !== undefined
+      ? { ...openedInput, maxAutoBidAmount: assessment.cappedMaximum }
+      : openedInput;
   await deps.limitGuard?.assertInTransaction(tx, {
     placedByUserId: input.placedByUserId,
     buyerLegalEntityId: input.buyerLegalEntityId,
@@ -429,17 +467,22 @@ export async function runPlaceBidInTransaction(
     amount: input.amount,
     maxAutoBidAmount: input.maxAutoBidAmount,
   });
+  if (assessment) await deps.amountGuard?.confirmInTransaction(tx, assessment);
   const existingBidders = await bids.listDistinctBidderIds(input.lotId);
   const isFirstBidForUserOnLot = !existingBidders.includes(input.placedByUserId);
-  const { strategy, nextPrice, amountStr, maxStr, stepStr, hasMax } = applyStrategyBidValidation(
+  const { strategy, nextPrice, amountStr } = strategyChecked;
+  const { maxStr, stepStr, hasMax } = deriveProxyTerms(input);
+
+  let lastBid = await createInitialBid(bids, input, amountStr, maxStr, stepStr, hasMax);
+  lastBid = await applyProxyResolution(
     deps,
     input,
     lotRow,
-    prevWinningBid,
+    bids,
+    tx,
+    lastBid,
+    assessment?.ceiling ?? null,
   );
-
-  let lastBid = await createInitialBid(bids, input, amountStr, maxStr, stepStr, hasMax);
-  lastBid = await applyProxyResolution(deps, input, lotRow, bids, tx, lastBid);
   const nextEnd = await applyAntiSnipeExtension(deps, input, lotRow, lots, strategy, nextPrice);
   const outcome = await persistBidOutcome(
     deps,
@@ -456,7 +499,7 @@ export async function runPlaceBidInTransaction(
     nextEnd,
   );
 
-  return { ...outcome, prevWinnerId };
+  return { ...outcome, prevWinnerId, amountAssessment: assessment };
 }
 
 export async function notifyAfterBidCommitted(

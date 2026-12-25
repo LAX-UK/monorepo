@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { Type } from "@sinclair/typebox";
 
 /** Same bounds as the storefront enquiry forms; 254 is the SMTP path limit for an address. */

@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 
 /** `general` rows come from shop_general_enquiry, `artwork` rows from shop_artwork_interest. */

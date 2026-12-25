@@ -11,6 +11,7 @@ import { listSubmissionsQuerySchema } from "./item-submission.js";
 import { listLotsQuerySchema } from "./lot.js";
 import { listSalesQuerySchema } from "./sale.js";
 import {
+  adminUserListLaxAuctionsFilterEnum,
   adminUserListPersonaFilterEnum,
   adminUserListSortEnum,
   adminUserListStatusEnum,
@@ -67,6 +68,9 @@ export const exportClientsFiltersSchema = z.object({
   createdTo: exportClientsIsoDateSchema.optional(),
   kycVerifiedFrom: exportClientsIsoDateSchema.optional(),
   kycVerifiedTo: exportClientsIsoDateSchema.optional(),
+  laxAuctions: adminUserListLaxAuctionsFilterEnum.optional(),
+  laxFirstFrom: exportClientsIsoDateSchema.optional(),
+  laxFirstTo: exportClientsIsoDateSchema.optional(),
   sort: adminUserListSortEnum.optional(),
 });
 

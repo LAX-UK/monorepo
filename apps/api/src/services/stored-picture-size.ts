@@ -20,7 +20,7 @@ export async function storedPictureSize(
     return err({
       status: 422,
       code: "image_not_stored",
-      message: "Cover pictures must be uploaded to LAX.",
+      message: "Cover pictures must be uploaded to lax.",
     });
   }
   const found = await media.lookupByKeys([key]);

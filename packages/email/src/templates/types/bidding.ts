@@ -11,6 +11,7 @@ const names = [
   "lot-voided-notice",
   "lot-withdrawal-declined-notice",
   "watched-lot-reminder",
+  "lot-closing-soon",
   "sale-registration-decision-notice",
   "bidding-limit-changed-notice",
   "sale-cancelled-notice",
@@ -110,6 +111,41 @@ type BiddingTemplateVars = {
     /** Where the local time comes from; present only when a local time is shown. */
     zoneNote?: ZoneNote | null;
   };
+  /**
+   * About an hour before a timed lot closes. One lot gets the full layout; two or more are a
+   * list. Not sent yet.
+   */
+  "lot-closing-soon": {
+    userName?: string | null;
+    /** The lots, soonest close first; at least one (up to 5 are listed). */
+    lots: ClosingSoonLot[];
+    /** Lots closing in the same run that are left out of the list ("and 2 more"). */
+    moreCount?: number;
+    /** Where the local times come from; present only when a local time is shown. */
+    zoneNote?: ZoneNote | null;
+    /** Switches this email type off. */
+    unsubscribeUrl: string;
+    /** Where the person manages email preferences (Settings, Alerts). */
+    manageUrl?: string | null;
+  };
+};
+
+/** Where a person stands on a lot, read when the email is built. */
+export type ClosingSoonStanding = "leading" | "outbid" | "not_bid";
+
+/** One lot in a closing-soon email. */
+export type ClosingSoonLot = {
+  lotTitle: string;
+  lotUrl: string;
+  /** The lot's main picture; the block still reads without it. */
+  imageUrl?: string | null;
+  /** Formatted for display ("£1,250.00"); null or left out when nobody has bid. */
+  currentBid?: string | null;
+  /** The person's own highest bid, formatted; left out when they have not bid. */
+  yourBid?: string | null;
+  standing: ClosingSoonStanding;
+  /** The close: the sale's own clock, then the recipient's local time if different. */
+  closesAt: EmailMoment;
 };
 
 export const biddingTemplates = {
@@ -127,6 +163,7 @@ export const biddingTemplates = {
     "lot-voided-notice": "live",
     "lot-withdrawal-declined-notice": "live",
     "watched-lot-reminder": "live",
+    "lot-closing-soon": "live",
   },
 } satisfies TemplateDomainSlice<BiddingTemplateName, BiddingTemplateVars>;
 

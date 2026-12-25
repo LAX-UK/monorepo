@@ -1,3 +1,4 @@
+import { lotViewerCaption } from "@/components/artwork-viewer/lot-viewer-caption";
 import {
   type LotDetailsView,
   buildLotDetails,
@@ -16,6 +17,7 @@ import {
   DEFAULT_LOT_MEDIA_TREATMENT,
   type LotMediaTreatment,
 } from "@auction/domain";
+import type { ViewerCaption } from "@auction/marketing-ui/artwork-viewer";
 import { FACE_CAPTIONS } from "@auction/marketing-ui/face-captions";
 import type { Lot, NamedGalleryImage, PublicLotView, Sale, WithSaleZone } from "@auction/types";
 import { toGalleryImages } from "@auction/types";
@@ -37,6 +39,8 @@ export type LotTemplateData = {
   };
   artist: { id: string; name: string; href: string; lifespan: string | null } | null;
   factsLine: string | null;
+  /** What the full-screen viewer says under the work; the same wherever the viewer opens. */
+  viewerCaption: ViewerCaption;
   details: LotDetailsView;
   /** The premium the lot charges, in words ("15% up to £500,000, then 10% on the part above"); null when not for sale. */
   premiumTerms: string | null;
@@ -153,6 +157,12 @@ export function toLotTemplateData(input: LotTemplateInput): LotTemplateData {
     },
     artist: input.artist,
     factsLine: lotFactsLine(auction),
+    viewerCaption: lotViewerCaption({
+      title: auction.title,
+      artist: input.artist?.name,
+      medium: auction.medium,
+      dimensions: auction.dimensions,
+    }),
     details: detailsOf(input),
     premiumTerms:
       NOT_FOR_SALE.has(auction.status) || input.chargesHidden

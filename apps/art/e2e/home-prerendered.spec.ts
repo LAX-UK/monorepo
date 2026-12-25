@@ -32,7 +32,7 @@ test.describe("lax art home without JavaScript @smoke", () => {
       expect(await sectionTitles.count()).toBeGreaterThanOrEqual(3);
       for (const title of await sectionTitles.all()) await expect(title).toBeVisible();
       await expect(
-        page.getByRole("heading", { level: 2, name: "What's on across LAX" }),
+        page.getByRole("heading", { level: 2, name: "What's on across lax" }),
       ).toBeVisible();
 
       // The route loading screen is never in the HTML, and none of its skeleton blocks is drawn in

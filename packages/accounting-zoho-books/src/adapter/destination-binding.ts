@@ -7,6 +7,7 @@ import {
 } from "@auction/accounting-domain";
 import { ZohoBooksConfigError } from "../config.js";
 import type { ZohoOrgConfigs } from "./org-config.js";
+import { TEST_SHARED_ORGANISATION_ID } from "./organisations.js";
 import {
   ART_LIVE_ORGANISATION_ENTITY,
   type ZohoProtectionOptions,
@@ -24,6 +25,11 @@ import { WRITE_MODE_ENVIRONMENT } from "./write-gate.js";
  * for that product's legal entity and as that mode's environment (`test_org` → `test`, `live` →
  * `live`). So the live organisation, named once under `live`, can never be configured as a test
  * one and receive rehearsal sends, whatever the settings declare. Throws on anything else.
+ *
+ * The one exception is a test process (`protection.appEnv` is `test`): there `test_org` may name
+ * only `TEST_SHARED_ORGANISATION_ID` (any other id: `destination_binding_not_test_org`), and a
+ * Shop or Art binding to it is accepted although the Bid entity is configured for it too. The
+ * organisation must still be configured as a test one.
  */
 export function parseBooksDestinationBinding(
   organisations: unknown,
@@ -48,19 +54,27 @@ export function parseBooksDestinationBinding(
       );
     }
   }
+  const onTest = protection.appEnv === "test";
+  if (
+    onTest &&
+    Object.values(parsed.value.test_org ?? {}).some((id) => id !== TEST_SHARED_ORGANISATION_ID)
+  ) {
+    throw new ZohoBooksConfigError("destination_binding_not_test_org");
+  }
   const configured = Object.entries(orgs).flatMap(([entity, org]) =>
     org ? [{ entity, org }] : [],
   );
   for (const mode of WRITING_MODES) {
     const bound = Object.entries(parsed.value[mode] ?? {}) as [Product, string][];
     for (const [product, id] of bound) {
-      const held = configured.find(({ org }) => org.organizationId === id);
+      const holders = configured.filter(({ org }) => org.organizationId === id);
       // Not configured here: that mode cannot reach it in this process, so nothing to check.
-      if (!held) continue;
-      if (held.entity !== legalEntityFor(product)) {
+      if (holders.length === 0) continue;
+      const sharedOnTest = onTest && mode === "test_org" && id === TEST_SHARED_ORGANISATION_ID;
+      if (!sharedOnTest && !holders.some(({ entity }) => entity === legalEntityFor(product))) {
         throw new ZohoBooksConfigError("destination_binding_wrong_entity");
       }
-      if (held.org.environment !== WRITE_MODE_ENVIRONMENT[mode]) {
+      if (holders.some(({ org }) => org.environment !== WRITE_MODE_ENVIRONMENT[mode])) {
         throw new ZohoBooksConfigError("destination_binding_wrong_environment");
       }
     }

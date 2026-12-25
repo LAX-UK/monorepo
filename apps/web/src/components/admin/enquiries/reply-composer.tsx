@@ -7,11 +7,13 @@ import {
   replyFailureText,
 } from "@/lib/admin/enquiries/enquiry-reply-copy";
 import type { ReplyPreview } from "@/lib/admin/enquiries/enquiry-reply-preview";
+import type { ReplyDraftStatus } from "@/lib/admin/enquiries/reply-draft-machine";
 import type { ReplySendState } from "@/lib/admin/enquiries/reply-send-machine";
 import { normaliseEnquiryReplyBody } from "@auction/domain";
 import { Field, FieldError, Notice, ShortcutKeys, StaffButton, TextArea } from "@auction/staff-ui";
 import { Eye, EyeOff, RotateCcw, Send } from "@auction/staff-ui/icons";
 import { type RefObject, useEffect, useId, useState } from "react";
+import { ReplyDraftSaveStatus, ReplyLabelRow } from "./reply-draft-status";
 import { ReplyPreviewPanel } from "./reply-preview";
 import { TOUCH_TARGET } from "./reply-status";
 
@@ -37,6 +39,12 @@ export type ReplyComposerProps = {
   subject: string;
   state: ReplySendState;
   preview: ReplyPreview;
+  /** Whether the reply is kept as it is typed. */
+  draftStatus: ReplyDraftStatus;
+  /** The draft was refused for good, so there is no "we will try again" to promise. */
+  draftRefused: boolean;
+  /** "Sam is writing a reply · saved 2 minutes ago", or null when nobody else is. */
+  presence: string | null;
   /** Why Send is off (the address is blocked), or null. */
   blockedReason: string | null;
   onTextChange: (text: string) => void;
@@ -56,11 +64,15 @@ export function ReplyComposer({
   subject,
   state,
   preview,
+  draftStatus,
+  draftRefused,
+  presence,
   blockedReason,
   onTextChange,
   onRequestSend,
   onTryAgain,
 }: ReplyComposerProps) {
+  const fieldId = useId();
   const hintId = useId();
   const counterId = useId();
   const errorId = useId();
@@ -81,38 +93,48 @@ export function ReplyComposer({
   return (
     <div className="flex flex-col gap-4">
       {blockedReason ? <Notice tone="danger" title={blockedReason} data-reply-blocked /> : null}
-      <Field label={REPLY_COPY.fieldLabel(firstName)}>
-        <TextArea
-          ref={textareaRef}
-          value={state.text}
-          rows={4}
-          readOnly={sending}
-          invalid={Boolean(validation) || over}
-          aria-describedby={describedBy}
-          aria-keyshortcuts="Control+Enter Meta+Enter"
-          className="max-h-[calc(12*22px+1rem)] resize-none overflow-y-auto"
-          onChange={(event) => onTextChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault();
-              if (!blockedReason && !sending) onRequestSend();
-            }
-          }}
+      <div className="flex flex-col gap-1.5">
+        <ReplyLabelRow
+          label={REPLY_COPY.fieldLabel(firstName)}
+          presence={presence}
+          controlId={fieldId}
         />
-      </Field>
+        <Field label={REPLY_COPY.fieldLabel(firstName)} labelHidden id={fieldId}>
+          <TextArea
+            ref={textareaRef}
+            value={state.text}
+            rows={4}
+            readOnly={sending}
+            invalid={Boolean(validation) || over}
+            aria-describedby={describedBy}
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+            className="max-h-[calc(12*22px+1rem)] resize-none overflow-y-auto"
+            onChange={(event) => onTextChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                event.preventDefault();
+                if (!blockedReason && !sending) onRequestSend();
+              }
+            }}
+          />
+        </Field>
+      </div>
       <div className="-mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p id={hintId} className="text-staff-sm text-staff-muted">
           {REPLY_COPY.hint}
         </p>
-        {showCounter ? (
-          <p
-            id={counterId}
-            data-reply-counter
-            className={`text-staff-sm tabular-nums ${over ? "font-medium text-staff-danger" : "text-staff-muted"}`}
-          >
-            {REPLY_COPY.counter(count)}
-          </p>
-        ) : null}
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 max-sm:basis-full">
+          <ReplyDraftSaveStatus status={draftStatus} refused={draftRefused} />
+          {showCounter ? (
+            <p
+              id={counterId}
+              data-reply-counter
+              className={`text-staff-sm tabular-nums ${over ? "font-medium text-staff-danger" : "text-staff-muted"}`}
+            >
+              {REPLY_COPY.counter(count)}
+            </p>
+          ) : null}
+        </div>
       </div>
       {validation ? (
         <div id={errorId} className="-mt-2">

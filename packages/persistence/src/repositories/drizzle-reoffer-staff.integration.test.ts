@@ -219,6 +219,7 @@ describe.skipIf(!HAS_DB)("staff reads of a re-offer (integration)", () => {
       buyerRestricted: true,
       buyerUserId: buyerId,
       buyerAccountName: "Defaulting Ltd",
+      voidedInvoiceId: null,
       voidedInvoiceNumber: null,
     });
     expect(await staff.latestDefaultView(db, randomUUID())).toBeNull();

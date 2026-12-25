@@ -1,7 +1,14 @@
 import type { AdminUserRow } from "@/lib/data/http/admin-users.types";
 import type { AdminInvitationSummary } from "@/lib/data/http/invitations.shared";
 import { describe, expect, it } from "vitest";
-import { clientsSort, peopleRangeSummary, toClientsStaffRows } from "./clients-staff-list.vm";
+import {
+  clientsSort,
+  clientsSortHref,
+  clientsSortState,
+  clientsTeamViews,
+  peopleRangeSummary,
+  toClientsStaffRows,
+} from "./clients-staff-list.vm";
 import { invitationsSort, toInvitationStaffRows } from "./invitations-staff-list.vm";
 import { toStaffDirectoryRows } from "./staff-directory-list.vm";
 
@@ -50,7 +57,7 @@ describe("people list rows", () => {
     expect(plain?.holdsLaxAdminRole).toBe(false);
   });
 
-  it("names a staff member's role and the LAX tools they use", () => {
+  it("names a staff member's role and the lax tools they use", () => {
     const [row] = toStaffDirectoryRows(
       [user({ role: "staff", staffRole: "finance" })],
       {
@@ -100,6 +107,70 @@ describe("people list rows", () => {
     expect(clientsSort.state(undefined)).toEqual({ columnId: "joined", direction: "desc" });
     expect(invitationsSort.param({ columnId: "sent", direction: "desc" })).toBeNull();
     expect(invitationsSort.param({ columnId: "expires", direction: "asc" })).toBe("expires_asc");
+  });
+
+  it("carries the LAX Auctions facts onto the row, empty when not recorded", () => {
+    const [recorded, plain] = toClientsStaffRows(
+      [
+        user({
+          laxAuctionsJoinedAt: "2026-10-01T09:00:00.000Z",
+          laxAuctionsFirstSignedInAt: "2026-10-01T09:04:00.000Z",
+        }),
+        user({ id: "user_2" }),
+      ],
+      "",
+    );
+    expect(recorded).toMatchObject({
+      laxJoinedAt: "2026-10-01T09:00:00.000Z",
+      laxFirstSignedInAt: "2026-10-01T09:04:00.000Z",
+    });
+    expect(plain).toMatchObject({ laxJoinedAt: null, laxFirstSignedInAt: null });
+  });
+
+  it("adds the 'Joined via LAX Auctions' team view after the three, only once recording started", () => {
+    const labels = (views: ReturnType<typeof clientsTeamViews>) => views.map((v) => v.label);
+    expect(labels(clientsTeamViews())).toEqual([
+      "Identity submitted",
+      "Email not verified",
+      "Deletion requested",
+    ]);
+    const views = clientsTeamViews({ laxAuctions: true });
+    expect(labels(views)).toEqual([
+      "Identity submitted",
+      "Email not verified",
+      "Deletion requested",
+      "Joined via LAX Auctions",
+    ]);
+    expect(views.at(-1)?.href).toBe("/admin/clients?laxAuctions=joined");
+  });
+
+  it("sorts by the first LAX Auctions sign-in newest first, and a second click returns to the default", () => {
+    expect(clientsSort.state("lax_first_desc")).toEqual({
+      columnId: "laxFirst",
+      direction: "desc",
+    });
+    expect(clientsSortHref({}, { columnId: "laxFirst", direction: "desc" })).toBe(
+      "/admin/clients?offset=0&sort=lax_first_desc",
+    );
+    // The API has no oldest-first order for it.
+    expect(
+      clientsSortHref({ sort: "lax_first_desc" }, { columnId: "laxFirst", direction: "asc" }),
+    ).toBe("/admin/clients?offset=0");
+  });
+
+  it("shows only sorts the API accepts, and the LAX Auctions sort only while recording is on", () => {
+    const on = { laxAuctions: true };
+    const joinedDesc = { columnId: "joined", direction: "desc" };
+    expect(clientsSortState("lax_first_desc", on)).toEqual({
+      columnId: "laxFirst",
+      direction: "desc",
+    });
+    expect(clientsSortState("lax_first_desc", { laxAuctions: false })).toEqual(joinedDesc);
+    // An edited link: lax_first_asc and unknown keys are not API sorts.
+    expect(clientsSortState("lax_first_asc", on)).toEqual(joinedDesc);
+    expect(clientsSortState("bogus", on)).toEqual(joinedDesc);
+    expect(clientsSortState(undefined, on)).toEqual(joinedDesc);
+    expect(clientsSortState("name_asc", on)).toEqual({ columnId: "name", direction: "asc" });
   });
 
   it("summarises the page range", () => {

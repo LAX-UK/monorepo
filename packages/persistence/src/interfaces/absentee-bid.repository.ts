@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
 import type { absenteeBid } from "@auction/db/schema";
+import type { Lot } from "@auction/types";
 import type { InferSelectModel } from "drizzle-orm";
 
 export type AbsenteeBidRow = InferSelectModel<typeof absenteeBid>;
@@ -7,11 +8,11 @@ export type AbsenteeBidRow = InferSelectModel<typeof absenteeBid>;
 export interface IAbsenteeBidRepository {
   /**
    * Locks a lot that has not opened (`FOR UPDATE`) in the caller's transaction, so the opening
-   * cannot start while a maximum is booked. `false` when the lot has opened or is gone. Callers
+   * cannot start while a maximum is booked. Returns the locked row, read on `conn`; `null` when the lot has opened, is deleted or is gone. The row carries no category ids. Callers
    * that also take an organisation lock take this one first: the bid pipeline orders them the
    * same way (lot, then organisation).
    */
-  lockScheduledLot(lotId: string, conn: Database): Promise<boolean>;
+  lockScheduledLot(lotId: string, conn: Database): Promise<Lot | null>;
   /** `conn` books the maximum inside a caller's transaction (for example after a locked limit check). */
   insertScheduled(
     input: {
@@ -19,6 +20,8 @@ export interface IAbsenteeBidRepository {
       userId: string;
       buyerLegalEntityId: string;
       maxAmount: string;
+      /** When the bidder confirmed a large maximum at booking; replay never asks again. */
+      largeConfirmedAt?: Date | null;
     },
     conn?: Database,
   ): Promise<{ id: string } | null>;
@@ -61,6 +64,8 @@ export interface IAbsenteeBidRepository {
       userId: string;
       buyerLegalEntityId: string;
       maxAmount: string;
+      /** When the bidder confirmed a large maximum at booking; replay never asks again. */
+      largeConfirmedAt?: Date | null;
     },
     conn?: Database,
   ): Promise<{ id: string } | null>;

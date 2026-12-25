@@ -31,7 +31,7 @@ describe("alert matrix", () => {
       lockedReason: expect.stringMatching(/^Required while you're bidding/),
     });
     expect(withAlertCell(values, row("outbid"), "email", false).outbidEmail).toBe(false);
-    expect(alertCell(row("closing"), "email", values)).toMatchObject({ lockedReason: null });
+    expect(alertCell(row("watching"), "email", values)).toMatchObject({ lockedReason: null });
   });
 
   it("sets the alert inside lax bid and on devices with one App switch", () => {

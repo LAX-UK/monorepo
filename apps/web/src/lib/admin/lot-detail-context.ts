@@ -19,6 +19,7 @@ export type LotDetailContext = {
     | "endTime"
     | "buyerPremiumRate"
     | "buyerPremiumTiers"
+    | "featuredLotIds"
   > | null;
   /** Non-deleted lots on the parent sale when the lot is sale-assigned. */
   parentSaleLotCount: number | null;
@@ -57,6 +58,7 @@ export async function fetchLotDetailContext(auction: Lot): Promise<LotDetailCont
           endTime: saleBundle.sale.endTime,
           buyerPremiumRate: saleBundle.sale.buyerPremiumRate,
           buyerPremiumTiers: saleBundle.sale.buyerPremiumTiers,
+          featuredLotIds: saleBundle.sale.featuredLotIds ?? [],
         }
       : null,
     parentSaleLotCount: saleBundle ? saleBundle.lots.length : null,

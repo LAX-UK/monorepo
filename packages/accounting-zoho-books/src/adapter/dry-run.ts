@@ -188,7 +188,7 @@ function rehearseCreditNoteRefund(
 ): CreditNoteRefundOutcome {
   const choice = orgFor(orgs, r);
   if (!choice.ok) return { status: "rejected", reason: choice.reason };
-  if (r.account !== "stripe_clearing" || !(r.amountPence > 0)) {
+  if (!(r.amountPence > 0)) {
     return { status: "rejected", reason: ZOHO_BOOKS_REJECTIONS.creditNoteRefundDiffers };
   }
   const foreign = sameProduct(r.product, [

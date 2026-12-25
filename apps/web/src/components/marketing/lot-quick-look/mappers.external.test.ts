@@ -40,7 +40,7 @@ describe("quick look of a lot run on ATG", () => {
       status: "active",
       lotLabel: "Lot 1",
       estimate: null,
-      imageUrl: null,
+      image: { src: null },
       line: { label: "Starting bid", value: "£3,000" },
     } as unknown as HomeLotCard;
     const external = { ...home, line: { ...home.line, external: true } } as HomeLotCard;

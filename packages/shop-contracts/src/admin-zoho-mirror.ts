@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 
 /** The records LAX Admin can ask about: a Shop order, or an artwork in the register. */

@@ -10,6 +10,7 @@ import type { Result } from "neverthrow";
 import type { AdminActor } from "../../admin-user.service.js";
 import type { AdminInvitationListPage } from "../../admin/admin-invitation-list-query.service.js";
 import type { AdminUserListPage } from "../../admin/admin-user-list-query.service.js";
+import type { LaxAuctionsSummaryQueryService } from "../../admin/lax-auctions-summary-query.service.js";
 import type { CreateInvitationInput, InvitationError } from "../../invitation.service.js";
 import type { StripeConnectRequirementEntityRow } from "./admin-finance-routes.js";
 import type {
@@ -153,6 +154,7 @@ export interface IAdminInvitationApplicationService {
 export type AdminPeopleRouteServices = {
   impersonation: IAdminImpersonationService;
   users: IAdminUserApplicationService;
+  laxAuctionsSummary: Pick<LaxAuctionsSummaryQueryService, "getSummary" | "getRecording">;
   invitations: IAdminInvitationApplicationService;
   legalEntityBrowse: IAdminLegalEntityBrowseQueryService;
   onboardingIssues: IAdminOnboardingIssuesQueryService;

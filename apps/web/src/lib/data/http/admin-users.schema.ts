@@ -40,6 +40,11 @@ export const adminUserRowSchema = z.preprocess(toObjectRecord, z.record(z.unknow
     kycVerifiedAt: row.kycVerifiedAt == null ? null : String(row.kycVerifiedAt),
     kycRetryCount: Number(row.kycRetryCount ?? 0),
     deletionRequestedAt: row.deletionRequestedAt == null ? null : String(row.deletionRequestedAt),
+    laxAuctionsJoinedAt: row.laxAuctionsJoinedAt == null ? null : String(row.laxAuctionsJoinedAt),
+    laxAuctionsFirstSignedInAt:
+      row.laxAuctionsFirstSignedInAt == null ? null : String(row.laxAuctionsFirstSignedInAt),
+    laxAuctionsLastSignedInAt:
+      row.laxAuctionsLastSignedInAt == null ? null : String(row.laxAuctionsLastSignedInAt),
   }),
 );
 
@@ -63,6 +68,17 @@ export const adminUserDetailRowSchema = z
       amlHoldStatus: row.amlHoldStatus == null ? null : String(row.amlHoldStatus),
       amlHoldReason: row.amlHoldReason == null ? null : String(row.amlHoldReason),
       amlHoldAt: row.amlHoldAt == null ? null : String(row.amlHoldAt),
+      laxAuctionsJoinedAt: row.laxAuctionsJoinedAt == null ? null : String(row.laxAuctionsJoinedAt),
+      laxAuctionsFirstSignedInAt:
+        row.laxAuctionsFirstSignedInAt == null ? null : String(row.laxAuctionsFirstSignedInAt),
+      laxAuctionsLastSignedInAt:
+        row.laxAuctionsLastSignedInAt == null ? null : String(row.laxAuctionsLastSignedInAt),
+      // An unusable date reads as "not started": the section stays hidden rather than guess.
+      laxAuctionsRecordedFrom:
+        typeof row.laxAuctionsRecordedFrom === "string" &&
+        !Number.isNaN(new Date(row.laxAuctionsRecordedFrom).getTime())
+          ? row.laxAuctionsRecordedFrom
+          : null,
     };
   }) as z.ZodType<AdminUserDetailPayload>;
 

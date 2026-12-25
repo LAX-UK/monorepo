@@ -70,7 +70,9 @@ export type AdminFinanceDisputesRoutesContainer = AdminRoutePick<
 
 export type AdminComplianceRoutesContainer = AdminRoutePick<"aml" | "sourceOfFunds">;
 
-export type AdminPeopleUsersRoutesContainer = AdminRoutePick<"users" | "aml" | "sourceOfFunds">;
+export type AdminPeopleUsersRoutesContainer = AdminRoutePick<
+  "users" | "aml" | "sourceOfFunds" | "laxAuctionsSummary"
+>;
 
 export type AdminPeopleImpersonationRoutesContainer = AdminRoutePick<"impersonation">;
 

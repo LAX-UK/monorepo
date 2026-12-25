@@ -12,11 +12,11 @@ export default function StaffEmailChangeCancelledNoticeEmail(
   return (
     <SecurityNotice
       {...vars}
-      preview="A pending change of your lax account email address was cancelled by LAX staff."
+      preview="A pending change of your lax account email address was cancelled by lax staff."
       title="Your email address change was cancelled"
     >
       <TextBlock>
-        A pending change of your email address was cancelled by LAX staff. Your account keeps the
+        A pending change of your email address was cancelled by lax staff. Your account keeps the
         address it has now, and the link we sent to the other address no longer works.
       </TextBlock>
       <TextBlock>

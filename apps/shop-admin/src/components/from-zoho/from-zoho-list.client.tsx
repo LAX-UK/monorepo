@@ -267,7 +267,7 @@ export function NeedsDecisionList({
       },
       {
         id: "lax",
-        header: "In LAX",
+        header: "In lax",
         width: "210px",
         mobile: "meta",
         cell: (row) => presentConflictValue(row.conflict.field, row.conflict.laxValue) ?? "Empty",
@@ -307,9 +307,9 @@ export function NeedsDecisionList({
           : {})}
         empty={{
           illustration: "plinth",
-          title: attention?.emptyMessage ?? "Nothing needs attention. Zoho and LAX agree.",
+          title: attention?.emptyMessage ?? "Nothing needs attention. Zoho and lax agree.",
           description:
-            "When Zoho and LAX disagree about an artwork, it appears here with both versions.",
+            "When Zoho and lax disagree about an artwork, it appears here with both versions.",
         }}
         noResults={{ noun: "conflicts" }}
         table={{

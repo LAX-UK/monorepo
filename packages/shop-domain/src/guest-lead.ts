@@ -59,7 +59,7 @@ export const GUEST_LEAD_TAB_LABEL = {
   ordered: "Ordered",
   abandoned_checkout: "Abandoned checkout",
   enquired: "Enquired",
-  joined: "Joined LAX",
+  joined: "Joined lax",
 } as const satisfies Record<GuestLeadTab, string>;
 
 /** Where a lead stands with the CRM. */

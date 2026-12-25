@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { HelpCategoriesList } from "@/components/help/help-categories-list.client";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { fetchAdminJson } from "@/server/application/load-admin-data";
 import {
   inView,
@@ -16,9 +17,18 @@ export const metadata: Metadata = { title: "Help centre categories" };
 export default async function HelpCategoriesRoute({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = parseHelpCategoriesState(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="helpCategories" searchParams={params}>
+      <HelpCategoriesRouteBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function HelpCategoriesRouteBody({ params }: { params: SearchParams }) {
+  const state = parseHelpCategoriesState(params);
   const result = await fetchAdminJson<{ items: HelpAdminCategoryRow[] }>("help/categories");
   if (result.status === "unauthorized") redirect("/login");
   if (result.status === "forbidden" || result.status === "not_found") {

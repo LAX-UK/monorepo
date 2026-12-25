@@ -123,7 +123,7 @@ describe("a client's page", () => {
       "href",
       "/orders?q=ada%40example.com",
     );
-    expect(screen.getAllByText("In LAX storage").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("In lax storage").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Private viewing").length).toBeGreaterThan(0);
     expect(screen.queryByText(/private_viewing|order_line|authorised/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Grant sale authority" })).toBeNull();

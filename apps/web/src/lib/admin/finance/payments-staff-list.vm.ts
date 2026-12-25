@@ -60,6 +60,8 @@ export type PaymentsStaffRow = {
   canCapture: boolean;
   /** Refund is offered once the money has been taken, and only once. */
   canRefund: boolean;
+  /** Paid by card through Stripe: it goes back to the card, so no bank refund is offered. */
+  paidByCard: boolean;
 };
 
 export function presentPaymentStatus(status: PaymentStatus): StatusPresentation {
@@ -107,6 +109,7 @@ export function toPaymentsStaffRows(rows: readonly AdminPaymentTableRow[]): Paym
       },
       canCapture: row.status === "pending" || row.status === "authorized",
       canRefund: row.status === "captured",
+      paidByCard: row.bankTransfer === false,
     };
   });
 }

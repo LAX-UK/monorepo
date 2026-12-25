@@ -128,14 +128,23 @@ export {
   type WonPurchaseStatus,
 } from "./lot-action.js";
 export {
+  BID_AMOUNT_REFUSAL_STATUS,
   PLACE_BID_ERROR_CODES,
   amountRefusal,
   isBiddingClosedStatus,
   typedPlaceBidRefusal,
+  type BidAmountRefusalCode,
   type PlaceBidErrorCode,
   type PlaceBidErrorDetails,
   type TypedPlaceBidRefusal,
 } from "./place-bid-refusal.js";
+export {
+  bidDialogCheckCopy,
+  largeBidCheckFor,
+  largeBidCheckFromDetails,
+  type BidDialogCheck,
+  type LargeBidCheck,
+} from "./bid-dialog-check.js";
 export { bidSummary, type BidSummary } from "./bid-summary.js";
 export { amountsWithinLimit, keepMaximum, limitCovers } from "./bid-ladder.js";
 export {
@@ -158,7 +167,6 @@ export {
   type BidMode,
 } from "./bid-entry.js";
 export {
-  LARGE_MAXIMUM_FACTOR,
   isLargeMaximum,
   parseTypedAmount,
   snapTypedMaximum,

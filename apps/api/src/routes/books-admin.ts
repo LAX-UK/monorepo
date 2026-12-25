@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
 import { z } from "zod";
 import { zValidator } from "../lib/z-validator.js";
-import { requireAccountingQueueWrite } from "../middleware/require-capability.js";
+import { requireBooksConnectionManage } from "../middleware/require-capability.js";
 import type { RequireRecentStaffAuth } from "../middleware/require-recent-staff-auth.js";
 import type {
   AdminFinanceRouteServices,
@@ -35,9 +35,11 @@ function statusFor(code: BooksConnectFailureCode): 400 | 503 {
 }
 
 /**
- * Finance › Accounting's Books connection. Reading the status needs finance read access; changing
- * the connection (consent link, completing, disconnecting) needs the finance write capability, the
- * one that lets staff try an accounting document again. Answers carry a fixed code and never
+ * The Books connections. The status on the Accounting page needs finance read access and names this
+ * staff app's company only. Finance › Integrations › Zoho Books lists both companies and the
+ * connections that belong to none, and changing a connection (consent link, completing,
+ * disconnecting) needs `books_connection.manage`: the one capability that spans both companies,
+ * so staff who may try a document again cannot also reconnect Books. Answers carry a fixed code and never
  * anything Zoho sent, a token, the `code` or the `state`. The consent link asks for a recent
  * sign-in here (like Xero's); completing and disconnecting are in the step-up list, so the gate
  * asks for it. The `state` is tied to the person and to their sign-in session.
@@ -53,9 +55,13 @@ export function attachBooksAdminRoutes(
     return c.json({ data: await books.getStatus() });
   });
 
+  r.get("/finance/integrations/books/connections", requireBooksConnectionManage, async (c) => {
+    return c.json({ data: await books.getManagement() });
+  });
+
   r.get(
     "/finance/integrations/books/oauth/consent-url",
-    requireAccountingQueueWrite,
+    requireBooksConnectionManage,
     requireStepUp,
     zValidator("query", consentQuerySchema),
     async (c) => {
@@ -70,7 +76,7 @@ export function attachBooksAdminRoutes(
 
   r.post(
     "/finance/integrations/books/oauth/complete",
-    requireAccountingQueueWrite,
+    requireBooksConnectionManage,
     zValidator("json", completeBodySchema),
     async (c) => {
       const userId = c.get("userId") as string;
@@ -87,7 +93,7 @@ export function attachBooksAdminRoutes(
 
   r.post(
     "/finance/integrations/books/disconnect",
-    requireAccountingQueueWrite,
+    requireBooksConnectionManage,
     zValidator("json", disconnectBodySchema),
     async (c) => {
       const actorUserId = c.get("userId") as string;

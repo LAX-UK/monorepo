@@ -4,7 +4,10 @@ import {
   type ISalePaddleEnsurer,
   NO_SALE_PADDLE_ENSURER,
 } from "@auction/bidding-runtime";
-import type { ITelephoneBookingUserPhoneReader } from "@auction/persistence/interfaces";
+import type {
+  IBidCeilingReader,
+  ITelephoneBookingUserPhoneReader,
+} from "@auction/persistence/interfaces";
 import type { ITelephoneBidBookingDetailReader } from "@auction/persistence/interfaces";
 import type { ITelephoneBidBookingRepository } from "@auction/persistence/interfaces";
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
@@ -37,6 +40,7 @@ export function createTelephoneBidBookingContext(input: {
   domainEventSink: IDomainEventSink | null;
   notifier: ITelephoneBookingNotifier | null;
   paddles?: ISalePaddleEnsurer | null;
+  ceilings?: IBidCeilingReader | null;
 }): TelephoneBidBookingContext {
   return {
     paddles: input.paddles ?? NO_SALE_PADDLE_ENSURER,
@@ -51,6 +55,7 @@ export function createTelephoneBidBookingContext(input: {
       saleRepo: input.saleRepo,
       lotRepo: input.lotRepo,
       userPhoneReader: input.userPhoneReader,
+      ceilings: input.ceilings ?? null,
     },
     eventsDeps: {
       domainEventSink: input.domainEventSink,

@@ -30,3 +30,9 @@ export const MONEY_BACK_CREDIT_NOTE = and(
 export const REFUND_UNSETTLED = notExists(
   sql`(select 1 from ${e} where ${e.documentId} = ${d.id} and ${e.action} = ${REFUND_CREDIT_NOTE})`,
 );
+
+/**
+ * The reason a credit note is held for a person when the books refused to record the direct bank
+ * refund against it: the refund was paid from the bank, so it is recorded by hand in Books.
+ */
+export const DIRECT_BANK_REFUND_REFUSED = "accounting_direct_bank_refund_refused";

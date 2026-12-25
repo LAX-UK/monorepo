@@ -36,7 +36,7 @@ function NavEntry({
 }) {
   const Icon = item.icon;
   const className = cn(
-    "lax-focus relative flex min-h-9 items-center gap-3 rounded-lax-control px-3 text-lax-14 transition-colors duration-150",
+    "lax-focus relative flex min-h-9 items-center gap-3 rounded-lax-control px-3 text-lax-14 transition-colors",
     "max-lg:min-h-11",
     active
       ? "bg-lax-selected font-medium text-lax-fg before:absolute before:top-2 before:bottom-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-product-accent dark:before:bg-lax-fg"

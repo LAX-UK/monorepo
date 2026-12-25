@@ -151,6 +151,8 @@ export function HomeChartsRowView({
             title={built.title}
             caption={built.caption}
             {...(built.legend ? { legend: built.legend } : {})}
+            {...(built.emptyText ? { emptyText: built.emptyText } : {})}
+            {...(built.emptyDetail ? { emptyDetail: built.emptyDetail } : {})}
             state={built.empty ? "empty" : "ready"}
             {...(wide ? { className: WIDE } : {})}
             busy={freshness.busy ?? false}

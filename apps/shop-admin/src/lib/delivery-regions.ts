@@ -22,7 +22,7 @@ import { formatStaffMoney, formatStaffWholeMoney } from "@auction/staff-ui";
 export const DELIVERY_REGIONS_COPY = {
   title: "Delivery regions",
   description:
-    "Where LAX delivers, how long it takes and what it costs. Changes apply to new quotes at once.",
+    "Where lax delivers, how long it takes and what it costs. Changes apply to new quotes at once.",
   regionsTitle: "Regions",
   regionsDescription:
     "How long delivery takes, in working days from dispatch. Standard is for prints that ship as they are, specialist for framed and made-to-order work.",
@@ -30,7 +30,7 @@ export const DELIVERY_REGIONS_COPY = {
     "A region with no fixed price is quoted for each order. Countries outside these regions are quoted too.",
   notDeliveredTitle: "Not delivered to",
   notDeliveredDescription:
-    "Countries LAX does not ship to, because of export restrictions. Buyers there are offered collection instead.",
+    "Countries lax does not ship to, because of export restrictions. Buyers there are offered collection instead.",
   editCountries: "Edit countries",
 } as const;
 

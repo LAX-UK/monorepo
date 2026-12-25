@@ -1,0 +1,103 @@
+/*
+ * Hover on Bid's public site and client workspace (docs/design/motion-coverage.md, MC2, PR 7).
+ *
+ * A hand-styled link or row that changes colour, background, border or opacity on hover used to
+ * switch at once, because its class string names the hover state and no transition. Naming a
+ * transition on each one would add a class to every route that draws it, and motion changes may not
+ * grow route JavaScript (MO14). So the transition is declared here, once, against the hover class the
+ * element already carries: a part that carries `hover:text-link` and no transition of its own now
+ * fades its colour over `--lax-motion-hover` on `--lax-ease-out`, exactly as a `transition-colors`
+ * class would.
+ *
+ * In the components layer, below Tailwind's utilities: a part that has its own `transition-*`
+ * utility (a kit Button, a link with `transition-colors`) keeps it whole, and this file changes
+ * nothing for it. Not on staff pages (those are Bid admin, the staff sweep). Only the property the
+ * hover changes is named, so nothing else on the part is animated, and never a layout, shadow or
+ * filter property. Underlines (`hover:underline`, `hover:decoration-2`) cannot transition and stay
+ * instant, as the plan says. Reduced motion needs no rule: the tokens are 0 there, and Bid's
+ * force-reduce switch zeroes every transition (globals.css).
+ *
+ * The list is the audit's (docs/design/motion-coverage.md appendix A1) checked element by element;
+ * hover-sweep.test.ts keeps every class named here in use, so a class that leaves the code leaves
+ * this list.
+ */
+@layer components {
+  /*
+   * Colour: text, underline, background and border. One rule for every colour class, because an
+   * element that carries two of them (a chip's clear button with `hover:text-lax-fg` and
+   * `hover:bg-lax-hover`) would otherwise take the last matching rule's one property and fade only
+   * that. The four properties are the ones `transition-colors` names, so a part fades exactly as it
+   * would with that utility on it.
+   */
+  :where(:root:not(:has([data-lax-density="staff"])))
+    :is(
+      [class~="hover:text-link"],
+      [class~="hover:text-lax-fg"],
+      [class~="hover:text-on-surface"],
+      [class~="hover:text-hero-foreground"],
+      [class~="group-hover:text-link"],
+      [class~="hover:decoration-current"],
+      [class~="hover:bg-lax-hover"],
+      [class~="hover:border-lax-control-edge-hover"]
+    ) {
+    transition-property: color, background-color, border-color, text-decoration-color;
+    transition-duration: var(--lax-motion-hover);
+    transition-timing-function: var(--lax-ease-out);
+  }
+
+  /* Opacity of a link. */
+  :where(:root:not(:has([data-lax-density="staff"]))) :is([class~="hover:opacity-80"]) {
+    transition-property: opacity;
+    transition-duration: var(--lax-motion-hover);
+    transition-timing-function: var(--lax-ease-out);
+  }
+
+  /*
+   * A part that carries a colour class and `hover:opacity-80` fades all five properties: this rule
+   * names two classes, so it is more specific than either rule above and the one that applies.
+   */
+  :where(:root:not(:has([data-lax-density="staff"])))
+    :is(
+      [class~="hover:text-link"],
+      [class~="hover:text-lax-fg"],
+      [class~="hover:text-on-surface"],
+      [class~="hover:text-hero-foreground"],
+      [class~="group-hover:text-link"],
+      [class~="hover:decoration-current"],
+      [class~="hover:bg-lax-hover"],
+      [class~="hover:border-lax-control-edge-hover"]
+    ):is([class~="hover:opacity-80"]) {
+    transition-property: color, background-color, border-color, text-decoration-color, opacity;
+  }
+
+  /*
+   * Enter and fade timing for three parts that used a 200ms literal, without a class (the same
+   * technique as marketing-ui.css: Tailwind reads `--tw-duration` for a `transition-*` utility).
+   * The account switcher's and the user menu's chevrons turn on the enter token, and the artist
+   * page's sticky follow bar shows and hides on the fade token. Each selector names the classes the
+   * part already carries, so nothing else changes.
+   */
+  :where(:root:not(:has([data-lax-density="staff"])))
+    :is(
+      svg[class~="size-4"][class~="shrink-0"][class~="transition-transform"][class~="motion-reduce:transition-none"]
+    ) {
+    --tw-duration: var(--lax-motion-enter);
+  }
+
+  :where(:root:not(:has([data-lax-density="staff"])))
+    :is(
+      div[class~="transition-opacity"][class~="pointer-events-none"][class~="fixed"][class~="lg:hidden"]
+    ) {
+    --tw-duration: var(--lax-motion-fade);
+  }
+
+  /*
+   * The countdown slot (sale status badge, sale agenda, phone summary bar) fades its content on
+   * the enter token. Its width switches at once, with no transition of its own
+   * (countdown-fade-slot.tsx), so the fade is the only thing that runs.
+   */
+  :where(:root:not(:has([data-lax-density="staff"])))
+    :is(span[class~="inline-block"][class~="overflow-hidden"][class~="transition-opacity"]) {
+    --tw-duration: var(--lax-motion-enter);
+  }
+}

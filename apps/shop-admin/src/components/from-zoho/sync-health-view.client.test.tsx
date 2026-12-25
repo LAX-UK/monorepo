@@ -107,7 +107,7 @@ describe("Sync health tab", () => {
     expect(within(writes).getByText("Waiting to go to Zoho")).toBeTruthy();
     expect(within(writes).getByText("7")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Zoho token" })).toBeTruthy();
-    expect(screen.queryByText("LAX cannot get into Zoho")).toBeNull();
+    expect(screen.queryByText("lax cannot get into Zoho")).toBeNull();
   });
 
   it("links failed writes to Failed jobs, and drift counts to their lists", () => {
@@ -117,10 +117,10 @@ describe("Sync health tab", () => {
     const drift = screen.getByRole("region", { name: "Drift" });
     expect(
       within(drift)
-        .getByRole("link", { name: /In LAX, deleted in Zoho/ })
+        .getByRole("link", { name: /In lax, deleted in Zoho/ })
         .getAttribute("href"),
     ).toBe("/from-zoho?tab=health&drift=register_without_product");
-    expect(within(drift).queryByRole("link", { name: /In Zoho, not in LAX/ })).toBeNull();
+    expect(within(drift).queryByRole("link", { name: /In Zoho, not in lax/ })).toBeNull();
   });
 
   it("draws no Failed jobs link when Bid admin is not reachable for this person", () => {
@@ -135,7 +135,7 @@ describe("Sync health tab", () => {
       token: { ...HEALTHY.token, status: "failing", failureStreak: 2, lastFailureAt: T },
     });
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain("LAX cannot get into Zoho");
+    expect(alert.textContent).toContain("lax cannot get into Zoho");
     expect(alert.textContent).toContain("twice in a row");
   });
 
@@ -207,7 +207,7 @@ describe("drift lists", () => {
     expect(screen.getByText("No artwork has lost its Zoho Product")).toBeTruthy();
   });
 
-  it("lists Zoho Products LAX has no record of and why", () => {
+  it("lists Zoho Products lax has no record of and why", () => {
     const page: AdminZohoProductWithoutRegisterList = {
       items: [
         {
@@ -241,7 +241,7 @@ describe("drift lists", () => {
     expect(screen.getAllByText("No stock code").length).toBeGreaterThan(0);
   });
 
-  it("lists Status mismatches with what Zoho shows and what LAX writes, and pages", () => {
+  it("lists Status mismatches with what Zoho shows and what lax writes, and pages", () => {
     const page: AdminZohoStatusMismatchList = {
       items: [
         {

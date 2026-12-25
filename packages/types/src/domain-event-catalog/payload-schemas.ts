@@ -197,6 +197,7 @@ export const bidStaffBidRefusedAtLimitPayloadSchemaV1 = z
       "paddle",
       "telephone",
       "registration",
+      "ceiling",
       "per_lot",
       "authorisation_total",
       "organisation",
@@ -228,6 +229,40 @@ export const bidStaffBidRefusedAtLimitPayloadSchemaV1 = z
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["limit"], message: "Required" });
     }
   });
+
+/**
+ * A large amount that was confirmed with a token and let through, on any channel. Audit only:
+ * what was confirmed and what it was measured against. The bidder is the actor on a web bid, the
+ * clerk on a staff channel (and then `clerk_user_id` says so and `bidder_user_id` names the
+ * bidder the amount was confirmed for). No names or contact details.
+ */
+export const bidLargeBidConfirmedPayloadSchemaV1 = z
+  .object({
+    channel: z.enum(["web", "auto_bid", "absentee", "telephone", "saleroom"]),
+    amount: moneyMajorString,
+    reference: moneyMajorString,
+    reference_kind: z.enum(["estimate_high", "next_bid"]),
+    lot_id: z.string().min(1),
+    clerk_user_id: z.string().min(1).optional(),
+    bidder_user_id: z.string().min(1).optional(),
+  })
+  .strict();
+
+/**
+ * A maximum above the lot's bid ceiling that was bid at the ceiling instead (the proxy cap or the
+ * absentee replay). It is the audit record, and the bidder is told once per maximum by the
+ * notification fanout (`bid_amount_capped`).
+ */
+export const bidAmountCappedAtCeilingPayloadSchemaV1 = z
+  .object({
+    channel: z.enum(["web", "auto_bid", "absentee", "telephone", "saleroom"]),
+    /** The maximum the bidder left. */
+    amount: moneyMajorString,
+    ceiling: moneyMajorString,
+    lot_id: z.string().min(1),
+    bidder_user_id: z.string().min(1),
+  })
+  .strict();
 
 export const bidLotWonPayloadSchemaV1 = z.object({
   lotId: z.string().uuid(),

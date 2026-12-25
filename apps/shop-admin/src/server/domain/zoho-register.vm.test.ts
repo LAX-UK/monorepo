@@ -71,7 +71,7 @@ describe("the queue's URL state", () => {
     );
   });
 
-  it("reads the All tab's Consignor filter: a client, LAX or none, and only on that tab", () => {
+  it("reads the All tab's Consignor filter: a client, lax or none, and only on that tab", () => {
     const id = "22222222-2222-4222-8222-222222222222";
     expect(parseZohoQueueQuery({ tab: "all", consignor: id })).toEqual({
       tab: "all",
@@ -265,7 +265,7 @@ describe("the last check", () => {
   it("explains why an artwork was left out", () => {
     expect(skippedReasonLabel("missing_artist")).toBe("No artist");
     expect(skippedReasonLabel("register_refused_duplicate_zoho_product")).toBe(
-      "LAX could not add it",
+      "lax could not add it",
     );
     expect(skippedReasonLabel("something_new")).toBe("Left out for another reason");
   });
@@ -278,13 +278,13 @@ describe("conflictDecisionCopy", () => {
     laxValue: "lax_art",
   };
 
-  it("says what keeping LAX's value does", () => {
+  it("says what keeping lax's value does", () => {
     expect(conflictDecisionCopy(conflict, "kept_lax")).toMatchObject({
-      title: "Keep the LAX value for where it is offered?",
-      confirmLabel: "Keep LAX value",
+      title: "Keep the lax value for where it is offered?",
+      confirmLabel: "Keep lax value",
     });
     expect(conflictDecisionCopy(conflict, "kept_lax").description).toContain(
-      "LAX will set Zoho back to On lax art",
+      "lax will set Zoho back to On lax art",
     );
   });
 
@@ -295,7 +295,7 @@ describe("conflictDecisionCopy", () => {
     );
     expect(copy.title).toBe("Accept the Zoho value for the stock code?");
     expect(copy.description).toContain(
-      "LAX changes the stock code to LAX-ORI-PH-GAC-26-0099 straight away",
+      "lax changes the stock code to LAX-ORI-PH-GAC-26-0099 straight away",
     );
     expect(copy.description).not.toContain("does not");
   });
@@ -308,9 +308,9 @@ describe("a Status conflict", () => {
     laxValue: "Withdrawn",
   };
 
-  it("reads as the two Statuses and says LAX left Zoho alone", () => {
+  it("reads as the two Statuses and says lax left Zoho alone", () => {
     expect(setInLaxLine(conflict)).toBe(
-      "Zoho Status is Reserved, LAX would set Withdrawn. LAX has left Zoho as it is.",
+      "Zoho Status is Reserved, lax would set Withdrawn. lax has left Zoho as it is.",
     );
   });
 
@@ -318,7 +318,7 @@ describe("a Status conflict", () => {
     const copy = conflictDecisionCopy(conflict, "kept_lax");
     expect(copy.title).toBe("Close this Status difference?");
     expect(copy.description).toContain("Closing this does not change Zoho");
-    expect(copy.description).not.toContain("LAX will set Zoho back");
+    expect(copy.description).not.toContain("lax will set Zoho back");
   });
 
   it("is labelled as the Zoho Status", () => {
@@ -327,12 +327,12 @@ describe("a Status conflict", () => {
 });
 
 describe("setInLaxLine", () => {
-  it("says where it is set and what LAX will send back to Zoho", () => {
+  it("says where it is set and what lax will send back to Zoho", () => {
     expect(setInLaxLine({ field: "offerState", laxValue: "lax_art" })).toBe(
-      "Where it is offered is set in LAX. LAX will set Zoho back to On lax art.",
+      "Where it is offered is set in lax. lax will set Zoho back to On lax art.",
     );
     expect(setInLaxLine({ field: "sourceOriginalId", laxValue: null })).toBe(
-      "Made from is set in LAX. LAX will clear it in Zoho.",
+      "Made from is set in lax. lax will clear it in Zoho.",
     );
   });
 });
@@ -413,11 +413,11 @@ describe("buildRegisterTimeline", () => {
       }),
     ]);
     expect(automation).toMatchObject({
-      title: "Zoho automation changed the Zoho Status; LAX kept its own until someone decides",
+      title: "Zoho automation changed the Zoho Status; lax kept its own until someone decides",
       tone: "warning",
     });
     expect(staff?.title).toBe(
-      "Zoho changed the Zoho Status; LAX kept its own until someone decides",
+      "Zoho changed the Zoho Status; lax kept its own until someone decides",
     );
   });
 
@@ -449,8 +449,8 @@ describe("buildRegisterTimeline", () => {
     expect(titles.map((t) => t.title)).toEqual([
       "Came in from Zoho",
       "Updated from Zoho: medium, size",
-      "Zoho changed the stock code; LAX kept its own until someone decides",
-      "Kept the LAX value for the stock code",
+      "Zoho changed the stock code; lax kept its own until someone decides",
+      "Kept the lax value for the stock code",
       "Moved from Not offered to On lax art",
       "lax art draft created",
     ]);
@@ -458,14 +458,14 @@ describe("buildRegisterTimeline", () => {
       detail: "Zoho now has LAX-ORI-PH-GAC-26-0099",
       tone: "warning",
     });
-    expect(titles[3]).toMatchObject({ actor: "LAX staff", tone: "success" });
+    expect(titles[3]).toMatchObject({ actor: "lax staff", tone: "success" });
   });
 
   it("never shows a raw field or state name it does not know", () => {
     const [item] = buildRegisterTimeline([
       event({ type: "conflict_recorded", payload: { field: "somethingNew" } }),
     ]);
-    expect(item?.title).toBe("Zoho changed a field; LAX kept its own until someone decides");
+    expect(item?.title).toBe("Zoho changed a field; lax kept its own until someone decides");
   });
 });
 

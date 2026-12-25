@@ -8,6 +8,7 @@ import {
   ARTIST_REVIEW_ACCESS,
   ARTIST_WRITE_ACCESS,
   AUDIT_DOMAIN_EVENTS_ACCESS,
+  BOOKS_CONNECTION_MANAGE_ACCESS,
   BUYER_DEFAULT_ACCESS,
   CATEGORIES_ACCESS,
   CATEGORIES_READ_ACCESS,
@@ -28,6 +29,8 @@ import {
   DELIVERIES_ACCESS,
   DELIVERIES_READ_ACCESS,
   DELIVERY_REPLAY_ACCESS,
+  DIRECT_BANK_REFUND_ACCESS,
+  DIRECT_BANK_REFUND_READ_ACCESS,
   DISPUTE_ALLOCATION_WRITE_ACCESS,
   EMAIL_ADMIN_ACCESS,
   EMAIL_BLOCK_LIFT_ACCESS,
@@ -58,6 +61,7 @@ import {
   PURCHASE_PROBLEMS_ACCESS,
   QR_CODES_ACCESS,
   QR_CODES_READ_ACCESS,
+  REINVOICE_ACCESS,
   type RoleCapability,
   SALEROOM_ACCESS,
   SALES_ACCESS,
@@ -205,6 +209,8 @@ export const requirePaymentManualReviewWrite = createRequireAccess(
 export const requireDisputeAllocationWrite = createRequireAccess(DISPUTE_ALLOCATION_WRITE_ACCESS);
 /** Try a refused accounting document again (Finance › Accounting). */
 export const requireAccountingQueueWrite = createRequireAccess(ACCOUNTING_QUEUE_WRITE_ACCESS);
+/** Connect or disconnect either company's Zoho Books organisation (Finance › Integrations). */
+export const requireBooksConnectionManage = createRequireAccess(BOOKS_CONNECTION_MANAGE_ACCESS);
 
 export const requirePlatformAdminFull = createRequireAccess(PLATFORM_ADMIN_ACCESS);
 /** A sold lot's seller proceeds: whoever can open the lot, and finance. */
@@ -260,6 +266,11 @@ export const requireSaleroomOperate = createRequireAccess(SALEROOM_ACCESS);
  */
 export const requireLotsRead = createRequireAccess(LOTS_READ_ACCESS);
 export const requireBuyerDefault = createRequireAccess(BUYER_DEFAULT_ACCESS);
+/** Raise a new invoice after a credit note (finance write, as for releasing a credit note). */
+export const requireReinvoice = createRequireAccess(REINVOICE_ACCESS);
+/** Request, approve and record a bank refund (finance write); the second person is the rule's. */
+export const requireDirectBankRefund = createRequireAccess(DIRECT_BANK_REFUND_ACCESS);
+export const requireDirectBankRefundRead = createRequireAccess(DIRECT_BANK_REFUND_READ_ACCESS);
 export const requireLotWorkRead = createRequireAccess(LOT_WORK_READ_ACCESS);
 export const requireSubmissionsRead = createRequireAccess(SUBMISSIONS_READ_ACCESS);
 export const requireConsignmentInboxRead = createRequireAccess(CONSIGNMENT_INBOX_READ_ACCESS);

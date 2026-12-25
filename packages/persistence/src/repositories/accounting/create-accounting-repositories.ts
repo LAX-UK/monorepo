@@ -25,6 +25,7 @@ import type {
   IPartFundedTransfersReader,
   IUnattributedRefundsReader,
 } from "../../interfaces/accounting.js";
+import type { IDirectBankRefundBooks } from "../../interfaces/direct-bank-refund.js";
 import { DrizzleAccountingAttentionReader } from "./drizzle-accounting-attention.reader.js";
 import { DrizzleAccountingBooksStatusStore } from "./drizzle-accounting-books-status.js";
 import { DrizzleAccountingCreditNoteRefunds } from "./drizzle-accounting-credit-note-refunds.js";
@@ -41,6 +42,7 @@ import { DrizzleAccountingSourceSettingReader } from "./drizzle-accounting-sourc
 import { DrizzleAccountingSourceSettingWriter } from "./drizzle-accounting-source-setting.writer.js";
 import { DrizzleBidInvoiceBooksReader } from "./drizzle-bid-invoice-books.reader.js";
 import { DrizzleBidInvoiceEmailFactsReader } from "./drizzle-bid-invoice-email-facts.reader.js";
+import { DrizzleDirectBankRefundBooks } from "./drizzle-direct-bank-refund-books.js";
 import { DrizzlePartFundedTransfersReader } from "./drizzle-part-funded-transfers.reader.js";
 import {
   DrizzleStripeBooksLedger,
@@ -55,6 +57,8 @@ export interface AccountingRepositories {
   readonly creditNotes: IAccountingCreditNotes;
   /** A refund credit note's money refunded in the books from Stripe clearing (the worker). */
   readonly creditNoteRefunds: IAccountingCreditNoteRefunds;
+  /** A recorded direct bank refund booked against its credit note, once (the worker). */
+  readonly directBankRefunds: IDirectBankRefundBooks;
   readonly registry: IAccountingDocumentRegistry;
   readonly transitions: IAccountingDocumentTransitions;
   readonly workQueue: IAccountingDocumentWorkQueue;
@@ -95,6 +99,7 @@ export function createAccountingRepositories(
     lookup: reader,
     creditNotes: reader,
     creditNoteRefunds: new DrizzleAccountingCreditNoteRefunds(db, clock),
+    directBankRefunds: new DrizzleDirectBankRefundBooks(db, clock),
     registry: new DrizzleAccountingDocumentRegistry(db, clock),
     transitions: new DrizzleAccountingDocumentTransitions(db, clock),
     workQueue: new DrizzleAccountingDocumentWorkQueue(db, clock),

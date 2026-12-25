@@ -4,6 +4,7 @@ import type { ZohoApi } from "./api.js";
 import { KIND_SPECS, asRecord, readProviderDocument } from "./kinds.js";
 import type { BooksRecord, ZohoDocumentLookup } from "./lookup.js";
 import type { ZohoOrgConfig } from "./org-config.js";
+import type { StampPolicy } from "./test-stamp.js";
 
 export interface CreateRequest {
   /** The organisation chosen for the document (see `orgFor`); the adopt lookup uses it too. */
@@ -31,20 +32,25 @@ export interface CreateRequest {
  * never a second one. A reply we cannot read is `unknown`, because Books may have made the document.
  * A document Books holds under our reference that reads back different from what we sent (`verify`)
  * is `differs`: it exists, so it is kept for a person and never sent again or treated as refused.
+ * In a test organisation the body is marked first (see `StampPolicy`); an organisation that cannot
+ * be marked is refused before anything is sent.
  */
 export class DocumentWriter {
   constructor(
     private readonly api: ZohoApi,
     private readonly lookup: ZohoDocumentLookup,
+    private readonly stamps: StampPolicy,
   ) {}
 
   async create(request: CreateRequest): Promise<IssueOutcome> {
     const { org, kind } = request;
     const spec = KIND_SPECS[kind];
+    const marked = this.stamps.for(org);
+    if (!marked.ok) return { status: "rejected", reason: marked.reason };
     const reply = await this.api.post(
       org.organizationId,
       spec.path,
-      request.body,
+      marked.stamp.body(request.body),
       request.query,
       request.fence ? { fence: request.fence } : undefined,
     );

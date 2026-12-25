@@ -74,5 +74,5 @@ export const ZOHO_MIRROR_DETAILS = {
     `Not in Zoho · Zoho refused the last change${
       input.error ? `: ${input.error}` : ""
     }. Staff in Failed jobs can fix and replay it.`,
-  dry_run: () => "Zoho dry run · LAX worked out what it would send and wrote nothing to Zoho.",
+  dry_run: () => "Zoho dry run · lax worked out what it would send and wrote nothing to Zoho.",
 } as const;

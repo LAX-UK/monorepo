@@ -49,14 +49,14 @@ describe("ShopAdminLoginPage", () => {
     await renderLogin({ error: "mfa_required", returnTo: "/orders" });
     expect(redirect).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toContain(
-      "Your LAX staff account needs two-step verification.",
+      "Your lax staff account needs two-step verification.",
     );
   });
 
   it("shows the error as one announced notice with the same words and actions", async () => {
     await renderLogin({ error: "mfa_required", returnTo: "/orders" });
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain("Your LAX staff account needs two-step verification.");
+    expect(alert.textContent).toContain("Your lax staff account needs two-step verification.");
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "Two-step verification required",

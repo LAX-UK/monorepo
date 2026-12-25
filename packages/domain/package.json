@@ -17,6 +17,10 @@
       "types": "./dist/sale-words.d.ts",
       "default": "./dist/sale-words.js"
     },
+    "./sale-format-rules": {
+      "types": "./dist/sale-format-rules.d.ts",
+      "default": "./dist/sale-format-rules.js"
+    },
     "./sale-staff-words": {
       "types": "./dist/sale-staff-words.d.ts",
       "default": "./dist/sale-staff-words.js"

@@ -227,7 +227,7 @@ Recommended:
 - New table `marketing_enquiry_reply_draft`: enquiry id, user id, body, updated at. One row per
   person per enquiry. Saved 1 second after typing stops. Deleted on send. Deleted after 30 days.
 - Not browser storage: a reply names the client, and staff machines are shared.
-- Others on the page see "Sam is writing a reply · saved 2 min ago". They can still write.
+- Others on the page see "Sam is writing a reply · saved 2 minutes ago". They can still write.
 - Send carries the id of the newest message the sender saw. If the thread has a newer message
   (a colleague's reply or the client's), the API answers 409. The page shows the new message and
   asks: **Send anyway** or **Keep editing**.

@@ -17,7 +17,7 @@ export function ArtArtistSellNote({ artistName, href }: { artistName: string; hr
         auction with lax bid; a specialist values it and guides you to the sale.
       </p>
       <TextLink href={href} className="min-h-11 shrink-0 gap-2">
-        Sell with LAX
+        Sell with lax
         <span className="sr-only"> on lax bid</span>
         <MarketingArrowUpRightIcon className="ml-2 inline size-4 align-text-bottom" />
       </TextLink>

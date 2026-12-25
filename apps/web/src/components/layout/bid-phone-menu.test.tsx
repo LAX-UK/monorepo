@@ -54,12 +54,12 @@ describe("BidPhoneMenu", () => {
     expect(menu.queryByText("Picture tiles")).toBeNull();
   });
 
-  it("opens with the Bid lockup and Close, then the LAX top bar row", () => {
+  it("opens with the Bid lockup and Close, then the lax top bar row", () => {
     const menu = renderMenu();
     const header = screen.getByTestId("phone-menu-header");
     expect(within(header).getByRole("link", { name: "lax bid home" })).toBeInTheDocument();
     expect(within(header).getByRole("button", { name: "Close menu" })).toBeInTheDocument();
-    expect(menu.getByRole("navigation", { name: "LAX family menu" })).toBeInTheDocument();
+    expect(menu.getByRole("navigation", { name: "lax family menu" })).toBeInTheDocument();
   });
 
   it("lists About us, Contact us and FAQ as the help links", () => {
@@ -88,7 +88,7 @@ describe("BidPhoneMenu", () => {
     const dialog = screen.getByRole("dialog");
     const order = [
       screen.getByTestId("phone-menu-header"),
-      within(dialog).getByRole("navigation", { name: "LAX family menu" }),
+      within(dialog).getByRole("navigation", { name: "lax family menu" }),
       within(dialog).getByRole("navigation", { name: "Main" }),
       within(dialog).getByRole("navigation", { name: "Help" }),
       screen.getByTestId("phone-menu-theme"),

@@ -49,7 +49,7 @@ const historyColumns: DataColumn<HistoryRow>[] = [
     mobile: "meta",
     cell: (entry) => (
       <span className="text-staff-muted">
-        {entry.actorName ?? "A LAX admin"}
+        {entry.actorName ?? "A lax admin"}
         {entry.viaInvitation ? " (invitation)" : ""}
       </span>
     ),
@@ -72,8 +72,8 @@ export function StaffLaxAccessPanel({ detail }: Props) {
 
   if (!detail) {
     return (
-      <Notice tone="warning" title="LAX access is unavailable">
-        We could not load this person's access across LAX. Refresh the page to try again.
+      <Notice tone="warning" title="lax access is unavailable">
+        We could not load this person's access across lax. Refresh the page to try again.
       </Notice>
     );
   }

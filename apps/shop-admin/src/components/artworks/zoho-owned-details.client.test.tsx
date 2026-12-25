@@ -18,7 +18,7 @@ describe("ZohoOwnedDetails", () => {
   it("opens the linked Zoho Product when its address can be built", () => {
     render(
       <ZohoOwnedDetails values={values} zohoUrl={HREF} zohoRecordId="5725767000001">
-        <p>LAX fields</p>
+        <p>lax fields</p>
       </ZohoOwnedDetails>,
     );
     expect(screen.getByRole("link", { name: /Open in Zoho/ })).toHaveAttribute("href", HREF);
@@ -27,7 +27,7 @@ describe("ZohoOwnedDetails", () => {
   it("shows the Zoho record id with Copy when there is no CRM address, never a URL as the id", () => {
     render(
       <ZohoOwnedDetails values={values} zohoUrl={null} zohoRecordId="5725767000001">
-        <p>LAX fields</p>
+        <p>lax fields</p>
       </ZohoOwnedDetails>,
     );
     expect(screen.queryByRole("link", { name: /Open in Zoho/ })).toBeNull();

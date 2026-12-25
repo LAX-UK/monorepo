@@ -36,7 +36,10 @@ import {
   invoicedBuyersPremiumTerms,
 } from "../../lib/stored-checkout-pricing.js";
 import type { CachedCatalogueListService } from "../cached-catalogue-list.service.js";
-import type { ICatalogLotReadHttpApplicationService } from "../interfaces/catalog-routes/catalog-lot-read-http.js";
+import {
+  type ICatalogLotReadHttpApplicationService,
+  MORE_FROM_SELLER_LIMIT,
+} from "../interfaces/catalog-routes/catalog-lot-read-http.js";
 import type {
   CatalogHttpJson,
   CatalogViewerContext,
@@ -50,6 +53,12 @@ import type { ISaleService } from "../interfaces/sale-service.js";
 import type { IStripeConnectService } from "../interfaces/stripe-connect.js";
 import type { LotLifecycleQueryService } from "../lot-lifecycle-query.service.js";
 import type { ILotStaffReadService } from "../lot-staff-read.service.js";
+
+/** The lot's place in its sale's featured list, counted from 1; null when it is not in it. */
+function featuredRankOf(featuredLotIds: readonly string[] | undefined, lotId: string) {
+  const index = featuredLotIds?.indexOf(lotId) ?? -1;
+  return index < 0 ? null : index + 1;
+}
 
 export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttpApplicationService {
   constructor(
@@ -97,6 +106,7 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
           statuses: query.statuses,
           categoryId: query.categoryId,
           categoryIds: query.categoryIds,
+          ids: query.ids,
           sellerLegalEntityId: query.sellerId,
           winnerId: query.winnerId,
           saleId: query.saleId,
@@ -167,7 +177,15 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
             lotRow.saleId ? (saleById.get(lotRow.saleId) ?? null) : null,
           );
           const read = atgReads?.get(lotRow.id);
-          return read ? { ...zoned, staff: read } : zoned;
+          const sale = lotRow.saleId ? (saleById.get(lotRow.saleId) ?? null) : null;
+          const featured = sale
+            ? {
+                saleStatus: sale.status,
+                saleFeaturedCount: (sale.featuredLotIds ?? []).length,
+                featuredRank: featuredRankOf(sale.featuredLotIds, lotRow.id),
+              }
+            : {};
+          return { ...zoned, ...featured, ...(read ? { staff: read } : {}) };
         });
         return { data: withZone.map(mapLotToStaffListRow) };
       }
@@ -374,6 +392,63 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
       return { status: 404, body: { error: "Not found" } };
     }
     return { status: 200, body: { data: { count: result.count } } };
+  }
+
+  async listMoreFromSeller(input: { lotId: string }): Promise<CatalogHttpJson> {
+    const lot = await this.lotService.getById(input.lotId);
+    if (!lot) return { status: 404, body: { error: "Not found" } };
+    const sale = lot.saleId ? await this.saleService.getByIdForPublicCatalog(lot.saleId) : null;
+    // Only a lot the public can read says anything about its seller's other lots.
+    if (!isPublicCatalogueLot(lot, sale)) return { status: 404, body: { error: "Not found" } };
+    const sellerId = lot.sellerLegalEntityId;
+    if (!sellerId || isWithdrawnLot(lot)) return { status: 200, body: { data: [] } };
+
+    const key = this.cachedCatalogueListService.buildKey("lots", { moreFromSeller: lot.id });
+    const data = await this.cachedCatalogueListService.getOrLoad(key, async () => {
+      // The seller is the server's choice, not the reader's: it goes in `serverPartyFilter`, and
+      // `memberAccountIds` (the reader's own accounts) is left out, as for any anonymous read.
+      const read = async (status: "active" | "scheduled", limit: number) =>
+        (
+          await this.lotService.listLotsForPublicApi(
+            {
+              status,
+              sort: "endingAsc",
+              limit: limit + 1,
+              offset: 0,
+              resolveImages: true,
+            },
+            undefined,
+            undefined,
+            undefined,
+            { sellerLegalEntityId: sellerId },
+          )
+        ).data
+          .filter((other) => other.id !== lot.id)
+          .slice(0, limit);
+      // Open lots first, then the ones still to open.
+      const open = await read("active", MORE_FROM_SELLER_LIMIT);
+      const upcoming =
+        open.length < MORE_FROM_SELLER_LIMIT
+          ? await read("scheduled", MORE_FROM_SELLER_LIMIT - open.length)
+          : [];
+      const rows = [...open, ...upcoming];
+      const withPricing = await lotsWithCheckoutPricing(
+        { saleService: this.saleService, invoicedSalePrices: this.invoicedSalePrices },
+        rows,
+      );
+      // The rail's lots come from different sales, so each card says which. The lots are of public
+      // sales, whose names are public.
+      const sales = await this.saleService.findByIds([
+        ...new Set(rows.flatMap((row) => (row.saleId ? [row.saleId] : []))),
+      ]);
+      const saleTitleById = new Map(sales.map((s) => [s.id, s.title]));
+      // `mapLotToSummary` lists the fields it carries, and none names a seller.
+      return withPricing.map((row) => ({
+        ...mapLotToSummary(row),
+        saleTitle: (row.saleId && saleTitleById.get(row.saleId)) || null,
+      }));
+    });
+    return { status: 200, body: { data } };
   }
 
   async listLotDocuments(input: { lotId: string }): Promise<CatalogHttpJson> {

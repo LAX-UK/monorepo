@@ -36,6 +36,10 @@ Up to three rows, busiest first. Open console for people with saleroom access; e
 
 Each tile has the value, the change against the period before (arrow and words, so colour is never the only cue), a sparkline in ink and a link to the list behind it. Every tile must answer "who acts when this moves". Every KPI is declared in one registry with kind (flow over the period, or balance now, marked "now"), unit and whether a rise is good or bad. Fixed tile of four rows (label; value with sparkline; change; context), 112px tall, value 24/32 Montserrat 600 with tabular figures (20/28 on a phone). The change uses its own unit (%, pts, £, count, days); green when the move is good and red when it is bad, whichever way it points, with "better" or "worse" for screen readers; no amber chips. Sparklines 88×24 (56 wide on a phone), 1.5px ink, 2px end dot; running totals from zero with a soft fill, rates and balances fitted with 15% headroom and no fill.
 
+The sparkline is never scaled down: it keeps its 88×24 (56×24 on a phone) size and is hidden whenever it does not fit beside the value (the value row is a single-line flex-wrap row that clips what wraps, so the decision follows the value's own width, not a fixed tile width), so the value is never squeezed; the change row always states the trend in words, so nothing is lost. A value that still cannot fit truncates with its exact amount in the title, never overflowing the card.
+
+"Received" for days to decide is `item_submission.created_at` (when the draft was created), so days to decide includes drafting time. A decision dated before receipt is excluded from the count and the mean, never clamped; days to decide drops a backwards row from the count as well as the mean, while dispatched, delivered and cases closed keep it in their n and leave it out of the mean only.
+
 | Role | First five seconds | KPI band | Charts | Needs you | Header action |
 | --- | --- | --- | --- | --- | --- |
 | Administrator | Live strip, then hammer and money | Hammer total · Sell-through · Unpaid over 7 days (now) · Payouts due (now) | Sales performance (hammer, running total) · Money pipeline (from buyers, to sellers) · Sell-through by department | Every area | New sale |
@@ -71,6 +75,10 @@ One row per department with a sell-through bar, lots sold of offered and bids pe
 ### H13. Money pipeline
 
 Two groups. From buyers: Invoiced, Paid, Unpaid. To sellers: Owed, Paid out, Due. One segmented bar per group with 2px gaps; amber only on the failed payouts (with a warning icon); every row is a 44px link with a chevron. Bar tracks are --lax-neutral-bg with an inset 1px --lax-line; any non-zero bar is at least 6px.
+
+### H13a. ATG sales count in the results, not in the money
+
+Sales run on ATG stay `draft` on LAX with no winner and no LAX invoice, so Home reads their results from `atg_lot_link` and `atg_auction_link` (`atg-home-results.sql.ts`) and adds them to hammer, lots sold, sell-through, sell-through by department, sales closed and the By sale views. A sale counts only when its ATG auction is `public_marketplace` (`private_test` auctions are left out, as in the Sales list summary) and is `closed` or past its `remote_ends_at`, since the poll never sets `closed` and staff may not press Close; its result date is `remote_ends_at`, else the latest lot end time, else `closed_at`. A lot or sale LAX already ended is read from LAX only, so nothing counts twice. Test and deleted sales are left out. ATG gives no LAX bids: bids per lot divide by the lots that have LAX bids, so an ATG-only result shows "—". The money pipeline and unpaid invoices stay LAX-invoice based; unpaid invoices leave out test sales.
 
 ### H14. Role charts, two or three per role
 
@@ -154,6 +162,7 @@ KPIs 2×2 at 104px with sparklines, period switch full width, charts stacked ful
 | Sales performance | Sales performance · Hammer, running total · Last 30 days / Previous 30 days · tooltip "Day 12 · Thu 3 Dec £2,104,500 · Tue 3 Nov £1,738,200 · Change ▲ 21% · Sales closed 3" · By sale: "Hammer per sale, last 8 closed" · Latest sale / Earlier sales |
 | Sell-through | Sell-through and bidding by department · Closed lots in the period · House average 74% · Department / Sell-through / Lots sold / Bids per lot · "▲ 3 pts" · "No lots closed" |
 | Money pipeline | Money pipeline · Sales closed in the period · From buyers: Invoiced, Paid, Unpaid "£1,001,800 unpaid" · To sellers: Owed, Paid out, Due "9 sellers · 2 failed" |
+| ATG sales | Caption "… · Includes ATG sales" on the band and on the charts that count them · By sale: "… · On ATG" in a sale's heading · Money pipeline, only ATG sales closed: "ATG sales are invoiced outside LAX, so they are not in the pipeline." |
 | Chart controls | Show as table / Show as chart (a pressed button) · the table's caption is the chart's title, with no suffix |
 | Chart states | No trend yet · The chart starts after the first sale closes. · Sales performance couldn't load · The figures above are up to date. · Try again |
 | Needs you | Needs you · Your areas (Read-only: Everyone's queues) · "31 payments waiting for manual review · oldest 6 days" · footer "All 50 in Works" · Open Works |

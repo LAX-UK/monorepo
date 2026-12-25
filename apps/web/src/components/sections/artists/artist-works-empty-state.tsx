@@ -62,7 +62,7 @@ export function ArtistResultsEmptyState({ artistName }: { artistName: string }) 
         illustration="plinth"
         headingLevel="h3"
         title={`No past results for ${artistName}`}
-        description="Works offered at LAX appear here once their auction has ended."
+        description="Works offered at lax appear here once their auction has ended."
         actions={
           <ButtonLink Link={Link} variant="secondary" href="/sales?tab=results">
             Browse past auctions

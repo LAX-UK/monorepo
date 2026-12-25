@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { item, moneyEntry } from "../domain/portfolio-fixtures.test-util";
 import type { ResourceTokenProvider, SessionHandle } from "../ports/portfolio-gateway";
+import { SessionEndedError } from "./exchange-resource-token-provider";
 import { createProductPortfolioGateway } from "./product-portfolio-gateway";
 
 const handle = { sessionId: "sess", record: {} } as unknown as SessionHandle;
@@ -181,6 +182,160 @@ describe("createProductPortfolioGateway", () => {
 
     expect(results.bid).toEqual({ status: "unavailable" });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  describe("a cached token the product rejects", () => {
+    it.each(["token_key_unknown", "token_expired"])(
+      "exchanges a fresh token and reads once more after %s",
+      async (code) => {
+        const tokenFor = vi.fn(
+          async (
+            _handle: SessionHandle,
+            resource: string,
+            options?: { scope?: string; fresh?: boolean },
+          ) => `${options?.fresh ? "fresh" : "cached"}-${resource}`,
+        );
+        const { gateway: g, fetchImpl } = gateway(async () => Response.json({ items: [] }), {
+          tokens: { tokenFor },
+        });
+        fetchImpl.mockImplementation(async (url, init) => {
+          const auth = (init?.headers as Record<string, string>).Authorization ?? "";
+          if (String(url).includes("bid-api") && auth.includes("cached-")) {
+            return Response.json({ error: "Unauthorized", code }, { status: 401 });
+          }
+          return Response.json({ items: [item({ id: "b" })] });
+        });
+
+        const results = await g.readPortfolio(handle);
+
+        expect(results.bid.status === "ok" && results.bid.rows[0]?.id).toBe("b");
+        const bidCalls = fetchImpl.mock.calls.filter(([url]) => String(url).includes("bid-api"));
+        expect(bidCalls).toHaveLength(2);
+        expect(tokenFor).toHaveBeenCalledWith(handle, "lax-bid-api", { fresh: true });
+      },
+    );
+
+    it("reads again only once and reports the product unavailable if it still refuses", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const { gateway: g, fetchImpl } = gateway(async (url) =>
+        url.includes("bid-api")
+          ? Response.json({ code: "token_expired" }, { status: 401 })
+          : Response.json({ items: [] }),
+      );
+
+      const results = await g.readPortfolio(handle);
+
+      expect(results.bid.status).toBe("unavailable");
+      expect(fetchImpl.mock.calls.filter(([url]) => String(url).includes("bid-api"))).toHaveLength(
+        2,
+      );
+    });
+
+    it("does not retry a 401 a new token would not fix", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const { gateway: g, fetchImpl } = gateway(async (url) =>
+        url.includes("bid-api")
+          ? Response.json({ code: "session_required" }, { status: 401 })
+          : Response.json({ items: [] }),
+      );
+
+      const results = await g.readPortfolio(handle);
+
+      expect(results.bid.status).toBe("unavailable");
+      expect(fetchImpl.mock.calls.filter(([url]) => String(url).includes("bid-api"))).toHaveLength(
+        1,
+      );
+    });
+
+    it.each([
+      ["a non-JSON body", () => new Response("token_expired", { status: 401 })],
+      ["a JSON body with no code", () => Response.json({ error: "Unauthorized" }, { status: 401 })],
+      ["a JSON body with a non-string code", () => Response.json({ code: 42 }, { status: 401 })],
+    ])("does not replay a 401 with %s", async (_name, rejection) => {
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const { gateway: g, fetchImpl } = gateway(async (url) =>
+        url.includes("bid-api") ? rejection() : Response.json({ items: [] }),
+      );
+
+      const results = await g.readPortfolio(handle);
+
+      expect(results.bid.status).toBe("unavailable");
+      expect(fetchImpl.mock.calls.filter(([url]) => String(url).includes("bid-api"))).toHaveLength(
+        1,
+      );
+    });
+
+    it("reports unavailable after one send when the fresh exchange throws", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const tokenFor = vi.fn(
+        async (_handle: SessionHandle, resource: string, options?: { fresh?: boolean }) => {
+          if (options?.fresh) throw new SessionEndedError();
+          return `cached-${resource}`;
+        },
+      );
+      const { gateway: g, fetchImpl } = gateway(
+        async (url) =>
+          url.includes("bid-api")
+            ? Response.json({ code: "token_key_unknown" }, { status: 401 })
+            : Response.json({ items: [] }),
+        { tokens: { tokenFor } },
+      );
+
+      const results = await g.readPortfolio(handle);
+
+      expect(results.bid).toEqual({ status: "unavailable" });
+      expect(fetchImpl.mock.calls.filter(([url]) => String(url).includes("bid-api"))).toHaveLength(
+        1,
+      );
+      expect(warn).toHaveBeenCalledWith(
+        "account_portfolio_source_failed",
+        expect.objectContaining({ source: "bid", replayed: true }),
+      );
+    });
+
+    it("logs the closed-set code and whether it replayed, and no token, on the replay path", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const tokenFor = vi.fn(
+        async (_handle: SessionHandle, resource: string, options?: { fresh?: boolean }) =>
+          `${options?.fresh ? "fresh-secret" : "cached-secret"}-${resource}`,
+      );
+      const { gateway: g } = gateway(
+        async (url) =>
+          url.includes("bid-api")
+            ? Response.json({ code: "token_expired" }, { status: 401 })
+            : Response.json({ items: [] }),
+        { tokens: { tokenFor } },
+      );
+
+      await g.readPortfolio(handle);
+
+      expect(warn).toHaveBeenCalledWith("account_portfolio_source_failed", {
+        source: "bid",
+        status: 401,
+        code: "token_expired",
+        replayed: true,
+      });
+      expect(JSON.stringify(warn.mock.calls)).not.toContain("secret");
+    });
+
+    it("logs an unknown 401 code as `other`, never its text", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const { gateway: g } = gateway(async (url) =>
+        url.includes("bid-api")
+          ? Response.json({ code: "Bearer abc.def.ghi" }, { status: 401 })
+          : Response.json({ items: [] }),
+      );
+
+      await g.readPortfolio(handle);
+
+      expect(warn).toHaveBeenCalledWith("account_portfolio_source_failed", {
+        source: "bid",
+        status: 401,
+        code: "other",
+        replayed: false,
+      });
+      expect(JSON.stringify(warn.mock.calls)).not.toContain("abc.def");
+    });
   });
 
   it("never logs the token", async () => {

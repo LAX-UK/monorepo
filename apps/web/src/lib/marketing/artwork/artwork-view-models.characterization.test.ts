@@ -13,6 +13,7 @@ const EXPECTED_EXPORT_KEYS = [
   "mapSiblingsToRailVM",
   "mapUserBidsHistoryVM",
   "maskPaddleFromBidderId",
+  "saleHasRailSiblings",
   "splitArtworkAccordionBlocks",
 ] as const;
 

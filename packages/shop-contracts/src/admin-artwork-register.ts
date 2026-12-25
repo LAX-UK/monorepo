@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 import { AdminCatalogueChangeSchema } from "./admin-catalogue-change.js";
 import { AdminConsignorSchema } from "./admin-consignor-agreement.js";

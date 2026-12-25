@@ -61,10 +61,11 @@ export const ACCOUNTING_DOCUMENT_TYPE_LABELS: Readonly<Record<AccountingDocument
 export const ACCOUNTING_PRODUCTS = ["bid", "shop", "lax_art"] as const;
 export type AccountingProduct = (typeof ACCOUNTING_PRODUCTS)[number];
 
+/** The names the accounting design uses (`LAX-SHOP-…` and `LAX-ART-…` references): Bid, Shop, Art. */
 export const ACCOUNTING_PRODUCT_LABELS: Readonly<Record<AccountingProduct, string>> = {
   bid: "Bid",
   shop: "Shop",
-  lax_art: "lax.art",
+  lax_art: "Art",
 };
 
 export type AccountingDocumentState =
@@ -165,16 +166,15 @@ export type AccountingLastSent = { at: string; rehearsal: boolean };
 
 export type AccountingQueuePage = {
   tab: AccountingQueueTab;
-  organisation: AccountingOrganisation | null;
   /** The LAX reference search in force, as validated; null when there is none. */
   reference: string | null;
   rows: AccountingQueueRow[];
-  /** Documents in this tab under the filter. */
+  /** Documents in this tab under the search. */
   total: number;
   counts: Record<AccountingQueueTab, number>;
-  /** Documents that reached Books today (London), under the same filters. */
+  /** Documents that reached Books today (London). */
   issuedToday: number;
-  /** The latest document issued for the company (or both), whatever the search; null for none. */
+  /** The latest document issued for the company, whatever the search; null for none. */
   lastSent: AccountingLastSent | null;
   limit: number;
   offset: number;
@@ -298,6 +298,10 @@ const CODE_TEXT: Readonly<Record<string, string>> = {
     "The document and what it refers to belong to different companies' books.",
   zoho_books_writes_disabled:
     "Sending to Books is switched off for this company, so this was only rehearsed.",
+  zoho_books_test_stamp_missing:
+    "This test company's Books settings have no test data tag, so nothing was sent. Ask engineering.",
+  zoho_books_validation_test_stamp_missing:
+    "This test company's Books settings have no test data tag, so nothing was sent. Ask engineering.",
   zoho_books_mapping_vat_on_unregistered_entity:
     "A line carries VAT, but this company is not registered for VAT in Books.",
   zoho_books_mapping_no_tax_id: "A line carries VAT, but Books has no VAT rate set up for it.",
@@ -332,6 +336,8 @@ const CODE_TEXT: Readonly<Record<string, string>> = {
     "The refund this credit note is for failed after the credit note was issued in Books, so the buyer did not get the money. Nothing is reversed automatically: ask the accountant how to reverse it in Books, and check whether it was already refunded from Stripe clearing.",
   accounting_credit_note_refund_refused:
     "Books refused to refund this credit note from Stripe clearing. Refund it by hand in Books from Stripe clearing (see the runbook).",
+  accounting_direct_bank_refund_refused:
+    "Books refused to record the bank refund against this credit note. The money has already left the bank: record the refund by hand in Books against this credit note, from the bank account (see the runbook).",
 };
 
 /** What a person is told about a parked document, by why it is parked. */

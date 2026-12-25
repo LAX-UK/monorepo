@@ -139,6 +139,11 @@ export type BooksConnectionStatusRow = {
 export type BooksConnectionStatusPayload = {
   /** Whether the Books sign-in settings are present; without them nothing can be connected. */
   configured: boolean;
+  /**
+   * The companies this read covers, by name, whether or not each is connected: the page lists
+   * these and nothing else, so no company is named in the web app.
+   */
+  entities: { legalEntity: "london_auction_xchange" | "london_art_exchange"; legalName: string }[];
   connections: BooksConnectionStatusRow[];
 };
 
@@ -153,7 +158,10 @@ export type BooksConnectFailureCode =
   | "not_configured";
 
 export interface IBooksConnectionAdminService {
+  /** The Accounting page's read: only the company this staff app may see; no orphans. */
   getStatus(): Promise<BooksConnectionStatusPayload>;
+  /** Finance › Integrations › Zoho Books: both companies' connections and the orphans. */
+  getManagement(): Promise<BooksConnectionStatusPayload>;
   buildConsentUrl(input: {
     userId: string;
     /** The staff sign-in session; the callback must come from the same one. */

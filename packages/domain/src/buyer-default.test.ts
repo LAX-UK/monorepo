@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { type BuyerDefaultFacts, buyerDefaultBlock, pickUnderbidder } from "./buyer-default.js";
+import {
+  type BuyerDefaultFacts,
+  buyerDefaultBlock,
+  buyerDefaultCancelsHeldPayment,
+  pickUnderbidder,
+} from "./buyer-default.js";
 
 const owed: BuyerDefaultFacts = {
   lotStatus: "ended",
   winnerId: "buyer-1",
-  payment: { status: "pending" },
+  payment: { status: "pending", moneyReceived: false },
   fulfilmentStatus: "awaiting_payment",
   hasOpenDispute: false,
 };
@@ -16,7 +21,10 @@ describe("buyerDefaultBlock", () => {
 
   it("allows a lot with an abandoned checkout or no invoice yet", () => {
     expect(
-      buyerDefaultBlock({ ...owed, payment: { status: "cancelled" } }, "returned_to_inventory"),
+      buyerDefaultBlock(
+        { ...owed, payment: { status: "cancelled", moneyReceived: false } },
+        "returned_to_inventory",
+      ),
     ).toBeNull();
     expect(
       buyerDefaultBlock(
@@ -39,17 +47,44 @@ describe("buyerDefaultBlock", () => {
     "refuses a lot whose payment is %s",
     (status) => {
       expect(
-        buyerDefaultBlock({ ...owed, payment: { status } }, "returned_to_inventory")?.code,
+        buyerDefaultBlock(
+          { ...owed, payment: { status, moneyReceived: true } },
+          "returned_to_inventory",
+        )?.code,
       ).toBe("payment_in_progress");
     },
   );
 
-  it("refuses while LAX holds the payment for its own checks", () => {
+  it("allows a default on a payment held for checks when no money has been received", () => {
+    expect(
+      buyerDefaultBlock(
+        { ...owed, payment: { status: "requires_manual_review", moneyReceived: false } },
+        "returned_to_inventory",
+      ),
+    ).toBeNull();
+  });
+
+  it("refuses while LAX holds money it has received (a charge or a bank transfer)", () => {
     const block = buyerDefaultBlock(
-      { ...owed, payment: { status: "requires_manual_review" } },
+      { ...owed, payment: { status: "requires_manual_review", moneyReceived: true } },
       "returned_to_inventory",
     );
-    expect(block?.code).toBe("held_for_checks");
+    expect(block).toEqual({
+      code: "held_for_checks",
+      message:
+        "The payment is held for our own checks. Finish the review before marking a default.",
+    });
+  });
+
+  it("keeps the other refusals on a held, unpaid payment", () => {
+    const held = { status: "requires_manual_review", moneyReceived: false } as const;
+    expect(
+      buyerDefaultBlock({ ...owed, payment: held, hasOpenDispute: true }, "returned_to_inventory")
+        ?.code,
+    ).toBe("open_dispute");
+    expect(buyerDefaultBlock({ ...owed, payment: held }, "offered_to_underbidder")?.code).toBe(
+      "no_underbidder",
+    );
   });
 
   it("refuses an open dispute and a delivery already under way", () => {
@@ -139,5 +174,18 @@ describe("pickUnderbidder", () => {
         "e1",
       ),
     ).toBeNull();
+  });
+});
+
+describe("buyerDefaultCancelsHeldPayment", () => {
+  it("is true only for a held payment with no money received", () => {
+    expect(
+      buyerDefaultCancelsHeldPayment({ status: "requires_manual_review", moneyReceived: false }),
+    ).toBe(true);
+    expect(
+      buyerDefaultCancelsHeldPayment({ status: "requires_manual_review", moneyReceived: true }),
+    ).toBe(false);
+    expect(buyerDefaultCancelsHeldPayment({ status: "pending", moneyReceived: false })).toBe(false);
+    expect(buyerDefaultCancelsHeldPayment(null)).toBe(false);
   });
 });

@@ -29,6 +29,8 @@ export type PaymentRecord = {
   stripeRefundId: string | null;
   /** What the invoice's own bank transfer has delivered so far, in pence. */
   transferReceivedPence?: number;
+  /** When money was first applied to the payment held for checks; null if none was. */
+  heldMoneyReceivedAt: Date | null;
   status:
     | "pending"
     | "authorized"
@@ -76,6 +78,11 @@ export type AdminPaymentTableRowDto = PaymentRecord & {
   fulfilmentStatus: string | null;
   buyerId: string;
   sellerId: string;
+  /**
+   * Paid by bank transfer (a Stripe bank transfer or one finance recorded), read the way the books
+   * read the rail; false for a card payment, which goes back to the card. Only the admin table sets it.
+   */
+  bankTransfer?: boolean;
 };
 
 /** One day's payment amounts in pence, by the status the payments are in now. */
@@ -102,6 +109,16 @@ export interface IPaymentReadRepository {
   findBlockedCapture(paymentId: string): Promise<BlockedCapture | null>;
   /** Whether a buyer default voided this payment: the sale was cancelled, so it is never reinstated. */
   isVoidedByBuyerDefault(paymentId: string): Promise<boolean>;
+  /**
+   * Whether the money taken on this closed payment now pays something else: another payment row
+   * holds the charge (a re-invoice captured it). That money is never refunded from here. Asked on
+   * a transaction, so it is made under the payment's lock.
+   */
+  isBlockedMoneyAppliedInTransaction(
+    tx: Database,
+    paymentId: string,
+    stripeChargeId: string | null,
+  ): Promise<boolean>;
   findOpenByLotAndBuyer(lotId: string, buyerId: string): Promise<PaymentRecord | null>;
   findRefundedByLotAndBuyer(lotId: string, buyerId: string): Promise<PaymentRecord | null>;
   /**

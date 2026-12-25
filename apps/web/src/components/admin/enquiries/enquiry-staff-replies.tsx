@@ -7,7 +7,9 @@ import {
   composerView,
   latestClientMessage,
 } from "@/lib/admin/enquiries/enquiry-reply-thread";
-import type { EnquiryView } from "@/lib/data/http/admin-enquiries.schema";
+import type { ReplyDraftMachine } from "@/lib/admin/enquiries/reply-draft-machine";
+import { replyPresenceText } from "@/lib/admin/enquiries/reply-draft-presence";
+import type { EnquiryView, ReplyDraftView } from "@/lib/data/http/admin-enquiries.schema";
 import {
   ENQUIRY_SIGNATURE_FALLBACK_NAME,
   ENQUIRY_SIGNATURE_FALLBACK_TEAM,
@@ -21,6 +23,7 @@ import { ReplyConfirmDialog, ReplyConflictDialog, newestMessageDetails } from ".
 import { ClosedReply, ErasedReply, ViewOnlyReply } from "./reply-states";
 import { ReplyThread } from "./reply-thread";
 import { useRefreshWhileSending } from "./use-refresh-while-sending";
+import { type ReplyDraftActions, useReplyDraft, useTickingNow } from "./use-reply-draft";
 import { type EnquiryReplyActions, useReplySend } from "./use-reply-send";
 
 /**
@@ -43,6 +46,10 @@ export type EnquiryStaffRepliesProps = {
   onReopen: () => void;
   /** Injectable for tests; the server actions otherwise. */
   api?: EnquiryReplyActions | undefined;
+  /** The person's saved reply and who else is writing, as the page was opened. */
+  replyDraft?: ReplyDraftView | null | undefined;
+  /** Injectable for tests; the page's own draft route otherwise. */
+  draftApi?: ReplyDraftActions | undefined;
 };
 
 /** The message the conflict named, kept while Send anyway is on its way so the dialog still shows it. */
@@ -80,8 +87,14 @@ export function EnquiryStaffReplies({
   reopening,
   onReopen,
   api,
+  replyDraft = null,
+  draftApi,
 }: EnquiryStaffRepliesProps) {
-  const send = useReplySend(enquiry, api);
+  // The draft is made after the send (it needs the send's text), so the send reaches it by a ref.
+  const draftMachine = useRef<ReplyDraftMachine | null>(null);
+  const send = useReplySend(enquiry, api, replyDraft?.draft?.body ?? "", () =>
+    draftMachine.current ? draftMachine.current.settle() : Promise.resolve(),
+  );
   useRefreshWhileSending(enquiry.staffReplies);
   const { state, machine } = send;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -91,6 +104,28 @@ export function EnquiryStaffReplies({
   const sending = state.phase === "sending";
   const lostAccess = state.failure?.kind === "forbidden";
   const subject = enquiryReplySubject(enquiry.reference);
+  // The box carries its own label, so its section is headed plainly; the states without a box say who the reply is for.
+  const writing = !lostAccess && (view.kind === "compose" || view.kind === "blocked_address");
+  const draft = useReplyDraft({
+    enquiryId: enquiry.id,
+    text: state.text,
+    phase: state.phase,
+    queued: state.queuedMessageId !== null,
+    active: writing,
+    initial: replyDraft,
+    api: draftApi,
+  });
+  draftMachine.current = draft.machine;
+  // The draft was refused for good (access gone, enquiry closed or erased): the composer answers
+  // as it does to a refused send, with the same words and the same refresh of the page.
+  const { refusal } = draft.state;
+  useEffect(() => {
+    if (refusal?.kind === "forbidden" || refusal?.kind === "closed" || refusal?.kind === "erased") {
+      machine.refuse(refusal);
+    }
+  }, [refusal, machine]);
+  const clock = useTickingNow(now);
+  const presence = replyPresenceText(draft.state.others, clock);
 
   useFocusQueuedMessage(send.focusTarget, send.clearFocusTarget, enquiry.staffReplies);
 
@@ -111,8 +146,6 @@ export function EnquiryStaffReplies({
     quote: latestClientMessage(enquiry),
   });
 
-  // The box carries its own label, so its section is headed plainly; the states without a box say who the reply is for.
-  const writing = !lostAccess && (view.kind === "compose" || view.kind === "blocked_address");
   const composer = (() => {
     if (lostAccess || view.kind === "view_only") {
       return <ViewOnlyReply lostAccess={lostAccess} unsent={state.text} />;
@@ -138,6 +171,9 @@ export function EnquiryStaffReplies({
         subject={subject}
         state={state}
         preview={preview}
+        draftStatus={draft.state.status}
+        draftRefused={draft.state.refusal !== null}
+        presence={presence}
         blockedReason={view.kind === "blocked_address" ? REPLY_COPY.blockedAddress : null}
         onTextChange={machine.setText}
         onRequestSend={machine.requestSend}

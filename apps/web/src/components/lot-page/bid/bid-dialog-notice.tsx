@@ -15,7 +15,12 @@ type RemedyContext = {
   format: { money(amount: string): string };
   registerHref: string | null;
   onUseAmount: (amount: string) => void;
+  /** Back to the amount field, for the remedies that ask for a different amount. */
+  onChangeAmount: () => void;
 };
+
+/** Where a bidder goes to bid above what lax bid accepts online. */
+const CLIENT_SERVICES_HREF = "/contact";
 
 /**
  * One row per remedy, so a new way forward is a new row. A remedy that the confirm button already
@@ -52,6 +57,18 @@ const REMEDY_ACTIONS: Readonly<{
       Cancel deletion
     </ButtonLink>
   ),
+  contact_client_services: (remedy, ctx) => (
+    <>
+      {remedy.canChange ? (
+        <Button size="sm" variant="secondary" onClick={ctx.onChangeAmount}>
+          Change amount
+        </Button>
+      ) : null}
+      <ButtonLink href={CLIENT_SERVICES_HREF} Link={Link} size="sm" variant="secondary">
+        Contact client services
+      </ButtonLink>
+    </>
+  ),
   limit_help: () => (
     <ButtonLink href={ORGANISATIONS_HREF} Link={Link} size="sm" variant="secondary">
       Ask an admin
@@ -74,10 +91,18 @@ export function BidDialogNotice({
   notice,
   ...ctx
 }: { id: string; notice: BidNotice } & RemedyContext) {
+  const actions = actionFor(notice.remedy, ctx);
   return (
     <div id={id}>
-      <Notice tone={notice.tone} title={notice.title} alert actions={actionFor(notice.remedy, ctx)}>
-        {notice.detail}
+      {/* The dialog is narrow at any viewport, so the text runs full width and the actions sit
+          under it, lined up with it, inside the notice body rather than in the kit's side slot.
+          They wrap, so two labelled buttons never push the notice wider than the dialog, and
+          share the row on a phone so they do not wrap ragged. */}
+      <Notice tone={notice.tone} title={notice.title} alert>
+        <p className="m-0">{notice.detail}</p>
+        {actions ? (
+          <div className="mt-2.5 flex flex-wrap gap-2 max-sm:[&>*]:flex-1">{actions}</div>
+        ) : null}
       </Notice>
     </div>
   );

@@ -205,6 +205,58 @@ describe("SaleListReadService ATG-owned drafts", () => {
   });
 });
 
+describe("SaleListReadService pinned sales", () => {
+  const withPinned = (status: "active" | "draft" | "cancelled") => {
+    const saleRepo = { list: vi.fn(async () => [{ ...sale("s1"), status }]) };
+    const lotRepo = {
+      countLotsBySaleIds: vi.fn(async () => new Map<string, number>()),
+      findPreviewLotsBySaleIds: vi.fn(async () => []),
+    };
+    const svc = new SaleListReadService(
+      saleRepo as never,
+      lotRepo as never,
+      { resolveManyUnique: vi.fn(async () => new Map()) } as never,
+      {
+        lookupByKeys: vi.fn(async () => new Map()),
+        buildGalleryImages: vi.fn(async () => []),
+        buildGalleryImagesWithLookup: vi.fn(async () => []),
+      } as never,
+    );
+    return { svc, saleRepo };
+  };
+
+  it("hands the pinned filter to the list and keeps test sales out for the public", async () => {
+    const { svc, saleRepo } = withPinned("active");
+    await svc.listForPublicApi({ pinnedOnly: true, limit: 3, offset: 0 });
+    expect(saleRepo.list).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pinnedOnly: true,
+        excludeTestSales: true,
+        statuses: expect.not.arrayContaining(["draft", "cancelled"]),
+      }),
+    );
+  });
+
+  it("does not offer a pinned draft or cancelled sale to the public, even if asked", async () => {
+    const { svc, saleRepo } = withPinned("draft");
+    const { data } = await svc.listForPublicApi({
+      pinnedOnly: true,
+      statuses: ["draft", "cancelled"],
+      limit: 3,
+      offset: 0,
+    });
+    // No status is left to show, so nothing is read: an empty list must not mean "any status".
+    expect(data).toEqual([]);
+    expect(saleRepo.list).not.toHaveBeenCalled();
+  });
+
+  it("drops a sale the public may not see, whatever the repository returned", async () => {
+    const { svc } = withPinned("draft");
+    const { data } = await svc.listForPublicApi({ pinnedOnly: true, limit: 3, offset: 0 });
+    expect(data).toEqual([]);
+  });
+});
+
 describe("SaleListReadService title search", () => {
   const build = () => {
     const saleRepo = { list: vi.fn(async () => [sale("s1")]) };
@@ -268,9 +320,15 @@ describe("SaleListReadService title search", () => {
   it("does not offer a hidden sale status to the public, whatever the text", async () => {
     const { svc, saleRepo } = build();
 
-    await svc.listForPublicApi({ q: "winter", status: "draft", limit: 3, offset: 0 });
+    const { data } = await svc.listForPublicApi({
+      q: "winter",
+      status: "draft",
+      limit: 3,
+      offset: 0,
+    });
 
-    expect(saleRepo.list).toHaveBeenCalledWith(expect.objectContaining({ statuses: [] }));
+    expect(data).toEqual([]);
+    expect(saleRepo.list).not.toHaveBeenCalled();
   });
 });
 

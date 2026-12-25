@@ -203,7 +203,7 @@ export {
 export { loadFailedTitle } from "./display/load-failed.js";
 export { RouteErrorState } from "./display/route-error-state.js";
 export type { RouteErrorStateProps } from "./display/route-error-state.js";
-export { DashboardEyebrow } from "@auction/ui/lax/dashboard-eyebrow";
+export { DashboardEyebrow, DashboardEyebrowSkeleton } from "@auction/ui/lax/dashboard-eyebrow";
 export type { DashboardEyebrowProps } from "@auction/ui/lax/dashboard-eyebrow";
 export { METRIC_STRIP_MAX, MetricStrip } from "./display/metric-strip.js";
 
@@ -306,7 +306,12 @@ export type { DataTableProps } from "./data/data-table.js";
 export { sortRows, useSortedRows } from "./data/sort-rows.js";
 export { BulkActionBar } from "./data/bulk-action-bar.js";
 export { DateRangeFilter } from "./data/date-range-filter.js";
-export { daysBefore, londonToday, shiftDay } from "./data/date-ranges.js";
+export {
+  DEFAULT_DATE_PRESETS,
+  daysBefore,
+  londonToday,
+  shiftDay,
+} from "./data/date-ranges.js";
 export type { DateRangePreset, DayRange } from "./data/date-ranges.js";
 export { ListPageSkeleton, NeutralPageSkeleton } from "./data/list-page-skeleton.js";
 export {

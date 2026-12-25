@@ -14,7 +14,7 @@ import Link from "next/link";
 import type { MarketingAccountMenuLink } from "../marketing-account-menu.js";
 
 /** The heading over the other LAX products. */
-export const ACCOUNT_MENU_PRODUCTS_LABEL = "LAX products";
+export const ACCOUNT_MENU_PRODUCTS_LABEL = "lax products";
 
 export const ACCOUNT_MENU_SIGN_OUT_LABEL = "Sign out";
 

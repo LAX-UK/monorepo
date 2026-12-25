@@ -224,19 +224,29 @@ export class AccountingStatusCheck {
     readonly module: ZohoBooksNoticeModule;
     readonly entityId: string;
   }): Promise<"read" | "not_ours" | "not_read"> {
-    const entity = (Object.entries(this.deps.organisationIds) as [LegalEntity, string][]).find(
-      ([, id]) => id === notice.organizationId,
-    )?.[0];
+    // On the test deployment both entities hold one organisation, so a notice can name several.
+    const entities = (Object.entries(this.deps.organisationIds) as [LegalEntity, string][])
+      .filter(([, id]) => id === notice.organizationId)
+      .map(([entity]) => entity);
     const kind = KIND_OF_MODULE[notice.module];
-    if (!entity || !kind) return "not_ours";
-    const documentIds = await this.deps.store.requestRecheck(
-      Object.keys(this.deps.statusesByMode) as TargetMode[],
-      entity,
-      kind,
-      notice.entityId,
-      this.deps.now(),
-      NOTICE_READS_AT_MOST,
-    );
+    if (entities.length === 0 || !kind) return "not_ours";
+    const modes = Object.keys(this.deps.statusesByMode) as TargetMode[];
+    const documentIds: string[] = [];
+    // The cap is across the entities, not per entity: a shared organisation must not read twice.
+    for (const entity of entities) {
+      const remaining = NOTICE_READS_AT_MOST - documentIds.length;
+      if (remaining <= 0) break;
+      documentIds.push(
+        ...(await this.deps.store.requestRecheck(
+          modes,
+          entity,
+          kind,
+          notice.entityId,
+          this.deps.now(),
+          remaining,
+        )),
+      );
+    }
     let read = false;
     let held = false;
     const readers = this.noticeReadersToday();
@@ -305,6 +315,7 @@ export class AccountingStatusCheck {
       // or released again.
       this.deps.alerts.raise(ACCOUNTING_ALERTS.booksPaymentHeldBackTooLong, {
         documentId: stored.id,
+        legalEntity: stored.legalEntity,
         reference: stored.reference,
         booksPaymentId: payment.providerPaymentId,
         heldSince: new Date(heldSince).toISOString(),

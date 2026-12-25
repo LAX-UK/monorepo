@@ -22,7 +22,8 @@ ENV SENTRY_PROJECT=$SENTRY_PROJECT
 ENV SENTRY_RELEASE=$SENTRY_RELEASE
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY apps/account ./apps/account
-RUN pnpm turbo run build --filter=@auction/account
+RUN pnpm turbo run build --filter=@auction/account \
+    && find apps/account/.next/static -name "*.map" -delete
 
 FROM node:22-alpine AS runner
 WORKDIR /app

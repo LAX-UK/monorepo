@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { ArtistList } from "@/components/artists/artist-list.client";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { loadArtistListPage } from "@/server/application/load-artwork-pages";
 import { artistHref, artistList } from "@/server/domain/artist-list.vm";
 import { redirect } from "next/navigation";
@@ -9,9 +10,18 @@ export const metadata = { title: "Artists" };
 export default async function ArtistsPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = artistList.parse(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="artists" searchParams={params}>
+      <ArtistsPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function ArtistsPageBody({ params }: { params: SearchParams }) {
+  const state = artistList.parse(params);
   // A link to the artist panel that used to be here now opens the artist's page.
   if (state.open)
     redirect(artistList.recordHref(state, artistHref(encodeURIComponent(state.open))));

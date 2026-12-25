@@ -1,6 +1,11 @@
 "use client";
 
+import { ClientLaxAuctionsSection } from "@/components/admin/people/client-lax-auctions-section";
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
+import {
+  type ClientLaxAuctionsView,
+  HIDDEN_CLIENT_LAX_AUCTIONS,
+} from "@/lib/admin/people/client-lax-auctions.vm";
 import { startAdminImpersonationAfterLookup } from "@/lib/legal-entity/acting-context.actions";
 import { organisationRoleLabel } from "@/lib/presenters/organisation-role/organisation-role-presentation";
 import { EmptyState, Section, StaffButton, TextLink } from "@auction/staff-ui";
@@ -17,6 +22,8 @@ type Props = {
   legalEntities?: UserDetailOrganisation[];
   /** The viewer cannot browse organisations, so an empty list says nothing about the client. */
   organisationsDenied?: boolean;
+  /** The LAX Auctions section, after Organisations. Hidden until recording has started. */
+  laxAuctions?: ClientLaxAuctionsView;
 };
 
 const IMPERSONATION_FAILURES: Record<string, string> = {
@@ -26,9 +33,14 @@ const IMPERSONATION_FAILURES: Record<string, string> = {
 
 /**
  * The side column of a client's page: the organisations the client belongs to, with their role,
- * and a way for staff to impersonate one to see LAX as that organisation does.
+ * and a way for staff to impersonate one to see LAX as that organisation does, then their LAX
+ * Auctions sign-ins.
  */
-export function UserDetailContextRail({ legalEntities = [], organisationsDenied = false }: Props) {
+export function UserDetailContextRail({
+  legalEntities = [],
+  organisationsDenied = false,
+  laxAuctions = HIDDEN_CLIENT_LAX_AUCTIONS,
+}: Props) {
   const router = useRouter();
   const confirm = useStaffConfirm();
 
@@ -36,7 +48,7 @@ export function UserDetailContextRail({ legalEntities = [], organisationsDenied 
     confirm.ask({
       title: `Impersonate ${entity.displayName}?`,
       description:
-        "You will use LAX as this organisation until you stop impersonating. Do it only to help the client.",
+        "You will use lax as this organisation until you stop impersonating. Do it only to help the client.",
       confirmLabel: "Impersonate",
       stepUpAction: "impersonate a seller",
       run: async () => {
@@ -62,7 +74,7 @@ export function UserDetailContextRail({ legalEntities = [], organisationsDenied 
     <>
       <Section
         title="Organisations"
-        description="Organisations this client belongs to, with their role. Impersonate one to see LAX as that organisation does."
+        description="Organisations this client belongs to, with their role. Impersonate one to see lax as that organisation does."
         bodyClassName="p-0"
       >
         {organisationsDenied ? (
@@ -103,6 +115,7 @@ export function UserDetailContextRail({ legalEntities = [], organisationsDenied 
           </ul>
         )}
       </Section>
+      <ClientLaxAuctionsSection view={laxAuctions} />
       {confirm.dialog}
     </>
   );

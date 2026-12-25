@@ -70,7 +70,7 @@ describe("renderEmail", () => {
     });
     expect(rendered.text).toContain("Name: Grace Hopper");
     expect(rendered.text).toContain(
-      "Contact email (sent without a LAX account): grace@example.com",
+      "Contact email (sent without a lax account): grace@example.com",
     );
 
     const artwork = await renderEmail("shop-artwork-enquiry-alert", {
@@ -83,7 +83,7 @@ describe("renderEmail", () => {
       storefront: "art",
     });
     expect(artwork.text).toContain("Name: Grace Hopper");
-    expect(artwork.text).toContain("sent without a LAX account");
+    expect(artwork.text).toContain("sent without a lax account");
   });
 
   it("renders auth templates to html and plaintext", async () => {
@@ -125,7 +125,7 @@ describe("renderEmail", () => {
       actionUrl: "https://lax.bid/register?invite=tok",
       expiresAt: "2026-10-17",
     });
-    expect(rendered.subject).toBe("You're invited to join LAX");
+    expect(rendered.subject).toBe("You're invited to join lax");
     expect(rendered.html).toContain("Specialist — Appraises consignments.");
     expect(rendered.html).toContain("Broker");
     expect(rendered.text).toContain("Create account and accept");
@@ -310,7 +310,7 @@ describe("renderEmail", () => {
       guest: true,
     });
     expect(rendered.text).toContain("without an account for 30 days");
-    expect(rendered.text).toContain("Create a LAX account with this email");
+    expect(rendered.text).toContain("Create a lax account with this email");
 
     const link = await renderEmail("shop-guest-order-link", {
       orderReference: "LAX-S-10482",
@@ -433,6 +433,20 @@ describe("renderEmail", () => {
     expect(rendered.html).not.toMatch(/unsubscribe/i);
   });
 
+  it("tells the winner the invoice follows by email with the pay-by date", async () => {
+    const rendered = await renderEmail("lot-won", {
+      userName: "Ada",
+      lotTitle: "Untitled",
+      lotUrl: "https://lax.bid/lot/lot",
+      paymentUrl: "https://lax.bid/purchases/checkout/lot",
+      manageUrl: "https://lax.bid/settings#alerts",
+    });
+    const sentence = "Your invoice follows by email, with the date to pay by.";
+    expect(rendered.html.replace(/\s+/g, " ")).toContain(sentence);
+    expect(rendered.text.replace(/\s+/g, " ")).toContain(sentence);
+    expect(rendered.text).not.toContain("Pay by");
+  });
+
   it("renders admin impersonation notice with dynamic subject", async () => {
     const rendered = await renderEmail("admin-impersonation-notice", {
       recipientFirstName: "Sam",
@@ -441,7 +455,7 @@ describe("renderEmail", () => {
       windowEndDisplay: "7 May 2026, 14:00",
       supportContactEmail: "support@lax.bid",
     });
-    expect(rendered.subject).toBe("LAX support is reviewing your account (Acme Gallery)");
+    expect(rendered.subject).toBe("Your account (Acme Gallery) is being reviewed by lax support");
     expect(rendered.html).toContain("Acme Gallery");
     expect(rendered.html).toContain("Alex Support");
     expect(rendered.text).toContain("support@lax.bid");

@@ -415,6 +415,7 @@ export {
   notificationNeedsAction,
 } from "./notification-needs-action.js";
 export {
+  EMAIL_NOT_SENT_PREFERENCES,
   LOCKED_NOTIFICATION_PREFERENCES,
   LOCKED_NOTIFICATION_PREFERENCE_REASON,
   type LockedNotificationPreference,
@@ -1199,6 +1200,24 @@ export {
   type WatchedLotReminderStep,
 } from "./watched-lot-reminder.js";
 export {
+  CLOSING_SOON_LIST_MAX,
+  CLOSING_SOON_MAX_LEAD_MS,
+  closingSoonCloseAt,
+  closingSoonEmailKey,
+  closingSoonRunClaimKey,
+  stageClosingSoonRows,
+  closingSoonRunLotIds,
+  groupClosingSoonRuns,
+  closingSoonSkipReason,
+  closingSoonStanding,
+  groupClosingSoonLots,
+  type ClosingSoonGroup,
+  type ClosingSoonLotFacts,
+  type ClosingSoonRun,
+  type ClosingSoonSkipReason,
+  type ClosingSoonStandingKind,
+} from "./closing-soon-email.js";
+export {
   ACTIVITY_EVENT_TYPES,
   ACTIVITY_GROUPS,
   ACTIVITY_RETENTION_MONTHS,
@@ -1300,6 +1319,30 @@ export {
   type AccessDecisionRefusal,
   type AccessRequestStatus,
 } from "./access-request.js";
+export {
+  LARGE_BID_FACTOR,
+  LARGE_BID_FLOOR_MINOR,
+  PLATFORM_DEFAULT_BID_CEILING,
+  PLATFORM_DEFAULT_BID_CEILING_MINOR,
+  TECHNICAL_MAXIMUM_BID_CEILING,
+  TECHNICAL_MAXIMUM_BID_CEILING_MINOR,
+  bidReference,
+  decideBidAmount,
+  effectiveCeiling,
+  isLargeBidAmount,
+  maxAllowedBidAmount,
+  type IncrementAt,
+  type BidAmountDecision,
+  type BidAmountFacts,
+  type BidReferenceKind,
+} from "./bid-amount-rules.js";
+export {
+  BID_AMOUNT_CAPPED_NOTIFICATION_TYPE,
+  bidAmountCappedDedupeKey,
+  bidAmountCappedNotice,
+  type BidAmountCappedNotice,
+  type CappedMoneyWords,
+} from "./bid-amount-capped-notice.js";
 export * from "./lot-page/index.js";
 export {
   HOME_SELLING_IMAGES,
@@ -1422,6 +1465,7 @@ export * from "./email/email-block-rules.js";
 export {
   BUYER_DEFAULT_OUTCOMES,
   buyerDefaultBlock,
+  buyerDefaultCancelsHeldPayment,
   pickUnderbidder,
   type BuyerDefaultBlock,
   type BuyerDefaultBlockCode,
@@ -1447,6 +1491,11 @@ export {
 export * from "./private-sale-deal/index.js";
 export {
   UNAPPLIED_MONEY_CLOSED_BY_CAPTURE,
+  UNAPPLIED_MONEY_LATE_AFTER_CANCEL,
+  UNAPPLIED_MONEY_REFUND_SEEN_EVENT,
+  type UnappliedRefundFigures,
+  type UnappliedRefundStanding,
+  unappliedRefundStanding,
   UNAPPLIED_MONEY_EVENT,
   UNAPPLIED_MONEY_HANDLED_ELSEWHERE,
   UNAPPLIED_MONEY_REASONS,

@@ -45,7 +45,13 @@ export { orgFor, type OrgChoice, type ZohoApi } from "./api.js";
 export type { VendorPort } from "@auction/accounting-domain";
 export { DRY_RUN, type ZohoWriteMode } from "./write-gate.js";
 export { parseBooksDestinationBinding } from "./destination-binding.js";
-export { BOOKS_ORGANISATIONS } from "./organisations.js";
+export {
+  BOOKS_ORGANISATIONS,
+  BOOKS_TEST_DEPLOYMENT_ORGANISATIONS,
+  TEST_SHARED_ORGANISATION_ID,
+  booksOrganisationsFor,
+} from "./organisations.js";
+export { TEST_NAME_PREFIX, TEST_REFERENCE_PREFIX } from "./test-stamp.js";
 
 /**
  * Builds the Books implementation of the accounting ports. Stateless: it holds the client and the
@@ -72,8 +78,8 @@ export function createZohoBooksAdapter(deps: {
 }): AccountingPorts {
   const gate = new WriteGate(deps.writes ?? DRY_RUN, deps.orgs, { appEnv: deps.appEnv });
   const api = gate.guard(deps.api);
-  const lookup = new ZohoDocumentLookup(api, deps.orgs);
-  const writer = new DocumentWriter(api, lookup);
+  const lookup = new ZohoDocumentLookup(api, deps.orgs, gate.stamps);
+  const writer = new DocumentWriter(api, lookup, gate.stamps);
   const gateway = { orgs: deps.orgs, lookup, writer, gate };
   return {
     invoices: new ZohoInvoiceGateway(gateway),
@@ -87,9 +93,9 @@ export function createZohoBooksAdapter(deps: {
     transfers: new ZohoTransferGateway(gateway),
     contacts: new ZohoContactGateway(gateway, api),
     vendors: new ZohoVendorGateway(gateway, api),
-    lookup: new ZohoReadBackLookup(lookup, deps.orgs),
+    lookup: new ZohoReadBackLookup(lookup, deps.orgs, gate.stamps),
     pdfs: new ZohoDocumentPdfGateway(api, deps.orgs, deps.budget),
-    statuses: zohoStatusReaders(api, deps.orgs, deps.budget),
+    statuses: zohoStatusReaders(api, deps.orgs, deps.budget, gate.stamps),
     destination: booksDestination(deps.orgs),
   };
 }

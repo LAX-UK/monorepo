@@ -17,7 +17,8 @@ export type DayMediaThumbnailProps = {
   variant?: DayMediaThumbnailVariant;
   /** Pointer or focus arrives: a chance to fetch what opening will need. */
   onIntent?: () => void;
-  onClick: () => void;
+  /** Receives the thumbnail's picture, which the viewer grows from. */
+  onClick: (picture: HTMLElement | null) => void;
 };
 
 function thumbnailLabel(
@@ -62,8 +63,8 @@ export function DayMediaThumbnail({
         FOCUS_RING,
       )}
       aria-label={thumbnailLabel(item, index, total, saleTitle)}
-      onClick={onClick}
-      {...(onIntent ? { onPointerEnter: onIntent, onFocus: onIntent } : {})}
+      onClick={(event) => onClick(event.currentTarget.querySelector("img"))}
+      {...(onIntent ? { onPointerEnter: onIntent, onFocus: onIntent, onTouchStart: onIntent } : {})}
     >
       <div className="aspect-square w-full overflow-hidden">
         {isVideo ? (
@@ -102,7 +103,7 @@ export function DayMediaThumbnail({
         >
           <div
             className={cn(
-              "rounded-full bg-black/55 backdrop-blur-sm transition-transform duration-200 motion-safe:group-hover:scale-110",
+              "rounded-full bg-black/55 backdrop-blur-sm transition-transform motion-safe:group-hover:scale-110",
               isSheet ? "p-2" : "p-3",
             )}
           >

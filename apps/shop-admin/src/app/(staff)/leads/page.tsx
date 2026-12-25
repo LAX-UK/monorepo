@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { LeadList } from "@/components/leads/lead-list.client";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { loadReleaseAlertSummary } from "@/server/application/load-release-alert-summary";
@@ -12,9 +13,18 @@ export const metadata = { title: "Leads" };
 export default async function LeadsPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const query = parseLeadListQuery(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="leads" searchParams={params}>
+      <LeadsPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function LeadsPageBody({ params }: { params: SearchParams }) {
+  const query = parseLeadListQuery(params);
   const [result, session] = await Promise.all([
     fetchAdminJson<AdminLeadListResponse>(
       adminListPath("leads", { cursor: query.cursor, query: leadListApiQuery(query) }),

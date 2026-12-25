@@ -38,7 +38,7 @@ export function shopAdminLoginErrorView(
         code,
         title: "Two-step verification required",
         message:
-          "Your LAX staff account needs two-step verification. Sign in again with Google or Apple, or with your email and password and your authenticator code — you’ll be asked to set one up if you haven’t yet.",
+          "Your lax staff account needs two-step verification. Sign in again with Google or Apple, or with your email and password and your authenticator code — you’ll be asked to set one up if you haven’t yet.",
         showRetrySignIn: true,
         showUseDifferentAccount: true,
       };
@@ -75,16 +75,16 @@ export function shopAdminLoginErrorView(
       return {
         code,
         title: "Sign in required",
-        message: "Your LAX session ended. Sign in again to continue.",
+        message: "Your lax session ended. Sign in again to continue.",
         showRetrySignIn: true,
         showUseDifferentAccount: true,
       };
     case "identity_unavailable":
       return {
         code,
-        title: "LAX sign-in is temporarily unavailable",
+        title: "lax sign-in is temporarily unavailable",
         message:
-          "We couldn’t reach the LAX sign-in service to finish signing you in. Wait a moment and try again.",
+          "We couldn’t reach the lax sign-in service to finish signing you in. Wait a moment and try again.",
         showRetrySignIn: true,
         showUseDifferentAccount: false,
       };
@@ -93,7 +93,7 @@ export function shopAdminLoginErrorView(
         code,
         title: "Sign-in couldn’t be completed",
         message:
-          "LAX sign-in rejected the request to finish your sign-in. This usually clears up if you start again; if it keeps happening, contact support with the reference below.",
+          "lax sign-in rejected the request to finish your sign-in. This usually clears up if you start again; if it keeps happening, contact support with the reference below.",
         showRetrySignIn: true,
         showUseDifferentAccount: false,
       };
@@ -102,7 +102,7 @@ export function shopAdminLoginErrorView(
         code,
         title: "Sign-in couldn’t be verified",
         message:
-          "We couldn’t verify the sign-in response from LAX. Start again; if it keeps happening, contact support with the reference below.",
+          "We couldn’t verify the sign-in response from lax. Start again; if it keeps happening, contact support with the reference below.",
         showRetrySignIn: true,
         showUseDifferentAccount: false,
       };
@@ -113,7 +113,7 @@ export function shopAdminLoginErrorView(
         code,
         title: "We could not confirm your sign-in",
         message:
-          "LAX sign-in answered with your earlier sign-in, not a new one, so the action still needs confirming. Sign out, sign back in, then try the action again.",
+          "lax sign-in answered with your earlier sign-in, not a new one, so the action still needs confirming. Sign out, sign back in, then try the action again.",
         showRetrySignIn: false,
         showUseDifferentAccount: true,
         switchAccountLabel: "Sign out and sign in again",

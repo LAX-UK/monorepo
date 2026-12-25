@@ -242,6 +242,11 @@ describe.skipIf(!HAS_DB)("home summary and today (integration)", () => {
 
   it("reads live progress for many sales in one go, and a cover and department for the readiness rows", async () => {
     await inRolledBackTransaction(async (tx) => {
+      // This case reads every upcoming and live sale, then counts them in a second query. Other test
+      // files commit sales to the same database in parallel, so under read committed the two reads can
+      // differ. One snapshot for the whole transaction keeps them comparable. It has to be set before
+      // the first query, and the sales seeded below stay visible to their own transaction.
+      await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`);
       const f = await seed(tx);
       const db = tx as unknown as Database;
       const progress = await new DrizzleAdminSaleLiveProgressReader(db).readProgress([

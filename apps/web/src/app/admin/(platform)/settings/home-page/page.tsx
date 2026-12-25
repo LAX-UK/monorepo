@@ -1,3 +1,5 @@
+import { getHomePagePreview } from "@/components/admin/home-page/get-home-page-preview.server";
+import { HomePagePreviewSection } from "@/components/admin/home-page/home-page-preview";
 import { HomeSellingImageSetting } from "@/components/admin/home-page/home-selling-image-setting";
 import { loadHomePageSettingsPage } from "@/lib/admin/home-page/load-home-page-settings-page";
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
@@ -14,14 +16,18 @@ export const metadata: Metadata = metadataForPrivate(
 
 export default async function AdminHomePageSettingsPage() {
   const user = await requireAdminCapability(SALES_READ_ACCESS, "/admin/settings/home-page");
-  const { sellingImageKey, loadError } = await loadHomePageSettingsPage();
+  const [preview, { sellingImageKey, loadError }] = await Promise.all([
+    getHomePagePreview(),
+    loadHomePageSettingsPage(),
+  ]);
   const canEdit = userHasAccessTo(user.role, user.staffRoles, SALES_ACCESS);
 
   return (
     <FormPage
       title="Home page"
-      description="Choices for the lax bid home page that belong to no sale. Covers, featured lots and pins are set on each sale."
+      description="What the home page shows now, and choices that belong to no sale. Covers, featured lots and pins are set on each sale."
     >
+      <HomePagePreviewSection result={preview} canEdit={canEdit} />
       {loadError ? (
         <Notice tone="warning" title="The setting could not load">
           {loadError}

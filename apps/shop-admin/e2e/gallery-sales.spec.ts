@@ -101,7 +101,7 @@ test.describe("lax admin gallery print sales @a11y", () => {
       const { page } = opened;
       await requireGallerySales(page);
       const dialog = await openDialog(page);
-      await expect(dialog.getByRole("radio", { name: /Sold by LAX in the gallery/ })).toBeChecked();
+      await expect(dialog.getByRole("radio", { name: /Sold by lax in the gallery/ })).toBeChecked();
 
       // Every unanswered question is listed in the summary and beside its field.
       await dialog.getByRole("button", { name: "Record gallery sale" }).click();

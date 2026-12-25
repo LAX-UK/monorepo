@@ -28,8 +28,6 @@ export type LotFactProps = {
    * ticking text is hidden from them so they are not read the clock, and they get one sentence.
    */
   spoken?: string | undefined;
-  /** Tints the value once to mark a late bid. */
-  tinted?: boolean | undefined;
   /** The instant the second line quotes, so the visitor's own time can sit under it. */
   moment?: LotRowMoment | undefined;
   /** Offers "Refresh to see the result" under the row, for a result the page stopped asking for. */
@@ -44,7 +42,6 @@ export function LotFact({
   tone,
   clock,
   spoken,
-  tinted,
   moment,
   onRefresh,
 }: LotFactProps) {
@@ -68,12 +65,7 @@ export function LotFact({
         {clock ? <Clock aria-hidden className="size-3.5 shrink-0" /> : null}
         {label}
       </dt>
-      <dd
-        className={cn(
-          "m-0 mt-0.5 rounded-lax-badge text-lax-16 leading-6 font-medium tabular-nums transition-colors duration-[1200ms]",
-          tinted ? "bg-lax-danger-bg" : "bg-transparent",
-        )}
-      >
+      <dd className="m-0 mt-0.5 rounded-lax-badge text-lax-16 leading-6 font-medium tabular-nums">
         {spoken ? (
           <>
             <span aria-hidden>{value}</span>

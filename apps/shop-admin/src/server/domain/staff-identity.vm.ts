@@ -1,3 +1,5 @@
+import { staffFirstName } from "@auction/identity-contracts";
+
 /**
  * Who is signed in, for the account menu: name and email from the ID token the session already
  * holds. The token was verified at sign-in; here it is only read, never trusted for access.
@@ -27,6 +29,6 @@ export function staffDisplayName(identity: StaffIdentity, roleLabel: string): st
 
 /** The Overview title: "Good day, Ruth" from the first word of the name, else plain "Overview". */
 export function overviewTitle(identity: StaffIdentity): string {
-  const first = identity.name?.trim().split(/\s+/)[0];
+  const first = staffFirstName(identity.name);
   return first ? `Good day, ${first}` : "Overview";
 }

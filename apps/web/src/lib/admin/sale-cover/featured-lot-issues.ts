@@ -21,11 +21,6 @@ import {
 /** The facts about a lot that the home sections' own predicates read. */
 export type FeaturedLotFacts = Pick<Lot, "id" | "saleId" | "status" | "images">;
 
-export type FeaturedLotIssueOptions = {
-  /** Lots the home page does not read for this sale (the preview knows them; the Cover tab does not). */
-  unreadLotIds?: ReadonlySet<string>;
-};
-
 /**
  * The catalogue is out once the sale is scheduled or live and public, the rule
  * `saleCatalogueIsOut` applies on the home page (the parity test pins the two together).
@@ -61,11 +56,7 @@ function isWithdrawnOrVoided(lot: Pick<Lot, "status">): boolean {
  * Once a sale has ended or been cancelled its lots can no longer lead the home page, so none is
  * reported.
  */
-export function lotShowFacts(
-  sale: PublicCatalogSaleContext,
-  lot: FeaturedLotFacts,
-  options: FeaturedLotIssueOptions = {},
-): LotShowFacts {
+export function lotShowFacts(sale: PublicCatalogSaleContext, lot: FeaturedLotFacts): LotShowFacts {
   const hang = canHang(lot);
   if (sale.status === "ended" || sale.status === "cancelled") {
     return { issues: [], canHang: hang };
@@ -77,7 +68,6 @@ export function lotShowFacts(
   if (out && lot.status === "ended") issues.push("closed");
   if (!isPublicCatalogLot(lot, sale) || !out) issues.push("notPublished");
   if (!lot.images[0]) issues.push("noPhoto");
-  if (options.unreadLotIds?.has(lot.id)) issues.push("notRead");
   return { issues, canHang: hang };
 }
 
@@ -85,11 +75,10 @@ export function lotShowFacts(
 export function coverHomeFacts(
   sale: PublicCatalogSaleContext,
   lots: readonly FeaturedLotFacts[],
-  options: FeaturedLotIssueOptions = {},
 ): CoverHomeFacts {
   return {
     catalogueOut: catalogueIsOut(sale),
-    lots: Object.fromEntries(lots.map((lot) => [lot.id, lotShowFacts(sale, lot, options)])),
+    lots: Object.fromEntries(lots.map((lot) => [lot.id, lotShowFacts(sale, lot)])),
   };
 }
 
@@ -98,7 +87,6 @@ export function featuredLotIssues(
   sale: PublicCatalogSaleContext,
   lots: readonly FeaturedLotFacts[],
   featuredLotIds: readonly string[],
-  options: FeaturedLotIssueOptions = {},
 ): FeaturedLotReport {
-  return featuredLotReport(sale.status, coverHomeFacts(sale, lots, options), featuredLotIds);
+  return featuredLotReport(sale.status, coverHomeFacts(sale, lots), featuredLotIds);
 }

@@ -9,7 +9,20 @@ import {
   paymentExternalRef,
   sale,
 } from "@auction/db/schema";
-import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { InferSelectModel, SQL } from "drizzle-orm";
 import type {
   AdminPaymentTableRowDto,
@@ -93,6 +106,7 @@ export function mapPaymentRow(
     stripeChargeId: row.stripeChargeId,
     stripeRefundId: row.stripeRefundId,
     transferReceivedPence: row.transferReceivedPence,
+    heldMoneyReceivedAt: row.heldMoneyReceivedAt,
     status: row.status,
     createdAt: row.createdAt,
     paymentGroupId: row.paymentGroupId,
@@ -153,6 +167,20 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
       .where(eq(buyerDefault.paymentId, paymentId))
       .limit(1);
     return row !== undefined;
+  }
+
+  async isBlockedMoneyAppliedInTransaction(
+    tx: Database,
+    paymentId: string,
+    stripeChargeId: string | null,
+  ): Promise<boolean> {
+    if (!stripeChargeId) return false;
+    const [holder] = await tx
+      .select({ id: payment.id })
+      .from(payment)
+      .where(and(eq(payment.stripeChargeId, stripeChargeId), ne(payment.id, paymentId)))
+      .limit(1);
+    return holder !== undefined;
   }
 
   findBlockedCapture(paymentId: string): Promise<BlockedCapture | null> {
@@ -295,11 +323,14 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
       .set({
         transferReceivedPence: sql`CASE WHEN ${sameIntent} THEN least(greatest(${payment.transferReceivedPence}, ${receivedPence}), ${cap}) ELSE least(${receivedPence}, ${cap}) END`,
         transferReceivedPaymentIntentId: paymentIntentId,
+        heldMoneyReceivedAt: sql`CASE WHEN ${payment.status} = 'requires_manual_review' THEN coalesce(${payment.heldMoneyReceivedAt}, now()) ELSE ${payment.heldMoneyReceivedAt} END`,
       })
       .where(
         and(
           eq(payment.id, id),
-          inArray(payment.status, ["pending", "authorized"]),
+          // A held invoice is included: a part transfer on it is money received, and the buyer
+          // default must see it. The same-intent guard below still applies.
+          inArray(payment.status, ["pending", "authorized", "requires_manual_review"]),
           sql`coalesce(nullif(${payment.stripePaymentIntentId}, ''), ${paymentIntentId}) = ${paymentIntentId}`,
           sql`(NOT ${sameIntent} OR ${payment.transferReceivedPence} < least(${receivedPence}, ${cap}))`,
         ),
@@ -340,6 +371,8 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
         status: "requires_manual_review",
         stripePaymentIntentId: money.stripePaymentIntentId,
         ...(money.stripeChargeId ? { stripeChargeId: money.stripeChargeId } : {}),
+        // Money was applied, charge id or not: the marker keeps it from being read as unpaid.
+        heldMoneyReceivedAt: sql`coalesce(${payment.heldMoneyReceivedAt}, now())`,
       })
       .where(
         and(
@@ -392,7 +425,12 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
     const rows = await tx
       .update(payment)
       // Released to be paid again: what an earlier transfer delivered is not shown against it.
-      .set({ status: "pending", transferReceivedPence: 0, transferReceivedPaymentIntentId: null })
+      .set({
+        status: "pending",
+        transferReceivedPence: 0,
+        transferReceivedPaymentIntentId: null,
+        heldMoneyReceivedAt: null,
+      })
       .where(and(eq(payment.id, id), eq(payment.status, "requires_manual_review")))
       .returning({ id: payment.id });
     return rows.length > 0;
@@ -601,6 +639,20 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
         refOnlineUrl: paymentExternalRef.onlineInvoiceUrl,
         refSyncStatus: paymentExternalRef.syncStatus,
         refLastError: paymentExternalRef.lastError,
+        // The rail the way the books read it: the group's rail, else the one rail every checkout
+        // session of the payment used; with none, a payment with no Stripe id was recorded by finance.
+        bankTransfer: sql<boolean>`coalesce(
+          case
+            when ${payment.paymentGroupId} is not null then (
+              select g.checkout_rail in ('gb_bank_transfer', 'bank')
+                from payment_group g where g.id = ${payment.paymentGroupId})
+            when (select count(distinct s.rail) from payment_checkout_session s
+                   where s.payment_id = ${payment.id} and s.rail is not null) = 1 then (
+              select max(s.rail) in ('gb_bank_transfer', 'bank')
+                from payment_checkout_session s
+               where s.payment_id = ${payment.id} and s.rail is not null)
+          end,
+          (${payment.stripePaymentIntentId} is null and ${payment.stripeChargeId} is null))`,
       })
       .from(payment)
       .innerJoin(lot, eq(payment.lotId, lot.id))
@@ -629,6 +681,7 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
         saleTitle: r.saleTitle ?? null,
         buyerLabel,
         fulfilmentStatus: r.fulfilmentStatus ?? null,
+        bankTransfer: r.bankTransfer === true,
       };
     });
   }

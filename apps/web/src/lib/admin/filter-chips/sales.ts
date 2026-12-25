@@ -1,5 +1,6 @@
 import type { CatalogActiveFilterChip } from "@/lib/admin/catalog/types";
 import { type SearchParams, omitParamsHref } from "@/lib/admin/filter-chips/shared";
+import { SALE_LIST_SORT_LABELS, isSaleListSortKey } from "@/lib/admin/sales-list-sort";
 import { ATG_ATTENTION_COPY } from "@/lib/admin/sales/atg-attention";
 import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
 import type { AtgAttentionKind } from "@auction/domain";
@@ -36,11 +37,6 @@ export function buildSalesActiveFilterChips(
     live: "Live",
     closed: "Closed",
     settled: "Settled",
-  };
-
-  const SALE_SORT_LABELS: Record<string, string> = {
-    createdDesc: "Newest first",
-    startAsc: "Starting soonest",
   };
 
   if (ctx.q?.trim()) {
@@ -88,7 +84,7 @@ export function buildSalesActiveFilterChips(
   if (ctx.sort && !ctx.lensOwnedLifecycle) {
     chips.push({
       id: "sort",
-      label: `Sort: ${SALE_SORT_LABELS[ctx.sort] ?? ctx.sort}`,
+      label: `Sort: ${isSaleListSortKey(ctx.sort) ? SALE_LIST_SORT_LABELS[ctx.sort] : ctx.sort}`,
       clearHref: omitParamsHref(base, sp, ["sort"]),
     });
   }

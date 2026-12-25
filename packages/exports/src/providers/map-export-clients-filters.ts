@@ -1,15 +1,6 @@
+import { isoDateEndExclusive, isoDateStart } from "@auction/datetime";
 import type { ExportClientsFilters } from "@auction/validators";
 import type { AdminUserListFilter } from "./ports/admin-user.js";
-
-function isoDateStart(iso: string): Date {
-  return new Date(`${iso}T00:00:00.000Z`);
-}
-
-function isoDateEndExclusive(iso: string): Date {
-  const d = isoDateStart(iso);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d;
-}
 
 /** Maps export job filters to admin user list filter (export API uses JSON booleans). */
 export function mapExportClientsFilters(
@@ -40,5 +31,8 @@ export function mapExportClientsFilters(
   if (raw.createdTo) filter.createdToExclusive = isoDateEndExclusive(raw.createdTo);
   if (raw.kycVerifiedFrom) filter.kycVerifiedFrom = isoDateStart(raw.kycVerifiedFrom);
   if (raw.kycVerifiedTo) filter.kycVerifiedToExclusive = isoDateEndExclusive(raw.kycVerifiedTo);
+  if (raw.laxAuctions) filter.laxAuctions = raw.laxAuctions;
+  if (raw.laxFirstFrom) filter.laxFirstFrom = isoDateStart(raw.laxFirstFrom);
+  if (raw.laxFirstTo) filter.laxFirstToExclusive = isoDateEndExclusive(raw.laxFirstTo);
   return filter;
 }

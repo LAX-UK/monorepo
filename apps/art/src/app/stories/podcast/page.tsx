@@ -3,8 +3,8 @@ import { artPageTitle } from "@/lib/seo/seo-metadata";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: artPageTitle("LAX's Podcast"),
-  description: "Episodes of LAX's podcast on art, artists and collecting.",
+  title: artPageTitle("lax's podcast"),
+  description: "Episodes of lax's podcast on art, artists and collecting.",
   alternates: { canonical: "/stories/podcast" },
 };
 

@@ -1,4 +1,5 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
+import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { ThirdPartySalesList } from "@/components/sales/third-party-sales-list.client";
 import { adminListPath } from "@/server/application/admin-list-path";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
@@ -13,9 +14,18 @@ const EMPTY: AdminThirdPartySaleList = { items: [], nextCursor: null };
 export default async function ThirdPartySalesPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const state = thirdPartySalesList.parse(await searchParams);
+  const params = await searchParams;
+  return (
+    <ListBoundary screen="thirdPartySales" searchParams={params}>
+      <ThirdPartySalesPageBody params={params} />
+    </ListBoundary>
+  );
+}
+
+async function ThirdPartySalesPageBody({ params }: { params: SearchParams }) {
+  const state = thirdPartySalesList.parse(params);
   const [result, session] = await Promise.all([
     fetchAdminJson<AdminThirdPartySaleList>(
       adminListPath("third-party-sales", {

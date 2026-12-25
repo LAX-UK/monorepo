@@ -29,3 +29,13 @@ export function withLockedPreferencesOn<T extends Partial<Record<string, unknown
   }
   return next as T;
 }
+
+/**
+ * Email switches that exist in settings but have no email behind them: every notification type
+ * on the switch has no template, so nothing is sent. Settings show them as "Not sent by email".
+ * A persistence test derives this set from the dispatch config and fails if the two drift.
+ * Remove a key here when a sender for it ships.
+ */
+export const EMAIL_NOT_SENT_PREFERENCES = [
+  "lostEmail",
+] as const satisfies readonly (keyof NotificationPreference)[];

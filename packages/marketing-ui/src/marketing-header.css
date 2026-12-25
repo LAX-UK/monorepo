@@ -4,7 +4,7 @@
  * toggle of LAX Bid, LAX Shop and lax.art, all through the shared `revealThemeFromToggle` in
  * ./motion/theme-view-transition.ts), `viewer` (the artwork viewer opening, see
  * ./artwork-viewer/viewer-morph.ts) and `admin` (the Bid admin router). A page change started by
- * Bid's page-change helper (apps/web/src/lib/view-transition-runtime.ts) is unmarked: that is the
+ * the shared page-change helper (./motion/view-transition-runtime.ts) is unmarked: that is the
  * public page change, the lot image morph. No rule here matches at rest. No path starts a
  * transition under reduced motion; the rules at the end are the CSS backstop.
  */
@@ -155,6 +155,13 @@
   flex-shrink: 0;
   gap: 1rem;
   width: 12.5rem;
+}
+
+/* A section whose aside draws all its own links leaves no links in the Browse block: the block,
+   heading included, takes no room. The Sell section relies on this: its Browse block is empty and
+   is hidden here in CSS, so the shared header needs no extra route JS to drop it. */
+.header-megamenu__browse:not(:has(a)) {
+  display: none;
 }
 
 @media (min-width: 80rem) {

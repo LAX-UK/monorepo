@@ -23,7 +23,7 @@ const bid: MarketingProductDoorVm = {
 function renderDoors(doors: readonly MarketingProductDoorVm[], description?: string) {
   return render(
     <MarketingProductDoors
-      title="Across LAX"
+      title="Across lax"
       doors={doors}
       {...(description ? { description } : {})}
     />,
@@ -34,7 +34,7 @@ describe("MarketingProductDoors", () => {
   it("is a section named by its title, with the doors in the host's order", () => {
     renderDoors([shop, bid], "Two more ways to collect.");
 
-    const section = screen.getByRole("region", { name: "Across LAX" });
+    const section = screen.getByRole("region", { name: "Across lax" });
     expect(within(section).getByText("Two more ways to collect.")).toBeInTheDocument();
     const links = within(section).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
@@ -79,7 +79,7 @@ describe("MarketingProductDoors", () => {
 
     rerender(
       <MarketingProductDoors
-        title="Across LAX"
+        title="Across lax"
         doors={[{ ...bid, imageUrl: "https://cdn.test/promo.jpg" }]}
       />,
     );

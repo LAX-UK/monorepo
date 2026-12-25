@@ -13,7 +13,7 @@ const SELLER_LABEL: Record<string, string> = {
   refund: "Refund to a buyer",
   dispute: "Payment disputed by a buyer",
   chargeback: "Payment reversed by a buyer's bank",
-  platform_credit: "Credit from LAX",
+  platform_credit: "Credit from lax",
   adjustment: "Adjustment",
   reversal: "Payout reversed",
   recovery: "Amount recovered",

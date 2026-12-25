@@ -1,3 +1,4 @@
+import { LEGAL_ENTITIES } from "@auction/accounting-domain";
 import {
   type AlertCapture,
   type AlertLog,
@@ -8,6 +9,8 @@ import {
 /**
  * The accounting alerts, one message each. A message here is logged at its level and sent to
  * Sentry, where the alert rules match on it; nothing else from the accounting runtime pages anyone.
+ * An alert that concerns one document or company names it in `legalEntity`, which becomes the
+ * `legal_entity` tag (see `accountingAlertTags`).
  */
 export const ACCOUNTING_ALERTS = {
   /** A document has waited for a person (Needs a person) for more than one working day. */
@@ -64,6 +67,12 @@ export const ACCOUNTING_ALERTS = {
    * is held for a person ("Needs a person"); refund it by hand in Books (see the runbook).
    */
   creditNoteRefundRefused: { message: "accounting_credit_note_refund_refused", level: "error" },
+  /**
+   * Books refused a direct bank refund, or it could not be planned from the credit note. The
+   * credit note is held for a person ("Needs a person"); record the refund by hand in Books (see
+   * the runbook).
+   */
+  directBankRefundRefused: { message: "accounting_direct_bank_refund_refused", level: "error" },
   /**
    * LAX stopped fetching the PDF of issued documents after repeated failures (the cap in
    * `copyRetryExhausted`): no stored copy, no buyer email. Raised every tick while any is left. A
@@ -128,12 +137,26 @@ export type AccountingAlertSink = AlertSink<AccountingAlert>;
 
 export type AccountingAlertLog = AlertLog;
 
+/**
+ * The `legal_entity` tag: the company an alert concerns, when its details name one (`legalEntity`).
+ * The Sentry rules route on it, so London Auction Xchange's alerts reach the Bid finance channel and
+ * London Art Exchange's the LAX Admin one. An alert with no company carries no tag and goes to both.
+ */
+export function accountingAlertTags(
+  details: Readonly<Record<string, unknown>>,
+): Record<string, string> {
+  const entity = details.legalEntity;
+  return typeof entity === "string" && (LEGAL_ENTITIES as readonly string[]).includes(entity)
+    ? { legal_entity: entity }
+    : {};
+}
+
 /** Logs the alert and sends it to Sentry, where the alert rule for its message pages the team. */
 export function createAccountingAlertSink(
   log: AccountingAlertLog,
   capture?: AlertCapture,
 ): AccountingAlertSink {
-  return createAlertSink<AccountingAlert>(log, capture);
+  return createAlertSink<AccountingAlert>(log, capture, accountingAlertTags);
 }
 
 const ALERT_BY_EVENT = new Map<string, AccountingAlert>(

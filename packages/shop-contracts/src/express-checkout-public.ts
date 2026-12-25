@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 import { ShopDeliveryAddressSchema } from "./commerce-public.js";
 

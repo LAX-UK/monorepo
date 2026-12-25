@@ -221,3 +221,221 @@ describe("admin users routes — suspending a LAX Admin-only account", () => {
     expect(suspender.suspendMany).toHaveBeenCalledOnce();
   });
 });
+
+describe("admin users routes — LAX Auctions", () => {
+  function appFor(staffRoles: string[], services: Record<string, unknown>) {
+    const container = {
+      env: { LOG_LEVEL: "silent", NODE_ENV: "test" } as never,
+      admin: {
+        requestLifecycle: {
+          isSuspended: vi.fn().mockResolvedValue(false),
+          reconcileAdminRequestCookie: vi.fn().mockResolvedValue(undefined),
+        },
+        ...services,
+      },
+    } as unknown as Container;
+    const authenticator: IAuthenticator = {
+      getSessionUser: vi.fn().mockResolvedValue({
+        id: staffUserId,
+        role: "staff",
+        staffRoles,
+        scopes: ["bid.read"],
+      }),
+    };
+    const app = new Hono();
+    app.route("/admin", createAdminRoutes(container, authenticator));
+    return app;
+  }
+
+  const summary = {
+    recordingStarted: true,
+    recordedFrom: "2027-01-11T09:00:00.000Z",
+    weekStart: "2027-02-22",
+    monthStart: "2027-02-01",
+    joined: { week: 4, month: 23 },
+    existing: { week: 6, month: 31 },
+  };
+
+  it.each(["administrator", "client_services"])("gives the summary to %s", async (role) => {
+    const getSummary = vi.fn().mockResolvedValue(summary);
+    const res = await appFor([role], { laxAuctionsSummary: { getSummary } }).request(
+      "http://test/admin/clients/lax-auctions-summary",
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(await res.json()).toEqual({ data: summary });
+    expect(getSummary).toHaveBeenCalledOnce();
+  });
+
+  it.each(["fulfilment", "sales_manager", "saleroom_clerk", "cataloguer", "finance", "read_only"])(
+    "refuses the summary to %s, who cannot open Clients",
+    async (role) => {
+      const getSummary = vi.fn().mockResolvedValue(summary);
+      const res = await appFor([role], { laxAuctionsSummary: { getSummary } }).request(
+        "http://test/admin/clients/lax-auctions-summary",
+      );
+
+      expect(res.status).toBeGreaterThanOrEqual(401);
+      expect(res.status).toBeLessThan(500);
+      expect(getSummary).not.toHaveBeenCalled();
+    },
+  );
+
+  describe("user detail carries the recording start", () => {
+    const row = { id: "u1", email: "client@example.com", name: "Client" };
+
+    it.each(["administrator", "client_services"])(
+      "adds laxAuctionsRecordedFrom for %s",
+      async (role) => {
+        const getById = vi.fn().mockResolvedValue(row);
+        const getRecording = vi
+          .fn()
+          .mockReturnValue({ recordingStarted: true, recordedFrom: "2027-01-11T09:00:00.000Z" });
+        const getSummary = vi.fn();
+        const res = await appFor([role], {
+          users: { getById },
+          laxAuctionsSummary: { getSummary, getRecording },
+        }).request("http://test/admin/users/u1");
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({
+          data: { ...row, laxAuctionsRecordedFrom: "2027-01-11T09:00:00.000Z" },
+        });
+        expect(getSummary).not.toHaveBeenCalled();
+      },
+    );
+
+    it("sends null before recording has started", async () => {
+      const res = await appFor(["client_services"], {
+        users: { getById: vi.fn().mockResolvedValue(row) },
+        laxAuctionsSummary: {
+          getSummary: vi.fn(),
+          getRecording: vi.fn().mockReturnValue({ recordingStarted: false }),
+        },
+      }).request("http://test/admin/users/u1");
+
+      expect(await res.json()).toEqual({ data: { ...row, laxAuctionsRecordedFrom: null } });
+    });
+
+    it.each([
+      "fulfilment",
+      "sales_manager",
+      "saleroom_clerk",
+      "cataloguer",
+      "finance",
+      "read_only",
+    ])("refuses %s, who cannot open Clients, and reads nothing", async (role) => {
+      const getById = vi.fn().mockResolvedValue(row);
+      const getRecording = vi
+        .fn()
+        .mockReturnValue({ recordingStarted: true, recordedFrom: "2027-01-11T09:00:00.000Z" });
+      const res = await appFor([role], {
+        users: { getById },
+        laxAuctionsSummary: { getSummary: vi.fn(), getRecording },
+      }).request("http://test/admin/users/u1");
+
+      expect(res.status).toBeGreaterThanOrEqual(401);
+      expect(res.status).toBeLessThan(500);
+      expect(getById).not.toHaveBeenCalled();
+      expect(getRecording).not.toHaveBeenCalled();
+    });
+  });
+
+  it("answers that recording has not started", async () => {
+    const getSummary = vi.fn().mockResolvedValue({ recordingStarted: false });
+    const res = await appFor(["client_services"], {
+      laxAuctionsSummary: { getSummary },
+    }).request("http://test/admin/clients/lax-auctions-summary");
+
+    expect(await res.json()).toEqual({ data: { recordingStarted: false } });
+  });
+
+  describe("recording read", () => {
+    const url = "http://test/admin/clients/lax-auctions-recording";
+    const started = { recordingStarted: true, recordedFrom: "2027-01-11T09:00:00.000Z" };
+
+    it.each(["administrator", "client_services"])("gives the start date to %s", async (role) => {
+      const getRecording = vi.fn().mockReturnValue(started);
+      const getSummary = vi.fn();
+      const res = await appFor([role], {
+        laxAuctionsSummary: { getRecording, getSummary },
+      }).request(url);
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
+      expect(await res.json()).toEqual({ data: started });
+      expect(getSummary).not.toHaveBeenCalled();
+    });
+
+    it("answers that recording has not started", async () => {
+      const getRecording = vi.fn().mockReturnValue({ recordingStarted: false });
+      const res = await appFor(["client_services"], {
+        laxAuctionsSummary: { getRecording },
+      }).request(url);
+
+      expect(await res.json()).toEqual({ data: { recordingStarted: false } });
+    });
+
+    it.each([
+      "fulfilment",
+      "sales_manager",
+      "saleroom_clerk",
+      "cataloguer",
+      "finance",
+      "read_only",
+    ])("refuses %s, who cannot open Clients", async (role) => {
+      const getRecording = vi.fn().mockReturnValue(started);
+      const res = await appFor([role], { laxAuctionsSummary: { getRecording } }).request(url);
+
+      expect(res.status).toBeGreaterThanOrEqual(401);
+      expect(res.status).toBeLessThan(500);
+      expect(getRecording).not.toHaveBeenCalled();
+    });
+  });
+
+  it("passes the list's LAX Auctions filters, range and sort to the page read", async () => {
+    const getPage = vi.fn().mockResolvedValue({
+      rows: [],
+      total: 0,
+      offset: 0,
+      limit: 25,
+      summary: {},
+    });
+    const res = await appFor(["client_services"], { users: { getPage } }).request(
+      "http://test/admin/users?laxAuctions=existing&laxFirstFrom=2027-02-22&laxFirstTo=2027-02-28&sort=lax_first_desc",
+    );
+
+    expect(res.status).toBe(200);
+    expect(getPage).toHaveBeenCalledWith(
+      "staff",
+      ["client_services"],
+      expect.objectContaining({
+        laxAuctions: "existing",
+        sort: "lax_first_desc",
+        laxFirstFrom: new Date("2027-02-22T00:00:00.000Z"),
+        laxFirstToExclusive: new Date("2027-03-01T00:00:00.000Z"),
+      }),
+    );
+  });
+
+  it("refuses the list filters to a role that cannot open Clients", async () => {
+    const getPage = vi.fn();
+    const res = await appFor(["fulfilment"], { users: { getPage } }).request(
+      "http://test/admin/users?laxAuctions=joined",
+    );
+
+    expect(res.status).toBeGreaterThanOrEqual(401);
+    expect(getPage).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unknown filter value", async () => {
+    const getPage = vi.fn();
+    const res = await appFor(["administrator"], { users: { getPage } }).request(
+      "http://test/admin/users?laxAuctions=maybe",
+    );
+
+    expect(res.status).toBe(400);
+    expect(getPage).not.toHaveBeenCalled();
+  });
+});

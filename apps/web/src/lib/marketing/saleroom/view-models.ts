@@ -1,5 +1,6 @@
 import type { AtgSalePill } from "@/lib/catalog/atg-public-copy";
 import type { LotCardLineModel } from "@/lib/lot-card/lot-card-line";
+import type { MediaPreview } from "@/lib/media/lot-image-preview";
 import type { StreamPresentation } from "@/lib/sale-stream-policy";
 import type { DepartmentDisplayStyle } from "@auction/domain";
 import type { LotCardTimingVM, Sale, SaleDayMedia } from "@auction/types";
@@ -83,6 +84,8 @@ export type SaleLotCardVM = {
   lotLabel: string | null;
   title: string;
   imageUrl: string | null;
+  /** The first picture's stored preview and main colour, drawn under it while it loads; empty when none. */
+  imagePreview?: MediaPreview;
   imageAlt: string;
   /** How the lot's department shows its picture on a card. */
   displayStyle: DepartmentDisplayStyle;

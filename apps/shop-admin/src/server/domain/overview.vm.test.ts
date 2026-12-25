@@ -66,7 +66,7 @@ describe("buildOverviewTiles", () => {
     ]);
   });
 
-  it("adds a line for artworks where Zoho and LAX disagree, in the warning tone", () => {
+  it("adds a line for artworks where Zoho and lax disagree, in the warning tone", () => {
     const capabilities = capabilitiesForRole("shop_admin");
     const tiles = buildOverviewTiles({
       navGroups: buildAdminNavGroups({ capabilities, features: FEATURES }),

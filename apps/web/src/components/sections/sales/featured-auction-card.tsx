@@ -17,7 +17,7 @@ export function FeaturedAuctionCard({ vm, index = 0 }: Props) {
   return (
     <li className="h-full min-w-0 flex-1">
       <MarketingCardReveal index={index} className="block h-full min-w-0">
-        <SaleCardGrid href={vm.href} className="motion-safe:ease-out">
+        <SaleCardGrid href={vm.href}>
           <SaleCardMedia
             href={vm.href}
             coverImageUrl={vm.coverImageUrl}

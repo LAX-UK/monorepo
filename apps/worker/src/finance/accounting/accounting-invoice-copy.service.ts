@@ -4,6 +4,7 @@ import {
   type PdfOutcome,
   type TargetMode,
   booksTargetMode,
+  legalEntityFor,
   shopOriginalSaleIdOf,
 } from "@auction/accounting-domain";
 import type { IEmailService } from "@auction/email";
@@ -294,7 +295,11 @@ export class AccountingInvoiceCopy {
   private async refuseShopEmails(): Promise<void> {
     const waiting = await this.deps.copies.listEmailDue(1, ["shop"]);
     if (waiting.due.length === 0 && waiting.unreadable.length === 0) return;
-    const details = { reason: this.shopBaseRefusal() ?? "unknown", product: "shop" };
+    const details = {
+      reason: this.shopBaseRefusal() ?? "unknown",
+      product: "shop",
+      legalEntity: legalEntityFor("shop"),
+    };
     if (this.deps.alerts) {
       this.deps.alerts.raise(ACCOUNTING_ALERTS.shopInvoiceEmailRefused, details);
     } else {

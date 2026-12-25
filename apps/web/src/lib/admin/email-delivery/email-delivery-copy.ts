@@ -44,7 +44,7 @@ export const BLOCK_COPY: Record<EmailBlockReason, BlockCopy> = {
     title: "Email is blocked: marked as spam",
     name: "Marked as spam",
     body: (who) =>
-      `${who} marked an email from LAX as spam. No email reaches ${who}, including invoices and payment reminders.`,
+      `${who} marked an email from lax as spam. No email reaches ${who}, including invoices and payment reminders.`,
   },
   unsubscribe: {
     title: "Optional email is off",
@@ -56,7 +56,7 @@ export const BLOCK_COPY: Record<EmailBlockReason, BlockCopy> = {
     title: "Marketing and alert email is off",
     name: "Marketing email off",
     body: (who) =>
-      `${who} unsubscribed from LAX marketing email. Alert email stops too. Invoices, receipts and account email still go. Lift this if ${who} asks to hear from LAX again.`,
+      `${who} unsubscribed from lax marketing email. Alert email stops too. Invoices, receipts and account email still go. Lift this if ${who} asks to hear from lax again.`,
   },
 };
 

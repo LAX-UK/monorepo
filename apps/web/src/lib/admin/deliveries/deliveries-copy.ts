@@ -48,7 +48,7 @@ export const DELIVERIES_COPY = {
     on_the_way: "On the way",
     delivered: "Delivered",
     withdrawn: "Withdrawn by buyer",
-    declined: "Declined by LAX",
+    declined: "Declined by lax",
     cancelled: "Cancelled",
     collected: "Collected in person",
     awaiting_payment: "Awaiting payment",
@@ -286,7 +286,7 @@ export const DELIVERIES_COPY = {
     },
     /** Someone else at LAX priced it while the dialog was open. */
     alreadyQuoted: {
-      title: "Someone at LAX quoted this delivery while you were pricing it.",
+      title: "Someone at lax quoted this delivery while you were pricing it.",
       description: (price: string | null) =>
         price
           ? `The buyer was sent ${price}. Check it before you change it.`
@@ -304,18 +304,18 @@ export const DELIVERIES_COPY = {
   /** One line per step in the Activity timeline. */
   history: {
     requested: "Buyer asked for a delivery price",
-    quoted: "LAX sent a quote",
-    quotedOf: (price: string) => `LAX sent a quote of ${price}`,
+    quoted: "lax sent a quote",
+    quotedOf: (price: string) => `lax sent a quote of ${price}`,
     accepted: "Buyer accepted the quote",
     withdrawn: "Buyer withdrew the request",
     /** A `withdrawn` step the team took ("Can't deliver", D8). */
-    declined: "Declined by LAX",
+    declined: "Declined by lax",
     dispatched: "Handed to the courier",
     delivered: "Delivered",
     collected: "Buyer collected it in person",
     cancelled: "Purchase cancelled",
   },
-  actors: { buyer: "Buyer", staff: "LAX" },
+  actors: { buyer: "Buyer", staff: "lax" },
   /**
    * "Can't deliver" (D5, D8): the footer action in Waiting for a price and Quote sent, and its
    * dialog. The reason is emailed to the buyer as written.

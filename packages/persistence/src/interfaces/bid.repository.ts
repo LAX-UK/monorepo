@@ -42,6 +42,8 @@ export interface IBidRepository {
   listDistinctBidderAccounts(lotId: string): Promise<{ userId: string; legalEntityId: string }[]>;
   /** Latest bids placed by a bidder (for dashboard). */
   listForBidder(bidderId: string, limit: number): Promise<Bid[]>;
+  /** Every bid a bidder placed on the given lots, newest first, however old it is. */
+  listForBidderOnLots(bidderId: string, lotIds: readonly string[]): Promise<Bid[]>;
   /**
    * Latest bids placed for a buyer account (an organisation), newest first. `bidderId` narrows
    * to the bids one member placed for it; `saleId` to the bids on one sale's lots.

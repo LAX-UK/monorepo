@@ -30,7 +30,7 @@ export function HomeActivity({ activity, seeAllHref }: Props) {
                 {item.href ? (
                   <Link
                     href={item.href}
-                    className="rounded-lax-badge underline decoration-lax-line-strong underline-offset-4 transition-colors duration-150 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus"
+                    className="rounded-lax-badge underline decoration-lax-line-strong underline-offset-4 transition-colors hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus"
                   >
                     {item.text}
                   </Link>

@@ -41,6 +41,8 @@ export function ArtArtworkList({
               aspect={[4, 3]}
               sizes="(min-width: 64rem) 260px, (min-width: 48rem) 192px, 80px"
               className="absolute inset-0 size-full"
+              blurDataURL={card.imageBlurDataUrl}
+              plate={card.imagePlate}
               imgClassName="object-cover"
             />
           }

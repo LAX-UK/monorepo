@@ -1,4 +1,6 @@
+import type { IAccountingQueueService } from "@auction/finance-runtime";
 import type { AdminFramingDueList } from "@auction/shop-contracts";
+import type { AccountingBooksStatusReader } from "./application/accounting/lax-admin-accounting.js";
 import type { OriginalMoveService } from "./application/admin/original-move.service.js";
 import type {
   ReleaseAlertSendLogReader,
@@ -50,6 +52,7 @@ import type {
   SaleAuthorityWriter,
 } from "./application/ports/sale-authority.writer.js";
 import type { ApproveSaleFeeCommand, SaleFeeWriter } from "./application/ports/sale-fee.writer.js";
+import type { ShopCacheInvalidator } from "./application/ports/shop-cache-invalidator.js";
 import type { ShopFeatureFlagsReader } from "./application/ports/shop-feature-flags.js";
 import type { ShopStaffMemberReader } from "./application/ports/staff-member.reader.js";
 import type {
@@ -133,6 +136,10 @@ export type AdminRoutesDeps = {
     | "settings"
     | "updateSettings"
   >;
+  /** Finance › Accounting: London Art Exchange Ltd's Books documents, on the `lax_admin` surface. */
+  accountingQueue: IAccountingQueueService;
+  /** London Art Exchange Ltd's Books connection, read only (never a token). */
+  accountingBooksStatus: AccountingBooksStatusReader;
   /** Stock location: the list of places an original can be, and moving artworks between them. */
   stockLocations: StockLocationService;
   /** LAX's artist, collection and maker code registries: read, and add (Administrator). */
@@ -200,6 +207,8 @@ export type AdminRoutesDeps = {
   artistCatalogue: ArtistCatalogueWriter;
   /** Refreshes lax art after catalogue writes that change what it serves. */
   artCache: ArtCacheInvalidator;
+  /** Refreshes lax shop's header menus after catalogue writes; absent means nothing is sent. */
+  shopCache?: ShopCacheInvalidator;
   /** Featured on home: the prints, artists and categories the home pages feature. */
   homeFeatures: HomeFeaturesService;
   /** The picture that leads the Shop home's first screen. */

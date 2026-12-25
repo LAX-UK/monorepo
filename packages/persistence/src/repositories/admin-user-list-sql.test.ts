@@ -1,9 +1,11 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
+import type { AdminUserListFilter } from "../interfaces/admin-user.repository.js";
 import {
   adminUserListSelect,
   buildAdminUserListOrderBy,
   buildAdminUserListWhere,
+  laxAuctionsUseJoin,
   mapAdminUserListRow,
 } from "./admin-user-list-sql.js";
 
@@ -113,8 +115,14 @@ describe("admin-user-list-sql", () => {
         kycVerifiedAt: null,
         kycRetryCount: 0,
         deletionRequestedAt: null,
+        laxAuctionsJoinedAt: null,
+        laxAuctionsFirstSignedInAt: null,
+        laxAuctionsLastSignedInAt: null,
       }),
     ).toMatchObject({
+      laxAuctionsJoinedAt: null,
+      laxAuctionsFirstSignedInAt: null,
+      laxAuctionsLastSignedInAt: null,
       role: "client",
       emailStatus: "ok",
       kycStatus: "unverified",
@@ -132,6 +140,10 @@ describe("admin-user-list-sql", () => {
     ["name_asc", '"name" asc'],
     ["name_desc", '"name" desc'],
     ["kyc_status", '"kyc_status" asc'],
+    [
+      "lax_first_desc",
+      '"lax_auctions_use"."first_signed_in_at" desc nulls last, "bid_identity_directory"."identity_created_at" desc',
+    ],
   ] as const)("builds canonical %s sort", (sort, expectedSql) => {
     const query = dialect.sqlToQuery(buildAdminUserListOrderBy(sort));
     expect(query.sql).toContain(expectedSql);
@@ -146,5 +158,70 @@ describe("admin-user-list-sql", () => {
       accountStatus: "active",
     });
     expect(clause).toBeDefined();
+  });
+
+  describe("LAX Auctions filters", () => {
+    function predicate(filter: Partial<AdminUserListFilter>): string {
+      const where = buildAdminUserListWhere({ limit: 25, offset: 0, ...filter });
+      if (!where) throw new Error("Expected a predicate");
+      return dialect.sqlToQuery(where).sql;
+    }
+    const joinedAt = '"lax_auctions_use"."joined_at"';
+    const firstSignedInAt = '"lax_auctions_use"."first_signed_in_at"';
+
+    it("adds nothing without a LAX Auctions filter", () => {
+      expect(predicate({})).not.toContain("lax_auctions_use");
+    });
+
+    it("joined: the account was created during a LAX Auctions sign-in", () => {
+      const sql = predicate({ laxAuctions: "joined" });
+      expect(sql).toContain(`${joinedAt} is not null`);
+      expect(sql).not.toContain(firstSignedInAt);
+    });
+
+    it("existing: a first sign-in and no joined fact", () => {
+      const sql = predicate({ laxAuctions: "existing" });
+      expect(sql).toContain(`${firstSignedInAt} is not null`);
+      expect(sql).toContain(`${joinedAt} is null`);
+    });
+
+    it("signed_in: any first sign-in, joined or not", () => {
+      const sql = predicate({ laxAuctions: "signed_in" });
+      expect(sql).toContain(`${firstSignedInAt} is not null`);
+      expect(sql).not.toContain(joinedAt);
+    });
+
+    it("none: no first sign-in, which takes in joined-but-unfinished and unrecorded accounts", () => {
+      const sql = predicate({ laxAuctions: "none" });
+      expect(sql).toContain(`${firstSignedInAt} is null`);
+      expect(sql).not.toContain(joinedAt);
+    });
+
+    it("bounds the first sign-in by an inclusive start and an exclusive end", () => {
+      const where = buildAdminUserListWhere({
+        limit: 25,
+        offset: 0,
+        laxFirstFrom: new Date("2027-02-22T00:00:00.000Z"),
+        laxFirstToExclusive: new Date("2027-03-01T00:00:00.000Z"),
+      });
+      if (!where) throw new Error("Expected a predicate");
+      const query = dialect.sqlToQuery(where);
+      expect(query.sql).toContain(`${firstSignedInAt} >= $1`);
+      expect(query.sql).toContain(`${firstSignedInAt} < $2`);
+      expect(query.params).toEqual(["2027-02-22T00:00:00.000Z", "2027-03-01T00:00:00.000Z"]);
+    });
+
+    it("reads the record through the shared join and selects its three times", () => {
+      expect(Object.keys(adminUserListSelect)).toEqual(
+        expect.arrayContaining([
+          "laxAuctionsJoinedAt",
+          "laxAuctionsFirstSignedInAt",
+          "laxAuctionsLastSignedInAt",
+        ]),
+      );
+      expect(dialect.sqlToQuery(laxAuctionsUseJoin).sql).toBe(
+        '"lax_auctions_use"."subject_id" = "bid_identity_directory"."subject_id"',
+      );
+    });
   });
 });

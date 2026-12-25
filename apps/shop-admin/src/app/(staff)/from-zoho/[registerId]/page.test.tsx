@@ -1,4 +1,5 @@
 import type { StaffToolsAnswer } from "@/server/ports/staff-tools-access";
+import { pageBody } from "@/test/page-body";
 import { describe, expect, it, vi } from "vitest";
 
 const { fetchAdminJson, loadAdminSession, toolsFor, redirect, notFound } = vi.hoisted(() => ({
@@ -87,7 +88,7 @@ type RecordProps = {
 };
 
 async function zohoMirrorProp() {
-  const element = (await FromZohoRecordPage({
+  const element = (await pageBody(FromZohoRecordPage, {
     params: Promise.resolve({ registerId: REGISTER_ID }),
   })) as { props: RecordProps };
   return element.props.zohoMirror;
@@ -162,7 +163,7 @@ describe("From Zoho record page, the Consignor section", () => {
         : { status: "ok", data: { ...DETAIL, kind } },
     );
     loadAdminSession.mockResolvedValue(session(capabilities));
-    const element = (await FromZohoRecordPage({
+    const element = (await pageBody(FromZohoRecordPage, {
       params: Promise.resolve({ registerId: REGISTER_ID }),
     })) as { props: { consignorPanel: unknown } };
     return element.props.consignorPanel;

@@ -26,7 +26,7 @@ export function validateRefundedOutside(input: { reference: string; reason: stri
   if (!input.reference.trim()) {
     errors.reference = "Enter the reference of the refund, such as the Stripe refund ID.";
   }
-  if (!input.reason.trim()) errors.reason = "Say why the customer was refunded outside LAX.";
+  if (!input.reason.trim()) errors.reason = "Say why the customer was refunded outside lax.";
   return errors;
 }
 
@@ -72,8 +72,8 @@ export function RefundedOutsideDialog({
           externalReference: reference.trim(),
           idempotencyKey: action.idempotencyKey,
         }),
-      `Refund of ${amount} marked as refunded outside LAX`,
-      `mark ${amount} as refunded outside LAX`,
+      `Refund of ${amount} marked as refunded outside lax`,
+      `mark ${amount} as refunded outside lax`,
     );
     if (ok) {
       setReference("");
@@ -90,8 +90,8 @@ export function RefundedOutsideDialog({
         onOpenChange={onOpenChange}
         size="md"
         initialFocusRef={referenceRef}
-        title="Mark as refunded outside LAX"
-        description="Use this only when the customer has already been refunded another way. LAX then counts this refund as paid and closes the hold on the artist's payout for the item. It cannot be undone."
+        title="Mark as refunded outside lax"
+        description="Use this only when the customer has already been refunded another way. lax then counts this refund as paid and closes the hold on the artist's payout for the item. It cannot be undone."
         footer={
           <>
             <StaffButton

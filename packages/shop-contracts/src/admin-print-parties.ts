@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 
 /** The longest a printer or publisher name may be; the same limit as the facts that store it. */

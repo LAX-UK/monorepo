@@ -4,6 +4,9 @@ import { listSalesQuerySchema } from "./list-query.js";
 describe("listSalesQuerySchema sort", () => {
   it("accepts newest-ended-first for results", () => {
     expect(listSalesQuerySchema.parse({ sort: "endDesc" }).sort).toBe("endDesc");
+    for (const sort of ["createdAsc", "startAsc", "startDesc", "endAsc"]) {
+      expect(listSalesQuerySchema.parse({ sort }).sort).toBe(sort);
+    }
   });
 
   it("keeps the newest-created default and rejects unknown orders", () => {
@@ -41,5 +44,11 @@ describe("listSalesQuerySchema ids", () => {
       (_, i) => `${String(i).padStart(8, "0")}-1111-4111-8111-111111111111`,
     );
     expect(listSalesQuerySchema.safeParse({ ids: many.join(",") }).success).toBe(false);
+  });
+
+  it("reads pinned=1 as the pinned filter, and refuses any other value", () => {
+    expect(listSalesQuerySchema.parse({ pinned: "1" }).pinned).toBe("1");
+    expect(listSalesQuerySchema.parse({}).pinned).toBeUndefined();
+    expect(listSalesQuerySchema.safeParse({ pinned: "0" }).success).toBe(false);
   });
 });

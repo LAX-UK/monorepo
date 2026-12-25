@@ -108,6 +108,7 @@ export {
   type SmoothScrollEngine,
   type SmoothScrollEngineFactory,
 } from "./motion/index.js";
+export { ViewLargerButton, type ViewLargerButtonProps } from "./view-larger-button.js";
 export { MarketingSectionHeader } from "./marketing-section-header.js";
 export {
   HANG_MAX_WORKS,
@@ -585,6 +586,7 @@ export {
   type MarketingPageTitleCredit,
   type MarketingPageTitleProps,
 } from "./marketing-page-title.js";
+export { AFTER_LIVE_PICTURE_TITLE, AFTER_PICTURE_TITLE } from "./page-title/title-look.js";
 export {
   MarketingSubNav,
   type MarketingSubNavLinkItem,

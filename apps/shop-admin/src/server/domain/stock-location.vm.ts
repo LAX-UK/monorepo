@@ -21,7 +21,7 @@ export const LOCATIONS_DESCRIPTION =
 export const LOCATION_NOT_RECORDED = "Location not recorded";
 
 /** Who moved an artwork, when the name is not known. */
-export const UNNAMED_MOVER = "LAX staff";
+export const UNNAMED_MOVER = "lax staff";
 
 // ---------------------------------------------------------------------------------------------
 // Adding or renaming a location.

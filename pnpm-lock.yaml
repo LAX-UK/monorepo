@@ -579,6 +579,9 @@ importers:
       '@auction/datetime':
         specifier: workspace:*
         version: link:../../packages/datetime
+      '@auction/http-headers':
+        specifier: workspace:*
+        version: link:../../packages/http-headers
       '@auction/identity-contracts':
         specifier: workspace:*
         version: link:../../packages/identity-contracts
@@ -703,6 +706,9 @@ importers:
       '@auction/staff-ui':
         specifier: workspace:*
         version: link:../../packages/staff-ui
+      '@auction/types':
+        specifier: workspace:*
+        version: link:../../packages/types
       '@auction/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -809,6 +815,9 @@ importers:
       '@auction/email':
         specifier: workspace:*
         version: link:../../packages/email
+      '@auction/finance-runtime':
+        specifier: workspace:*
+        version: link:../../packages/finance-runtime
       '@auction/identity-contracts':
         specifier: workspace:*
         version: link:../../packages/identity-contracts
@@ -1123,9 +1132,6 @@ importers:
       tinykeys:
         specifier: ^3.1.0
         version: 3.1.0
-      yet-another-react-lightbox:
-        specifier: ^3.32.0
-        version: 3.32.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -1179,6 +1185,9 @@ importers:
       '@testing-library/react':
         specifier: ^16.1.0
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
+      '@testing-library/user-event':
+        specifier: ^14.5.2
+        version: 14.6.10(@testing-library/dom@10.4.1)
       '@types/node':
         specifier: ^22.10.5
         version: 22.20.1
@@ -1991,6 +2000,10 @@ importers:
         version: 3.2.6(@types/node@22.20.1)(jiti@2.6.1)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1)
 
   packages/identity-rp:
+    dependencies:
+      '@auction/identity-contracts':
+        specifier: workspace:*
+        version: link:../identity-contracts
     devDependencies:
       '@auction/config-ts':
         specifier: workspace:*
@@ -2147,6 +2160,9 @@ importers:
       jsdom:
         specifier: ^25.0.1
         version: 25.0.1
+      postcss:
+        specifier: 8.5.18
+        version: 8.5.18
       react:
         specifier: ^19.1.1
         version: 19.2.5
@@ -2302,6 +2318,9 @@ importers:
       vitest:
         specifier: ^3.0.5
         version: 3.2.6(@types/node@22.20.1)(jiti@2.6.1)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1)
+      webpack:
+        specifier: ^5.110.3
+        version: 5.110.3(lightningcss@1.32.0)(postcss@8.5.18)
 
   packages/shop-domain:
     dependencies:
@@ -2394,6 +2413,9 @@ importers:
       '@auction/identity-contracts':
         specifier: workspace:*
         version: link:../identity-contracts
+      '@auction/types':
+        specifier: workspace:*
+        version: link:../types
       '@auction/ui':
         specifier: workspace:*
         version: link:../ui
@@ -10018,20 +10040,6 @@ packages:
 
   yauzl@2.10.0:
     resolution: {integrity: sha512-p4a9I6X6nu6IhoGmBqAcbJy1mlC4j27vEPZX9F4L4/vZT3Lyq1VkFHw/V/PUcB9Buo+DG3iHkT0x3Qya58zc3g==}
-
-  yet-another-react-lightbox@3.32.0:
-    resolution: {integrity: sha512-FWODOMrE07i3O5MeWRcYlcnAUk518zkUYKAe307pVW5pkey3hKMcAIWn8yMIURzGvbd3m9eghWO9CocEZmQPIg==}
-    engines: {node: '>=14'}
-    peerDependencies:
-      '@types/react': ^16 || ^17 || ^18 || ^19
-      '@types/react-dom': ^16 || ^17 || ^18 || ^19
-      react: ^16.8.0 || ^17 || ^18 || ^19
-      react-dom: ^16.8.0 || ^17 || ^18 || ^19
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-      '@types/react-dom':
-        optional: true
 
   yocto-queue@0.1.0:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
@@ -18135,14 +18143,6 @@ snapshots:
     dependencies:
       buffer-crc32: 0.2.13
       fd-slicer: 1.1.0
-
-  yet-another-react-lightbox@3.32.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react@19.2.5):
-    dependencies:
-      react: 19.2.5
-      react-dom: 19.2.5(react@19.2.5)
-    optionalDependencies:
-      '@types/react': 19.2.14
-      '@types/react-dom': 19.2.3(@types/react@19.2.14)
 
   yocto-queue@0.1.0: {}
 

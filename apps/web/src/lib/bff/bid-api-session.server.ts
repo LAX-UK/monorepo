@@ -1,8 +1,8 @@
 import "server-only";
 
 import { fetchBidApi } from "@/lib/data/http/bid-api.server";
+import { sendWithKeyRetry } from "@auction/identity-rp";
 import { BID_API_AUDIENCE } from "./config.server";
-import { sendWithKeyRetry } from "./token-key-retry.server";
 import { BidBffTokenService } from "./token-service.server";
 
 /** Getting a resource token for the session failed; `cause` is the original error. */

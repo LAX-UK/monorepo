@@ -1,4 +1,5 @@
 import type {
+  AuthRefusalBranch,
   AuthRejectionReason,
   AuthenticatedUser,
   IAuthenticator,
@@ -48,6 +49,20 @@ export class BidContextEnrichedAuthenticator implements IAuthenticator {
   }
 
   /**
+   * Why this request was refused, keyed by its own `Headers`. The auth log reads the
+   * reason, and the profileless portfolio read uses it to decide access. A reason is
+   * recorded only after the token was verified, so an unverified request never has one.
+   */
+  private readonly refusals = new WeakMap<
+    Headers,
+    { branch: AuthRefusalBranch; hasSessionId: boolean }
+  >();
+
+  refusalBranch(headers: Headers): { branch: AuthRefusalBranch; hasSessionId: boolean } | null {
+    return this.refusals.get(headers) ?? null;
+  }
+
+  /**
    * One request reaches this several times (the auth gate, the pending-deletion guard), so the
    * answer is remembered against that request's own `Headers` object. It is dropped with the
    * request: nothing is shared between requests, and a failed lookup is not remembered.
@@ -67,8 +82,13 @@ export class BidContextEnrichedAuthenticator implements IAuthenticator {
     const principal = await this.identity.getIdentityPrincipal(headers);
     if (!principal) return null;
     const context = await this.bidContext.loadContext(principal.id);
-    if (!context) return null;
-    if (context.identityDisabledAt || context.mergedIntoSubjectId) return null;
+    const refuse = (branch: AuthRefusalBranch) => {
+      this.refusals.set(headers, { branch, hasSessionId: Boolean(principal.identitySessionId) });
+      return null;
+    };
+    if (!context) return refuse("no_bid_profile");
+    if (context.identityDisabledAt) return refuse("identity_disabled");
+    if (context.mergedIntoSubjectId) return refuse("merged");
     return {
       id: principal.id,
       scopes: principal.scopes ?? [],

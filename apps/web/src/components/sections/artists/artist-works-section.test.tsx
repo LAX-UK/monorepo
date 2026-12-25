@@ -67,7 +67,7 @@ describe("ArtistWorksSection", () => {
     );
     expect(screen.getByText("No past results for Henry Lisle")).toBeInTheDocument();
     expect(
-      screen.getByText("Works offered at LAX appear here once their auction has ended."),
+      screen.getByText("Works offered at lax appear here once their auction has ended."),
     ).toBeInTheDocument();
   });
 

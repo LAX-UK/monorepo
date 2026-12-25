@@ -9,6 +9,7 @@ export const ADMIN_DASHBOARD_WIDGETS_COOKIE_VERSION = 3 as const;
 export type DashboardWidgetId =
   | "greeting"
   | "kpi-band"
+  | "lax-auctions"
   | "my-queue"
   | "saleroom-live"
   | "onsite-radar"
@@ -28,10 +29,11 @@ type VersionedDashboardWidgetsCookie = {
 export const DEFAULT_DASHBOARD_WIDGETS: readonly DashboardWidgetState[] = [
   { id: "greeting", order: 0, hidden: false },
   { id: "kpi-band", order: 1, hidden: false },
-  { id: "my-queue", order: 2, hidden: false },
-  { id: "saleroom-live", order: 3, hidden: false },
-  { id: "onsite-radar", order: 4, hidden: false },
-  { id: "activity", order: 5, hidden: false },
+  { id: "lax-auctions", order: 2, hidden: false },
+  { id: "my-queue", order: 3, hidden: false },
+  { id: "saleroom-live", order: 4, hidden: false },
+  { id: "onsite-radar", order: 5, hidden: false },
+  { id: "activity", order: 6, hidden: false },
 ] as const;
 
 const SECONDARY_WIDGET_IDS = new Set<DashboardWidgetId>([

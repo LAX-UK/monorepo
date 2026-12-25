@@ -30,6 +30,16 @@ export type ProxyCancelledPayload = {
   reason: string;
 };
 
+/** A maximum above the bid ceiling that was lowered to it (`bid.amount_capped_at_ceiling`). */
+export type AmountCappedAtCeilingPayload = {
+  channel: string;
+  /** The maximum the bidder left. */
+  amount: string;
+  ceiling: string;
+  lot_id: string;
+  bidder_user_id: string;
+};
+
 export type MemberRemovedPayload = {
   member_user_id: string;
   removed_by_user_id: string;
@@ -104,6 +114,7 @@ export const SUPPORTED_EVENT_TYPES = [
   "payment.dispute_closed",
   "dispute_case.needs_allocation",
   "bid.proxy_cancelled",
+  "bid.amount_capped_at_ceiling",
   "lot.voided",
   "lot.withdrawal_declined",
   "payout.clawback_required",

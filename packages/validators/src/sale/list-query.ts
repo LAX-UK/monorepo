@@ -37,7 +37,10 @@ export const listSalesQuerySchema = z.object({
     .refine((arr) => arr == null || arr.every((x) => z.string().uuid().safeParse(x).success), {
       message: "Invalid category ID in categoryIds",
     }),
-  sort: z.enum(["createdDesc", "startAsc", "endDesc"]).optional().default("createdDesc"),
+  sort: z
+    .enum(["createdDesc", "createdAsc", "startAsc", "startDesc", "endAsc", "endDesc"])
+    .optional()
+    .default("createdDesc"),
   /** Staff only: the sales in one bucket of the staff state rule (ignored for everyone else). */
   staffState: z.enum(STAFF_SALE_BUCKETS).optional(),
   /** Staff only: exactly these sales (ignored for everyone else). */
@@ -63,6 +66,8 @@ export const listSalesQuerySchema = z.object({
     ),
   /** Draft sales missing lots, schedule, or onsite venue (admin setup lens). */
   needsSetup: z.enum(["1"]).optional(),
+  /** Only the sales pinned to the home page, in pin order (at most 3). Public like the rest of the list. */
+  pinned: z.enum(["1"]).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
   offset: z.coerce.number().int().min(0).optional().default(0),
 });

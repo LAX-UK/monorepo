@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 import {
   ADMIN_GALLERY_PAYMENT_METHODS,

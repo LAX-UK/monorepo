@@ -91,6 +91,8 @@ export function ArtArtworkMobileGallery({
                     sizes="100vw"
                     label={ART_MEDIA_LABELS.artwork}
                     priority={index === 0}
+                    blurDataURL={image.blurDataUrl}
+                    plate={image.plate}
                     className="absolute inset-0 size-full"
                     imgClassName="object-contain"
                   />

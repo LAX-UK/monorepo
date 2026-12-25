@@ -13,6 +13,8 @@ import {
   type DashboardWidgetState,
   isDashboardWidgetVisible,
 } from "@/lib/admin/dashboard-widgets.vm";
+import type { LaxAuctionsSlice } from "@/lib/admin/dashboard/lax-auctions.slice";
+import { laxAuctionsStrip } from "@/lib/admin/dashboard/lax-auctions.vm";
 import type { SaleReadinessSlice } from "@/lib/admin/dashboard/sale-readiness.slice";
 import type { WorkInboxSlice } from "@/lib/admin/dashboard/work-inbox.slice";
 import type { WorkArea, WorkAssignment } from "@/lib/admin/dashboard/work-inbox.vm";
@@ -70,6 +72,8 @@ export type PersonalDashboardProps = {
   /** The role's numbers; empty when the role has none. */
   metrics: readonly Metric[];
   metricsPeriod: string;
+  /** The LAX Auctions numbers; left out (the default) until recording has started. */
+  laxAuctions?: LaxAuctionsSlice;
   saleReadiness: SaleReadinessSlice;
   activeLotIds: readonly string[];
   activity: readonly AdminActivityRow[];
@@ -89,31 +93,34 @@ export function PersonalDashboard(props: PersonalDashboardProps) {
   // The work inbox lists the ATG items as rows; the card says them only where the inbox is not
   // shown (hidden from Customise, or it could not load), so no screen says them twice.
   const inboxHoldsAtgItems = show("my-queue") && inbox.status !== "unavailable";
+  // A block the viewer may not have is absent from `widgets`, which `show` would read as "on".
+  const laxAuctions =
+    props.widgets.some((widget) => widget.id === "lax-auctions") && show("lax-auctions")
+      ? laxAuctionsStrip(props.laxAuctions ?? { status: "off" }, props.now)
+      : null;
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <DashboardEyebrow date={props.now} />
-        <PageHeader
-          title={props.title}
-          description={props.description ?? DEFAULT_DESCRIPTION}
-          primaryAction={
-            <StaffButton asChild variant="primary">
-              <Link href={props.primaryAction.href}>{props.primaryAction.label}</Link>
-            </StaffButton>
-          }
-          secondaryActions={
-            <>
-              {props.quickLink ? (
-                <StaffButton asChild>
-                  <Link href={props.quickLink.href}>{props.quickLink.label}</Link>
-                </StaffButton>
-              ) : null}
-              <CustomisePanel widgets={props.widgets} staffRoles={props.staffRoles} />
-            </>
-          }
-        />
-      </div>
+      <PageHeader
+        eyebrow={<DashboardEyebrow date={props.now} />}
+        title={props.title}
+        description={props.description ?? DEFAULT_DESCRIPTION}
+        primaryAction={
+          <StaffButton asChild variant="primary">
+            <Link href={props.primaryAction.href}>{props.primaryAction.label}</Link>
+          </StaffButton>
+        }
+        secondaryActions={
+          <>
+            {props.quickLink ? (
+              <StaffButton asChild>
+                <Link href={props.quickLink.href}>{props.quickLink.label}</Link>
+              </StaffButton>
+            ) : null}
+            <CustomisePanel widgets={props.widgets} staffRoles={props.staffRoles} />
+          </>
+        }
+      />
 
       {props.loadWarning ? (
         <Notice tone="warning" title={`Some of ${props.pageName ?? "Home"} could not load`}>
@@ -165,6 +172,21 @@ export function PersonalDashboard(props: PersonalDashboardProps) {
           period={props.metricsPeriod}
           action={<MetricsPeriodMenu current={props.periodDays} />}
           items={props.metrics}
+          Link={NextLink}
+          figureSize="display"
+        />
+      ) : null}
+
+      {laxAuctions ? (
+        <MetricStrip
+          label={laxAuctions.label}
+          period={laxAuctions.period}
+          action={
+            <StaffButton asChild size="sm" variant="ghost">
+              <Link href={laxAuctions.action.href}>{laxAuctions.action.label}</Link>
+            </StaffButton>
+          }
+          items={laxAuctions.items}
           Link={NextLink}
           figureSize="display"
         />

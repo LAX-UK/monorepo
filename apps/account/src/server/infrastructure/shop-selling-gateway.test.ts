@@ -9,7 +9,8 @@ function setup(respond: (url: string, init: RequestInit) => Response | Promise<R
   const calls: Array<{ url: string; init: RequestInit; scope: string | undefined }> = [];
   let lastScope: string | undefined;
   const tokens: ResourceTokenProvider = {
-    tokenFor: vi.fn(async (_handle, resource, scope) => {
+    tokenFor: vi.fn(async (_handle, resource, options) => {
+      const scope = options?.scope;
       lastScope = scope;
       return `token-${resource}-${scope}`;
     }),

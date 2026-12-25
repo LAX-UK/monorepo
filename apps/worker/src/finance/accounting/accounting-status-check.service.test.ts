@@ -7,6 +7,7 @@ import {
   DEFAULT_STATUS_CHECK_ALLOWANCE,
   type DocumentStatusPort,
   type DocumentStatusReaders,
+  type LegalEntity,
   NO_LAX_PAYMENTS,
   type StatusReadOutcome,
   projectBidPaymentCaptured,
@@ -119,9 +120,26 @@ class InMemoryStatusStore implements IAccountingBooksStatusStore {
     this.rechecks.delete(documentId);
     if (decision.changes.length > 0) this.changes.push({ documentId, decision });
   }
-  async requestRecheck(_m: unknown, _e: unknown, kind: string, providerId: string) {
+  /** The entities a recheck was requested for, in order. */
+  readonly recheckEntities: unknown[] = [];
+  /** The limit each recheck request was given, in order. */
+  readonly recheckLimits: number[] = [];
+  /** Set by a test: the ids a recheck request returns for an entity, before the limit applies. */
+  recheckIdsFor: ((entity: unknown) => string[]) | undefined;
+  async requestRecheck(
+    _m: unknown,
+    entity: unknown,
+    kind: string,
+    providerId: string,
+    _at?: unknown,
+    limit = Number.POSITIVE_INFINITY,
+  ) {
+    this.recheckEntities.push(entity);
+    this.recheckLimits.push(limit);
+    if (this.recheckIdsFor) return this.recheckIdsFor(entity).slice(0, limit);
     const docs = this.issued().filter(
       (d) =>
+        d.legalEntity === entity &&
         d.kind === kind &&
         d.record.status === "issued" &&
         d.record.issued.providerId === providerId,
@@ -211,6 +229,7 @@ async function setUp(
     maxCalls?: number;
     noticeMaxCalls?: number;
     now?: () => Date;
+    organisationIds?: Partial<Record<LegalEntity, string>>;
   } = {},
 ) {
   const books = await issuedBooks();
@@ -227,7 +246,7 @@ async function setUp(
           ? readersOf(options.statuses)
           : books.fake.statuses,
     },
-    organisationIds: { london_auction_xchange: BID_ORG_ID },
+    organisationIds: options.organisationIds ?? { london_auction_xchange: BID_ORG_ID },
     tasks: {
       open: async (t, money) => {
         txSeen.push(t);
@@ -624,6 +643,49 @@ describe("a Books notice is only a hint to read again", () => {
       }),
     ).toBe("not_ours");
     expect(fake.statusReads).toEqual([]);
+  });
+
+  it("asks for a recheck for every entity that holds the organisation, so a shared one finds its documents", async () => {
+    // The test deployment's two entities share one organisation; the Art entity is listed first,
+    // so a lookup that stops at the first match would never reach the Bid document.
+    const { check, store, fake, invoice } = await setUp({
+      organisationIds: { london_art_exchange: BID_ORG_ID, london_auction_xchange: BID_ORG_ID },
+    });
+    fake.setStatus(invoice.providerId, read({ state: "void" }));
+    expect(
+      await check.recheckFromNotice({
+        organizationId: BID_ORG_ID,
+        module: "invoice",
+        entityId: invoice.providerId,
+      }),
+    ).toBe("read");
+    expect(store.recheckEntities).toEqual(["london_art_exchange", "london_auction_xchange"]);
+    expect(store.snapshots.get(invoice.stored.id)?.state).toBe("void");
+  });
+
+  it("caps the rechecks asked for across entities sharing the organisation, not per entity", async () => {
+    const { check, store, invoice } = await setUp({
+      organisationIds: { london_art_exchange: BID_ORG_ID, london_auction_xchange: BID_ORG_ID },
+    });
+    // The first entity alone fills the cap, so the second is not asked at all.
+    store.recheckIdsFor = () => ["a", "b", "c", "d", "e"];
+    await check.recheckFromNotice({
+      organizationId: BID_ORG_ID,
+      module: "invoice",
+      entityId: invoice.providerId,
+    });
+    expect(store.recheckEntities).toEqual(["london_art_exchange"]);
+    expect(store.recheckLimits).toEqual([3]);
+    // A partly-used cap leaves only the remainder to the next entity.
+    store.recheckEntities.length = 0;
+    store.recheckLimits.length = 0;
+    store.recheckIdsFor = (entity) => (entity === "london_art_exchange" ? ["a"] : ["b", "c", "d"]);
+    await check.recheckFromNotice({
+      organizationId: BID_ORG_ID,
+      module: "invoice",
+      entityId: invoice.providerId,
+    });
+    expect(store.recheckLimits).toEqual([3, 2]);
   });
 
   it("leaves the mark for tonight when Books cannot be read now", async () => {

@@ -1,3 +1,4 @@
+import { SurfaceLegalEntityAccessPolicy } from "@auction/finance-runtime";
 import { describe, expect, it, vi } from "vitest";
 
 const alert = vi.hoisted(() => vi.fn());
@@ -10,6 +11,7 @@ import { createAdminFinanceServices } from "./create-admin-finance-services.js";
 describe("createAdminFinanceServices", () => {
   it("passes the audit-failure alert into the Books connection service", async () => {
     const services = createAdminFinanceServices({
+      accountingScope: { access: new SurfaceLegalEntityAccessPolicy(), surface: "bid_admin" },
       booksConnection: {
         connect: null,
         registry: { list: async () => [], connect: async () => ({}), disconnect: async () => true },

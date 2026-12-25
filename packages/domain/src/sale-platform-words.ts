@@ -31,6 +31,11 @@ export type SalePlatformWords = {
   sold: string;
   /** The line under the button, naming the site the bidder goes to. */
   address: string;
+  /**
+   * My bids: the words before the address in the pointer row for bids placed on the platform. The
+   * row ends with the address, which is a link, so it reads "{bidsPointerLead}{host}".
+   */
+  bidsPointerLead: string;
 };
 
 /** The partner platform's name: every wording below is built from it, so it is typed once. */
@@ -50,6 +55,7 @@ export const SALE_PLATFORM_WORDS: Readonly<Record<PartnerBiddingPlatform, SalePl
     on: `On ${ATG_NAME}`,
     sold: `Sold on ${ATG_NAME}`,
     address: `You'll go to ${ATG_HOST}, our ${ATG_NAME} bidding site.`,
+    bidsPointerLead: `Bids in sales on ${ATG_NAME} are on `,
   },
 };
 

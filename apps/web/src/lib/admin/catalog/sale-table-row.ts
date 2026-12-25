@@ -1,4 +1,3 @@
-import type { SaleListSortKey } from "@/lib/admin/sales-list-sort";
 import type { SaleStaffRead } from "@auction/domain";
 import type { AtgDistribution, SaleDeliveryMode, SaleStatus } from "@auction/types";
 
@@ -29,9 +28,4 @@ export type AdminSaleBoardRow = {
   atgDistribution?: AtgDistribution;
   /** The sale's page on lax auctions, once staff have entered it. */
   atgWhiteLabelUrl?: string;
-};
-
-export type SaleColumnSortConfig = {
-  current?: string | undefined;
-  hrefs: Record<SaleListSortKey, string>;
 };
