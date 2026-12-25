@@ -1,39 +1,15 @@
 import { SaleroomDayGallery } from "@/components/sections/saleroom/saleroom-day-gallery";
 import type { DayGalleryVM } from "@/components/sections/saleroom/view-models";
+import { preloadArtworkViewer } from "@/test/artwork-viewer-stub";
 import type { SaleDayMedia } from "@auction/types";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const preloaded = vi.hoisted(() => ({ count: 0 }));
 const preloadSheet = vi.hoisted(() => vi.fn());
 
-const mediaLightboxMock = vi.fn(
-  ({
-    open,
-    index,
-    onClose,
-  }: {
-    open: boolean;
-    index: number;
-    onClose: () => void;
-  }) => (
-    // Always rendered once mounted, like the real viewer, which plays its closing motion.
-    <div data-testid="media-lightbox" data-index={index} data-open={String(open)}>
-      {open ? (
-        <button type="button" onClick={onClose}>
-          Close lightbox
-        </button>
-      ) : null}
-    </div>
-  ),
+vi.mock("@auction/marketing-ui/artwork-viewer", async () =>
+  (await import("@/test/artwork-viewer-stub")).artworkViewerStub(),
 );
-
-vi.mock("@/components/gallery/engine/media-lightbox", () => {
-  preloaded.count += 1;
-  return {
-    MediaLightbox: (props: Parameters<typeof mediaLightboxMock>[0]) => mediaLightboxMock(props),
-  };
-});
 
 vi.mock("@/components/sections/saleroom/day-gallery/day-gallery-view-all-sheet.lazy", async () => {
   const actual = await vi.importActual<
@@ -82,12 +58,12 @@ describe("SaleroomDayGallery", () => {
     render(
       <SaleroomDayGallery vm={makeVm(Array.from({ length: 15 }, (_, i) => imageItem(i + 1)))} />,
     );
-    expect(preloaded.count).toBe(0);
+    expect(preloadArtworkViewer).not.toHaveBeenCalled();
     const thumbnail = screen.getAllByRole("button", { name: "Open photo 2 of 15: Photo 2" })[0];
     if (!thumbnail) throw new Error("Expected a picture");
     fireEvent.pointerEnter(thumbnail);
-    await waitFor(() => expect(preloaded.count).toBe(1));
-    expect(screen.queryByTestId("media-lightbox")).toBeNull();
+    await waitFor(() => expect(preloadArtworkViewer).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId("artwork-viewer")).toHaveAttribute("data-open", "false");
   });
 
   it("renders all items inline for small sets without View all", () => {
@@ -126,7 +102,7 @@ describe("SaleroomDayGallery", () => {
 
     clickFirstButton("Open photo 3 of 15: Photo 3");
     // The viewer is fetched when a picture is opened, so it arrives a moment later.
-    expect(await screen.findByTestId("media-lightbox")).toHaveAttribute("data-index", "2");
+    expect(await screen.findByTestId("artwork-viewer")).toHaveAttribute("data-index", "2");
   });
 
   it("opens lightbox directly from an inline preview thumb", async () => {
@@ -135,25 +111,25 @@ describe("SaleroomDayGallery", () => {
     );
 
     clickFirstButton("Open photo 1 of 15: Photo 1");
-    expect(await screen.findByTestId("media-lightbox")).toHaveAttribute("data-index", "0");
+    expect(await screen.findByTestId("artwork-viewer")).toHaveAttribute("data-index", "0");
   });
 
-  it("keeps the viewer mounted after it closes, and leaves focus on the picture that opened it", async () => {
+  it("leaves focus on the picture that opened it", async () => {
     render(
       <SaleroomDayGallery vm={makeVm(Array.from({ length: 15 }, (_, i) => imageItem(i + 1)))} />,
     );
-    expect(screen.queryByTestId("media-lightbox")).toBeNull();
+    expect(screen.getByTestId("artwork-viewer")).toHaveAttribute("data-open", "false");
 
     const thumbnail = screen.getAllByRole("button", { name: "Open photo 1 of 15: Photo 1" })[0];
     if (!thumbnail) throw new Error("Expected the first picture");
     thumbnail.focus();
     fireEvent.click(thumbnail);
-    const viewer = await screen.findByTestId("media-lightbox");
+    const viewer = await screen.findByTestId("artwork-viewer");
     expect(viewer).toHaveAttribute("data-open", "true");
 
-    fireEvent.click(screen.getByRole("button", { name: "Close lightbox" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close viewer" }));
     // Still mounted, now closed: the closing motion plays and the picture keeps focus.
-    expect(screen.getByTestId("media-lightbox")).toHaveAttribute("data-open", "false");
+    expect(screen.getByTestId("artwork-viewer")).toHaveAttribute("data-open", "false");
     expect(document.body.contains(thumbnail)).toBe(true);
     expect(document.activeElement).toBe(thumbnail);
   });

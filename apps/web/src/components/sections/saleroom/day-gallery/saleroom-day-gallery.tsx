@@ -1,5 +1,6 @@
 "use client";
 
+import { toDayMediaSlides } from "@/components/artwork-viewer/day-media-slides";
 import { MarketingCatalogGrid } from "@/components/marketing/marketing-catalog-grid";
 import {
   DAY_GALLERY_INLINE_PREVIEW,
@@ -16,11 +17,14 @@ import {
 } from "@/components/sections/saleroom/day-gallery/day-gallery-view-all-sheet.lazy";
 import { DayMediaThumbnail } from "@/components/sections/saleroom/day-gallery/day-media-thumbnail";
 import type { DayGalleryVM } from "@/components/sections/saleroom/view-models";
-import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import {
+  ArtworkViewerLazy,
+  preloadArtworkViewer,
+  useArtworkViewer,
+} from "@auction/marketing-ui/artwork-viewer";
 import type { SaleDayMedia } from "@auction/types";
 import { cn } from "@auction/ui/lib/utils";
-import { useState } from "react";
-import { LazyMediaLightbox, preloadMediaLightbox } from "./media-lightbox.lazy";
+import { useMemo, useState } from "react";
 
 type Props = {
   vm: DayGalleryVM;
@@ -35,23 +39,22 @@ function previewBackgroundSrc(items: SaleDayMedia[]): string | null {
 }
 
 export function SaleroomDayGallery({ vm, className }: Props) {
-  const [lightboxIndex, setLightboxIndex] = useState<number>(-1);
-  // The viewer mounts on the first open and stays, so its closing motion plays and focus returns.
-  const [viewerMounted, setViewerMounted] = useState(false);
+  const viewer = useArtworkViewer();
+  const slides = useMemo(
+    () => toDayMediaSlides(vm.items, (i) => `${vm.saleTitle}, auction day photo ${i + 1}`),
+    [vm.items, vm.saleTitle],
+  );
   // The sheet mounts on the first open and stays, so its closing motion plays and focus returns.
   const [sheetMounted, setSheetMounted] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const reduceMotion = useReducedMotion();
 
   const { previewItems, overflowCount, total, showViewAll } = splitDayGalleryPreview(vm.items);
   const hasVideos = dayGalleryHasVideos(vm.items);
   const inlineCellCount = showViewAll ? previewItems.length + 1 : previewItems.length;
-  const animation = reduceMotion ? { fade: 0, swipe: 0 } : { fade: 250, swipe: 300 };
 
-  const openLightboxAt = (index: number) => {
+  const openViewerAt = (index: number, picture?: HTMLElement | null) => {
     setSheetOpen(false);
-    setViewerMounted(true);
-    setLightboxIndex(index);
+    viewer.open(index, picture);
   };
 
   const openSheet = () => {
@@ -83,8 +86,8 @@ export function SaleroomDayGallery({ vm, className }: Props) {
               total={total}
               saleTitle={vm.saleTitle}
               variant="inline"
-              onIntent={() => void preloadMediaLightbox()}
-              onClick={() => openLightboxAt(index)}
+              onIntent={() => void preloadArtworkViewer()}
+              onClick={(picture) => openViewerAt(index, picture)}
             />
           ))}
           {overflowCount > 0 ? (
@@ -106,20 +109,16 @@ export function SaleroomDayGallery({ vm, className }: Props) {
           onOpenChange={setSheetOpen}
           items={vm.items}
           saleTitle={vm.saleTitle}
-          onSelectIndex={openLightboxAt}
+          onSelectIndex={(index) => openViewerAt(index)}
         />
       ) : null}
 
-      {viewerMounted ? (
-        <LazyMediaLightbox
-          items={vm.items}
-          open={lightboxIndex >= 0}
-          index={Math.max(lightboxIndex, 0)}
-          onClose={() => setLightboxIndex(-1)}
-          onIndexChange={setLightboxIndex}
-          animation={animation}
-        />
-      ) : null}
+      <ArtworkViewerLazy
+        {...viewer.viewerProps}
+        slides={slides}
+        caption={{ title: vm.saleTitle }}
+        label={`${vm.saleTitle}, auction day`}
+      />
     </>
   );
 }
