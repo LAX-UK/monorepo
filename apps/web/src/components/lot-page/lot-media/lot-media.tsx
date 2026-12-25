@@ -1,12 +1,12 @@
 "use client";
 
 import { toImageSlides } from "@/components/artwork-viewer/image-slides";
-import { pagePictureWithin } from "@/components/artwork-viewer/page-picture";
+import { pagePictureWithin, pictureFor } from "@/components/artwork-viewer/page-picture";
 import { usePageViewer } from "@/components/artwork-viewer/use-page-viewer";
 import { viewerIntent } from "@/components/artwork-viewer/viewer-intent";
 import { type LotMediaLayout, lotMediaPlan } from "@/lib/lot-page/lot-media-plan";
 import type { DepartmentDisplayStyle } from "@auction/domain";
-import { ArtworkViewerLazy } from "@auction/marketing-ui/artwork-viewer";
+import { ArtworkViewerLazy, type ViewerCaption } from "@auction/marketing-ui/artwork-viewer";
 import type { NamedGalleryImage } from "@auction/types";
 import { type ComponentType, useMemo, useRef, useState } from "react";
 import { AnglesView } from "./angles-view";
@@ -32,8 +32,8 @@ type Props = {
   displayStyle?: DepartmentDisplayStyle;
   /** Two pictures are the two faces of one piece (coins and medals). */
   pairsTwoFaces?: boolean;
-  /** Who made the work; named in the viewer's caption. */
-  artist?: string | undefined;
+  /** What the viewer says under the work; the title alone by default. */
+  caption?: ViewerCaption;
 };
 
 /**
@@ -46,7 +46,7 @@ export function LotMedia({
   images,
   displayStyle = "wall",
   pairsTwoFaces = false,
-  artist,
+  caption,
 }: Props) {
   const [index, setIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -67,10 +67,14 @@ export function LotMedia({
         images={images}
         index={index}
         onIndexChange={setIndex}
-        onOpenViewer={(at) => {
+        onOpenViewer={(at, pressed) => {
           const target = at ?? index;
           setIndex(target);
-          viewer.open(target, pagePictureWithin(rootRef.current));
+          viewer.open(
+            target,
+            pictureFor(pressed) ?? pagePictureWithin(rootRef.current),
+            pressed?.closest<HTMLElement>("button"),
+          );
         }}
         stripLabel={plan.stripLabel}
       />
@@ -78,7 +82,7 @@ export function LotMedia({
         <ArtworkViewerLazy
           {...viewer.viewerProps}
           slides={slides}
-          caption={{ title, ...(artist ? { artist } : {}) }}
+          caption={caption ?? { title }}
           label={title}
         />
       ) : null}

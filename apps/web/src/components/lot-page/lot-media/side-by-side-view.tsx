@@ -74,7 +74,7 @@ export function SideBySideView({
                 />
                 <Button
                   variant="ghost"
-                  onClick={() => onOpenViewer(pageIndex)}
+                  onClick={(event) => onOpenViewer(pageIndex, event.currentTarget)}
                   aria-haspopup="dialog"
                   aria-label={`Zoom in on ${caption ?? `page ${pageIndex + 1}`}`}
                   className="absolute inset-0 size-full cursor-zoom-in rounded-md p-0 hover:bg-transparent"
@@ -86,7 +86,7 @@ export function SideBySideView({
             </figure>
           );
         })}
-        <ViewerButton onClick={() => onOpenViewer(pages[0])} zoom />
+        <ViewerButton onClick={(event) => onOpenViewer(pages[0], event.currentTarget)} zoom />
       </div>
       <LotMediaStrip
         images={images}
