@@ -99,6 +99,30 @@ export function StaffShell({
   const [paletteOpen, setPaletteOpen] = React.useState(false);
   const searchCopy = commandSearchCopy(Boolean(search));
   const returnDrawerFocus = useReturnFocus(drawerOpen);
+  // After a route change focus moves to the page, so a screen reader lands on the new page and the
+  // sidebar's focus ring shows only while someone is moving through the sidebar. Not on first
+  // paint, and only when focus is on the body or in the sidebar (the person clicked a nav link);
+  // never from a field, a dialog, or other UI outside the page.
+  const mainRef = React.useRef<HTMLElement>(null);
+  const lastPathname = React.useRef(pathname);
+  // Depends on pathname alone on purpose: filter and search-param changes keep the same pathname,
+  // so they never move focus.
+  React.useEffect(() => {
+    if (lastPathname.current === pathname) return;
+    lastPathname.current = pathname;
+    const main = mainRef.current;
+    if (!main) return;
+    const active = document.activeElement;
+    const onBody = !active || active === document.body;
+    const inSidebar = active instanceof HTMLElement && active.closest("aside, nav") !== null;
+    if (!onBody && !inSidebar) return;
+    if (
+      active instanceof HTMLElement &&
+      active.closest("[role=dialog], input, textarea, [contenteditable]")
+    )
+      return;
+    main.focus({ preventScroll: true });
+  }, [pathname]);
   const togglePalette = React.useCallback(() => setPaletteOpen((open) => !open), []);
   useCommandPaletteShortcut(togglePalette);
 
@@ -244,6 +268,7 @@ export function StaffShell({
                   </header>
                   <main
                     id="main-content"
+                    ref={mainRef}
                     tabIndex={-1}
                     className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-5 pb-16 outline-none md:px-8 md:pt-6"
                   >

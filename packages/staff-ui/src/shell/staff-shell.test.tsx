@@ -91,7 +91,7 @@ const product = {
 
 function renderShell(
   pathname = "/orders/123",
-  navigate = vi.fn(),
+  navigate: ReturnType<typeof vi.fn> & { rerenderAt?: (path: string) => void } = vi.fn(),
   {
     search,
     current = product,
@@ -105,7 +105,7 @@ function renderShell(
     };
   } = {},
 ) {
-  render(
+  const shell = (path: string) => (
     <StaffShell
       product={current}
       products={[current]}
@@ -123,19 +123,72 @@ function renderShell(
           ],
         },
       ]}
-      pathname={pathname}
+      pathname={path}
       Link={PlainLink}
       navigate={navigate}
       account={<span>Account</span>}
       {...(search ? { search } : {})}
     >
       <p>Page body</p>
-    </StaffShell>,
+    </StaffShell>
   );
+  const view = render(shell(pathname));
+  navigate.rerenderAt = (path: string) => view.rerender(shell(path));
   return navigate;
 }
 
 describe("StaffShell", () => {
+  it("moves focus to the page after a route change, never on first paint", () => {
+    const nav = renderShell("/orders");
+    const main = screen.getByRole("main");
+    expect(main).not.toHaveFocus();
+    const link = screen.getAllByRole("link", { name: /Staff/ })[0] as HTMLElement;
+    link.focus();
+    nav.rerenderAt?.("/staff");
+    expect(main).toHaveFocus();
+  });
+
+  it("leaves focus alone when it is already inside the page", () => {
+    const nav = renderShell("/orders");
+    const main = screen.getByRole("main");
+    const inner = document.createElement("button");
+    main.append(inner);
+    inner.focus();
+    nav.rerenderAt?.("/staff");
+    expect(inner).toHaveFocus();
+  });
+
+  it("moves focus to the page when it was on the body", () => {
+    const nav = renderShell("/orders");
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.body).toHaveFocus();
+    nav.rerenderAt?.("/staff");
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  it("leaves focus in a field outside the page", () => {
+    const nav = renderShell("/orders");
+    const input = document.createElement("input");
+    document.body.append(input);
+    input.focus();
+    nav.rerenderAt?.("/staff");
+    expect(input).toHaveFocus();
+    input.remove();
+  });
+
+  it("leaves focus inside an open dialog", () => {
+    const nav = renderShell("/orders");
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    const button = document.createElement("button");
+    dialog.append(button);
+    document.body.append(dialog);
+    button.focus();
+    nav.rerenderAt?.("/staff");
+    expect(button).toHaveFocus();
+    dialog.remove();
+  });
+
   it("has one main landmark, a skip link and the active page marked", () => {
     renderShell();
     expect(screen.getByRole("main")).toHaveTextContent("Page body");
