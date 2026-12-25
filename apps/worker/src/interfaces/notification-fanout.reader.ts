@@ -27,6 +27,8 @@ export interface INotificationFanoutReader {
     sellerLegalEntityId: string | null;
   } | null>;
   getLotTitle(lotId: string): Promise<string | null>;
+  /** The lot's number in its sale; `null` when it has none or the lot is gone. */
+  getLotNumber(lotId: string): Promise<number | null>;
   getSaleTitle(saleId: string): Promise<string | null>;
   getUserForProxyNotice(
     userId: string,

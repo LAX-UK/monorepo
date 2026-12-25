@@ -70,6 +70,13 @@ describe("notificationTypePresenter", () => {
     );
   });
 
+  it("labels a lowered maximum so the bidder can tell it from a refused bid", () => {
+    expect(notificationTypePresenter("bid_amount_capped")).toMatchObject({
+      label: "Maximum lowered",
+      tone: "warn",
+    });
+  });
+
   it("maps condition_report_declined", () => {
     const p = notificationTypePresenter("condition_report_declined");
     expect(p.label).toBe("Condition report");

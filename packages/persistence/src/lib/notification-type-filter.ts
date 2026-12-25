@@ -3,7 +3,7 @@
  * offers them. Any other filter value is one type.
  */
 const TYPE_FILTER_GROUPS: Readonly<Record<string, readonly string[]>> = {
-  outbid: ["outbid", "bid_refused_limit"],
+  outbid: ["outbid", "bid_refused_limit", "bid_amount_capped"],
   payments: [
     "payment_due",
     "payment_reminder",

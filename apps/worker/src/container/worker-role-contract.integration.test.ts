@@ -242,6 +242,7 @@ const PROBES: Probes = {
     getPayoutAmounts: () => r.getPayoutAmounts(NIL),
     getLotForVoided: () => r.getLotForVoided(NIL),
     getLotTitle: () => r.getLotTitle(NIL),
+    getLotNumber: () => r.getLotNumber(NIL),
     getSaleTitle: () => r.getSaleTitle(NIL),
     getUserForProxyNotice: () => r.getUserForProxyNotice(NIL),
     getWinnerContact: () => r.getWinnerContact(NIL),

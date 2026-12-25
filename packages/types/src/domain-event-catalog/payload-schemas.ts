@@ -249,8 +249,9 @@ export const bidLargeBidConfirmedPayloadSchemaV1 = z
   .strict();
 
 /**
- * An absentee maximum above the lot's bid ceiling that was bid at the ceiling when its lot
- * opened. Audit only; the bidder is told through the notification dispatcher.
+ * A maximum above the lot's bid ceiling that was bid at the ceiling instead (the proxy cap or the
+ * absentee replay). It is the audit record, and the bidder is told once per maximum by the
+ * notification fanout (`bid_amount_capped`).
  */
 export const bidAmountCappedAtCeilingPayloadSchemaV1 = z
   .object({

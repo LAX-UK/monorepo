@@ -9,6 +9,7 @@ import {
 import type { IEmailService } from "@auction/email";
 import type pino from "pino";
 import type { ProjectorRunContext } from "./lib/projector.types.js";
+import { fanoutAmountCappedAtCeiling } from "./notification-fanout/amount-capped-fanout.js";
 import {
   fanoutOrganisationLimitChanged,
   fanoutSaleRegistrationDecided,
@@ -24,6 +25,7 @@ import { fanoutLotVoided } from "./notification-fanout/lot-voided-fanout.js";
 import { fanoutPaymentManualReview } from "./notification-fanout/manual-review-fanout.js";
 import { fanoutMemberRemoved } from "./notification-fanout/membership-fanout.js";
 import {
+  type AmountCappedAtCeilingPayload,
   type DisputeNeedsAllocationPayload,
   type LotVoidedPayload,
   type LotWithdrawalDeclinedPayload,
@@ -172,6 +174,14 @@ export async function processNotificationFanout(options: {
           supportContactEmail,
           eventId: row.id,
           payload: row.payload as ProxyCancelledPayload,
+        });
+      }
+      if (row.eventType === "bid.amount_capped_at_ceiling") {
+        await fanoutAmountCappedAtCeiling({
+          notificationFanoutReader,
+          notificationWriteRepo: ctx.notificationWriteRepo,
+          legalEntityId: row.actingLegalEntityId ?? null,
+          payload: row.payload as AmountCappedAtCeilingPayload,
         });
       }
       if (row.eventType === "lot.voided") {

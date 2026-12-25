@@ -517,7 +517,7 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   "bid.amount_capped_at_ceiling": {
     schema: bidAmountCappedAtCeilingPayloadSchemaV1,
     producers: ["apps/api", "apps/worker"],
-    consumers: [],
+    consumers: ["notification_fanout"],
     piiClassification: "none",
   },
   "sale.cancelled": {

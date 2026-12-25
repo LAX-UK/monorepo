@@ -28,6 +28,7 @@ const LATER_TYPES = [
   "sale_registration_decided",
   "bidding_limit_changed",
   "delivery_quote_declined",
+  "bid_amount_capped",
 ];
 const TYPES_AT_0299 = NOTIFICATION_TYPES.filter((t) => !LATER_TYPES.includes(t));
 

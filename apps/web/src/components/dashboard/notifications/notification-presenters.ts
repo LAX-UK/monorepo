@@ -148,6 +148,9 @@ export function notificationTypePresenter(type: string): NotificationPresentatio
   if (type === "payout_problem" || type === "payout_bank_changed") {
     return { label: "Payouts", Icon: Landmark, tone: "warn" };
   }
+  if (type === "bid_amount_capped") {
+    return { label: "Maximum lowered", Icon: Gavel, tone: "warn" };
+  }
   if (type === "bid_refused_limit") {
     return { label: "Bid refused", Icon: Gavel, tone: "warn" };
   }

@@ -198,4 +198,19 @@ describe("notificationHref for delivery notices", () => {
       }),
     ).toBe("/sales/sale-1");
   });
+
+  it("opens the bidder's lot from a lowered-maximum notice", () => {
+    const href = notificationHref({
+      id: "n10",
+      userId: "u1",
+      type: "bid_amount_capped",
+      title: "Your maximum on lot 12 was lowered",
+      message: "Body",
+      lotId: "6f1c2f86-6b52-4d58-a8f4-9d2f6a1f1c11",
+      submissionId: null,
+      read: false,
+      createdAt: new Date(),
+    });
+    expect(href).toContain("6f1c2f86-6b52-4d58-a8f4-9d2f6a1f1c11");
+  });
 });

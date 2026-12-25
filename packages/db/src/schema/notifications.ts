@@ -83,6 +83,7 @@ export const NOTIFICATION_TYPES = [
   "sale_registration_decided",
   "bidding_limit_changed",
   "delivery_quote_declined",
+  "bid_amount_capped",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
