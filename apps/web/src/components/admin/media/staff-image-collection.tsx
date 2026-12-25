@@ -54,6 +54,49 @@ function sizeLimit(kind: CatalogImageUploadKind): string {
   return `${Math.round(getCatalogImagePolicy(kind).maxBytes / 1024 / 1024)} MB`;
 }
 
+/** Places left once the files already placed are counted. */
+function remainingSlots(maxFiles: number, placed: number): number {
+  return Math.max(0, maxFiles - placed);
+}
+
+/**
+ * How many more files the field can take right now: the places left, less the files already on
+ * their way. The picker lock and the hint both read this one number.
+ */
+export function freeSlots(maxFiles: number, placed: number, inFlight: number): number {
+  return Math.max(0, remainingSlots(maxFiles, placed) - inFlight);
+}
+
+/** The drop area's hint, from the same free-slot count the picker lock uses. */
+export function imageCollectionHint({
+  maxFiles,
+  placed,
+  inFlight,
+  formats,
+  sizeLimit,
+}: {
+  maxFiles: number;
+  placed: number;
+  inFlight: number;
+  formats: string;
+  sizeLimit: string;
+}): string {
+  const remaining = remainingSlots(maxFiles, placed);
+  const free = freeSlots(maxFiles, placed, inFlight);
+  if (remaining === 0) {
+    return maxFiles === 1
+      ? "Remove the image to upload another."
+      : `${maxFiles} is the most. Remove one to add another.`;
+  }
+  if (free === 0) return "Uploading…";
+  if (placed === 0) {
+    return maxFiles === 1
+      ? `${formats}, up to ${sizeLimit}.`
+      : `${formats}, up to ${sizeLimit} each. Up to ${free} ${free === 1 ? "file" : "files"}.`;
+  }
+  return `${formats}, up to ${sizeLimit} each. ${free} more can be added.`;
+}
+
 /**
  * An ordered set of uploaded images on the kit: drop or browse to add, each file's progress and
  * any failure with a retry, then tiles to reorder (drag, arrow keys or the tile's menu) and
@@ -93,28 +136,21 @@ export function StaffImageCollection({
   }, [value]);
 
   const queue = items.map(toQueueItem).filter((item): item is UploadQueueItem => item !== null);
-  const remaining = Math.max(0, maxFiles - value.length);
   // Files still uploading will take places too, so they count against the limit: a one-image
   // field cannot start a second file while the first is on its way.
   const inFlight = items.filter(
     (item) => item.status === "uploading" || item.status === "validating",
   ).length;
-  const free = Math.max(0, remaining - inFlight);
-  const formats = getCatalogImagePolicy(kind).accept.includes("video")
-    ? "Images or video"
-    : "JPEG, PNG or WebP";
-  const hint =
-    remaining === 0
-      ? maxFiles === 1
-        ? "Remove the image to upload another."
-        : `${maxFiles} is the most. Remove one to add another.`
-      : free === 0
-        ? "Uploading…"
-        : value.length === 0
-          ? maxFiles === 1
-            ? `${formats}, up to ${sizeLimit(kind)}.`
-            : `${formats}, up to ${sizeLimit(kind)} each. Up to ${maxFiles} files.`
-          : `${formats}, up to ${sizeLimit(kind)} each. ${free} more can be added.`;
+  const free = freeSlots(maxFiles, value.length, inFlight);
+  const hint = imageCollectionHint({
+    maxFiles,
+    placed: value.length,
+    inFlight,
+    formats: getCatalogImagePolicy(kind).accept.includes("video")
+      ? "Images or video"
+      : "JPEG, PNG or WebP",
+    sizeLimit: sizeLimit(kind),
+  });
 
   return (
     <div className="flex flex-col gap-3">
