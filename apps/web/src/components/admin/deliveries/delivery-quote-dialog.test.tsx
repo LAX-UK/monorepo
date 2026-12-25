@@ -224,10 +224,10 @@ describe("DeliveryQuoteDialog, confirm and send", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("says someone at LAX already quoted it, with their price", async () => {
+  it("says someone at lax already quoted it, with their price", async () => {
     const send = vi.fn<Send>(async () => ({
       ok: false,
-      error: "Someone at LAX quoted this delivery while you were pricing it.",
+      error: "Someone at lax quoted this delivery while you were pricing it.",
       errorCode: "already_quoted",
       meta: { amountMinor: 20_000 },
     }));
@@ -236,7 +236,7 @@ describe("DeliveryQuoteDialog, confirm and send", () => {
     fireEvent.click(dialog().getByRole("button", { name: "Send quote" }));
     const alert = await screen.findByRole("alert");
     expect(
-      within(alert).getByText("Someone at LAX quoted this delivery while you were pricing it."),
+      within(alert).getByText("Someone at lax quoted this delivery while you were pricing it."),
     ).toBeVisible();
     expect(
       within(alert).getByText("The buyer was sent £200.00. Check it before you change it."),

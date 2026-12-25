@@ -198,12 +198,12 @@ describe("Re-invoice on the Buyer default card", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("tells staff to contact the buyer, because LAX sends no notice, and keeps the reason help short", () => {
+  it("tells staff to contact the buyer, because lax sends no notice, and keeps the reason help short", () => {
     renderCard(available);
     const dialog = openDialog();
     expect(within(dialog).getByText("Tell the buyer")).toBeInTheDocument();
     expect(
-      within(dialog).getByText(/LAX does not tell the buyer that the sale is back on/),
+      within(dialog).getByText(/lax does not tell the buyer that the sale is back on/),
     ).toBeInTheDocument();
     expect(within(dialog).getByText("Kept in the audit log.")).toBeInTheDocument();
   });

@@ -77,7 +77,7 @@ describe("LegalEntityOverviewTab", () => {
     expect(screen.getByText("2 requirements due")).toBeInTheDocument();
     // Kind, LAX-managed, created by, documents, updated and the ID.
     expect(factValue("Kind")).toHaveTextContent("Organisation · Gallery");
-    expect(factValue("Managed by LAX")).toHaveTextContent("Yes");
+    expect(factValue("Managed by lax")).toHaveTextContent("Yes");
     expect(
       within(factValue("Created by")).getByRole("link", { name: "Ada Lovelace" }),
     ).toHaveAttribute("href", "/admin/clients/u_1");

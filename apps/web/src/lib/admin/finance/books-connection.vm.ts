@@ -168,7 +168,7 @@ const MANAGED_DESCRIPTION =
   "Enter the organisation ID from Zoho to connect a company. Access renews by itself; reconnect only if Zoho revokes it.";
 /** A status-only card: what it shows, since the company is named on its row. */
 const STATUS_DESCRIPTION =
-  "The Zoho Books organisation documents are sent to, and whether LAX can still reach it.";
+  "The Zoho Books organisation documents are sent to, and whether lax can still reach it.";
 
 /** The managed card while Books sign-in is not set up: there is nothing to enter an ID into yet. */
 const NOT_SET_UP_DESCRIPTION =

@@ -30,7 +30,7 @@ const atgCard: SaleAtgCardModel = {
 };
 
 describe("SaleOverviewTab for a sale on ATG", () => {
-  it("shows the Buyer's premium and Bids by channel for a sale LAX runs", () => {
+  it("shows the Buyer's premium and Bids by channel for a sale lax runs", () => {
     render(<SaleOverviewTab saleId="s1" sale={sale} lots={[]} registrationCount={0} />);
     expect(screen.getByText("Buyer's premium")).toBeInTheDocument();
     expect(screen.getByText("Bids by channel")).toBeInTheDocument();

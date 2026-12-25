@@ -54,6 +54,6 @@ describe("StaffLaxAccessPanel", () => {
 
   it("says when access could not be loaded", () => {
     renderPanel(null);
-    expect(screen.getByText("LAX access is unavailable")).toBeInTheDocument();
+    expect(screen.getByText("lax access is unavailable")).toBeInTheDocument();
   });
 });

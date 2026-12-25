@@ -27,7 +27,7 @@ const stored = (status: "draft" | "ended" | "cancelled") => ({
 });
 
 describe("sale header status", () => {
-  it("shows the state of a sale ATG owns, not LAX's draft", () => {
+  it("shows the state of a sale ATG owns, not lax's draft", () => {
     expect(saleHeaderStatus(atgLive, stored("draft"), NOW)).toEqual({
       label: "Live",
       tone: "live",
@@ -35,7 +35,7 @@ describe("sale header status", () => {
     });
   });
 
-  it("reads a sale with no facts as LAX stores it, keeping its shape", () => {
+  it("reads a sale with no facts as lax stores it, keeping its shape", () => {
     expect(saleHeaderStatus(undefined, stored("cancelled"), NOW)).toEqual({
       label: "Cancelled",
       tone: "neutral",

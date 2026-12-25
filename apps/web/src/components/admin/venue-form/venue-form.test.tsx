@@ -27,7 +27,7 @@ const ENTITY_ID = "6f1c0c1e-8a2b-4d0e-9a54-2b7a4f6f3c11";
 const venue: Venue = {
   id: "venue-1",
   legalEntityId: ENTITY_ID,
-  name: "LAX Mayfair Saleroom",
+  name: "lax Mayfair Saleroom",
   slug: "lax-mayfair-saleroom",
   addressLine1: "12 King Street",
   addressLine2: null,

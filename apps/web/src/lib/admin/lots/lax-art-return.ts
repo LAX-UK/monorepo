@@ -31,7 +31,7 @@ export function laxArtReturnSuccessMessage(
   outcome: LaxArtReturnOutcome | null,
 ): string {
   if (outcome && !outcome.laxArtListing) {
-    return `${title} is back in the LAX register`;
+    return `${title} is back in the lax register`;
   }
   return `${title} is back on lax art as a draft`;
 }

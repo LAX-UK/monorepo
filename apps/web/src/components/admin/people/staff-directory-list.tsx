@@ -147,7 +147,7 @@ export function StaffDirectoryList(props: StaffDirectoryListProps) {
       },
       {
         id: "access",
-        header: "LAX access",
+        header: "lax access",
         width: "152px",
         hideBelow: "lg",
         mobile: "hidden",
@@ -205,7 +205,7 @@ export function StaffDirectoryList(props: StaffDirectoryListProps) {
     <>
       <ListPage<StaffDirectoryRow>
         title="Staff"
-        description="Everyone who works in the staff tools, their roles and the LAX tools they can use."
+        description="Everyone who works in the staff tools, their roles and the lax tools they can use."
         secondaryActions={
           <StaffButton asChild variant="secondary" size="sm" requires={STAFF_ACCESS_REVIEW_ACCESS}>
             <Link href="/admin/staff/access">Access review</Link>

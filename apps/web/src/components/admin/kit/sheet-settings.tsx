@@ -108,7 +108,7 @@ export function SheetEmptyStates() {
     <SheetSection
       id="empty"
       title="Empty state"
-      description="One drawing from the existing LAX set per page, on the warm-paper plate. A sentence says what and why, and the one action follows."
+      description="One drawing from the existing lax set per page, on the warm-paper plate. A sentence says what and why, and the one action follows."
     >
       {() => (
         <div className="flex flex-col gap-4">

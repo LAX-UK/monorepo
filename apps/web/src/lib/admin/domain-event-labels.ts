@@ -93,8 +93,8 @@ const LABELS: Record<string, string> = {
   "kyc.session_completed": "Identity check completed",
   "kyc.verified": "Identity verified",
 
-  "lax.staff_access.granted": "LAX staff access granted",
-  "lax.staff_access.revoked": "LAX staff access revoked",
+  "lax.staff_access.granted": "Staff access to lax granted",
+  "lax.staff_access.revoked": "Staff access to lax revoked",
   "staff.role_assigned": "Staff role given",
   "staff.role_removed": "Staff role removed",
   "staff.role_expired": "Staff role ended",
@@ -162,7 +162,7 @@ const LABELS: Record<string, string> = {
   "lot.reoffer_withdrawn": "Offer withdrawn",
   "lot.reawarded": "Lot re-awarded to the next bidder",
   "lot.seller_agreement_recorded": "Seller's signed agreement recorded",
-  "lot.seller_settled_outside_lax": "ATG sale settled with the seller outside LAX",
+  "lot.seller_settled_outside_lax": "ATG sale settled with the seller outside lax",
 
   "invoice.raised": "Invoice raised",
   "invoice.reinvoiced": "New invoice raised after a credit note",

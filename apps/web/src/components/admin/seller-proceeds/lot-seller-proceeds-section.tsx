@@ -108,7 +108,7 @@ export function LotSellerProceedsSection({
       </p>
     ) : action === "mark_settled_outside" && canSettleOutside ? (
       <StaffButton variant="secondary" size="sm" onClick={() => setSettling(true)}>
-        Mark as settled outside LAX
+        Mark as settled outside lax
       </StaffButton>
     ) : replace ? (
       <StaffButton variant="ghost" size="sm" onClick={() => setReplacing(true)}>
@@ -150,8 +150,8 @@ export function LotSellerProceedsSection({
             setSettling(open);
             setSettleFailure(null);
           }}
-          title="Mark this ATG sale as settled outside LAX?"
-          description="Do this once the seller has been paid by hand under the ATG settlement runbook. LAX will not pay this sale."
+          title="Mark this ATG sale as settled outside lax?"
+          description="Do this once the seller has been paid by hand under the ATG settlement runbook. lax will not pay this sale."
           confirmLabel="Mark as settled"
           cancelLabel="Not now"
           loading={saving}
@@ -165,10 +165,10 @@ export function LotSellerProceedsSection({
             startSaving(async () => {
               const result = await markSettledOutsideAction({ lotId, reason });
               if (result.ok) {
-                notify.success("Seller proceeds marked as settled outside LAX");
+                notify.success("Seller proceeds marked as settled outside lax");
                 setSettling(false);
                 router.refresh();
-              } else if (!stepUp.handle(result, "mark this sale as settled outside LAX")) {
+              } else if (!stepUp.handle(result, "mark this sale as settled outside lax")) {
                 // The failure stays in the dialog, with what was typed, to fix or cancel.
                 setSettleFailure(result.error);
                 // Someone marked it first: the page behind shows their mark.

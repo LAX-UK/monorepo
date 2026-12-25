@@ -112,8 +112,8 @@ describe("venues staff list view model", () => {
   it("shows the organisation as a removable chip, named when known", () => {
     const search = { legalEntityId: "le1", q: "barnes" };
     expect(venuesFilterChips(search, { id: null, name: null })).toEqual([]);
-    expect(venuesFilterChips(search, { id: "le1", name: "LAX" })).toEqual([
-      { id: "legalEntityId", label: "Organisation: LAX", clearHref: "/admin/venues?q=barnes" },
+    expect(venuesFilterChips(search, { id: "le1", name: "lax" })).toEqual([
+      { id: "legalEntityId", label: "Organisation: lax", clearHref: "/admin/venues?q=barnes" },
     ]);
     expect(venuesFilterChips(search, { id: "le1", name: null })[0]?.label).toBe("Organisation");
   });

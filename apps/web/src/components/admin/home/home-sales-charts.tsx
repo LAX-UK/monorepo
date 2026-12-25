@@ -30,7 +30,7 @@ import { HOME_CHART_LISTS, HOME_LOTS_LIST } from "./home-links";
 
 /** Money is LAX invoices only, so a window of only ATG sales says where those are invoiced. */
 export const ATG_PIPELINE_NOTE =
-  "ATG sales are invoiced outside LAX, so they are not in the pipeline.";
+  "ATG sales are invoiced outside lax, so they are not in the pipeline.";
 
 export function salesPerformance(
   data: NonNullable<HomeMetricsDto["charts"]["salesPerformance"]>,
@@ -242,7 +242,7 @@ export function moneyPipeline(
         : "Sales closed in the period",
     empty: fromBuyers.invoicedPence === 0 && toSellers.owedPence === 0,
     ...(data.atgOnly
-      ? { emptyText: "No LAX invoices in this period", emptyDetail: ATG_PIPELINE_NOTE }
+      ? { emptyText: "No lax invoices in this period", emptyDetail: ATG_PIPELINE_NOTE }
       : {}),
     body: <StageBars groups={groups} Link={ctx.Link} />,
   };

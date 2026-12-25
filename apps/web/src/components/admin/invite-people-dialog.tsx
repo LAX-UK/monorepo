@@ -266,7 +266,7 @@ export function InvitePeopleDialog({
               <ChoiceRow
                 htmlFor={roleRadioIds.staff}
                 label="Staff"
-                description="Works on the LAX platforms you choose below."
+                description="Works on the lax platforms you choose below."
                 disabled={submitting}
                 control={<StaffRadio id={roleRadioIds.staff} value="staff" />}
               />

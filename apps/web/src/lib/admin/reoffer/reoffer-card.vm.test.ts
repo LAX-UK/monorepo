@@ -183,7 +183,7 @@ describe("the Re-offer card", () => {
     });
   });
 
-  it("never says the seller will be asked for stock LAX owns", () => {
+  it("never says the seller will be asked for stock lax owns", () => {
     const model = card([
       offer({
         status: "declined",
