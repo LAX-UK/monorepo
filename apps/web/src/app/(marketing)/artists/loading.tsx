@@ -52,7 +52,7 @@ export default async function PublicArtistsDirectoryLoading() {
                 count={9}
                 gridClassName="grid-cols-1 gap-3 sm:grid-cols-2 md:gap-6 lg:grid-cols-3"
                 listThumbClassName="size-12 rounded-full"
-                cardAspectClassName="aspect-video"
+                cardAspectClassName="aspect-square"
               />
             </div>
           </div>

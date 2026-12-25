@@ -258,10 +258,12 @@ Every picture box takes the ratio of its job. A box that holds a work shows the 
 | --- | --- | --- |
 | Cards and rails (lots, works, editions) | 4:5 | The work is contained on the mat |
 | Thumbnails | 1:1 | The whole work, never cropped |
+| Portraits and avatars | 1:1 | A portrait is square. Brand and marque logos in the artist directory keep 2:3 |
 | Artwork and lot page stage | The work's own shape | Never cropped. The lot page department layouts stay: 5:4 on phones and square on desktop, 3:2 swipe galleries for cars, 4:3 side by side for coins and book spreads |
 | Editorial and feature pictures | 4:3 | Sale cards, the sale-day photo rail and the venue map card use it too |
 | Pictures inside stories | 3:2 | Installation views too |
 | Film and press video | 16:9 | Posters, stream previews, press coverage |
+| Film band, story header | 21:9 | The wide band that opens a film or a story |
 | Skeletons | What they stand for | A skeleton copies the box of the thing it replaces, so nothing moves when the page loads |
 | Covers | Approved heights | Page-title bands and the Home cover keep their heights (`COVER_BOXES` in `packages/domain/src/cover-crop.ts`). 21:9 (desktop) and 4:5 (phone) are crop guides for the focal point, not box ratios |
 
