@@ -35,8 +35,9 @@ const positive = (amount: string | null | undefined): amount is string => {
 /**
  * Refuses a starting price, reserve, buy-now price or high estimate above the lot's effective bid
  * ceiling, naming the ceiling and who can raise it (docs/design/bid-limits.md, "Configuration").
- * The ceiling is the larger of the sale's (or the platform's) and the lot's own. Not wired: nothing is refused in tests; elsewhere it throws. Only the fields passed are checked, so a lot saved above the
- * ceiling before it existed can still be edited until one of those fields is changed.
+ * The ceiling is the larger of the sale's (or the platform's) and the lot's own. Not wired: nothing
+ * is refused in tests; elsewhere it throws. Only the fields passed are checked, so a lot saved
+ * above the ceiling before it existed can still be edited until one of those fields is changed.
  */
 export async function assertPricesWithinCeiling(
   deps: Pick<LotServiceDeps, "bidCeilings">,
