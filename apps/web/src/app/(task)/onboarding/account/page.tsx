@@ -56,7 +56,7 @@ export default async function AccountOnboardingPage({
       <AuthLayout
         chrome="task"
         title="Finish setting up your account"
-        description="We need a few details before you can bid or sell on LAX."
+        description="We need a few details before you can bid or sell on lax."
       >
         <AccountOnboardingForm
           defaultFirstName={firstName}

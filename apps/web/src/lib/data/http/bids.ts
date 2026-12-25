@@ -27,6 +27,9 @@ export function createHttpBidWriter(actingEntityId?: string): BidWriter {
             ? { autoBidStepAmount: input.autoBidStepAmount }
             : {}),
           ...(input.seenNextBid !== undefined ? { seenNextBid: input.seenNextBid } : {}),
+          ...(input.largeBidConfirmation
+            ? { largeBidConfirmation: input.largeBidConfirmation }
+            : {}),
         },
         ...(Object.keys(header).length > 0 ? { header } : {}),
       });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import nextConfig from "../../../next.config";
-import { LAX_MEDIA_HOSTS, isImageHostname } from "./bid-image-hosts";
+import { LAX_IMAGE_ROUTE_HOSTS, LAX_MEDIA_HOSTS, isImageHostname } from "./bid-image-hosts";
 
 const patterns = nextConfig.images?.remotePatterns ?? [];
 const hostnames = patterns.map((pattern) => ("hostname" in pattern ? pattern.hostname : ""));
@@ -13,6 +13,10 @@ describe("Bid's image hosts", () => {
       "lax-test-media.lon1.cdn.digitaloceanspaces.com",
       "lax-test-media.lon1.digitaloceanspaces.com",
     ]);
+  });
+
+  it("list only hosts the image route is configured to fetch from", () => {
+    for (const host of LAX_IMAGE_ROUTE_HOSTS) expect(hostnames).toContain(host);
   });
 
   it("do not allow every Space: the build config has no wildcard host anywhere", () => {

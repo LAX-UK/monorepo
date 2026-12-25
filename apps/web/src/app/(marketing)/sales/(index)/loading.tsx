@@ -77,7 +77,7 @@ export default async function SalesIndexLoading() {
                         className="rounded-lg bg-page-bg p-4 outline outline-1 -outline-offset-1 outline-outline-variant/60 sm:p-5 lg:p-6 dark:bg-surface-container-low"
                       >
                         <div className="flex flex-col gap-4 sm:gap-5 lg:flex-row lg:gap-6">
-                          <Skeleton className="aspect-[16/10] w-full rounded-md lg:h-[280px] lg:w-[min(100%,420px)] lg:max-w-[420px]" />
+                          <Skeleton className="aspect-[4/3] w-full rounded-md lg:h-[280px] lg:w-[min(100%,420px)] lg:max-w-[420px]" />
                           <div className="flex min-w-0 flex-1 flex-col justify-between gap-4">
                             <div className="space-y-3">
                               <Skeleton className="h-4 w-3/4" />

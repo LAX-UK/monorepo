@@ -26,7 +26,7 @@ export type MarketingArtistCrossLinksProps = {
  */
 export function MarketingArtistCrossLinks({
   links,
-  ariaLabel = "This artist elsewhere at LAX",
+  ariaLabel = "This artist elsewhere at lax",
   className,
 }: MarketingArtistCrossLinksProps) {
   if (links.length === 0) return null;

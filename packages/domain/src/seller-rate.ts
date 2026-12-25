@@ -20,7 +20,7 @@ export function sellerCommissionTerm(commissionPercent: string): string {
 
 /** Said under a payout's lines and on its statement: how the seller's charges are worked out. */
 export const SELLER_PAYOUT_NOTE =
-  "Commission is charged on the hammer price at the rate in your signed agreement, plus VAT. The buyer's premium is paid to LAX and isn't part of your proceeds.";
+  "Commission is charged on the hammer price at the rate in your signed agreement, plus VAT. The buyer's premium is paid to lax and isn't part of your proceeds.";
 
 /** Said in place of VAT when the company that charges the commission is not VAT-registered. */
 export function notVatRegisteredLine(companyName: string): string {

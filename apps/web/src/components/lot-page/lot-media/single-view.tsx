@@ -47,7 +47,7 @@ export function SingleView({
           className="overflow-visible"
           imgClassName={cn("object-contain", WORK_SHADOW)}
         />
-        <ViewerButton onClick={() => onOpenViewer()} />
+        <ViewerButton onClick={(event) => onOpenViewer(undefined, event.currentTarget)} />
       </div>
       <LotMediaStrip
         images={images}

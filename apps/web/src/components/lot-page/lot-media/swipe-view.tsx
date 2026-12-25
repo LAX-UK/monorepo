@@ -72,6 +72,7 @@ export function SwipeView({
               key={image.src}
               aria-roledescription="slide"
               aria-label={`${i + 1} of ${images.length}`}
+              data-current-slide={i === index ? "" : undefined}
               className="relative size-full shrink-0 snap-center"
             >
               <MediaImage
@@ -93,7 +94,7 @@ export function SwipeView({
             {index + 1} / {images.length}
           </p>
         ) : null}
-        <ViewerButton onClick={() => onOpenViewer()} />
+        <ViewerButton onClick={(event) => onOpenViewer(undefined, event.currentTarget)} />
       </div>
       <LotMediaStrip
         images={images}

@@ -6,14 +6,18 @@ import { ResponsiveImg } from "../../media/responsive-img.js";
 import type { VideoSlide } from "../viewer-types.js";
 import type { SlideContentProps, SlideThumbProps } from "./slide-types.js";
 
-/** Native controls, its poster, and its caption; there is no zoom on a video. */
+/**
+ * Native controls and its poster; there is no zoom on a video. Its caption is the viewer's own
+ * caption line, so it is not drawn twice.
+ */
 export function VideoSlideContent({ slide, onStatusChange }: SlideContentProps<VideoSlide>) {
   useEffect(() => {
     onStatusChange("ready");
   }, [onStatusChange]);
 
   return (
-    <figure className="absolute inset-0 m-0 flex flex-col items-center justify-center gap-3">
+    // On a desktop the arrows sit in columns either side of the stage; the video stays between them.
+    <div className="absolute inset-0 flex items-center justify-center md:px-20">
       {/* biome-ignore lint/a11y/useMediaCaption: the work's captions arrive with its own track when it has one. */}
       <video
         controls
@@ -21,14 +25,9 @@ export function VideoSlideContent({ slide, onStatusChange }: SlideContentProps<V
         preload="metadata"
         src={slide.src}
         poster={slide.poster}
-        className="min-h-0 w-full flex-1 object-contain"
+        className="size-full object-contain"
       />
-      {slide.caption ? (
-        <figcaption className="px-4 text-center text-lax-ui text-lax-muted">
-          {slide.caption}
-        </figcaption>
-      ) : null}
-    </figure>
+    </div>
   );
 }
 

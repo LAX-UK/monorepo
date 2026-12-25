@@ -52,6 +52,7 @@ export default function SaleroomCatalogLoading() {
             <MarketingListSkeleton
               view={view}
               count={8}
+              cardAspectClassName="aspect-[4/5]"
               className="gap-7 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
             />
           </div>

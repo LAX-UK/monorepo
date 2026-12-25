@@ -75,14 +75,14 @@ export function PwaInstallPrompt() {
     <div
       // biome-ignore lint/a11y/useSemanticElements: non-modal install CTA; native dialog showModal is heavier
       role="dialog"
-      aria-label="Install LAX app"
+      aria-label="Install lax app"
       className="fixed inset-x-4 bottom-[calc(var(--bottom-chrome-total,0px)+var(--cookie-dock-height,0px)+var(--lax-bottom-bar-space,0px)+1rem)] z-[var(--z-site-chrome,50)] mx-auto max-w-md rounded-lg border border-outline bg-surface-container-low p-4 shadow-lg"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-body text-sm font-medium text-on-surface">Install LAX</p>
+          <p className="font-body text-sm font-medium text-on-surface">Install lax</p>
           <p className="mt-1 font-body text-xs text-on-surface-variant">
-            Add LAX to your home screen for faster access and outbid alerts.
+            Add lax to your home screen for faster access and outbid alerts.
           </p>
         </div>
         <Button

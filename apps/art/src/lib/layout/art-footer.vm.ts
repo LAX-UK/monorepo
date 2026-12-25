@@ -59,7 +59,7 @@ export function buildArtFooterVm(input: {
   });
 
   if (laxProductLinks.length > 0) {
-    columns.push({ id: "lax-products", title: "LAX products", links: laxProductLinks });
+    columns.push({ id: "lax-products", title: "lax products", links: laxProductLinks });
   }
 
   const policyHref = (slug: LaxArtPolicySlug) =>

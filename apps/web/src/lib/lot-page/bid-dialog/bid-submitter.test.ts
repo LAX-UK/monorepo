@@ -138,4 +138,26 @@ describe("createBidSubmitter", () => {
       failure: { kind: "unreachable" },
     });
   });
+
+  it("sends the confirmation token with a bid, and with an absentee maximum", async () => {
+    const { submitter, placeBid, schedule } = ports(async () => placed);
+    await submitter.submit({ ...submission, largeBidConfirmation: "tok-1" });
+    expect(placeBid.mock.calls[0]?.[0]).toMatchObject({ largeBidConfirmation: "tok-1" });
+    await submitter.submit({
+      ...submission,
+      mode: "maximum",
+      maximum: "9000.00",
+      scheduled: true,
+      largeBidConfirmation: "tok-2",
+    });
+    expect((schedule.mock.calls as unknown[][])[0]?.[0]).toMatchObject({
+      largeBidConfirmation: "tok-2",
+    });
+  });
+
+  it("sends no token field when there is none", async () => {
+    const { submitter, placeBid } = ports(async () => placed);
+    await submitter.submit(submission);
+    expect(placeBid.mock.calls[0]?.[0]).not.toHaveProperty("largeBidConfirmation");
+  });
 });

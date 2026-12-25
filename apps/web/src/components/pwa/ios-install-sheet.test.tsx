@@ -7,10 +7,10 @@ describe("IosInstallSheet", () => {
   it("is a dialog with the home screen steps and closes from Got it", () => {
     const onOpenChange = vi.fn();
     render(<IosInstallSheet open onOpenChange={onOpenChange} />);
-    expect(screen.getByRole("dialog", { name: "Add LAX to your home screen" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Add lax to your home screen" })).toBeInTheDocument();
     expect(
       screen.getByText(
-        "On iPhone and iPad, browser push alerts only work when you open LAX from your home screen.",
+        "On iPhone and iPad, browser push alerts only work when you open lax from your home screen.",
       ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));

@@ -70,7 +70,7 @@ export type ArtAccountPromoVm = { title: string; description: string; href: stri
 export const ART_ACCOUNT_PROMOS: readonly ArtAccountPromoVm[] = [
   {
     title: "How to buy",
-    description: "From enquiry to delivery, see how collecting with LAX works.",
+    description: "From enquiry to delivery, see how collecting with lax works.",
     href: "/how-to-buy",
     label: "Learn more",
   },

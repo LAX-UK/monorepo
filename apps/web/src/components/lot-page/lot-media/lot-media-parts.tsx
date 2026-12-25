@@ -6,6 +6,7 @@ import type { NamedGalleryImage } from "@auction/types";
 import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import { Maximize2, ZoomIn } from "lucide-react";
+import type { MouseEvent } from "react";
 
 export const NO_IMAGE_LABEL = "No image yet";
 
@@ -15,8 +16,12 @@ export type LotMediaViewProps = {
   images: NamedGalleryImage[];
   index: number;
   onIndexChange: (index: number) => void;
-  /** Opens the full-screen viewer, with zoom, at a picture (the current one by default). */
-  onOpenViewer: (index?: number) => void;
+  /**
+   * Opens the full-screen viewer, with zoom, at a picture (the current one by default). `from` is
+   * the control that was pressed: the viewer grows from its picture (see `pictureFor`) and focus
+   * returns to it. Left out, the largest picture on the page is used.
+   */
+  onOpenViewer: (index?: number, from?: HTMLElement | null) => void;
   /** The word for the strip of thumbnails; null where there is none. */
   stripLabel: string | null;
 };
@@ -31,7 +36,11 @@ export function ViewerButton({
   onClick,
   zoom = false,
   className,
-}: { onClick: () => void; zoom?: boolean; className?: string }) {
+}: {
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  zoom?: boolean;
+  className?: string;
+}) {
   return (
     <Button
       size="sm"

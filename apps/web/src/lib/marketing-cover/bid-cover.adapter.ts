@@ -130,7 +130,7 @@ const VIEWER_SWAPS: Record<
 /** A finished sale takes no bids: its link offers selling, and no registration status shows. */
 function viewerSwap(sale: BidViewerSale, viewer: BidCoverViewer, links: BidCoverLinks): ViewerSwap {
   if (sale.external) return {};
-  if (sale.status === "ended") return { link: { label: "Sell with LAX", href: links.sell } };
+  if (sale.status === "ended") return { link: { label: "Sell with lax", href: links.sell } };
   return VIEWER_SWAPS[viewer](sale, links);
 }
 

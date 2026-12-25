@@ -29,7 +29,7 @@ export function LegalEntitySubmittedAdminNoticeEmail(
 
 export const legalEntityApprovedSubject = (
   vars: TemplateVarsByName["legal-entity-approved-notice"],
-) => `${vars.entityName} has been approved on LAX`;
+) => `${vars.entityName} has been approved on lax`;
 
 export function LegalEntityApprovedNoticeEmail(
   vars: TemplateVarsByName["legal-entity-approved-notice"],

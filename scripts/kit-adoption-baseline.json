@@ -185,21 +185,6 @@
     "apps/web/src/components/forms/document-upload-field.tsx": {
       "olderImport": 1
     },
-    "apps/web/src/components/gallery/engine/lightbox-styles.ts": {
-      "rawColour": 1
-    },
-    "apps/web/src/components/gallery/parts/filmstrip.tsx": {
-      "whiteBlack": 1
-    },
-    "apps/web/src/components/gallery/parts/gallery-hero.tsx": {
-      "whiteBlack": 1
-    },
-    "apps/web/src/components/gallery/parts/thumb-pile-3-plus-n.tsx": {
-      "whiteBlack": 5
-    },
-    "apps/web/src/components/gallery/parts/view-all-sheet.tsx": {
-      "olderImport": 1
-    },
     "apps/web/src/components/layout/account-menu/as-dropdown-item.tsx": {
       "olderImport": 1
     },

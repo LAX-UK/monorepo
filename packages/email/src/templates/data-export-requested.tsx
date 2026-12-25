@@ -11,11 +11,11 @@ export default function DataExportRequestedEmail(
   return (
     <SecurityNotice
       {...vars}
-      preview="A copy of the data LAX holds about you was requested."
+      preview="A copy of the data lax holds about you was requested."
       title="A copy of your data was requested"
     >
       <TextBlock>
-        A copy of the data LAX holds about you was requested from your lax account. We are preparing
+        A copy of the data lax holds about you was requested from your lax account. We are preparing
         it now and will email you again when it is ready to download from lax account.
       </TextBlock>
     </SecurityNotice>

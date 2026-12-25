@@ -88,7 +88,7 @@ export function VenueMapCard({
             src={embedUrl}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
-            className="aspect-[16/10] w-full border-0 bg-surface-container-high"
+            className="aspect-[4/3] w-full border-0 bg-surface-container-high"
             allowFullScreen
           />
         </div>

@@ -2,6 +2,7 @@
 
 import { BidDialogNotice } from "@/components/lot-page/bid/bid-dialog-notice";
 import { BidMaximumField } from "@/components/lot-page/bid/bid-maximum-field";
+import { useAnnounce } from "@/components/lot-page/lot-announcer";
 import type { BidDialogConfirm, BidDialogSummary } from "@/lib/lot-page/bid-dialog/bid-dialog-view";
 import {
   type BidDialogController,
@@ -9,7 +10,7 @@ import {
   type UseBidDialogInput,
   useBidDialog,
 } from "@/lib/lot-page/bid-dialog/use-bid-dialog";
-import type { BidMode } from "@auction/domain";
+import type { BidDialogCheck, BidMode } from "@auction/domain";
 import { Button } from "@auction/ui/lax/button";
 import { Dialog, DialogClose } from "@auction/ui/lax/dialog";
 import { Notice } from "@auction/ui/lax/notice";
@@ -30,6 +31,55 @@ export type LotBidDialogProps = Omit<UseBidDialogInput, "start" | "onPlaced"> & 
   /** Where focus goes on closing if the button that opened the dialog has been replaced. */
   returnFocusFallback?: () => HTMLElement | null;
 };
+
+/**
+ * The second yes for an amount far above what the lot is expected to make: why it is being asked,
+ * what saying yes means, and nothing else. The buttons are the dialog's footer. Focus lands on the
+ * step's title whenever a check opens or is asked again, so a screen reader hears it and a double
+ * press does not confirm. The same words go through the page's live region.
+ */
+function CheckStep({ check }: { check: BidDialogCheck }) {
+  const titleRef = useRef<HTMLSpanElement | null>(null);
+  const bodyId = useId();
+  const announce = useAnnounce();
+  const announcement = [check.title, check.expiredLine, check.body, check.consequence]
+    .filter(Boolean)
+    .join(" ");
+  // The parent keys this step on the check, so a re-ask is a new step with a new focus and voice.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: said and focused once per step.
+  useEffect(() => {
+    titleRef.current?.focus();
+    announce(announcement);
+  }, []);
+  return (
+    <fieldset
+      aria-label={check.title}
+      aria-describedby={bodyId}
+      className="m-0 min-w-0 border-0 p-0"
+    >
+      <Notice
+        tone="warning"
+        titleAs="h3"
+        title={
+          <span
+            ref={titleRef}
+            tabIndex={-1}
+            className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lax-card outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lax-focus"
+          >
+            <span>{check.title}</span>
+            <span className="tabular-nums">{check.amountLabel}</span>
+          </span>
+        }
+      >
+        <div id={bodyId}>
+          {check.expiredLine ? <p className="m-0 mb-1.5 font-medium">{check.expiredLine}</p> : null}
+          <p className="m-0 tabular-nums">{check.body}</p>
+          <p className="m-0 mt-1.5 tabular-nums">{check.consequence}</p>
+        </div>
+      </Notice>
+    </fieldset>
+  );
+}
 
 function SummaryBlock({ summary }: { summary: BidDialogSummary }) {
   return (
@@ -120,6 +170,10 @@ function BidDialogSession({
 }: Omit<LotBidDialogProps, "session">) {
   const noticeId = useId();
   const focusRef = useRef<HTMLElement | null>(null);
+  /** The amount field, where "Change amount" returns focus; the option picker when there is none. */
+  const amountRef = useRef<HTMLElement | null>(null);
+  const focusAmount = () =>
+    requestAnimationFrame(() => (amountRef.current ?? focusRef.current)?.focus());
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const controller: BidDialogController = useBidDialog({ ...input, start, onPlaced });
   const { view } = controller;
@@ -146,11 +200,27 @@ function BidDialogSession({
       {...(returnFocusFallback ? { returnFocusFallback } : {})}
       footer={
         <>
-          <DialogClose asChild>
-            <Button ref={cancelRef} variant="secondary" size="md" disabled={busy}>
+          {view.cancelKind === "change_amount" ? (
+            // Back to the amount, not out of the dialog.
+            <Button
+              ref={cancelRef}
+              variant="secondary"
+              size="md"
+              disabled={busy}
+              onClick={() => {
+                controller.changeAmount();
+                focusAmount();
+              }}
+            >
               {view.cancelLabel}
             </Button>
-          </DialogClose>
+          ) : (
+            <DialogClose asChild>
+              <Button ref={cancelRef} variant="secondary" size="md" disabled={busy}>
+                {view.cancelLabel}
+              </Button>
+            </DialogClose>
+          )}
           <ConfirmButton
             confirm={view.confirm}
             onConfirm={controller.confirm}
@@ -167,6 +237,10 @@ function BidDialogSession({
             format={input.format}
             registerHref={registerHref}
             onUseAmount={controller.applyAmount}
+            onChangeAmount={() => {
+              controller.dismissNotice();
+              focusAmount();
+            }}
           />
         ) : null}
         {view.accountNote ? (
@@ -195,20 +269,21 @@ function BidDialogSession({
           <div
             ref={(node) => {
               // With no choice of bid type, focus opens on the maximum itself.
-              if (!view.options) focusRef.current = node?.querySelector("select") ?? null;
+              const field = node?.querySelector<HTMLElement>("select, input") ?? null;
+              amountRef.current = field;
+              if (!view.options) focusRef.current = field;
             }}
           >
             <BidMaximumField
               maximum={view.maximum}
               busy={busy}
-              money={input.format.money}
               onChoose={controller.chooseMaximum}
               onEntry={controller.chooseEntry}
               onType={controller.typeMaximum}
-              onConfirmLarge={controller.confirmLarge}
             />
           </div>
         ) : null}
+        {view.check ? <CheckStep key={view.check.identity} check={view.check} /> : null}
         {view.summary ? <SummaryBlock summary={view.summary} /> : null}
         {view.confirm.kind !== "none" ? (
           <p className="m-0 -mt-1 text-lax-12 leading-4 text-lax-muted">

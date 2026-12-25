@@ -125,7 +125,7 @@ describe("renderEmail", () => {
       actionUrl: "https://lax.bid/register?invite=tok",
       expiresAt: "2026-10-17",
     });
-    expect(rendered.subject).toBe("You're invited to join LAX");
+    expect(rendered.subject).toBe("You're invited to join lax");
     expect(rendered.html).toContain("Specialist — Appraises consignments.");
     expect(rendered.html).toContain("Broker");
     expect(rendered.text).toContain("Create account and accept");
@@ -310,7 +310,7 @@ describe("renderEmail", () => {
       guest: true,
     });
     expect(rendered.text).toContain("without an account for 30 days");
-    expect(rendered.text).toContain("Create a LAX account with this email");
+    expect(rendered.text).toContain("Create a lax account with this email");
 
     const link = await renderEmail("shop-guest-order-link", {
       orderReference: "LAX-S-10482",
@@ -455,7 +455,7 @@ describe("renderEmail", () => {
       windowEndDisplay: "7 May 2026, 14:00",
       supportContactEmail: "support@lax.bid",
     });
-    expect(rendered.subject).toBe("LAX support is reviewing your account (Acme Gallery)");
+    expect(rendered.subject).toBe("Your account (Acme Gallery) is being reviewed by lax support");
     expect(rendered.html).toContain("Acme Gallery");
     expect(rendered.html).toContain("Alex Support");
     expect(rendered.text).toContain("support@lax.bid");

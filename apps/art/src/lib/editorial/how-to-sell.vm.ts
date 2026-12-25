@@ -49,7 +49,7 @@ export function buildSellingRoutes(input: {
       description:
         "Sell it at auction with lax bid. A specialist values the work and guides you from estimate to sale.",
       action: {
-        label: "Sell with LAX",
+        label: "Sell with lax",
         href: sellHref,
         productName: LAX_PRODUCT_NAMES.bid,
       },

@@ -62,7 +62,7 @@ describe("AccountMenuPanel", () => {
         { id: "art", href: "https://art.example.com", label: "lax art", current: true },
       ],
     });
-    expect(within(menu).getByText("LAX products")).toBeInTheDocument();
+    expect(within(menu).getByText("lax products")).toBeInTheDocument();
     expect(within(menu).getByRole("menuitem", { name: "lax shop" })).toBeInTheDocument();
     expect(within(menu).queryByRole("menuitem", { name: "lax art" })).not.toBeInTheDocument();
   });

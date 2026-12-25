@@ -77,7 +77,7 @@ export function buildShopFooterVm(input: {
   if (input.crossProductLinks.length > 0) {
     columns.push({
       id: "lax-products",
-      title: "LAX products",
+      title: "lax products",
       links: input.crossProductLinks.map((link) => ({ label: link.label, href: link.href })),
     });
   }

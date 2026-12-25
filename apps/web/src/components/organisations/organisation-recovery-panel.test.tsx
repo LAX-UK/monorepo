@@ -138,14 +138,14 @@ describe("OrganisationStateBanner with recovery", () => {
     action: { label: "Contact us", href: "mailto:help@example.com", kind: "contact" as const },
   };
 
-  it("shows LAX's message under the line, labelled", () => {
+  it("shows lax's message under the line, labelled", () => {
     render(<OrganisationStateBanner banner={banner} />);
     expect(screen.getByTestId("organisation-state-message")).toHaveTextContent(
-      "Message from LAX: We need an updated proof of address.",
+      "Message from lax: We need an updated proof of address.",
     );
   });
 
-  it("leaves the message out when LAX wrote none", () => {
+  it("leaves the message out when lax wrote none", () => {
     render(<OrganisationStateBanner banner={{ ...banner, message: null }} />);
     expect(screen.queryByTestId("organisation-state-message")).not.toBeInTheDocument();
   });

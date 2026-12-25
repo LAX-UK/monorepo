@@ -5,7 +5,7 @@ const FULFILMENT_LABELS: Record<ShopFulfilmentOption, string> = {
   uk_insured_delivery: "UK insured delivery",
   collect_new_cavendish: "Collect from our London gallery",
   collect_brunswick: "Collection in London",
-  lax_storage: "Storage with LAX",
+  lax_storage: "Storage with lax",
   international_quotation: "Delivery outside the UK",
 };
 
