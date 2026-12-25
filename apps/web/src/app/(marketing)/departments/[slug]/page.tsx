@@ -21,7 +21,7 @@ import { resolveViewerParticipation } from "@/lib/presenters/viewer-participatio
 import { metadataForListing } from "@/lib/seo/metadata-factory";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/structured-data";
 import { buildLotMediaTreatmentIndex, departmentBySlug } from "@auction/domain";
-import { AFTER_PICTURE_TITLE } from "@auction/marketing-ui/page-title/title-look";
+import { AFTER_PICTURE_TITLE, afterTitleSpace } from "@auction/marketing-ui/page-title/title-look";
 import { cn } from "@auction/ui/lib/utils";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -86,7 +86,13 @@ export default async function DepartmentPage({ params, searchParams }: PageProps
         breadcrumb={<DepartmentBreadcrumb department={department.label} />}
         cover={cover}
       />
-      <div className={cn(MARKETING_PAGE_SHELL, "flex flex-col gap-6", AFTER_PICTURE_TITLE)}>
+      <div
+        className={cn(
+          MARKETING_PAGE_SHELL,
+          "flex flex-col gap-6",
+          afterTitleSpace(cover.look === "plain" ? "none" : "picture", AFTER_PICTURE_TITLE),
+        )}
+      >
         <DepartmentFilterRow path={path} listing={listing} counts={data.counts} />
         <DepartmentLots
           path={path}

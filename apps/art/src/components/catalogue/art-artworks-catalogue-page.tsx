@@ -15,11 +15,7 @@ import { composeArtworksPage } from "@/lib/catalogue/artworks-page.composer";
 import { ART_ARTWORKS_VIEW_ROUTE_KEY } from "@/lib/catalogue/catalogue-view";
 import { resolveArtCatalogueView } from "@/lib/catalogue/catalogue-view.server";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
-import {
-  AFTER_PICTURE_TITLE,
-  MarketingCatalogView,
-  MarketingPageTitle,
-} from "@auction/marketing-ui";
+import { MarketingCatalogView, MarketingPageTitle, afterTitleSpace } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
@@ -64,7 +60,7 @@ export async function ArtArtworksCataloguePage({
         className={cn(
           MARKETING_PAGE_SHELL,
           "flex flex-col gap-8",
-          vm.landingHero ? `${AFTER_PICTURE_TITLE} pb-6 lg:pb-10` : "py-6 lg:py-10",
+          vm.landingHero ? `${afterTitleSpace("picture")} pb-6 lg:pb-10` : "py-6 lg:py-10",
         )}
       >
         {vm.landingHero ? null : <ArtPageHeader title={vm.title} />}

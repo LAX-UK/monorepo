@@ -2,7 +2,15 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { TITLE_ACTION_CLASS } from "./title-action-class.js";
-import { OBJECT_FIGURE, OBJECT_TEXT, TITLE_LOOKS, UNDER_HEADER } from "./title-look.js";
+import {
+  AFTER_LIVE_PICTURE_TITLE,
+  AFTER_PICTURE_TITLE,
+  OBJECT_FIGURE,
+  OBJECT_TEXT,
+  TITLE_LOOKS,
+  UNDER_HEADER,
+  afterTitleSpace,
+} from "./title-look.js";
 
 const source = (file: string) =>
   readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf8");
@@ -39,5 +47,30 @@ describe("page title state classes", () => {
     for (const cls of stateClasses(Object.values(TITLE_ACTION_CLASS))) {
       expect(text, cls).toContain(cls);
     }
+  });
+});
+
+describe("afterTitleSpace", () => {
+  it("keeps the shared space only for a live picture", () => {
+    expect(afterTitleSpace("picture")).toBe(AFTER_LIVE_PICTURE_TITLE);
+    expect(afterTitleSpace("picture", "pt-4")).toBe(AFTER_LIVE_PICTURE_TITLE);
+  });
+
+  it("adds no space after a failed picture, whatever the page's no-picture look", () => {
+    expect(afterTitleSpace("failed")).toBe("");
+    expect(afterTitleSpace("failed", AFTER_PICTURE_TITLE)).toBe("");
+  });
+
+  it("keeps the page's own no-picture look when there is no picture", () => {
+    expect(afterTitleSpace("none")).toBe("");
+    expect(afterTitleSpace("none", AFTER_PICTURE_TITLE)).toBe(AFTER_PICTURE_TITLE);
+  });
+
+  it("carries the same values as AFTER_PICTURE_TITLE, written out for Tailwind", () => {
+    const [mobile, desktop] = AFTER_PICTURE_TITLE.split(" ") as [string, string];
+    const [m, d] = AFTER_LIVE_PICTURE_TITLE.split(" ") as [string, string];
+    expect(m.endsWith(`]:${mobile}`)).toBe(true);
+    expect(d.startsWith("md:") && d.endsWith(`]:${desktop.replace("md:", "")}`)).toBe(true);
+    expect(source("./title-look.ts")).toContain(AFTER_LIVE_PICTURE_TITLE);
   });
 });

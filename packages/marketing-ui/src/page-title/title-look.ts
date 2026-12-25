@@ -110,6 +110,33 @@ export const UNDER_HEADER =
  */
 export const AFTER_PICTURE_TITLE = "pt-8 md:pt-10";
 
+/**
+ * `AFTER_PICTURE_TITLE`, but only while the title band just before the element is a photo or
+ * object band whose picture has not failed. Written out in full so Tailwind finds it; the
+ * values must stay equal to `AFTER_PICTURE_TITLE`.
+ */
+export const AFTER_LIVE_PICTURE_TITLE =
+  "[header:is([data-variant=photo],[data-variant=object]):not(:has([data-title-picture-failed]))~&]:pt-8 md:[header:is([data-variant=photo],[data-variant=object]):not(:has([data-title-picture-failed]))~&]:pt-10";
+
+/** What a page knows about its title: it shows a picture, has none, or the picture failed to load. */
+export type TitleCoverState = "picture" | "none" | "failed";
+
+/**
+ * The classes for the content under a page title, one rule for every page.
+ *
+ * - `picture`: the shared space, kept by CSS only while the picture is live. A failed picture is
+ *   only known in the browser, where the band turns into the plain title and the space drops
+ *   away, so the failed look is the no-picture look with no per-page code.
+ * - `failed`: no space. The plain title the band falls back to carries its own air, so this is
+ *   what the CSS of a `picture` page does in the browser, and what Bid's info pages always had.
+ * - `none`: the page has no picture at all. `noPicture` is that page's established look for it
+ *   (none by default), kept as it was.
+ */
+export function afterTitleSpace(state: TitleCoverState, noPicture = ""): string {
+  if (state === "picture") return AFTER_LIVE_PICTURE_TITLE;
+  return state === "none" ? noPicture : "";
+}
+
 /** The picture frames: the photo fills the band, the object sits whole on the mat. */
 export const PHOTO_FRAME = "absolute inset-0 -z-10";
 export const MEDIA_FRAME = "absolute inset-0 -z-20 size-full";
