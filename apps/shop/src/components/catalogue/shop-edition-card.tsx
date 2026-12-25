@@ -45,6 +45,8 @@ export function ShopEditionCard({
           label={SHOP_MEDIA_LABELS.artwork}
           sizes={sizes}
           priority={priority}
+          blurDataURL={card.imageBlurDataUrl}
+          plate={card.imagePlate}
           className="absolute inset-0 size-full"
           imgClassName="object-contain"
         />

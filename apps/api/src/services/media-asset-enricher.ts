@@ -3,7 +3,7 @@ import type {
   IMediaAssetReader,
   MediaAssetRecord,
 } from "@auction/persistence/interfaces";
-import type { GalleryImage, Sale, SaleCoverSlotAssets } from "@auction/types";
+import { type GalleryImage, type Sale, type SaleCoverSlotAssets, listPlate } from "@auction/types";
 import {
   buildSaleCoverSlotAssets,
   collectCoverAnalysisHashes,
@@ -60,6 +60,8 @@ export class MediaAssetEnricher implements IMediaAssetEnricher {
         image.width = meta.width;
         image.height = meta.height;
         image.blurDataURL = meta.blurDataURL;
+        const plate = listPlate(meta.dominantHex);
+        if (plate) image.dominantHex = plate;
       }
       return image;
     });

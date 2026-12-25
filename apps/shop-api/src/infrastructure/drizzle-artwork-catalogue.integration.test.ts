@@ -1,6 +1,13 @@
 import { createDbFromPool } from "@auction/db";
 import { applyApplicationRoleGrants } from "@auction/db/migrate-roles";
-import { shopArtwork, shopArtworkCategory, shopCategory, shopEdition } from "@auction/db/schema";
+import {
+  shopArtwork,
+  shopArtworkCategory,
+  shopArtworkImage,
+  shopCategory,
+  shopEdition,
+  shopMediaAsset,
+} from "@auction/db/schema";
 import { CATALOGUE_ORIENTATION_KEYS, catalogueOrientationFor } from "@auction/shop-domain";
 import { and, eq, inArray } from "drizzle-orm";
 import pg from "pg";
@@ -673,5 +680,136 @@ describe.skipIf(!ownerUrl || !shopUrl)("drizzle artwork catalogue", () => {
       sort: "newest",
     });
     expect(facets.availability.available + facets.availability.soldOut).toBe(2);
+  });
+
+  it("fills a card's preview and colour from the primary picture, or the cover when there is none", async () => {
+    const db = createDbFromPool(shopPool);
+    const writer = createPublishedArtworkImportWriter(db);
+    const repository = createDrizzleArtworkCatalogueRepository(db);
+    const suffix = `${Date.now()}-${crypto.randomUUID()}`;
+    const artistSlug = `integration-preview-artist-${suffix}`;
+    const small = `data:image/jpeg;base64,${"A".repeat(300)}`;
+    const large = `data:image/jpeg;base64,${"A".repeat(3000)}`;
+    const importWork = (key: string, primaryImageUrl: string | null) =>
+      writer.importArtwork({
+        importKey: `integration:preview:${suffix}:${key}`,
+        slug: `integration-preview-${suffix}-${key}`,
+        title: `Preview ${key}`,
+        description: null,
+        primaryImageUrl,
+        artistSlug,
+        artistDisplayName: "Preview Artist",
+        eligibleForEditionAllocation: false,
+      });
+    const asset = (key: string, blurDataUrl: string | null, dominantHex: string | null) => ({
+      key,
+      kind: "artwork_image" as const,
+      status: "active" as const,
+      contentType: "image/webp",
+      byteSize: 1,
+      width: 10,
+      height: 10,
+      blurDataUrl,
+      dominantHex,
+    });
+    const keys = {
+      primary: `integration/${suffix}/primary.webp`,
+      large: `integration/${suffix}/large.webp`,
+      cover: `integration/${suffix}/cover.webp`,
+    };
+    await db
+      .insert(shopMediaAsset)
+      .values([
+        asset(keys.primary, small, "#112233"),
+        asset(keys.large, large, "#445566"),
+        asset(keys.cover, small, "#778899"),
+      ]);
+    await importWork("primary", keys.primary);
+    await importWork("large", keys.large);
+    const withCover = await importWork("cover", null);
+    await importWork("nothing", null);
+    await db
+      .insert(shopArtworkImage)
+      .values({ artworkId: withCover.artworkId, mediaKey: keys.cover, position: 0 });
+
+    const { items } = await repository.listPublicArtworks({
+      limit: 50,
+      filter: { q: "Preview Artist", artworkType: "all", sort: "titleAsc" },
+    });
+    const bySlug = new Map(items.map((item) => [item.slug, item]));
+    const pick = (key: string) => bySlug.get(`integration-preview-${suffix}-${key}`);
+
+    expect(pick("primary")).toMatchObject({ imageBlurDataUrl: small, imagePlate: "#112233" });
+    // A preview of 1 KB or more is left off a list; the colour stays.
+    expect(pick("large")).toMatchObject({ imageBlurDataUrl: null, imagePlate: "#445566" });
+    // No primary picture: the first gallery picture is the cover, and it fills from its asset row.
+    expect(pick("cover")).toMatchObject({
+      imageUrl: keys.cover,
+      imageBlurDataUrl: small,
+      imagePlate: "#778899",
+    });
+    expect(pick("nothing")).toMatchObject({ imageBlurDataUrl: null, imagePlate: null });
+  });
+
+  it("finds the asset of a staff-made work whose primary column holds a resolved public URL", async () => {
+    const db = createDbFromPool(shopPool);
+    const writer = createPublishedArtworkImportWriter(db);
+    const repository = createDrizzleArtworkCatalogueRepository(db);
+    const suffix = `${Date.now()}-${crypto.randomUUID()}`;
+    const artistSlug = `integration-resolved-artist-${suffix}`;
+    const small = `data:image/jpeg;base64,${"A".repeat(300)}`;
+    const keys = {
+      withStorage: `integration/${suffix}/with-storage.webp`,
+      noStorage: `integration/${suffix}/no-storage.webp`,
+    };
+    await db.insert(shopMediaAsset).values(
+      [
+        [keys.withStorage, "#0a0b0c"],
+        [keys.noStorage, "#0d0e0f"],
+      ].map(([key, dominantHex]) => ({
+        key: key as string,
+        kind: "artwork_image" as const,
+        status: "active" as const,
+        contentType: "image/webp",
+        byteSize: 1,
+        width: 10,
+        height: 10,
+        blurDataUrl: small,
+        dominantHex: dominantHex as string,
+      })),
+    );
+    const staffMade = async (name: string, key: string, resolved: string) => {
+      const work = await writer.importArtwork({
+        importKey: `integration:resolved:${suffix}:${name}`,
+        slug: `integration-resolved-${suffix}-${name}`,
+        title: `Resolved ${name}`,
+        description: null,
+        // What the staff writer stores: the resolved public URL, not the key.
+        primaryImageUrl: resolved,
+        artistSlug,
+        artistDisplayName: "Resolved Artist",
+        eligibleForEditionAllocation: false,
+      });
+      await db
+        .insert(shopArtworkImage)
+        .values({ artworkId: work.artworkId, mediaKey: key, position: 0 });
+    };
+    // With storage the column holds `storage.getPublicUrl(key)`; without, `/key`.
+    await staffMade("with-storage", keys.withStorage, `https://cdn.test/${keys.withStorage}`);
+    await staffMade("no-storage", keys.noStorage, `/${keys.noStorage}`);
+
+    const { items } = await repository.listPublicArtworks({
+      limit: 50,
+      filter: { q: "Resolved Artist", artworkType: "all", sort: "titleAsc" },
+    });
+    const bySlug = new Map(items.map((item) => [item.slug, item]));
+    expect(bySlug.get(`integration-resolved-${suffix}-with-storage`)).toMatchObject({
+      imageBlurDataUrl: small,
+      imagePlate: "#0a0b0c",
+    });
+    expect(bySlug.get(`integration-resolved-${suffix}-no-storage`)).toMatchObject({
+      imageBlurDataUrl: small,
+      imagePlate: "#0d0e0f",
+    });
   });
 });

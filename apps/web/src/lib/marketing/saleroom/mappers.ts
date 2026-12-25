@@ -14,6 +14,7 @@ import type {
   SaleLotCardVM,
   SaleOverviewVM,
 } from "@/lib/marketing/saleroom/view-models";
+import { lotImagePreview } from "@/lib/media/lot-image-preview";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
 import { formatSaleLotsLabel } from "@/lib/sale-list-row";
 import { saleVenueLabel } from "@/lib/sale-location-label";
@@ -247,6 +248,7 @@ export function mapLotToCardVM(
     lotLabel: lot.lotNumber != null ? `Lot ${lot.lotNumber}` : null,
     title: lot.title,
     imageUrl: lot.images[0] ?? null,
+    imagePreview: lotImagePreview(lot),
     imageAlt: artworkAlt({ title: lot.title, medium: lot.medium }),
     displayStyle: lotMediaTreatment(lot, opts.treatments ?? {}).style,
     estimateValue: estimate,

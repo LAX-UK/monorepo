@@ -128,6 +128,7 @@ export function LotMoreFromRail({
                         // alt: inside a card whose title link names the lot
                         alt=""
                         objectFit="contain"
+                        preview={c.preview}
                         label="Lot artwork"
                         sizes="200px"
                       />
@@ -203,6 +204,7 @@ export function LotMoreFromRail({
                           src={c.imageUrl}
                           alt={c.imageAlt}
                           objectFit="cover"
+                          preview={c.preview}
                           label="Lot artwork"
                           className="size-full"
                           imgClassName="size-full object-cover lax-card-zoom"

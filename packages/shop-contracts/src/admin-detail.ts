@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 import { OrderChannelSchema } from "./admin-list.js";
 import { FramingTaskStatusSchema } from "./framing-task-admin.js";

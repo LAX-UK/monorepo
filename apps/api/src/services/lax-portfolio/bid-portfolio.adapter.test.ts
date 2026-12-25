@@ -20,6 +20,10 @@ const ctx: BidPortfolioContext = {
   webOrigin: "https://lax.bid",
   legalName: "London Auction Xchange LTD",
   imageUrl: (key) => (key ? `https://cdn.lax.bid/${key}` : null),
+  imagePreview: (key) =>
+    key === "lots/blue-study.jpg"
+      ? { imageBlur: "data:image/jpeg;base64,AA", imagePlate: "#a1b2c3" }
+      : {},
 };
 
 const WON_LOT_ID = "11111111-1111-4111-8111-111111111111";
@@ -56,6 +60,21 @@ function entriesFor(overrides: Parameters<typeof facts>[0], owed: AmountOwedEntr
 }
 
 describe("buildBidPortfolioItems: wins", () => {
+  it("carries the picture's preview and colour when the context has them, and none otherwise", () => {
+    const [withPreview] = itemsFor({ wonLots: [wonLot()], payments: [payment()] });
+    expect(withPreview).toMatchObject({
+      imageBlur: "data:image/jpeg;base64,AA",
+      imagePlate: "#a1b2c3",
+    });
+    const [without] = itemsFor({
+      wonLots: [{ ...wonLot(), firstImageKey: "lots/other.jpg" }],
+      payments: [payment()],
+    });
+    expect(without).toBeDefined();
+    expect(without && "imageBlur" in without).toBe(false);
+    expect(without && "imagePlate" in without).toBe(false);
+  });
+
   it("splits a paid win into hammer and buyer's premium in the payment currency", () => {
     const [item] = itemsFor({ wonLots: [wonLot()], payments: [payment()] });
     expect(item).toMatchObject({

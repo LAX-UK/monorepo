@@ -33,4 +33,25 @@ describe("firstImageByArtworkId", () => {
   it("returns nothing for a work with no images", () => {
     expect(firstImageByArtworkId([], resolve).size).toBe(0);
   });
+
+  it("fills the cover's preview and colour from its asset row", () => {
+    const covers = firstImageByArtworkId(
+      [
+        {
+          artworkId: "a",
+          mediaKey: "a-1.webp",
+          blurDataUrl: "data:image/jpeg;base64,AA",
+          dominantHex: "#112233",
+        },
+        { artworkId: "b", mediaKey: "b-1.webp" },
+      ],
+      resolve,
+    );
+
+    expect(covers.get("a")).toMatchObject({
+      blurDataUrl: "data:image/jpeg;base64,AA",
+      dominantHex: "#112233",
+    });
+    expect(covers.get("b")).toMatchObject({ blurDataUrl: null, dominantHex: null });
+  });
 });

@@ -46,6 +46,10 @@ export type WorkDetailVm = {
   /** Which print this is: "No. 7 of 24 · Hand-signed". Null for a work with no edition to describe. */
   edition: string | null;
   image: string | null;
+  /** The picture's stored preview from the portfolio contract, drawn under it while it loads. */
+  imageBlur?: string;
+  /** The picture's main colour as `#rrggbb`. */
+  imagePlate?: string;
   statusLabel: string;
   statusStyle: StatusStyle;
   productLabel: string;
@@ -121,6 +125,8 @@ export function buildWorkDetail(
     artist: item.artist,
     edition: item.edition ?? null,
     image: safeImageUrl(item.image, imageOrigins),
+    ...(item.imageBlur ? { imageBlur: item.imageBlur } : {}),
+    ...(item.imagePlate ? { imagePlate: item.imagePlate } : {}),
     statusLabel: STATUS_LABELS[item.status],
     statusStyle: STATUS_STYLES[item.status],
     productLabel: PRODUCT_LABELS[item.product],

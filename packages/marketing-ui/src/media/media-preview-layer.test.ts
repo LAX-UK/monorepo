@@ -1,3 +1,4 @@
+import { listPlate } from "@auction/types";
 import { describe, expect, it } from "vitest";
 import { previewLayerStyle } from "./media-preview-layer.js";
 
@@ -75,4 +76,13 @@ describe("previewLayerStyle", () => {
     expect(previewLayerStyle(undefined, undefined)).toBeUndefined();
     expect(previewLayerStyle(undefined, "#12")).toBeUndefined();
   });
+});
+
+describe("plate colour agrees with @auction/types", () => {
+  it.each(["#a1B2c3", "#000000", "#fff", "#12345g", "red", "", " #aabbcc", "#aabbccdd", "aabbcc"])(
+    "reads %j the same as listPlate",
+    (value) => {
+      expect(plate(value) !== undefined).toBe(listPlate(value) !== null);
+    },
+  );
 });

@@ -34,6 +34,7 @@ import type {
   PublicArtworkDetail,
   PublicArtworkSummary,
 } from "@auction/shop-contracts";
+import { artworkImagePreview } from "@auction/shop-contracts/image-preview";
 import {
   ARTWORK_FAQS,
   type ArtworkBreadcrumbItem,
@@ -72,7 +73,14 @@ export type ArtworkSpecialistContactVm =
   | { kind: "ready"; viewer: ArtViewerState }
   | { kind: "unavailable" };
 
-export type ArtworkGalleryImageVm = { url: string; alt: string };
+export type ArtworkGalleryImageVm = {
+  url: string;
+  alt: string;
+  /** The picture's stored preview, drawn under it while it loads; absent when none is stored. */
+  blurDataUrl?: string;
+  /** The picture's main colour as `#rrggbb`, drawn when there is no preview. */
+  plate?: string;
+};
 
 export type ArtworkArtistVm = {
   slug: string;
@@ -319,12 +327,27 @@ function buildGalleryImages(artwork: PublicArtworkDetail): ArtworkGalleryImageVm
   const listed = (artwork.images ?? []).filter((image) => image.url);
   const pictures =
     listed.length > 0
-      ? listed.map((image) => ({ url: image.url, staffAlt: image.alt }))
+      ? listed.map((image) => ({
+          url: image.url,
+          staffAlt: image.alt,
+          ...artworkImagePreview(image),
+        }))
       : artwork.imageUrl
-        ? [{ url: artwork.imageUrl, staffAlt: null }]
+        ? [
+            {
+              url: artwork.imageUrl,
+              staffAlt: null,
+              // An older work with no gallery rows: the card's pair stands in for the picture's own.
+              ...artworkImagePreview({
+                blurDataUrl: artwork.imageBlurDataUrl,
+                dominantHex: artwork.imagePlate,
+              }),
+            },
+          ]
         : [];
-  return pictures.map(({ url, staffAlt }, i) => ({
+  return pictures.map(({ url, staffAlt, ...preview }, i) => ({
     url,
+    ...preview,
     alt: artworkAlt({
       title: artwork.title,
       artist: artwork.artistName,

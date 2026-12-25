@@ -44,7 +44,10 @@ export function plateFromRelease(
     sizes: PLATE_SIZES,
     width: plate.width,
     height: plate.height,
-    ...(plate.blurDataURL ? { blurDataURL: plate.blurDataURL } : {}),
+    // The measured preview first; the card's stored one when the measure left none.
+    ...(plate.blurDataURL || release.imageBlurDataUrl
+      ? { blurDataURL: plate.blurDataURL ?? release.imageBlurDataUrl }
+      : {}),
     field: plate.field,
     fieldDark: plate.fieldDark,
     tone: "dark",

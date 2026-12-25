@@ -12,6 +12,7 @@ import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { lotCardLineModel, lotCardShowsStatusBadge } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { toCatalogLotVM } from "@/lib/lot/to-catalog-lot-vm";
+import { lotImagePreview } from "@/lib/media/lot-image-preview";
 import { lotStatusBadgeProps } from "@/lib/presenters/lot-status-badge-props";
 import { lotPath } from "@/lib/seo/url";
 import { MarketingWorkGrid } from "@auction/marketing-ui/marketing-work-card";
@@ -73,6 +74,7 @@ function ArtistWork({
           alt=""
           label="Lot artwork"
           sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
+          {...lotImagePreview(lot)}
         />
       }
       badge={owned ? <OwnerBadge owned /> : null}

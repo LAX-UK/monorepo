@@ -33,6 +33,8 @@ export function ArtArtworkCard({ card, favoriteAuth, priority = false }: ArtArtw
           label={ART_MEDIA_LABELS.artwork}
           sizes="(min-width: 80rem) 22vw, (min-width: 48rem) 30vw, 50vw"
           priority={priority}
+          blurDataURL={card.imageBlurDataUrl}
+          plate={card.imagePlate}
           className="absolute inset-0 size-full"
           imgClassName="object-contain"
         />

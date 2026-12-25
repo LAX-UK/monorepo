@@ -1,9 +1,11 @@
+import { Type } from "@sinclair/typebox";
 import { TypeCompiler } from "@sinclair/typebox/compiler";
 import { Value } from "@sinclair/typebox/value";
 import { describe, expect, it } from "vitest";
 import {
   PublicArtworkDetailSchema,
   PublicArtworkEditionSchema,
+  PublicArtworkImageSchema,
   PublicArtworkSummarySchema,
   PublicEditionAvailabilitySchema,
 } from "./artwork-public.js";
@@ -32,6 +34,44 @@ describe("PublicArtworkSummarySchema", () => {
         availability: { totalEditions: 24, state: "available" },
       }),
     ).toBe(true);
+  });
+
+  describe("imageBlurDataUrl and imagePlate", () => {
+    const base = {
+      slug: "demo",
+      title: "Demo",
+      artistName: "Artist",
+      artistSlug: "artist",
+      imageUrl: "https://cdn.test/a.jpg",
+      saleState: "for_sale",
+      dimensions: null,
+      medium: null,
+      yearCreated: null,
+      salesChannel: "shop",
+      eligibleForEditionAllocation: true,
+      printPricePence: 12000,
+      availability: { totalEditions: 25, state: "available" },
+    };
+
+    it("are optional, so a summary from an older shop-api still parses", () => {
+      expect(check.Check(base)).toBe(true);
+    });
+
+    it("accept a preview and a #rrggbb colour, or null for either", () => {
+      expect(
+        check.Check({
+          ...base,
+          imageBlurDataUrl: "data:image/jpeg;base64,AA",
+          imagePlate: "#a1b2c3",
+        }),
+      ).toBe(true);
+      expect(check.Check({ ...base, imageBlurDataUrl: null, imagePlate: null })).toBe(true);
+    });
+
+    it("reject a colour that is not #rrggbb", () => {
+      expect(check.Check({ ...base, imagePlate: "red" })).toBe(false);
+      expect(check.Check({ ...base, imagePlate: "#ABCDEF" })).toBe(false);
+    });
   });
 
   describe("editionCardLine", () => {
@@ -149,5 +189,30 @@ describe("PublicArtworkEditionSchema", () => {
       }),
     ).toBe(false);
     expect(JSON.stringify(PublicArtworkEditionSchema)).not.toMatch(/remaining|allocation|split/i);
+  });
+});
+
+describe("PublicArtworkImageSchema dominantHex", () => {
+  const image = {
+    url: "https://cdn.test/a.jpg",
+    alt: null,
+    caption: null,
+    blurDataUrl: "data:image/jpeg;base64,AA",
+  };
+  // The image shape as it was before `dominantHex`.
+  const ImageBeforeColour = Type.Omit(PublicArtworkImageSchema, ["dominantHex"]);
+
+  it("is optional, so an image from an older shop-api still parses", () => {
+    expect(Value.Check(PublicArtworkImageSchema, image)).toBe(true);
+  });
+
+  it("accepts a #rrggbb colour or null", () => {
+    expect(Value.Check(PublicArtworkImageSchema, { ...image, dominantHex: "#a1b2c3" })).toBe(true);
+    expect(Value.Check(PublicArtworkImageSchema, { ...image, dominantHex: null })).toBe(true);
+    expect(Value.Check(PublicArtworkImageSchema, { ...image, dominantHex: "blue" })).toBe(false);
+  });
+
+  it("a newer sender's image validates against the shape from before the colour", () => {
+    expect(Value.Check(ImageBeforeColour, { ...image, dominantHex: "#a1b2c3" })).toBe(true);
   });
 });

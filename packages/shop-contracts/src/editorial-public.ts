@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { Type } from "@sinclair/typebox";
 import { PublicArtistDetailSchema, PublicArtistSummarySchema } from "./artist-public.js";
 import { PublicArtworkSummarySchema } from "./artwork-public.js";

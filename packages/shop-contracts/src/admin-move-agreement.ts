@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 import { ConsignmentPlaceSchema } from "./admin-consignor-agreement.js";
 

@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 
 /** Who is on the release alert list, for LAX Admin. */

@@ -422,7 +422,7 @@ const homeLot: HomeLotCard = {
   title: "Evening Light",
   imageAlt: "Evening Light, by A. Painter.",
   artistName: "A. Painter",
-  imageUrl: "https://example.com/4.jpg",
+  image: { src: "https://example.com/4.jpg" },
   displayStyle: "object",
   watchable: true,
   status: "scheduled",

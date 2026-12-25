@@ -34,6 +34,10 @@ their money. Each is a TypeBox schema with a matching static type, exported from
   consumer names it by its kind. A work may carry an `edition` line ("No. 7 of 24 · Hand-signed")
   that the product has written for the owner. Both are optional additions within V1: a consumer
   shows them when present and is unchanged when they are absent.
+- A work may carry `imageBlur` (its picture's stored preview, an inline image under 1 KB) and
+  `imagePlate` (its main colour as `#rrggbb`). The consumer draws them under the picture while it
+  loads, only if they pass its own check, and shows the hatched placeholder otherwise. Both are
+  optional additions within V1, so a payload from before them stays valid.
 
 ### Responses
 

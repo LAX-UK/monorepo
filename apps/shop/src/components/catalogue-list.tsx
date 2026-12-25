@@ -26,6 +26,8 @@ export function CatalogueList({ items }: CatalogueListProps) {
               alt=""
               label={SHOP_MEDIA_LABELS.artwork}
               sizes="96px"
+              blurDataURL={card.imageBlurDataUrl}
+              plate={card.imagePlate}
               className="absolute inset-0 size-full"
             />
           }

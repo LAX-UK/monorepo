@@ -37,4 +37,33 @@ describe("MediaAssetEnricher", () => {
 
     await expect(enricher.lookupByKeys(["uploads/a.jpg"])).rejects.toThrow("connection refused");
   });
+
+  it("carries each picture's main colour, and leaves out one that is not #rrggbb", async () => {
+    const record = (dominantHex: string | null) => ({
+      key: "k",
+      width: 10,
+      height: 20,
+      blurDataURL: "data:image/jpeg;base64,AA",
+      dominantHex,
+    });
+    const lookup = new Map([
+      ["a", record("#A1B2C3")],
+      ["b", record("not-a-colour")],
+      ["c", record(null)],
+    ]);
+    const enricher = new MediaAssetEnricher({ lookupByKeys: vi.fn() } as never);
+
+    const out = enricher.buildGalleryImagesWithLookup(
+      ["a", "b", "c", "d"],
+      ["u/a", "u/b", "u/c", "u/d"],
+      lookup,
+    );
+
+    expect(out?.map((image) => image.dominantHex)).toEqual([
+      "#a1b2c3",
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
 });

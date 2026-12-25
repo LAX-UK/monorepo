@@ -16,6 +16,10 @@ export type PortfolioWork = {
   artistName: string;
   /** Stored media reference of the primary image, not yet a public URL. */
   imageKey: string | null;
+  /** The stored preview of the primary image, as written; null when none is stored. */
+  imageBlurDataUrl?: string | null;
+  /** The primary image's main colour as `#rrggbb`; null until it has been read. */
+  imageDominantHex?: string | null;
   channel: PortfolioChannel;
 };
 

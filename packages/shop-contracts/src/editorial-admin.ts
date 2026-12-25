@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, type TSchema, Type } from "@sinclair/typebox";
 import { EditorialBlockListSchema, EditorialSafeHrefSchema } from "./editorial-blocks.js";
 import { EditorialPlacementSlotSchema } from "./editorial-public.js";

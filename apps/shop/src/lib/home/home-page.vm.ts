@@ -30,6 +30,7 @@ import type { LaxProductLinkVm } from "@auction/lax-ecosystem";
 import type { MarketingProductDoorVm } from "@auction/marketing-ui";
 import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
+import { artworkCardPreview } from "@auction/shop-contracts/image-preview";
 import { formatGbpPenceForDisplay } from "@auction/shop-portal/vm";
 
 /** "by {n} gallery artists" only reads as a strength from this many; below it, names read better. */
@@ -38,6 +39,9 @@ const MIN_ARTIST_COUNT_IN_LEAD = 3;
 export type HomeReleaseVm = {
   href: string;
   imageUrl: string;
+  /** The stored preview and colour of the picture, from the card; the plate falls back to them. */
+  imageBlurDataUrl?: string;
+  imagePlate?: string;
   imageAlt: string;
   /** "Flora Powers · Vessel Study · edition of 24 · £120". */
   line: string;
@@ -176,6 +180,7 @@ function buildHero(input: HomePageComposerResult, context: HomePageContext): Hom
       release: {
         href: editionHref(item.slug),
         imageUrl: context.imageSrc(item) ?? "",
+        ...artworkCardPreview(item),
         imageAlt: artworkAlt({
           title: item.title,
           artist: item.artistName,

@@ -18,6 +18,7 @@ const ctx: BidPortfolioContext = {
   webOrigin: "https://lax.bid",
   legalName: "London Auction Xchange LTD",
   imageUrl: () => null,
+  imagePreview: () => ({}),
 };
 
 const LOT = "11111111-1111-4111-8111-111111111111";

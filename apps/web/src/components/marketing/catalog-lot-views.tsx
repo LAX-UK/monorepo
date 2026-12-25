@@ -26,6 +26,7 @@ import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { lotCatalogHref } from "@/lib/marketing/catalog-links";
 import { MARKETING_CATALOG_LIST_SHELL } from "@/lib/marketing/chrome";
+import { lotImagePreview } from "@/lib/media/lot-image-preview";
 import { LOT_CARD_GRID_SLOTS } from "@/lib/media/overlay-slot-presets";
 import { lotStatusBadgeProps } from "@/lib/presenters/lot-status-badge-props";
 import { lotPath } from "@/lib/seo/url";
@@ -165,6 +166,7 @@ function CatalogLotCard({
             objectFit={fit}
             sizes={sizes}
             label="Lot artwork"
+            preview={lotImagePreview(lot)}
           />
         }
         badge={owned ? <OwnerBadge owned /> : null}
@@ -252,6 +254,7 @@ export function CatalogLotListView({
                 image={
                   <MediaImage
                     src={img}
+                    {...lotImagePreview(a)}
                     // alt: the row's title link names the lot
                     alt=""
                     label="Lot artwork"

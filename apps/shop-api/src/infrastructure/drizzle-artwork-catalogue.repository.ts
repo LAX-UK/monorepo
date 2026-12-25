@@ -53,6 +53,7 @@ import { publicArtworkVisible } from "./artwork-visibility-sql.js";
 import { inCatalogueFramingSql, inCatalogueOrientationSql } from "./catalogue-shape-framing-sql.js";
 import { FACET_SALE_STATES, orderedCounts } from "./facet-counts.js";
 import { toPublicArtworkDetail } from "./map-public-artwork.js";
+import { primaryImageAssetsByArtworkId } from "./primary-image-assets.js";
 import {
   type SelectedArtworkRow,
   editionCountsByArtworkId,
@@ -114,13 +115,14 @@ async function loadArtworkImages(
       alt: shopArtworkImage.alt,
       caption: shopArtworkImage.caption,
       blurDataUrl: shopMediaAsset.blurDataUrl,
+      dominantHex: shopMediaAsset.dominantHex,
     })
     .from(shopArtworkImage)
     .leftJoin(shopMediaAsset, eq(shopArtworkImage.mediaKey, shopMediaAsset.key))
     .where(eq(shopArtworkImage.artworkId, artworkId))
     .orderBy(asc(shopArtworkImage.position));
   return rows
-    .map((row) => {
+    .map((row): ArtworkImageReadModel | null => {
       const url = resolveMediaUrl(row.mediaKey);
       if (!url) return null;
       return {
@@ -128,6 +130,7 @@ async function loadArtworkImages(
         alt: row.alt,
         caption: row.caption,
         blurDataUrl: row.blurDataUrl,
+        dominantHex: row.dominantHex,
       };
     })
     .filter((row): row is ArtworkImageReadModel => row !== null);
@@ -470,8 +473,18 @@ export function createDrizzleArtworkCatalogueRepository(
         sourceOriginalArtworkId ? loadLinkableOriginalSlug(db, sourceOriginalArtworkId) : null,
         loadPublicEdition(db, row.artworkId),
       ]);
+      // An older work with no gallery rows has no image of its own to take a preview from: the
+      // stage gets the card's pair, from the primary picture's asset.
+      const primaryAsset =
+        images.length === 0
+          ? ((
+              await primaryImageAssetsByArtworkId(db, [
+                { artworkId: row.artworkId, primaryImageUrl: selected.primaryImageUrl },
+              ])
+            ).get(row.artworkId) ?? null)
+          : null;
       return toPublicArtworkDetail({
-        ...toArtworkCatalogueRow(selected, editionCounts, resolveMediaUrl, images),
+        ...toArtworkCatalogueRow(selected, editionCounts, resolveMediaUrl, images, primaryAsset),
         printPaper,
         printSize,
         sourceOriginalSlug,

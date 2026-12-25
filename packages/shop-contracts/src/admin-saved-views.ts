@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 
 /** Lists in LAX Admin that staff can save views for. Anything else is rejected. */

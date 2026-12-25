@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 import { EditorialSlugBodyField, EditorialVersionSchema } from "./editorial-admin.js";
 import { EditorialBlockListSchema } from "./editorial-blocks.js";

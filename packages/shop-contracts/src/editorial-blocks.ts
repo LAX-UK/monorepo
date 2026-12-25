@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { Type } from "@sinclair/typebox";
 import { TypeCompiler } from "@sinclair/typebox/compiler";
 

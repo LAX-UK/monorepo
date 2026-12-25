@@ -5,6 +5,7 @@ import type { HomeLotCard } from "@/lib/home-sections/types";
 import { lotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { lotOutcomeFields } from "@/lib/lot/lot-outcome";
+import { lotImagePreview } from "@/lib/media/lot-image-preview";
 import { lotPath } from "@/lib/seo/url";
 import { LONDON_TIME_ZONE } from "@auction/datetime";
 import { type LotMediaTreatmentIndex, lotMediaTreatment } from "@auction/domain";
@@ -36,7 +37,7 @@ export function homeLotCard(
     title: lot.title,
     artistName,
     imageAlt: artworkAlt({ title: lot.title, artist: artistName, medium: lot.medium }),
-    imageUrl: lot.images[0] ?? null,
+    image: { src: lot.images[0] ?? null, ...lotImagePreview(lot) },
     displayStyle: lotMediaTreatment(lot, treatments).style,
     // A lot run on ATG has no LAX watch: its bids, clock and alerts are on ATG.
     watchable: !isAtgRunLot(lot) && (lot.status === "active" || lot.status === "scheduled"),

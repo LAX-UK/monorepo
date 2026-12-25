@@ -1,6 +1,11 @@
 import type { CSSProperties } from "react";
 
-/** A stored colour is drawn only when it is exactly `#rrggbb`. */
+/**
+ * A stored colour is drawn only when it is exactly `#rrggbb`. The same test as `PLATE_HEX` in
+ * `@auction/types` (`listPlate`), kept as its own copy on purpose: this module ships to every
+ * page, and importing the other from here costs every route's start-up JavaScript (Home grew by
+ * 83 bytes gzipped on lax bid). `media-preview-layer.test.ts` holds the two in step.
+ */
 const PLATE_HEX = /^#[\da-f]{6}$/i;
 /** A preview is drawn only when it is an inline image. */
 const INLINE_IMAGE = /^data:image\//;

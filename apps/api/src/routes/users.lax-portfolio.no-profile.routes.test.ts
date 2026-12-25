@@ -49,6 +49,7 @@ function app(opts: { verified: boolean; context: BidUserContext | null; scopes?:
         getBuyerComplianceGateStatus: vi.fn(async () => ({ status: "clear" })),
       } as never,
       mediaUrlResolver: { resolveManyUnique: vi.fn(async () => new Map()) } as never,
+      mediaAssetEnricher: { buildGalleryImages: vi.fn(async () => undefined) } as never,
     }),
   );
   const container = {

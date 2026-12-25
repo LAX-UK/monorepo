@@ -156,6 +156,7 @@ export function createUserRouteServices(input: CreateUserRouteServicesInput): Us
       reader: input.bidPortfolioReader,
       amountsOwed,
       mediaUrlResolver: input.mediaUrlResolver,
+      mediaAssetEnricher: input.mediaAssetEnricher,
       webOrigin: input.env.WEB_ORIGIN,
       legalName: input.env.LAX_BID_LEGAL_NAME,
     }),

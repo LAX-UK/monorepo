@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { Type } from "@sinclair/typebox";
 import { PublicAvailabilityStateSchema } from "./artwork-public.js";
 

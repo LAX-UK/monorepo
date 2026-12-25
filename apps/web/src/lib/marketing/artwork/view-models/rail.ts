@@ -1,6 +1,7 @@
 import { atgLotLine } from "@/lib/catalog/atg-lot-line";
 import { formatLotEstimateRange } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
+import { type MediaPreview, lotImagePreview } from "@/lib/media/lot-image-preview";
 import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { salePath } from "@/lib/seo/url";
 import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
@@ -14,6 +15,8 @@ export type LotRailCardVM = {
   imageUrl: string | null;
   /** What the picture shows, for the quick look that enlarges it. */
   imageAlt: string;
+  /** The stored preview and main colour of the lot's first picture; absent when it has neither. */
+  preview?: MediaPreview;
   lotNumber: number | null;
   title: string;
   /** The lot's artist, or `null` when it is not known. The consignor is never shown here. */
@@ -65,6 +68,11 @@ function atgLineOf(
   return line ? { atgLine: line } : {};
 }
 
+function withPreview(lot: Pick<Lot, "imageAssets">): { preview?: MediaPreview } {
+  const preview = lotImagePreview(lot);
+  return preview.blurDataURL || preview.plate ? { preview } : {};
+}
+
 function lotToRailCard(
   lot: WithSaleZone<Lot>,
   artistName: string | null,
@@ -81,6 +89,7 @@ function lotToRailCard(
     href: resolveLotHref(lot, catalogLinkParams),
     imageUrl: lot.images[0] ?? null,
     imageAlt: artworkAlt({ title: lot.title, artist: artistName, medium: lot.medium }),
+    ...withPreview(lot),
     lotNumber: lot.lotNumber,
     title: lot.title,
     artistName,

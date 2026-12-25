@@ -1,3 +1,4 @@
+import "./contract-formats.js";
 import { type Static, Type } from "@sinclair/typebox";
 import { PRINT_PARTY_NAME_MAX_LENGTH } from "./admin-print-parties.js";
 
