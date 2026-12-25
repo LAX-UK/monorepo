@@ -15,13 +15,13 @@ import {
   MarketingCarouselNextIcon,
   MarketingCarouselPreviousIcon,
   MarketingRulerIcon,
-  ViewLargerButton,
 } from "@auction/marketing-ui";
 import {
   ArtworkViewerLazy,
   preloadArtworkViewer,
   useArtworkViewer,
 } from "@auction/marketing-ui/artwork-viewer";
+import { ViewLargerButton } from "@auction/marketing-ui/view-larger-button";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
 import { type KeyboardEvent, type PointerEvent, useMemo, useRef, useState } from "react";
