@@ -12,10 +12,10 @@ import {
   type BidCeilingTarget,
   changeBidCeilingAction,
 } from "@/lib/admin/bid-ceiling/bid-ceiling.actions";
-import { parseMoneyToMinorUnits } from "@auction/domain";
 import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { moneyFieldText } from "@/lib/forms/money-field";
 import { notify } from "@/lib/ui/notify";
+import { parseMoneyToMinorUnits } from "@auction/domain";
 import {
   Field,
   FormErrorSummary,
@@ -160,9 +160,11 @@ export function ChangeCeilingSheet({
           if (!next) reset();
         }}
         title={platform ? "Change default bid ceiling" : "Change bid ceiling"}
-        description={platform
-          ? `It is ${ceilingMoney(view.effective)} now. Changes need a reason.`
-          : `It is ${ceilingMoney(view.effective)} now. A change can only raise it, and needs a reason.`}
+        description={
+          platform
+            ? `It is ${ceilingMoney(view.effective)} now. Changes need a reason.`
+            : `It is ${ceilingMoney(view.effective)} now. A change can only raise it, and needs a reason.`
+        }
         submitLabel={CEILING_COPY.saveLabel}
         pending={pending}
         onSubmit={submit}
