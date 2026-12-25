@@ -1,4 +1,5 @@
 import type { ArtworkGalleryImageVm } from "@/lib/artwork/artwork-product-page.vm";
+import { thumbSrc } from "@/lib/media/thumb-src";
 import type { ViewerCaption, ViewerSlide } from "@auction/marketing-ui/artwork-viewer";
 
 /**
@@ -7,13 +8,17 @@ import type { ViewerCaption, ViewerSlide } from "@auction/marketing-ui/artwork-v
  * in the viewer is the same number as its place on the page, in both directions.
  */
 export function toViewerSlides(images: readonly ArtworkGalleryImageVm[]): ViewerSlide[] {
-  return images.map((image) => ({
-    kind: "image",
-    src: image.url,
-    alt: image.alt,
-    ...(image.blurDataUrl ? { blurDataURL: image.blurDataUrl } : {}),
-    ...(image.plate ? { plate: image.plate } : {}),
-  }));
+  return images.map((image) => {
+    const thumb = thumbSrc(image.url);
+    return {
+      kind: "image",
+      src: image.url,
+      alt: image.alt,
+      ...(thumb ? { thumbSrc: thumb } : {}),
+      ...(image.blurDataUrl ? { blurDataURL: image.blurDataUrl } : {}),
+      ...(image.plate ? { plate: image.plate } : {}),
+    };
+  });
 }
 
 export type ArtworkViewerCaptionInput = {
