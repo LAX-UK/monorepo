@@ -108,6 +108,7 @@ export {
   type SmoothScrollEngine,
   type SmoothScrollEngineFactory,
 } from "./motion/index.js";
+export { ViewLargerButton, type ViewLargerButtonProps } from "./view-larger-button.js";
 export { MarketingSectionHeader } from "./marketing-section-header.js";
 export {
   HANG_MAX_WORKS,

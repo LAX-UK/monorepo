@@ -2,10 +2,11 @@
 
 import { MediaImage } from "@/components/ui/media-image";
 import { MediaPlaceholder } from "@/components/ui/media-placeholder";
+import { ViewLargerButton } from "@auction/marketing-ui/view-larger-button";
 import type { NamedGalleryImage } from "@auction/types";
 import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
-import { Maximize2, ZoomIn } from "lucide-react";
+import { ZoomIn } from "lucide-react";
 import type { MouseEvent } from "react";
 
 export const NO_IMAGE_LABEL = "No image yet";
@@ -41,16 +42,18 @@ export function ViewerButton({
   zoom?: boolean;
   className?: string;
 }) {
+  const placed = cn("absolute right-4 bottom-4", className);
+  if (!zoom) return <ViewLargerButton onClick={onClick} className={placed} />;
   return (
     <Button
       size="sm"
       variant="secondary"
-      icon={zoom ? <ZoomIn aria-hidden /> : <Maximize2 aria-hidden />}
+      icon={<ZoomIn aria-hidden />}
       onClick={onClick}
       aria-haspopup="dialog"
-      className={cn("absolute right-4 bottom-4", className)}
+      className={placed}
     >
-      {zoom ? "Zoom" : "View larger"}
+      Zoom
     </Button>
   );
 }

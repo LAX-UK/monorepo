@@ -173,6 +173,8 @@ describe("product page view model", () => {
     expect(vm.year).toBe(2025);
     expect(vm.artistHref).toBe("/artists/emmett-king");
     expect(vm.metaLine).toBe("Giclée print on cotton rag · 60 × 45 cm (23.6 × 17.7 in)");
+    expect(vm.material).toBe("Giclée print on cotton rag");
+    expect(vm.sizeText).toBe("60 × 45 cm (23.6 × 17.7 in)");
   });
 
   it("words the eyebrow for an open edition and an artist's proof from the contract", () => {

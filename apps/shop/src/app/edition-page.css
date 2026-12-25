@@ -160,15 +160,18 @@
   }
 }
 
-/* The stage: the paper mat up to 72vh, with the work at about 86% of it. */
+/* The stage: the paper mat up to 72vh, with the work at about 86% of it. A band along the top is
+   kept clear for the "View larger" button, so it sits on the stage ground and never covers the work
+   or its frame: 12px gap + 44px button (its touch height; 32px on wide screens) + 8px clear. */
 .shop-page--edition .shop-gallery__stage {
+  --shop-gallery-band: 4rem;
   aspect-ratio: 1 / 1;
   max-height: 72vh;
   width: 100%;
 }
 
 .shop-page--edition .shop-gallery__mat {
-  inset: 7%;
+  inset: max(7%, var(--shop-gallery-band)) 7% 7%;
 }
 
 .shop-page--edition .shop-scale {
@@ -439,9 +442,10 @@
 }
 
 /* The frame drawn round the whole view: a moulding, then a white mount, then the print. It is an
-   illustration, so it takes no more of the stage than the plain mat does. */
+   illustration, so it takes no more of the stage than the plain mat does. It starts below the
+   stage's top band, where the "View larger" button sits. */
 .shop-page--edition .shop-gallery__mat[data-frame] {
-  inset: 3%;
+  inset: var(--shop-gallery-band) 3% 3%;
   background: #fff; /* THEME_FIXED_CONTRAST: frame and mount are physical materials */
   border: clamp(0.5rem, 2.2vw, 0.875rem) solid var(--shop-frame-natural_oak);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14), 0 0.5rem 1.25rem rgb(0 0 0 / 0.18); /* THEME_FIXED_CONTRAST: frame and mount are physical materials */

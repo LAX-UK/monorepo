@@ -1,3 +1,4 @@
+import "@auction/marketing-ui/artwork-viewer.css";
 import { ArtworkAboutWork } from "@/components/artwork/artwork-about-work";
 import { ArtworkArtistSummary } from "@/components/artwork/artwork-artist-summary";
 import { ArtworkBuyBox } from "@/components/artwork/artwork-buy-box.client";
@@ -169,7 +170,16 @@ export default async function ArtworkDetailPage({ params }: ArtworkPageProps) {
         <article className="shop-edition">
           <FramingScope framing={framing}>
             <div className="shop-edition__stage">
-              <ArtworkGallery title={vm.title} gallery={vm.gallery} />
+              <ArtworkGallery
+                title={vm.title}
+                gallery={vm.gallery}
+                caption={{
+                  artist: vm.artistName,
+                  year: vm.year,
+                  material: vm.material,
+                  size: vm.sizeText,
+                }}
+              />
             </div>
 
             <div className="shop-edition__buy">

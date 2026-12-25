@@ -9,7 +9,6 @@ test("reads the artwork, lot, gallery, viewer and work-card files", () => {
     "apps/shop/src/components/artwork/artwork-gallery.client.tsx",
     "apps/web/src/components/lot-page/lot-media/single-view.tsx",
     "apps/web/src/components/gallery/parts/filmstrip.tsx",
-    "apps/shop/src/components/artwork/artwork-image-viewer.client.tsx",
     "apps/shop/src/components/catalogue/shop-edition-card.tsx",
     "apps/art/src/components/catalogue/art-artwork-card.tsx",
     "apps/web/src/components/marketing/department/department-work-card.tsx",
