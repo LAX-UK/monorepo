@@ -6,6 +6,7 @@ export * from "./mobile.js";
 export * from "./phone/index.js";
 export * from "./onsite-location.js";
 export * from "./sale.js";
+export * from "./stale-edit.js";
 export * from "./venue.js";
 export * from "./sale-hero-presentation-policy.js";
 export * from "./sale-mode-policy.js";

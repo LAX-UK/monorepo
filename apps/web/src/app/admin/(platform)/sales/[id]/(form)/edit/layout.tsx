@@ -49,6 +49,7 @@ export default async function AdminEditSaleLayout({ params, children }: Props) {
           previewUrlByKey={page.previewUrlByKey}
           htmlFormId={CATALOG_FORM_IDS.sale}
           lots={page.lots}
+          loadedUpdatedAt={page.sale.updatedAt.toISOString()}
         />
       </FormPage>
       {children}

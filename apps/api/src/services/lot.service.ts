@@ -175,8 +175,9 @@ export class LotService implements ILotService {
     lotId: string,
     input: Partial<CreateLotInput>,
     userStaffRoles?: StaffRoles | undefined,
+    options?: { expectedUpdatedAt?: Date | undefined },
   ): Promise<Result<Lot, LotError | AuthzError>> {
-    return updateLot(this.deps, userRole, lotId, input, userStaffRoles);
+    return updateLot(this.deps, userRole, lotId, input, userStaffRoles, options);
   }
 
   updateMarketingDetails(

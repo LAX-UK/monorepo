@@ -22,6 +22,7 @@ import {
 import { actionFailureNotifyMessage } from "@/lib/ui/action-error-message";
 import { notify } from "@/lib/ui/notify";
 import type { Lot } from "@auction/types";
+import { isStaleEditCode } from "@auction/validators";
 import type { RefObject } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import type { z as zod } from "zod";
@@ -59,6 +60,10 @@ type SubmitArgs = {
   onSaveNotice: (message: string | null) => void;
   onValidationBanner?: (message: string | null, stepIndex?: number) => void;
   router: { push: (href: string) => void };
+  /** The sale's `updatedAt` as the edit page loaded it; sent so a save over someone else's change is refused. */
+  expectedUpdatedAt?: string | undefined;
+  /** The sale changed since it was loaded: the form shows the notice instead of a failed save. */
+  onStale?: (change: { currentUpdatedAt?: string | undefined }) => void;
   streamUrlGateRef?: RefObject<StreamUrlVerificationGate | null>;
   heroVideoUrlGateRef?: RefObject<StreamUrlVerificationGate | null>;
 };
@@ -129,7 +134,15 @@ export async function submitSaleForm(values: AdminSaleFormValues, args: SubmitAr
       }
     }
   }
-  const r = await adminUpdateSaleResultAction(args.saleId, api.data);
+  const r = await adminUpdateSaleResultAction(
+    args.saleId,
+    args.expectedUpdatedAt ? { ...api.data, expectedUpdatedAt: args.expectedUpdatedAt } : api.data,
+  );
+  if (!r.ok && isStaleEditCode(r.errorCode) && args.onStale) {
+    const at = r.meta?.currentUpdatedAt;
+    args.onStale({ currentUpdatedAt: typeof at === "string" ? at : undefined });
+    return;
+  }
   if (r.ok) {
     notify.success(`${values.title.trim() || "Sale"} saved`);
     args.router.push(`/admin/sales/${args.saleId}`);

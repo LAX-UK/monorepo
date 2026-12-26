@@ -73,7 +73,12 @@ export {
   type ExportStatus,
 } from "./export-types.js";
 
-export { LotError, LOT_CHANGED_MESSAGE, LOT_STATUS_CHANGED_CODE } from "./lot.error.js";
+export {
+  LotError,
+  LOT_CHANGED_MESSAGE,
+  LOT_STATUS_CHANGED_CODE,
+  staleEditError,
+} from "./lot.error.js";
 export {
   activeIdentitySubject,
   normalizeIdentityEmail,

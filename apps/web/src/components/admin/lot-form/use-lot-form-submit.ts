@@ -16,6 +16,7 @@ import {
 } from "@/lib/forms/schemas/admin-lot-form";
 import { actionFailureNotifyMessage } from "@/lib/ui/action-error-message";
 import { notify } from "@/lib/ui/notify";
+import { isStaleEditCode } from "@auction/validators";
 import type { UseFormReturn } from "react-hook-form";
 import type { z as zod } from "zod";
 
@@ -34,6 +35,10 @@ type SubmitArgs = {
   router: { push: (href: string) => void; refresh: () => void };
   /** When creating into a non-draft sale, copy and navigation reflect emergency add. */
   emergencyAddSaleStatus?: "scheduled" | "active" | null;
+  /** The lot's `updatedAt` as the edit page loaded it; sent so a save over someone else's change is refused. */
+  expectedUpdatedAt?: string | undefined;
+  /** The lot changed since it was loaded: the form shows the notice instead of a failed save. */
+  onStale?: (change: { currentUpdatedAt?: string | undefined }) => void;
 };
 
 export async function validateAllLotWizardSteps(
@@ -188,7 +193,15 @@ export async function submitLotForm(values: AdminLotFormValues, args: SubmitArgs
     reportLotFormValidationFailure(args.form, api.error.issues, args);
     return;
   }
-  const r = await adminUpdateLotResultAction(args.lotId, api.data);
+  const r = await adminUpdateLotResultAction(
+    args.lotId,
+    args.expectedUpdatedAt ? { ...api.data, expectedUpdatedAt: args.expectedUpdatedAt } : api.data,
+  );
+  if (!r.ok && isStaleEditCode(r.errorCode) && args.onStale) {
+    const at = r.meta?.currentUpdatedAt;
+    args.onStale({ currentUpdatedAt: typeof at === "string" ? at : undefined });
+    return;
+  }
   if (r.ok) {
     args.clearDraft();
     const alts = await adminUpdateLotMarketingDetailsResultAction(
