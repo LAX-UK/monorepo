@@ -6,6 +6,14 @@ import { cn } from "../lib/utils.js";
  * Tone per concern. Staff notices are tinted throughout, with a tinted edge. In the client
  * workspace information is calm (the surface with a hairline and a blue icon), while success, a
  * warning or a block keeps its tint without an edge, so the notices that ask for action stand out.
+ *
+ * `inverse` is the high-emphasis prompt on the product's call-to-action fill: `cta-bg` with
+ * `cta-on`, the same tokens as the primary call to action, so it is correct in light and dark (the
+ * `lax-notice-inverse` utility in theme.css). It is for client surfaces, where one prompt per page
+ * asks the person to finish something (lax art's "You're almost ready"). Staff pages do not use
+ * it; if one does, it renders the same solid surface (not tinted, not density-dependent), so it
+ * stays legible. The icon follows the text colour, and plain links and the focus ring inside it
+ * take the on-colour, because the page ring colour is under 3:1 on the dark fill.
  */
 const toneClass = {
   info: {
@@ -27,6 +35,11 @@ const toneClass = {
     box: "border-lax-danger/30 bg-lax-danger-bg text-lax-danger-fg in-data-[lax-density=client]:border-transparent",
     icon: "",
     Icon: CircleAlert,
+  },
+  inverse: {
+    box: "lax-notice-inverse",
+    icon: "",
+    Icon: Info,
   },
 } as const;
 

@@ -24,6 +24,11 @@ const TONES: ReadonlyArray<{ tone: NoticeTone; title: string; detail: string }> 
     title: "Payment was declined",
     detail: "Check the card details and try again.",
   },
+  {
+    tone: "inverse",
+    title: "You're almost ready",
+    detail: "Add your details to enquire about works.",
+  },
 ];
 
 export function SheetNotices() {
@@ -31,7 +36,7 @@ export function SheetNotices() {
     <KitSection
       id="client-kit-notices"
       title="Notice"
-      description="A short message above the work it concerns. Information is calm; success, warning and danger keep their tint. Announced as a status, or as an alert when the person must act."
+      description="A short message above the work it concerns. Information is calm; success, warning and danger keep their tint; inverse is the one high-emphasis prompt on the call-to-action fill. Announced as a status, or as an alert when the person must act."
     >
       {TONES.map(({ tone, title, detail }) => (
         <KitState key={tone} label={`Tone: ${tone}`}>

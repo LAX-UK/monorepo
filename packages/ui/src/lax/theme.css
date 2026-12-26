@@ -211,6 +211,21 @@
   }
 }
 
+/* The `inverse` Notice: the call-to-action fill with its on-colour (light and dark follow the
+   product's tokens). Plain links and the focus ring take the on-colour too, since the page ring
+   colour is under 3:1 on the dark fill. Kept in CSS so the Notice script carries one short name. */
+@utility lax-notice-inverse {
+  border-color: transparent;
+  background-color: var(--color-cta-bg);
+  color: var(--color-cta-on);
+  --lax-focus: var(--color-cta-on);
+  --color-ring: var(--color-cta-on);
+  & a:not([class]) {
+    color: inherit;
+    text-decoration-line: underline;
+  }
+}
+
 /* Interaction overlays, painted over whatever the base colour is, so hover, pressed and selected
    read the same on white, on a sunken row or on a tinted badge. */
 @utility lax-overlay-hover {
