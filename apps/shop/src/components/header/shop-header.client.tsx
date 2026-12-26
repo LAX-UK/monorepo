@@ -113,6 +113,7 @@ export function ShopHeaderClient({
   return (
     <MarketingHeader
       testId="shop-header"
+      tooltipProvider
       className="shop-header"
       containerClassName={cn(
         "mx-auto flex max-w-[var(--container-max,1440px)] flex-col",

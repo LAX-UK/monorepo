@@ -1,3 +1,4 @@
+import { Tooltip, TooltipContent, TooltipTrigger } from "@auction/ui/components/tooltip";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MarketingHeader } from "./marketing-header.js";
@@ -130,5 +131,38 @@ describe("MarketingHeader", () => {
       </MarketingHeader>,
     );
     expect(screen.getByTestId("drawer").textContent).toBe("closed");
+  });
+
+  describe("tooltipProvider", () => {
+    function withTooltip(tooltipProvider?: boolean) {
+      return render(
+        <MarketingHeader
+          testId="x-header"
+          containerClassName="col"
+          rowClassName="row"
+          topBar={() => null}
+          drawer={() => null}
+          {...(tooltipProvider ? { tooltipProvider } : {})}
+        >
+          {() => (
+            <Tooltip>
+              <TooltipTrigger>tip</TooltipTrigger>
+              <TooltipContent>hint</TooltipContent>
+            </Tooltip>
+          )}
+        </MarketingHeader>,
+      );
+    }
+
+    it("lets a slot use tooltips when asked", () => {
+      withTooltip(true);
+      expect(screen.getByText("tip")).toBeTruthy();
+    });
+
+    it("does not provide tooltips by default", () => {
+      const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(() => withTooltip()).toThrow(/Tooltip/);
+      spy.mockRestore();
+    });
   });
 });

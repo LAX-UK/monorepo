@@ -51,6 +51,11 @@ export type MarketingHeaderProps = {
   resetKey?: string;
   /** Called after `--header-height` changes. */
   onHeightChange?: (height: number) => void;
+  /**
+   * Wrap the header in a tooltip provider (400ms delay) for slots that show tooltips. Off by
+   * default so a product whose header has none does not carry it.
+   */
+  tooltipProvider?: boolean;
 };
 
 /**
@@ -70,6 +75,7 @@ export function MarketingHeader({
   after,
   resetKey,
   onHeightChange,
+  tooltipProvider = false,
 }: MarketingHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
@@ -100,24 +106,26 @@ export function MarketingHeader({
     headerRef,
   };
 
+  const header = (
+    <header
+      ref={attachHeader}
+      data-testid={testId}
+      data-chrome-variant={overHero ? "transparentUntilScroll" : "solid"}
+      data-at-top={atTop ? "true" : "false"}
+      data-header-tone={headerTone}
+      className={cn(className, headerChromeClassName(isTransparent, megaOpen))}
+    >
+      <div className={containerClassName}>
+        {topBar(state)}
+        <div className={rowClassName}>{children(state)}</div>
+        {drawer(state)}
+      </div>
+    </header>
+  );
+
   return (
     <>
-      <TooltipProvider delayDuration={400}>
-        <header
-          ref={attachHeader}
-          data-testid={testId}
-          data-chrome-variant={overHero ? "transparentUntilScroll" : "solid"}
-          data-at-top={atTop ? "true" : "false"}
-          data-header-tone={headerTone}
-          className={cn(className, headerChromeClassName(isTransparent, megaOpen))}
-        >
-          <div className={containerClassName}>
-            {topBar(state)}
-            <div className={rowClassName}>{children(state)}</div>
-            {drawer(state)}
-          </div>
-        </header>
-      </TooltipProvider>
+      {tooltipProvider ? <TooltipProvider delayDuration={400}>{header}</TooltipProvider> : header}
       {after?.(state)}
     </>
   );
