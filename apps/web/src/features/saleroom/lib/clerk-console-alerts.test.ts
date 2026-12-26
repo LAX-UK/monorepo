@@ -60,6 +60,29 @@ describe("buildClerkConsoleAlertDefinitions", () => {
   });
 });
 
+describe("buildClerkConsoleAlertDefinitions offline", () => {
+  const base = { paddleRosterEmpty: false, pendingTelForLot: 0, selfServiceConflict: false };
+
+  it("puts the offline notice first, so it is always among the visible alerts", () => {
+    const alerts = buildClerkConsoleAlertDefinitions({
+      ...base,
+      paddleRosterEmpty: true,
+      pendingTelForLot: 1,
+      error: "Server failed",
+      offline: true,
+    });
+    expect(alerts[0]?.key).toBe("offline");
+    expect(partitionClerkConsoleAlerts(alerts, false).visible.map((a) => a.key)).toContain(
+      "offline",
+    );
+  });
+
+  it("says nothing while the screen is connected", () => {
+    const alerts = buildClerkConsoleAlertDefinitions({ ...base, offline: false });
+    expect(alerts.some((a) => a.key === "offline")).toBe(false);
+  });
+});
+
 describe("partitionClerkConsoleAlerts", () => {
   it("caps visible alerts unless expanded", () => {
     const alerts = [

@@ -7,7 +7,11 @@ import { describe, expect, it, vi } from "vitest";
 
 const { resyncFromServer, feed } = vi.hoisted(() => ({
   resyncFromServer: vi.fn(async () => true),
-  feed: { events: [] as unknown[], status: null as string | null },
+  feed: {
+    events: [] as unknown[],
+    status: null as string | null,
+    connection: "connected" as "connected" | "reconnecting" | "disconnected",
+  },
 }));
 
 vi.mock("@/features/saleroom/components/saleroom-live-shell", () => ({
@@ -31,7 +35,7 @@ vi.mock("@/features/saleroom/components/saleroom-live-shell", () => ({
       session: {
         status: feed.status ?? initial.status,
         currentLotId: initial.currentLotId,
-        connectionStatus: "connected",
+        connectionStatus: feed.connection,
       },
       activityLog: [],
       liveFeed: feed.events,
@@ -93,9 +97,14 @@ vi.mock("@/features/saleroom/components/clerk-console/lot-on-block-panel", async
     },
   };
 });
-vi.mock("@/features/saleroom/components/clerk-console/lot-runway-panel", () => ({
-  LotRunwayPanel: () => <div data-testid="lot-runway-panel" />,
-}));
+vi.mock("@/features/saleroom/components/clerk-console/lot-runway-panel", async () => {
+  const { useClerkOffline } = await import("@/features/saleroom/lib/clerk-offline");
+  return {
+    LotRunwayPanel: () => (
+      <div data-testid="lot-runway-panel" data-offline={String(useClerkOffline())} />
+    ),
+  };
+});
 vi.mock("@/features/saleroom/components/clerk-console/telephone-lines-panel", () => ({
   TelephoneLinesPanel: () => <div data-testid="telephone-lines-panel" />,
 }));
@@ -373,5 +382,40 @@ describe("SaleroomClerkConsole phase layout", () => {
 
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(resyncFromServer).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("SaleroomClerkConsole offline", () => {
+  const renderConsole = () => (
+    <SaleroomClerkConsole
+      saleId="sale-1"
+      saleTitle="Evening sale"
+      initial={sessionSnapshot("live", "lot-1")}
+      lots={lots}
+    />
+  );
+  const runwayOffline = () => screen.getByTestId("lot-runway-panel").getAttribute("data-offline");
+
+  it("says it is offline and holds the controls while the live feed is down, then releases them", () => {
+    feed.events = [];
+    feed.status = null;
+    feed.connection = "connected";
+    const { rerender } = render(renderConsole());
+    expect(screen.queryByText(/lost its live connection/i)).toBeNull();
+    expect(runwayOffline()).toBe("false");
+
+    feed.connection = "disconnected";
+    rerender(renderConsole());
+    expect(screen.getByText(/lost its live connection/i)).toBeInTheDocument();
+    expect(runwayOffline()).toBe("true");
+
+    feed.connection = "reconnecting";
+    rerender(renderConsole());
+    expect(runwayOffline()).toBe("true");
+
+    feed.connection = "connected";
+    rerender(renderConsole());
+    expect(screen.queryByText(/lost its live connection/i)).toBeNull();
+    expect(runwayOffline()).toBe("false");
   });
 });

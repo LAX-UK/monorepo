@@ -1,5 +1,6 @@
 "use client";
 
+import { useClerkOffline } from "@/features/saleroom/lib/clerk-offline";
 import {
   ClerkRoomRecheckContext,
   settleUnknownOutcome,
@@ -39,10 +40,12 @@ export function SaleroomPendingSubmit({
   const router = useRouter();
   const recheckRoom = useContext(ClerkRoomRecheckContext);
   const toastId = useId();
+  const offline = useClerkOffline();
 
   return (
     <StaffButton
       {...buttonProps}
+      disabled={buttonProps.disabled || offline}
       loading={pending}
       onClick={() => {
         startTransition(() => {
