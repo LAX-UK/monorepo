@@ -8,19 +8,19 @@ describe("applySalesLensBadges", () => {
   it("gives every tab its count, zero included", () => {
     const items = applySalesLensBadges(lenses, {
       all: 16,
+      drafts: 2,
       upcoming: 0,
       live: 0,
-      closed: 7,
-      settled: 1,
-      setup: 2,
+      ended: 8,
+      cancelled: 1,
     });
     expect(items.map((item) => [item.id, item.badge])).toEqual([
       ["all", 16],
+      ["drafts", 2],
       ["upcoming", 0],
       ["live", 0],
-      ["closed", 7],
-      ["settled", 1],
-      ["setup", 2],
+      ["ended", 8],
+      ["cancelled", 1],
     ]);
   });
 

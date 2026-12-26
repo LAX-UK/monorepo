@@ -77,6 +77,8 @@ export default async function AdminSalesPage({
       exportFilters={model.exportFilters}
       loadFailed={loadFailed}
       filtered={model.hasListFilters}
+      settlement={query.settlement ?? null}
+      nextSaleStartsAt={salesSummary?.nextSaleStartsAt ?? null}
     />
   );
 }

@@ -13,5 +13,5 @@ export const ZERO_SALES_SUMMARY: AdminSalesListSummary = {
   avgLotsPerSale: 0,
   totalHammerValue: "0",
   atgHammerValue: "0",
-  lensCounts: { all: 0, upcoming: 0, live: 0, closed: 0, settled: 0, setup: 0 },
+  lensCounts: { all: 0, drafts: 0, upcoming: 0, live: 0, ended: 0, cancelled: 0 },
 };

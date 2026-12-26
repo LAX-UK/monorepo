@@ -10,8 +10,7 @@ vi.mock("@/lib/admin/admin-list-controllers", () => ({
   salesListController: {
     parseQuery: (sp: Record<string, string | undefined>) => ({
       q: sp.q,
-      status: sp.status,
-      lifecycle: sp.lifecycle,
+      lens: sp.lens ?? "all",
       delivery: sp.delivery,
       limit: Number(sp.limit ?? 25),
       offset: Number(sp.offset ?? 0),
@@ -42,7 +41,7 @@ describe("loadAdminSalesListPage", () => {
       completedCount: 0,
       avgLotsPerSale: 0,
       totalHammerValue: "0",
-      lensCounts: { all: 0, upcoming: 0, live: 0, closed: 0, settled: 0, setup: 0 },
+      lensCounts: { all: 0, drafts: 0, upcoming: 0, live: 0, ended: 0, cancelled: 0 },
     });
   });
 

@@ -8,13 +8,15 @@ import { StaffBulkOperations } from "@/components/admin/staff/staff-bulk-operati
 import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
 import { ExportButton } from "@/components/exports/export-button";
 import { getSaleBulkOperations } from "@/lib/admin/bulk-ops/sales";
-import type { SaleLensId } from "@/lib/admin/catalog/sales-lenses";
+import type { SaleLensId, SaleSettlementFilter } from "@/lib/admin/catalog/sales-lenses";
 import { listQueryOf } from "@/lib/admin/list-record";
 import {
   SALES_LOAD_ERROR_FILTERS_KEPT,
   SALE_DELIVERY_FILTERS,
+  SALE_SETTLEMENT_FILTER_OPTIONS,
   type SalesListSearch,
   type SalesStaffRow,
+  salesEmptyCopy,
   salesListHref,
   salesSortHref,
   salesSortState,
@@ -58,6 +60,10 @@ export type SalesStaffListProps = {
   /** The sales could not be read; the detail is in the server log, not on screen. */
   loadFailed: boolean;
   filtered: boolean;
+  /** The settlement filter in force (Ended tab, or All with a link that names it). */
+  settlement?: SaleSettlementFilter | null;
+  /** When the next sale starts, for the Live tab's empty state. */
+  nextSaleStartsAt?: string | null;
 };
 
 const COVER_LABEL = "No cover image yet";
@@ -91,6 +97,17 @@ function saleCell(row: SalesStaffRow, href: string) {
       {row.title}
     </PrimaryCell>
   );
+}
+
+/**
+ * A settlement choice as a URL patch. Settlement belongs to ended sales, so choosing one on the
+ * All tab opens the Ended tab with it; clearing it keeps the tab. A retired Closed or Settled
+ * link carries the settlement in its tab, so those params go too.
+ */
+function settlementPatch(value: string | null | undefined) {
+  return value
+    ? { settlement: value, lens: "ended", lifecycle: null, status: null }
+    : { settlement: null };
 }
 
 export function saleActionTarget(row: SalesStaffRow): SaleActionTarget {
@@ -130,8 +147,11 @@ export function SalesStaffList(props: SalesStaffListProps) {
       ),
     [props.canManageSales, rows],
   );
+  const emptyCopy = salesEmptyCopy(props.activeLens, props.nextSaleStartsAt);
   const q = typeof search.q === "string" ? search.q : "";
   const delivery = typeof search.delivery === "string" ? search.delivery : "";
+  // Settlement is a state of ended sales, so only the tabs that hold them offer it.
+  const offersSettlement = props.activeLens === "ended" || props.activeLens === "all";
 
   const columns = useMemo<DataColumn<SalesStaffRow>[]>(
     () => [
@@ -305,14 +325,33 @@ export function SalesStaffList(props: SalesStaffListProps) {
                 options: SALE_DELIVERY_FILTERS,
                 value: delivery,
               },
+              ...(offersSettlement
+                ? [
+                    {
+                      kind: "radio" as const,
+                      id: "settlement",
+                      label: "Settlement of ended sales",
+                      anyLabel: "Any",
+                      options: SALE_SETTLEMENT_FILTER_OPTIONS,
+                      value: props.settlement ?? "",
+                    },
+                  ]
+                : []),
             ]}
             onApply={(values) =>
-              navigate(salesListHref(search, { delivery: (values.delivery as string) || null }))
+              navigate(
+                salesListHref(search, {
+                  delivery: (values.delivery as string) || null,
+                  ...(offersSettlement ? settlementPatch(values.settlement as string) : {}),
+                }),
+              )
             }
           />
         }
         activeFilters={activeFilters}
-        onClearFilters={() => navigate(salesListHref(search, { q: null, delivery: null }))}
+        onClearFilters={() =>
+          navigate(salesListHref(search, { q: null, delivery: null, ...settlementPatch(null) }))
+        }
         loading={pending}
         filtered={props.filtered}
         error={
@@ -324,9 +363,19 @@ export function SalesStaffList(props: SalesStaffListProps) {
             : null
         }
         empty={{
-          title: "No sales yet",
-          description: "Create a sale to group lots for a session or a season.",
-          ...(props.canManageSales
+          title: emptyCopy.title,
+          ...(emptyCopy.description || emptyCopy.nextStartsAt
+            ? {
+                description: emptyCopy.nextStartsAt ? (
+                  <>
+                    The next sale starts <StaffDate value={emptyCopy.nextStartsAt} withTime />.
+                  </>
+                ) : (
+                  emptyCopy.description
+                ),
+              }
+            : {}),
+          ...(props.canManageSales && emptyCopy.offersNewSale
             ? {
                 action: (
                   <StaffButton asChild size="sm" variant="primary">
@@ -342,8 +391,8 @@ export function SalesStaffList(props: SalesStaffListProps) {
           data: rows,
           getRowId: (row) => row.id,
           defaultDensity: "comfortable",
-          // Added is the sort column of the setup view, so only that view shows it by default.
-          defaultHiddenColumns: props.activeLens === "setup" ? [] : ["added"],
+          // Added is the sort column of the Drafts tab, so only that tab shows it by default.
+          defaultHiddenColumns: props.activeLens === "drafts" ? [] : ["added"],
           defaultSort: salesSortState(undefined, props.activeLens),
           sort: salesSortState(
             typeof search.sort === "string" ? search.sort : undefined,

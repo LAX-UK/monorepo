@@ -11,7 +11,7 @@ describe("buildSalesListKpiTiles", () => {
         upcomingCount: 2,
         draftCount: 5,
         completedCount: 10,
-        lensCounts: { all: 20, upcoming: 2, live: 3, closed: 8, settled: 2, setup: 1 },
+        lensCounts: { all: 20, drafts: 5, upcoming: 2, live: 3, ended: 10, cancelled: 0 },
       },
       salesTrend: { currentTotal: 4, priorTotal: 2, dailyCounts: [1, 2, 3] },
       salesHammerTrend: { currentTotal: 100, priorTotal: 80, dailyCounts: [2, 3, 4] },
