@@ -9,4 +9,8 @@ describe("offeredHostedProducts", () => {
   it("offers every product where shop is run too (test)", () => {
     expect(offeredHostedProducts(["bid", "shop"])).toEqual(["bid", "shop", "art"]);
   });
+
+  it("offers every product when the setting is unset (local development)", () => {
+    expect(offeredHostedProducts(undefined)).toEqual(["bid", "shop", "art"]);
+  });
 });
