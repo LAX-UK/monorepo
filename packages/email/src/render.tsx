@@ -314,6 +314,9 @@ import ShopInvoiceIssuedEmail, {
 import ShopOrderReceiptEmail, {
   subject as shopOrderReceiptSubject,
 } from "./templates/shop-order-receipt.js";
+import ShopPayoutReducedSellerEmail, {
+  subject as shopPayoutReducedSellerSubject,
+} from "./templates/shop-payout-reduced-seller.js";
 import ShopPrintSwappedEmail, {
   subject as shopPrintSwappedSubject,
 } from "./templates/shop-print-swapped.js";
@@ -987,6 +990,10 @@ const renderers: { [T in TemplateName]: TemplateRenderer<T> } = {
   "shop-return-closed-seller": {
     subject: shopReturnClosedSellerSubject,
     component: (vars) => <ShopReturnClosedSellerEmail {...vars} />,
+  },
+  "shop-payout-reduced-seller": {
+    subject: shopPayoutReducedSellerSubject,
+    component: (vars) => <ShopPayoutReducedSellerEmail {...vars} />,
   },
 };
 

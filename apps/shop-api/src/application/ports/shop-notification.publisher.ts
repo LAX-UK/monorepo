@@ -285,4 +285,26 @@ export type ShopNotificationPublisher = {
       payout: "none" | "withheld" | "recovered";
     },
   ): Promise<void>;
+
+  /**
+   * Tells a seller that a refund review lowered their payout: what the buyer was refunded for the
+   * print and what the payout is now. Carries nothing about the buyer or the reason.
+   */
+  queuePayoutReducedSeller(
+    tx: ShopNotificationTx,
+    input: {
+      idempotencyKey: string;
+      sellerIdentitySubjectId: string;
+      artworkTitle: string;
+      /** "Edition 3", "Proof 1" or "Open edition". */
+      editionLabel: string;
+      /** The part of the refund that came off the payout. */
+      refundedPence: number;
+      /** The payout after the review; 0 when nothing will be paid. */
+      payoutNowPence: number;
+      /** "Fri 18 Dec", or null while the payout has no date. */
+      payableOn: string | null;
+      payoutUrl: string;
+    },
+  ): Promise<void>;
 };
