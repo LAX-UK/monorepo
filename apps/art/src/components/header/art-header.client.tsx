@@ -22,13 +22,12 @@ import {
   MARKETING_HEADER_CHROME,
   MarketingChromeIconButton,
   MarketingCloseIcon,
+  MarketingHeader,
   MarketingHeaderMegaNav,
   MarketingHeaderSearch,
   MarketingMenuIcon,
   MarketingTopBarSlots,
-  headerChromeClassName,
   headerChromeIconClass,
-  useHeaderChrome,
 } from "@auction/marketing-ui";
 import { MarketingThemeToggle } from "@auction/marketing-ui/theme/marketing-theme-toggle";
 import { cn } from "@auction/ui";
@@ -62,23 +61,10 @@ export function ArtHeaderClient({
   const activeKey = resolveArtNavKey(pathname);
   const megaSections = useMemo(() => buildArtMegaNavSections(headerNav), [headerNav]);
   const searchSuggestions = useMemo(() => buildArtSearchSuggestions(headerNav), [headerNav]);
-  const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const [megaOpen, setMegaOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [fieldSearchOpen, setFieldSearchOpen] = useState(false);
   const [searchRequest, setSearchRequest] = useState(0);
   const heroPresent = useArtHeroPresent();
   const overHero = artRouteMayHaveHero(pathname) && heroPresent;
-  const { isTransparent, atTop, headerTone, attachHeader } = useHeaderChrome({
-    transparent: overHero,
-    overlayOpen: menuOpen || megaOpen || searchOpen || fieldSearchOpen,
-  });
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: close the menu when the route changes
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
 
   // The bottom bar's Search tab asks for the search sheet.
   useEffect(() => {
@@ -109,101 +95,20 @@ export function ArtHeaderClient({
   );
 
   return (
-    <header
-      ref={attachHeader}
-      data-testid="art-header"
-      data-chrome-variant={overHero ? "transparentUntilScroll" : "solid"}
-      data-at-top={atTop ? "true" : "false"}
-      data-header-tone={headerTone}
-      className={cn(MARKETING_HEADER_CHROME, headerChromeClassName(isTransparent, megaOpen))}
-    >
-      <div
-        className={cn(
-          "mx-auto flex max-w-[var(--container-max,1440px)] flex-col",
-          MARKETING_PAGE_GUTTER_X,
-        )}
-      >
+    <MarketingHeader
+      testId="art-header"
+      className={MARKETING_HEADER_CHROME}
+      overHero={overHero}
+      resetKey={pathname}
+      containerClassName={cn(
+        "mx-auto flex max-w-[var(--container-max,1440px)] flex-col",
+        MARKETING_PAGE_GUTTER_X,
+      )}
+      rowClassName="flex h-14 items-center md:h-[72px]"
+      topBar={({ headerTone }) => (
         <LaxFamilyBar links={familyLinks} helpLinks={helpLinks} tone={headerTone} />
-
-        <div className="flex h-14 items-center md:h-[72px]">
-          <MarketingHeaderMegaNav
-            sections={megaSections}
-            isSectionActive={(section) => section.key === activeKey}
-            resetKey={pathname}
-            panelId="art-header-megamenu"
-            headerTone={headerTone}
-            onOpenChange={setMegaOpen}
-            logo={
-              <Link
-                href="/"
-                className={cn("min-w-[76px] shrink-0 rounded-sm", FOCUS_RING)}
-                aria-label="lax art home"
-              >
-                <ArtLockup />
-              </Link>
-            }
-            trailing={
-              <MarketingTopBarSlots
-                className="shrink-0 justify-end"
-                searchField={
-                  <MarketingHeaderSearch
-                    action="/search"
-                    recentStorageKey={RECENT_SEARCHES_KEY}
-                    suggestions={searchSuggestions}
-                    placeholder="Search artworks and artists"
-                    headerTone={headerTone}
-                    onOpenChange={setFieldSearchOpen}
-                    className="w-full"
-                  />
-                }
-                searchIcon={
-                  <MarketingHeaderSearch
-                    action="/search"
-                    recentStorageKey={RECENT_SEARCHES_KEY}
-                    suggestions={searchSuggestions}
-                    placeholder="Search artworks and artists"
-                    headerTone={headerTone}
-                    compactBelowDesktop
-                    iconOnly
-                    openRequest={searchRequest}
-                    onOpenChange={setSearchOpen}
-                  />
-                }
-                productAction={
-                  <div className="flex items-center gap-1">
-                    <div className="hidden lg:flex">
-                      <MarketingThemeToggle headerTone={headerTone} />
-                    </div>
-                    <ArtHeaderFavoritesLink headerTone={headerTone} />
-                  </div>
-                }
-                account={
-                  <ArtAccountEntry
-                    account={account}
-                    settled={accountSettled}
-                    productLinks={productLinks}
-                    pathname={pathname}
-                    headerTone={headerTone}
-                    replyDot={replyDot}
-                  />
-                }
-                menuButton={
-                  <MarketingChromeIconButton
-                    ref={menuButtonRef}
-                    label={menuOpen ? "Close menu" : "Open menu"}
-                    className={cn("lg:hidden", headerChromeIconClass(headerTone))}
-                    aria-haspopup="dialog"
-                    aria-expanded={menuOpen}
-                    onClick={() => setMenuOpen((open) => !open)}
-                  >
-                    {menuOpen ? <MarketingCloseIcon /> : <MarketingMenuIcon />}
-                  </MarketingChromeIconButton>
-                }
-              />
-            }
-          />
-        </div>
-
+      )}
+      drawer={({ menuOpen, setMenuOpen }) => (
         <ArtPhoneMenu
           open={menuOpen}
           onOpenChange={setMenuOpen}
@@ -212,7 +117,86 @@ export function ArtHeaderClient({
           familyLinks={familyLinks}
           returnFocusRef={menuButtonRef}
         />
-      </div>
-    </header>
+      )}
+    >
+      {({ headerTone, menuOpen, setMenuOpen, setMegaOpen, setSearchOpen }) => (
+        <MarketingHeaderMegaNav
+          sections={megaSections}
+          isSectionActive={(section) => section.key === activeKey}
+          resetKey={pathname}
+          panelId="art-header-megamenu"
+          headerTone={headerTone}
+          onOpenChange={setMegaOpen}
+          logo={
+            <Link
+              href="/"
+              className={cn("min-w-[76px] shrink-0 rounded-sm", FOCUS_RING)}
+              aria-label="lax art home"
+            >
+              <ArtLockup />
+            </Link>
+          }
+          trailing={
+            <MarketingTopBarSlots
+              className="shrink-0 justify-end"
+              searchField={
+                <MarketingHeaderSearch
+                  action="/search"
+                  recentStorageKey={RECENT_SEARCHES_KEY}
+                  suggestions={searchSuggestions}
+                  placeholder="Search artworks and artists"
+                  headerTone={headerTone}
+                  onOpenChange={setSearchOpen}
+                  className="w-full"
+                />
+              }
+              searchIcon={
+                <MarketingHeaderSearch
+                  action="/search"
+                  recentStorageKey={RECENT_SEARCHES_KEY}
+                  suggestions={searchSuggestions}
+                  placeholder="Search artworks and artists"
+                  headerTone={headerTone}
+                  compactBelowDesktop
+                  iconOnly
+                  openRequest={searchRequest}
+                  onOpenChange={setSearchOpen}
+                />
+              }
+              productAction={
+                <div className="flex items-center gap-1">
+                  <div className="hidden lg:flex">
+                    <MarketingThemeToggle headerTone={headerTone} />
+                  </div>
+                  <ArtHeaderFavoritesLink headerTone={headerTone} />
+                </div>
+              }
+              account={
+                <ArtAccountEntry
+                  account={account}
+                  settled={accountSettled}
+                  productLinks={productLinks}
+                  pathname={pathname}
+                  headerTone={headerTone}
+                  replyDot={replyDot}
+                />
+              }
+              menuButton={
+                <MarketingChromeIconButton
+                  ref={menuButtonRef}
+                  label={menuOpen ? "Close menu" : "Open menu"}
+                  className={cn("lg:hidden", headerChromeIconClass(headerTone))}
+                  aria-haspopup="dialog"
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen((open) => !open)}
+                >
+                  {menuOpen ? <MarketingCloseIcon /> : <MarketingMenuIcon />}
+                </MarketingChromeIconButton>
+              }
+            />
+          }
+        />
+      )}
+    </MarketingHeader>
   );
 }
