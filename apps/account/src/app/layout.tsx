@@ -10,8 +10,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: productTitleTemplate("account"),
-  description:
-    "One lax account for every lax product. Manage your details, password and two-step verification.",
+  description: "Manage your lax account: your details, password and two-step verification.",
   icons: laxFaviconMetadataIcons(),
   robots: { index: false, follow: false },
 };
