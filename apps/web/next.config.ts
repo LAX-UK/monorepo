@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveSentryOrg } from "@auction/observability";
+import { keepNextLinkPassable } from "@auction/observability/next-link";
 import { optimizedPackageImports } from "@auction/observability/next-package-imports";
 import { addSizeBuildDeterminism } from "@auction/observability/next-size-build";
 import { staffKitPageExtensions } from "@auction/observability/next-staff-kit";
@@ -153,6 +154,7 @@ const nextConfig: NextConfig = {
   webpack(config, { isServer, dev }) {
     // CI size-measurement builds only: settles webpack ties in a fixed order (see the plugin).
     addSizeBuildDeterminism(config, { isServer, dev });
+    keepNextLinkPassable(config, { isServer });
     if (!isServer && !dev) {
       lowerSharedChunkSize(config);
       addShellRoutesChunk(config);

@@ -40,7 +40,7 @@ describe("setPageCoverAction", () => {
   it("refreshes the screen, the public page and the cover tag after a save", async () => {
     fetcher.mockResolvedValue(reply(200, { data: {} }));
     expect(await setPageCoverAction("about", body)).toEqual({ ok: true });
-    expect(cache.tag).toHaveBeenCalledWith("page-covers");
+    expect(cache.tag).toHaveBeenCalledWith("page-covers", { expire: 0 });
     expect(cache.path).toHaveBeenCalledWith("/admin/settings/page-pictures");
     expect(cache.path).toHaveBeenCalledWith("/about");
   });
@@ -79,7 +79,7 @@ describe("clearPageCoverAction", () => {
     fetcher.mockResolvedValue(reply(204));
     expect(await clearPageCoverAction("private_sales")).toEqual({ ok: true });
     expect(cache.path).toHaveBeenCalledWith("/sell/private-sales");
-    expect(cache.tag).toHaveBeenCalledWith("page-covers");
+    expect(cache.tag).toHaveBeenCalledWith("page-covers", { expire: 0 });
   });
 
   it("keeps the picture and says so when the removal fails", async () => {

@@ -3,7 +3,10 @@ import { revalidateTag } from "next/cache";
 
 export type ShopCacheRevalidator = { revalidateTag(tag: string): void };
 
-const nextCache: ShopCacheRevalidator = { revalidateTag };
+// Next 16 needs a profile; `expire: 0` keeps the immediate expiry `revalidateTag(tag)` had in 15.
+const nextCache: ShopCacheRevalidator = {
+  revalidateTag: (tag) => revalidateTag(tag, { expire: 0 }),
+};
 
 /** The one place lax shop drops cached catalogue reads after a write. */
 export function revalidateShopCache(

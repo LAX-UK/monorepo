@@ -76,7 +76,7 @@ pnpm turbo run build --filter='@auction/shop-admin^...' >"$LOG_DIR/build-shop-ad
 lsof -ti "tcp:$ADMIN_PORT" -sTCP:LISTEN | xargs kill 2>/dev/null || true
 nohup bash -c "
   cd \"$ROOT/apps/shop-admin\"
-  exec pnpm exec next dev --port $ADMIN_PORT
+  exec pnpm exec next dev --port $ADMIN_PORT --webpack
 " >"$LOG_DIR/dev-shop-admin.log" 2>&1 &
 echo $! >"$LOG_DIR/dev-shop-admin.pid"
 echo "Logs: $LOG_DIR/dev-shop-admin.log"

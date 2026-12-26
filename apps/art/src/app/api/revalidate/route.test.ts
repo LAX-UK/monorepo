@@ -72,7 +72,7 @@ describe("POST /api/revalidate", () => {
     expect(response.status).toBe(204);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(cache.revalidateTag).toHaveBeenCalledTimes(1);
-    expect(cache.revalidateTag).toHaveBeenCalledWith("art:editorial");
+    expect(cache.revalidateTag).toHaveBeenCalledWith("art:editorial", { expire: 0 });
     expect(cache.revalidatePath).not.toHaveBeenCalled();
   });
 
@@ -82,7 +82,10 @@ describe("POST /api/revalidate", () => {
       { "x-revalidate-secret": SECRET },
     );
     expect(response.status).toBe(204);
-    expect(cache.revalidateTag.mock.calls).toEqual([["art:editorial"], ["art:home"]]);
+    expect(cache.revalidateTag.mock.calls).toEqual([
+      ["art:editorial", { expire: 0 }],
+      ["art:home", { expire: 0 }],
+    ]);
     expect(cache.revalidatePath.mock.calls).toEqual([["/prerendered/home", "page"]]);
   });
 

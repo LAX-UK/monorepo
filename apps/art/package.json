@@ -5,8 +5,8 @@
   "description": "lax.art gallery storefront",
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3050",
-    "build": "next build && node scripts/drop-build-time-html.mjs",
+    "dev": "next dev --port 3050 --webpack",
+    "build": "next build --webpack && node scripts/drop-build-time-html.mjs",
     "start": "next start --port 3050",
     "lint": "biome check .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -31,7 +31,7 @@
     "@sinclair/typebox": "^0.34.41",
     "@stripe/connect-js": "^3.3.31",
     "@stripe/react-connect-js": "^3.3.31",
-    "next": "15.5.29",
+    "next": "16.5.3",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "zod": "^3.24.1"

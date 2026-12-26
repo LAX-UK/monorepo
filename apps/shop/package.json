@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "node ./scripts/run-shop-next-dev.mjs",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start --port 3020",
     "lint": "biome check .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -30,7 +30,7 @@
     "@auction/ui": "workspace:*",
     "@sentry/nextjs": "10.51.0",
     "zod": "^3.24.1",
-    "next": "15.5.29",
+    "next": "16.5.3",
     "server-only": "^0.0.1",
     "sharp": "^0.35.5",
     "react": "^19.1.1",

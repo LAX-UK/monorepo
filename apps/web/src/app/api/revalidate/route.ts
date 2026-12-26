@@ -47,6 +47,6 @@ export async function POST(request: NextRequest) {
   const tags = parseRevalidateTags(body);
   if (!tags) return respond(400, "invalid_tags");
 
-  for (const tag of tags) revalidateTag(tag);
+  for (const tag of tags) revalidateTag(tag, { expire: 0 });
   return respond(204);
 }
