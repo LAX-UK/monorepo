@@ -85,6 +85,7 @@ import type { createRejectSaleAuthorityRequestHandler } from "./infrastructure/h
 import type { createRequestRefundHandler } from "./infrastructure/handlers/admin/request-refund.handler.js";
 import type { createRetryCheckoutCleanupHandler } from "./infrastructure/handlers/admin/retry-checkout-cleanup.handler.js";
 import type { createRetryRefundHandler } from "./infrastructure/handlers/admin/retry-refund.handler.js";
+import type { createReviewPayoutRefundHandler } from "./infrastructure/handlers/admin/review-payout-refund.handler.js";
 import type { createUpdateFramingTaskHandler } from "./infrastructure/handlers/admin/update-framing-task.handler.js";
 import type { createUpdateFulfilmentHandler } from "./infrastructure/handlers/admin/update-fulfilment.handler.js";
 import type { AdminIdempotency } from "./infrastructure/idempotent-admin-command.js";
@@ -173,6 +174,7 @@ export type AdminRoutesDeps = {
   markRefundReplaced: ReturnType<typeof createMarkRefundReplacedHandler>;
   advanceReturn: ReturnType<typeof createAdvanceReturnHandler>;
   markPayoutPaid: ReturnType<typeof createMarkPayoutPaidHandler>;
+  reviewPayoutRefund: ReturnType<typeof createReviewPayoutRefundHandler>;
   saleFees: {
     approveFee(
       command: ApproveSaleFeeCommand,

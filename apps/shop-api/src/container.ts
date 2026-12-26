@@ -237,6 +237,7 @@ import { createRejectSaleAuthorityRequestHandler } from "./infrastructure/handle
 import { createRequestRefundHandler } from "./infrastructure/handlers/admin/request-refund.handler.js";
 import { createRetryCheckoutCleanupHandler } from "./infrastructure/handlers/admin/retry-checkout-cleanup.handler.js";
 import { createRetryRefundHandler } from "./infrastructure/handlers/admin/retry-refund.handler.js";
+import { createReviewPayoutRefundHandler } from "./infrastructure/handlers/admin/review-payout-refund.handler.js";
 import { createUpdateFramingTaskHandler } from "./infrastructure/handlers/admin/update-framing-task.handler.js";
 import { createUpdateFulfilmentHandler } from "./infrastructure/handlers/admin/update-fulfilment.handler.js";
 import { createSyncConnectAccountHandler } from "./infrastructure/handlers/webhooks/sync-connect-account.handler.js";
@@ -523,6 +524,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
   const markRefundReplaced = createMarkRefundReplacedHandler({ uow: shopUow });
   const advanceReturn = createAdvanceReturnHandler({ uow: shopUow });
   const markPayoutPaid = createMarkPayoutPaidHandler({ uow: shopUow });
+  const reviewPayoutRefund = createReviewPayoutRefundHandler({ uow: shopUow });
   const updateFulfilment = createUpdateFulfilmentHandler({
     uow: shopUow,
     storefrontUrl: env.SHOP_STOREFRONT_URL,
@@ -984,6 +986,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
         markRefundReplaced,
         advanceReturn,
         markPayoutPaid,
+        reviewPayoutRefund,
         saleFees,
         stockHolds,
         createStockHold,

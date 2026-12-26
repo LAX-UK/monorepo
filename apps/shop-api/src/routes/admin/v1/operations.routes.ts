@@ -11,6 +11,9 @@ import {
   FULFILMENT_TRACKING_NUMBER_PATTERN,
   PAYOUT_PAID_REFERENCE_MAX_LENGTH,
   REFUND_REPLACED_NOTE_MAX_LENGTH,
+  type RefundReviewBody,
+  RefundReviewBodySchema,
+  RefundReviewResultSchema,
   SETTLED_OUTSIDE_REASON_MAX_LENGTH,
   SETTLED_OUTSIDE_REFERENCE_MAX_LENGTH,
   ShopApiErrorBodySchema,
@@ -97,6 +100,8 @@ const MarkPayoutPaidBodySchema = Type.Object({
   payoutId: Type.String({ format: "uuid" }),
   paidReference: Type.String({ minLength: 1, maxLength: PAYOUT_PAID_REFERENCE_MAX_LENGTH }),
 });
+
+const PayoutParamsSchema = Type.Object({ id: Type.String({ format: "uuid" }) });
 
 const CancelAfterPossessionBodySchema = Type.Object({
   orderLineId: Type.String({ format: "uuid" }),
@@ -499,6 +504,42 @@ export async function registerAdminOperationsRoutes(app: FastifyInstance, deps: 
         idempotencyKey,
       });
       return { id: result.payoutId, status: result.status };
+    },
+  );
+
+  // Finance confirms how a refund is shared between the artist and LAX, which releases the
+  // refund hold on the payout. Under /payouts, so it needs a recent sign-in like mark-paid.
+  app.post(
+    "/payouts/:id/refund-review",
+    {
+      schema: {
+        tags: ["shop-admin"],
+        params: PayoutParamsSchema,
+        body: RefundReviewBodySchema,
+        response: {
+          200: RefundReviewResultSchema,
+          400: ShopApiErrorBodySchema,
+          403: ShopApiErrorBodySchema,
+          404: ShopApiErrorBodySchema,
+          409: ShopApiErrorBodySchema,
+        },
+      },
+    },
+    async (request) => {
+      requireShopStaffCapability(request, "payout.mark_paid");
+      requireRecentAuthentication(request, deps.stepUpMaxAuthAgeSeconds);
+      const subject = requireShopAdminSubject(request);
+      const { id } = request.params as { id: string };
+      const body = request.body as RefundReviewBody;
+      const idempotencyKey = requireIdempotencyKey(request);
+      return deps.reviewPayoutRefund({
+        payoutId: id,
+        payoutVersion: body.payoutVersion,
+        adjustments: body.adjustments,
+        ...(body.note !== undefined ? { note: body.note } : {}),
+        actorSubjectId: subject,
+        idempotencyKey,
+      });
     },
   );
 }
