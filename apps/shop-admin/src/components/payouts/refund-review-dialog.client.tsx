@@ -1,5 +1,6 @@
 "use client";
 
+import { keepStepUpDraft, takeStepUpDraft } from "@/components/step-up-reauth.client";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import type { AdminMutationResult } from "@/server/application/admin-mutation-result";
 import {
@@ -15,6 +16,7 @@ import {
   type ReviewAdjustment,
   type ReviewDraft,
   SPLIT_FIELDS,
+  type SavedReview,
   type SplitField,
   addsUpLine,
   carryDraft,
@@ -24,16 +26,21 @@ import {
   errorSummary,
   hasErrors,
   initialDraft,
+  parseSavedReview,
   refundHeading,
   refundStatusLabel,
   refundsToReview,
+  restoreReview,
+  reviewDraftKey,
   reviewMode,
   reviewNotices,
   reviewOutcome,
   reviewRequest,
+  reviewReturnSearch,
   reviewSummary,
   reviewToast,
   reviewedBy,
+  saveReview,
   shareLine,
   showsErrorSummary,
   splitBlockId,
@@ -42,6 +49,7 @@ import {
   waitingReason,
   waitsForSplit,
 } from "@/server/domain/payout-refund-review.vm";
+import { payoutsList } from "@/server/domain/sales-lists.vm";
 import {
   type AdminPayoutRefundReview,
   REFUND_REVIEW_NOTE_MAX_LENGTH,
@@ -57,14 +65,13 @@ import {
   Skeleton,
   StaffButton,
   StaffDialog,
+  StaffFormDialog,
   TextArea,
   formatStaffMoney,
   toast,
 } from "@auction/staff-ui";
 import { Check } from "@auction/staff-ui/icons";
 import { useCallback, useEffect, useRef, useState } from "react";
-
-const FORM_ID = "refund-review-form";
 
 type Loaded =
   | { status: "loading" }
@@ -95,7 +102,6 @@ export function RefundReviewDialog({
   onReviewed?: () => void;
   canReview: boolean;
 }) {
-  const action = useAdminAction();
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
   const [draft, setDraft] = useState<ReviewDraft>({ splits: {}, note: "" });
   const [failedSubmits, setFailedSubmits] = useState(0);
@@ -104,6 +110,23 @@ export function RefundReviewDialog({
   // The server's own words, for a refusal nothing else on the screen says.
   const [showFailure, setShowFailure] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Signing in again leaves the page: the split, the reason and the versions it was typed against
+  // are kept for the return, and put back for the person to check. They are never sent by
+  // themselves, and the way back reopens this dialog on the same payout.
+  const action = useAdminAction({
+    keepDraft: () => {
+      if (loaded.status !== "ready") return;
+      keepStepUpDraft(reviewDraftKey(payoutId), saveReview(payoutId, loaded.review, draft));
+    },
+    returnSearch: () =>
+      reviewReturnSearch(window.location.search, payoutId, payoutsList.config.panelParam),
+  });
+  // Read once: a kept review comes back for this payout only, and only the first time it opens.
+  const kept = useRef<SavedReview | null | undefined>(undefined);
+  const forgetKept = useCallback(() => {
+    kept.current = null;
+    takeStepUpDraft(reviewDraftKey(payoutId));
+  }, [payoutId]);
 
   /**
    * Reads the payout. After a conflict `keep` holds what was on screen: the figures refresh in
@@ -112,6 +135,9 @@ export function RefundReviewDialog({
   const load = useCallback(
     async (keep?: { review: AdminPayoutRefundReview; draft: ReviewDraft }) => {
       if (!keep) setLoaded({ status: "loading" });
+      if (!keep && kept.current === undefined) {
+        kept.current = parseSavedReview(takeStepUpDraft(reviewDraftKey(payoutId)));
+      }
       let result: Awaited<ReturnType<typeof loadPayoutRefundReview>>;
       try {
         result = await loadPayoutRefundReview(payoutId);
@@ -123,7 +149,17 @@ export function RefundReviewDialog({
         return;
       }
       setLoaded({ status: "ready", review: result.data });
-      setDraft(keep ? carryDraft(keep.review, result.data, keep.draft) : initialDraft(result.data));
+      // Back from signing in again: the typed split returns when the figures are the ones it was
+      // typed against; when they moved, what still applies stays and the notice says so.
+      const restored = keep ? null : restoreReview(kept.current ?? null, payoutId, result.data);
+      if (restored?.changed) setChanged(true);
+      setDraft(
+        restored
+          ? restored.draft
+          : keep
+            ? carryDraft(keep.review, result.data, keep.draft)
+            : initialDraft(result.data),
+      );
       setFailedSubmits(0);
     },
     [payoutId],
@@ -181,6 +217,7 @@ export function RefundReviewDialog({
       "review this refund",
     );
     if (ok) {
+      forgetKept();
       onReviewed?.();
       onOpenChange(false);
       return;
@@ -203,7 +240,10 @@ export function RefundReviewDialog({
   }
 
   const dialogOpenChange = (next: boolean) => {
-    if (!next) setChanged(false);
+    if (!next) {
+      setChanged(false);
+      forgetKept();
+    }
     onOpenChange(next);
   };
 
@@ -222,9 +262,48 @@ export function RefundReviewDialog({
     </StaffButton>
   );
 
-  // One dialog for every state, so it never closes and reopens as the payout loads.
+  // One dialog for every state, so it never closes and reopens as the payout loads: a reviewer's
+  // is the form dialog throughout, a read-only role's the plain one.
   if (!review || !mode) {
     const failed = loaded.status === "failed";
+    const loading = (
+      <>
+        {changed ? <ChangedNotice /> : null}
+        {failed ? (
+          <Notice
+            tone="danger"
+            alert
+            title={REVIEW_LOAD_FAILED}
+            actions={
+              <StaffButton size="sm" variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
+                Try again
+              </StaffButton>
+            }
+          />
+        ) : (
+          <ReviewSkeleton />
+        )}
+      </>
+    );
+    if (canReview) {
+      return (
+        <>
+          <StaffFormDialog
+            open={open}
+            onOpenChange={guardedOpenChange}
+            title={REFUND_REVIEW_DIALOG_TITLE}
+            size="md"
+            submitLabel="Confirm and release"
+            pending={action.pending}
+            submitDisabled
+            onSubmit={() => undefined}
+          >
+            {loading}
+          </StaffFormDialog>
+          {action.stepUpDialog}
+        </>
+      );
+    }
     return (
       <>
         <StaffDialog
@@ -241,27 +320,7 @@ export function RefundReviewDialog({
             </>
           }
         >
-          <div className="flex flex-col gap-4">
-            {changed ? <ChangedNotice /> : null}
-            {failed ? (
-              <Notice
-                tone="danger"
-                alert
-                title={REVIEW_LOAD_FAILED}
-                actions={
-                  <StaffButton
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => setAttempt((n) => n + 1)}
-                  >
-                    Try again
-                  </StaffButton>
-                }
-              />
-            ) : (
-              <ReviewSkeleton />
-            )}
-          </div>
+          <div className="flex flex-col gap-4">{loading}</div>
         </StaffDialog>
         {action.stepUpDialog}
       </>
@@ -338,164 +397,144 @@ export function RefundReviewDialog({
 
   return (
     <>
-      <StaffDialog
+      <StaffFormDialog
         open={open}
         onOpenChange={guardedOpenChange}
         title={REFUND_REVIEW_DIALOG_TITLE}
         size="md"
-        footer={
-          <>
-            {cancel}
-            <StaffButton
-              type="submit"
-              form={FORM_ID}
-              variant="primary"
-              loading={action.pending}
-              {...(submitDisabled && waiting ? { disabledReason: waiting } : {})}
-            >
-              {confirmLabel(review, outcome)}
-            </StaffButton>
-          </>
-        }
+        submitLabel={confirmLabel(review, outcome)}
+        pending={action.pending}
+        submitDisabled={submitDisabled}
+        {...(submitDisabled && waiting ? { submitDisabledReason: waiting } : {})}
+        onSubmit={() => void submit()}
       >
-        <form
-          id={FORM_ID}
-          noValidate
-          aria-label={REFUND_REVIEW_DIALOG_TITLE}
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!action.pending && !submitDisabled) void submit();
-          }}
-        >
-          <FormErrorSummary errors={summary} focusKey={failedSubmits} />
-          {changed ? <ChangedNotice /> : null}
-          {refused ? <Notice tone="danger" alert title={REVIEW_PERMISSION_REFUSED} /> : null}
-          {notices.map((notice) => (
-            <Notice key={notice.title} tone={notice.tone} title={notice.title} />
-          ))}
-          {showFailure && !action.pending ? action.error : null}
-          {facts}
-          {refundsToReview(review).map((adjustment) => {
-            const split = draft.splits[adjustment.adjustmentId] ?? defaultDraft(adjustment);
-            const line = addsUpLine(adjustment, split);
-            const blockError = shown.split[adjustment.adjustmentId];
-            const itemError = shown.item[adjustment.adjustmentId];
-            const note = shareLine(adjustment);
-            const blockId = splitBlockId(adjustment.adjustmentId);
-            const addsUpId = `${blockId}-adds-up`;
-            const hintId = `${blockId}-hint`;
-            return (
-              <fieldset
-                key={adjustment.adjustmentId}
-                id={blockId}
-                aria-labelledby={`${blockId}-heading`}
-                className="flex flex-col gap-3"
-              >
-                <h3 id={`${blockId}-heading`} className="text-staff-sm font-semibold text-staff-fg">
-                  {refundHeading(adjustment)}
-                </h3>
-                {note ? <p className="text-staff-sm text-staff-muted">{note}</p> : null}
-                {adjustment.defaultSplit === null ? (
-                  <p id={hintId} className="text-staff-sm text-staff-muted">
-                    {NOT_STATED_HINT}
-                  </p>
-                ) : null}
-                {adjustment.reopenedReason === "refund_reversed" ? (
-                  <p className="text-staff-sm text-staff-muted">
-                    The buyer's bank sent this refund back. Usually nothing comes off the artist.
-                  </p>
-                ) : null}
-                {SPLIT_FIELDS.map(({ field, label }) => {
-                  const fieldId = splitFieldId(adjustment.adjustmentId, field);
-                  const own = field === "artistPence" ? itemError : undefined;
-                  // The field's own error, then the block's, then the running total and the hint.
-                  const describedBy = [
-                    own ? `${fieldId}-error` : null,
-                    blockError ? `${blockId}-error` : null,
-                    addsUpId,
-                    adjustment.defaultSplit === null ? hintId : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" ");
-                  return (
-                    <Field key={field} label={label} id={fieldId} error={own}>
-                      <MoneyInput
-                        value={split[field]}
-                        readOnly={action.pending}
-                        invalid={Boolean(own || blockError)}
-                        aria-describedby={describedBy}
-                        onValueChange={(pence) => setSplit(adjustment.adjustmentId, field, pence)}
-                      />
-                    </Field>
-                  );
-                })}
-                <p
-                  id={addsUpId}
-                  className={
-                    line.matches
-                      ? "flex items-center gap-1.5 text-staff-sm text-staff-muted"
-                      : "flex items-center gap-1.5 text-staff-sm text-staff-fg"
-                  }
-                  aria-live="polite"
-                >
-                  {line.text}
-                  {line.matches ? <Check aria-hidden className="size-4" /> : null}
-                  <span className="sr-only">{line.matches ? "(matches)" : "(does not match)"}</span>
+        <FormErrorSummary errors={summary} focusKey={failedSubmits} />
+        {changed ? <ChangedNotice /> : null}
+        {refused ? <Notice tone="danger" alert title={REVIEW_PERMISSION_REFUSED} /> : null}
+        {notices.map((notice) => (
+          <Notice key={notice.title} tone={notice.tone} title={notice.title} />
+        ))}
+        {showFailure && !action.pending ? action.error : null}
+        {facts}
+        {refundsToReview(review).map((adjustment) => {
+          const split = draft.splits[adjustment.adjustmentId] ?? defaultDraft(adjustment);
+          const line = addsUpLine(adjustment, split);
+          const blockError = shown.split[adjustment.adjustmentId];
+          const itemError = shown.item[adjustment.adjustmentId];
+          const note = shareLine(adjustment);
+          const blockId = splitBlockId(adjustment.adjustmentId);
+          const addsUpId = `${blockId}-adds-up`;
+          const hintId = `${blockId}-hint`;
+          return (
+            <fieldset
+              key={adjustment.adjustmentId}
+              id={blockId}
+              aria-labelledby={`${blockId}-heading`}
+              className="flex flex-col gap-3"
+            >
+              <h3 id={`${blockId}-heading`} className="text-staff-sm font-semibold text-staff-fg">
+                {refundHeading(adjustment)}
+              </h3>
+              {note ? <p className="text-staff-sm text-staff-muted">{note}</p> : null}
+              {adjustment.defaultSplit === null ? (
+                <p id={hintId} className="text-staff-sm text-staff-muted">
+                  {NOT_STATED_HINT}
                 </p>
-                {blockError ? (
-                  <FieldError id={`${blockId}-error`} announce>
-                    {blockError}
-                  </FieldError>
-                ) : null}
-              </fieldset>
-            );
-          })}
-          {isChanged ? (
-            <div className="flex flex-col gap-2">
-              <Field
-                label="Reason for the change"
-                description="Kept with the payout and shown on the order's timeline."
-                id={NOTE_FIELD_ID}
-                error={shown.note ?? undefined}
+              ) : null}
+              {adjustment.reopenedReason === "refund_reversed" ? (
+                <p className="text-staff-sm text-staff-muted">
+                  The buyer's bank sent this refund back. Usually nothing comes off the artist.
+                </p>
+              ) : null}
+              {SPLIT_FIELDS.map(({ field, label }) => {
+                const fieldId = splitFieldId(adjustment.adjustmentId, field);
+                const own = field === "artistPence" ? itemError : undefined;
+                // The field's own error, then the block's, then the running total and the hint.
+                const describedBy = [
+                  own ? `${fieldId}-error` : null,
+                  blockError ? `${blockId}-error` : null,
+                  addsUpId,
+                  adjustment.defaultSplit === null ? hintId : null,
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                return (
+                  <Field key={field} label={label} id={fieldId} error={own}>
+                    <MoneyInput
+                      value={split[field]}
+                      readOnly={action.pending}
+                      invalid={Boolean(own || blockError)}
+                      aria-describedby={describedBy}
+                      onValueChange={(pence) => setSplit(adjustment.adjustmentId, field, pence)}
+                    />
+                  </Field>
+                );
+              })}
+              <p
+                id={addsUpId}
+                className={
+                  line.matches
+                    ? "flex items-center gap-1.5 text-staff-sm text-staff-muted"
+                    : "flex items-center gap-1.5 text-staff-sm text-staff-fg"
+                }
+                aria-live="polite"
               >
-                <TextArea
-                  rows={3}
-                  maxLength={REFUND_REVIEW_NOTE_MAX_LENGTH}
-                  value={draft.note}
-                  readOnly={action.pending}
-                  onChange={(event) => {
-                    const note = event.target.value;
-                    setDraft((current) => ({ ...current, note }));
-                  }}
-                />
-              </Field>
-              <div>
-                <StaffButton
-                  variant="link"
-                  size="sm"
-                  disabled={action.pending}
-                  onClick={() => {
-                    setDraft(initialDraft(review));
-                    // The reason field goes with it; keep focus in the form, on the first figure.
-                    const first = refundsToReview(review)[0];
-                    if (first) {
-                      const id = splitFieldId(first.adjustmentId, "artistPence");
-                      requestAnimationFrame(() => document.getElementById(id)?.focus());
-                    }
-                  }}
-                >
-                  Reset to default
-                </StaffButton>
-              </div>
+                {line.text}
+                {line.matches ? <Check aria-hidden className="size-4" /> : null}
+                <span className="sr-only">{line.matches ? "(matches)" : "(does not match)"}</span>
+              </p>
+              {blockError ? (
+                <FieldError id={`${blockId}-error`} announce>
+                  {blockError}
+                </FieldError>
+              ) : null}
+            </fieldset>
+          );
+        })}
+        {isChanged ? (
+          <div className="flex flex-col gap-2">
+            <Field
+              label="Reason for the change"
+              description="Kept with the payout and shown on the order's timeline."
+              id={NOTE_FIELD_ID}
+              error={shown.note ?? undefined}
+            >
+              <TextArea
+                rows={3}
+                maxLength={REFUND_REVIEW_NOTE_MAX_LENGTH}
+                value={draft.note}
+                readOnly={action.pending}
+                onChange={(event) => {
+                  const note = event.target.value;
+                  setDraft((current) => ({ ...current, note }));
+                }}
+              />
+            </Field>
+            <div>
+              <StaffButton
+                variant="link"
+                size="sm"
+                disabled={action.pending}
+                onClick={() => {
+                  setDraft(initialDraft(review));
+                  // The reason field goes with it; keep focus in the form, on the first figure.
+                  const first = refundsToReview(review)[0];
+                  if (first) {
+                    const id = splitFieldId(first.adjustmentId, "artistPence");
+                    requestAnimationFrame(() => document.getElementById(id)?.focus());
+                  }
+                }}
+              >
+                Reset to default
+              </StaffButton>
             </div>
-          ) : null}
-          <Notice tone="info" quiet title={summaryBox.title}>
-            {summaryBox.figures ? <span className="block">{summaryBox.figures}</span> : null}
-            {summaryBox.note ? <span className="block">{summaryBox.note}</span> : null}
-          </Notice>
-        </form>
-      </StaffDialog>
+          </div>
+        ) : null}
+        <Notice tone="info" quiet title={summaryBox.title}>
+          {summaryBox.figures ? <span className="block">{summaryBox.figures}</span> : null}
+          {summaryBox.note ? <span className="block">{summaryBox.note}</span> : null}
+        </Notice>
+      </StaffFormDialog>
       {action.stepUpDialog}
     </>
   );

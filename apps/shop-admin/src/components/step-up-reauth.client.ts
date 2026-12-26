@@ -27,14 +27,17 @@ export function signInAgainHref(pathname: string | null, search = ""): string {
   return `/api/auth/login?reauth=1&returnTo=${encodeURIComponent(returnTo)}`;
 }
 
-/** Notes the attempt and leaves for the fresh sign-in, returning to this page. */
-export function startStepUpReauth(pathname: string | null): void {
+/**
+ * Notes the attempt and leaves for the fresh sign-in, returning to this page; `search` is the
+ * query to come back to when it is not the one the page has now.
+ */
+export function startStepUpReauth(pathname: string | null, search?: string): void {
   try {
     sessionStorage.setItem(REAUTH_LOOP_GUARD_KEY, String(Date.now()));
   } catch {
     /* storage blocked: the guard simply does not apply */
   }
-  window.location.assign(signInAgainHref(pathname, window.location.search));
+  window.location.assign(signInAgainHref(pathname, search ?? window.location.search));
 }
 
 /** True when a fresh sign-in ran in this tab moments ago. */

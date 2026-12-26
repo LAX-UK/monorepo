@@ -133,6 +133,8 @@ describe("the panel's figures", () => {
       netPence: 40_000,
       provisional: false,
       showRefunded: false,
+      paid: false,
+      owedBackPence: 0,
     });
   });
 
@@ -142,6 +144,37 @@ describe("the panel's figures", () => {
       netPence: 34_000,
       provisional: true,
       showRefunded: true,
+      paid: false,
+      owedBackPence: 0,
+    });
+  });
+
+  it("keeps the net a paid payout was paid at, and says what the review would ask back", () => {
+    const paid = { ...payout, status: "paid" };
+    expect(panelFigures(paid, 6_000, true)).toEqual({
+      refundedPence: 6_000,
+      netPence: 40_000,
+      provisional: false,
+      showRefunded: true,
+      paid: true,
+      owedBackPence: 6_000,
+    });
+  });
+
+  it("asks nothing back on a paid payout when the proposed part is small", () => {
+    expect(panelFigures({ ...payout, status: "paid" }, 2_500, true)).toMatchObject({
+      netPence: 40_000,
+      provisional: false,
+      owedBackPence: 0,
+    });
+  });
+
+  it("shows a paid payout as it was paid when no refund waits", () => {
+    expect(panelFigures({ ...payout, status: "paid" }, 0, false)).toMatchObject({
+      netPence: 40_000,
+      provisional: false,
+      paid: true,
+      owedBackPence: 0,
     });
   });
 

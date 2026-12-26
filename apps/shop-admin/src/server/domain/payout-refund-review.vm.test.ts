@@ -8,16 +8,20 @@ import {
   draftChanged,
   errorSummary,
   initialDraft,
+  parseSavedReview,
   refundHeading,
   refundListLine,
   refundStatusLabel,
+  restoreReview,
   reviewMode,
   reviewNotices,
   reviewOutcome,
   reviewRequest,
+  reviewReturnSearch,
   reviewSummary,
   reviewToast,
   reviewedBy,
+  saveReview,
   showsErrorSummary,
   splitFieldId,
   validateReview,
@@ -480,5 +484,70 @@ describe("when the error summary shows", () => {
   it("is for two or more problems; one is shown on its field alone", () => {
     expect(showsErrorSummary([{ fieldId: "a" }])).toBe(false);
     expect(showsErrorSummary([{ fieldId: "a" }, { fieldId: "b" }])).toBe(true);
+  });
+});
+
+describe("what is kept while signing in again", () => {
+  const typed = {
+    splits: {
+      [adjustment().adjustmentId]: { artistPence: 4_000, deliveryPence: 0, goodwillPence: 2_000 },
+    },
+    note: "Shared",
+  };
+  const kept = (payoutId = review().payoutId) =>
+    parseSavedReview(JSON.parse(JSON.stringify(saveReview(payoutId, review(), typed))));
+
+  it("reads back what it kept, and nothing malformed", () => {
+    expect(kept()?.draft).toEqual(typed);
+    expect(parseSavedReview(null)).toBeNull();
+    expect(parseSavedReview({ payoutId: 1 })).toBeNull();
+    expect(
+      parseSavedReview({
+        ...saveReview("p", review(), typed),
+        draft: { splits: { a: { artistPence: -5, deliveryPence: 0, goodwillPence: 0 } }, note: "" },
+      }),
+    ).toBeNull();
+  });
+
+  it("puts the typed figures back when the versions are the ones shown", () => {
+    expect(restoreReview(kept(), review().payoutId, review())).toEqual({
+      draft: typed,
+      changed: false,
+    });
+  });
+
+  it("brings nothing back for another payout, or when nothing was kept", () => {
+    expect(restoreReview(kept("other"), review().payoutId, review())).toBeNull();
+    expect(restoreReview(null, review().payoutId, review())).toBeNull();
+  });
+
+  it("keeps only what still applies, and says the figures changed, when a version moved", () => {
+    const moved = review({ payoutVersion: 4, adjustments: [adjustment({ version: 3 })] });
+    expect(restoreReview(kept(), review().payoutId, moved)).toEqual({
+      draft: { splits: typed.splits, note: "Shared" },
+      changed: true,
+    });
+    const reshaped = review({
+      payoutVersion: 4,
+      adjustments: [
+        adjustment({
+          version: 3,
+          sharePence: 5_000,
+          refundPence: 5_000,
+          defaultSplit: { artistPence: 5_000, deliveryPence: 0, goodwillPence: 0 },
+        }),
+      ],
+    });
+    expect(restoreReview(kept(), review().payoutId, reshaped)?.draft.splits).toEqual({
+      [adjustment().adjustmentId]: { artistPence: 5_000, deliveryPence: 0, goodwillPence: 0 },
+    });
+  });
+
+  it("returns to the payout's panel with the dialog asked for, keeping the list's own query", () => {
+    expect(reviewReturnSearch("?view=refund_review&q=mira", "p1", "payout")).toBe(
+      "?view=refund_review&q=mira&payout=p1&review=1",
+    );
+    expect(reviewReturnSearch("?payout=p1&review=1", "p1", "payout")).toBe("?payout=p1&review=1");
+    expect(reviewReturnSearch("", "p1", "payout")).toBe("?payout=p1&review=1");
   });
 });

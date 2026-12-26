@@ -32,6 +32,7 @@ const MIRA = "9d000000-1111-4222-8333-444455556666";
 const THEO = "0f8b2c4e-1111-4222-8333-444455556666";
 const ADA = "9e000000-1111-4222-8333-444455556666";
 const CAVENDISH = "1a000000-1111-4222-8333-444455556666";
+const PAID_MIRA = "9c000000-1111-4222-8333-444455556666";
 
 type Row = AdminPayoutList["items"][number];
 const row = (over: Partial<Row>): Row => ({
@@ -83,6 +84,19 @@ const cavendish = row({
   paidReference: "FPS-1211-04",
   holds: ["Owed back"],
 });
+// Paid before the refund was made: the net stays as it was paid, the review is still to do.
+const paidToReview = row({
+  payoutId: PAID_MIRA,
+  ownerDisplayName: "Mira Hale",
+  status: "paid",
+  grossPence: 40_000,
+  deductionsPence: 0,
+  netPence: 40_000,
+  paidAt: "2026-12-11T10:00:00.000Z",
+  paidReference: "FPS-1211-02",
+  refundsToReview: 1,
+  holds: ["Refund review"],
+});
 const theo = row({});
 
 const counts = {
@@ -103,9 +117,15 @@ const pages: Record<string, AdminPayoutList> = {
   all: { items: [mira, theo, ada, cavendish], nextCursor: null, counts },
   review: { items: [mira], nextCursor: null, counts },
   owed: { items: [cavendish], nextCursor: null, counts },
+  paidReview: { items: [paidToReview], nextCursor: null, counts },
 };
 
 const toReview = review({ payoutId: MIRA });
+const paidToReviewData = review({
+  payoutId: PAID_MIRA,
+  status: "paid",
+  paidAt: "2026-12-11T10:00:00.000Z",
+});
 const failedRefund = review({
   payoutId: ADA,
   payeeName: "Ada Lee",
@@ -261,6 +281,7 @@ const loads = (extra: Record<string, Review> = {}): Setup["scenario"]["load"] =>
   [MIRA]: toReview,
   [ADA]: failedRefund,
   [CAVENDISH]: owedBack,
+  [PAID_MIRA]: paidToReviewData,
   ...extra,
 });
 
@@ -328,6 +349,11 @@ export const SCENARIOS: Record<string, Scenario> = {
     url: `/payouts?payout=${ADA}`,
     scenario: { load: loads(), review: "ok" },
     render: () => list(pages.all ?? empty, { payout: ADA }),
+  },
+  "panel-paid-to-review": {
+    url: `/payouts?view=refund_review&payout=${PAID_MIRA}`,
+    scenario: { load: loads(), review: "ok" },
+    render: () => list(pages.paidReview ?? empty, { view: "refund_review", payout: PAID_MIRA }),
   },
   "panel-owed-back": {
     url: `/payouts?view=owed_back&payout=${CAVENDISH}`,

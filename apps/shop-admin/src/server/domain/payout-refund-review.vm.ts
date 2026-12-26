@@ -615,3 +615,118 @@ export function waitingReason(review: AdminPayoutRefundReview, draft: ReviewDraf
   }
   return null;
 }
+
+/*
+ * What the review keeps while the reviewer signs in again ("Confirm it's you" leaves the page).
+ * It is put back, never sent: the person checks it and confirms again themselves.
+ */
+
+/** The step-up draft key for one payout's review. */
+export function reviewDraftKey(payoutId: string): string {
+  return `payout-refund-review:${payoutId}`;
+}
+
+/** What was on screen and what was typed over it, as kept across the sign-in. */
+export type SavedReview = {
+  payoutId: string;
+  /** The payout as the reviewer was shown it: its versions say whether the figures moved. */
+  review: AdminPayoutRefundReview;
+  draft: ReviewDraft;
+};
+
+export function saveReview(
+  payoutId: string,
+  review: AdminPayoutRefundReview,
+  draft: ReviewDraft,
+): SavedReview {
+  return { payoutId, review, draft };
+}
+
+function isPence(value: unknown): value is number | null {
+  return value === null || (typeof value === "number" && Number.isInteger(value) && value >= 0);
+}
+
+/** A kept review read back from storage, checked field by field, or null. */
+export function parseSavedReview(raw: unknown): SavedReview | null {
+  if (!raw || typeof raw !== "object") return null;
+  const saved = raw as Record<string, unknown>;
+  const review = saved.review as Record<string, unknown> | null | undefined;
+  const draft = saved.draft as Record<string, unknown> | null | undefined;
+  if (typeof saved.payoutId !== "string" || !review || !draft) return null;
+  if (!Number.isInteger(review.payoutVersion) || !Array.isArray(review.adjustments)) return null;
+  for (const adjustment of review.adjustments as unknown[]) {
+    const entry = adjustment as Record<string, unknown> | null;
+    if (
+      !entry ||
+      typeof entry.adjustmentId !== "string" ||
+      !Number.isInteger(entry.version) ||
+      typeof entry.status !== "string"
+    ) {
+      return null;
+    }
+  }
+  const splits = draft.splits as Record<string, Record<string, unknown>> | null | undefined;
+  if (!splits || typeof splits !== "object" || typeof draft.note !== "string") return null;
+  const clean: Record<string, SplitDraft> = {};
+  for (const [id, split] of Object.entries(splits)) {
+    if (
+      !split ||
+      !isPence(split.artistPence) ||
+      !isPence(split.deliveryPence) ||
+      !isPence(split.goodwillPence)
+    ) {
+      return null;
+    }
+    clean[id] = {
+      artistPence: split.artistPence,
+      deliveryPence: split.deliveryPence,
+      goodwillPence: split.goodwillPence,
+    };
+  }
+  return {
+    payoutId: saved.payoutId,
+    review: review as unknown as AdminPayoutRefundReview,
+    draft: { splits: clean, note: draft.note.slice(0, REFUND_REVIEW_NOTE_MAX_LENGTH) },
+  };
+}
+
+function sameVersions(a: AdminPayoutRefundReview, b: AdminPayoutRefundReview): boolean {
+  if (a.payoutVersion !== b.payoutVersion || a.adjustments.length !== b.adjustments.length) {
+    return false;
+  }
+  return b.adjustments.every(
+    (adjustment) =>
+      a.adjustments.find((candidate) => candidate.adjustmentId === adjustment.adjustmentId)
+        ?.version === adjustment.version,
+  );
+}
+
+/**
+ * The draft to show after coming back from signing in. Nothing comes back for another payout.
+ * When the figures are the ones the reviewer saw, what they typed returns as it was; when they
+ * moved meanwhile, only what still applies is kept (as after a conflict) and `changed` says so.
+ */
+export function restoreReview(
+  saved: SavedReview | null,
+  payoutId: string,
+  current: AdminPayoutRefundReview,
+): { draft: ReviewDraft; changed: boolean } | null {
+  if (!saved || saved.payoutId !== payoutId) return null;
+  if (!sameVersions(saved.review, current)) {
+    return { draft: carryDraft(saved.review, current, saved.draft), changed: true };
+  }
+  const fresh = initialDraft(current);
+  const splits: Record<string, SplitDraft> = {};
+  for (const [id, split] of Object.entries(fresh.splits)) {
+    splits[id] = saved.draft.splits[id] ?? split;
+  }
+  return { draft: { splits, note: saved.draft.note }, changed: false };
+}
+
+/** The address to come back to: this page's query with the payout's panel open and the dialog asked for. */
+export function reviewReturnSearch(search: string, payoutId: string, panelParam: string): string {
+  const params = new URLSearchParams(search);
+  params.set(panelParam, payoutId);
+  params.set("review", "1");
+  return `?${params.toString()}`;
+}

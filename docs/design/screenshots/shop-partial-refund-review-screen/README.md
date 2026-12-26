@@ -31,6 +31,8 @@ Payouts list and panel
 - `panel-to-review`: the panel of a payout with a refund to review: hold badge, provisional net,
   Refunded (to review), the refunds on the payout, and Review refund… in place of Mark paid.
 - `panel-failed-refund`: a payout waiting for delivery with a failed refund.
+- `panel-paid-to-review`: a payout already paid with a refund to review: the net it was paid at
+  (never provisional), Refunded (to review) and what the artist would owe back.
 - `panel-owed-back`: a paid payout after a review took £60.00 off the artist.
 
 Review dialog (section 9.4)

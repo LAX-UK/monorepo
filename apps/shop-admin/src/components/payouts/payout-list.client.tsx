@@ -359,7 +359,7 @@ export function PayoutList({
           opened && figures
             ? [
                 {
-                  label: "Net to pay",
+                  label: figures.paid ? "Net paid" : "Net to pay",
                   value: figures.provisional ? (
                     <>
                       {formatStaffMoney(figures.netPence)}{" "}
@@ -389,9 +389,24 @@ export function PayoutList({
                         value: (
                           <>
                             {formatStaffMoney(-figures.refundedPence)}
-                            {figures.provisional ? (
+                            {figures.provisional || (figures.paid && toReviewOpened) ? (
                               <span className="text-staff-muted"> (to review)</span>
                             ) : null}
+                          </>
+                        ),
+                        numeric: true,
+                      },
+                    ]
+                  : []),
+                // Already paid: the net stays as paid, and the review decides what comes back.
+                ...(figures.paid && figures.owedBackPence > 0
+                  ? [
+                      {
+                        label: "Owed back",
+                        value: (
+                          <>
+                            {formatStaffMoney(figures.owedBackPence)}
+                            <span className="text-staff-muted"> (proposed, until reviewed)</span>
                           </>
                         ),
                         numeric: true,

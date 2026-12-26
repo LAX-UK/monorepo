@@ -433,6 +433,42 @@ describe("payouts with a refund to review", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows what a paid payout was paid, never a provisional net, and what a review would ask back", async () => {
+    const PAID = "9c000000-1111-4222-8333-444455556666";
+    loadPayoutRefundReview.mockResolvedValue({
+      status: "ok",
+      data: review({ payoutId: PAID, status: "paid", paidAt: "2026-12-11T10:00:00.000Z" }),
+    });
+    const paidPage: AdminPayoutList = {
+      ...heldPage,
+      items: [
+        row({
+          payoutId: PAID,
+          ownerDisplayName: "Mira Hale",
+          status: "paid",
+          grossPence: 40_000,
+          deductionsPence: 0,
+          refundedPence: 0,
+          netPence: 40_000,
+          paidAt: "2026-12-11T10:00:00.000Z",
+          refundsToReview: 1,
+          holds: ["Refund review"],
+        }),
+      ],
+    };
+    renderList(true, { payout: PAID }, paidPage);
+    const panel = await screen.findByRole("dialog", { name: /Payout to Mira Hale/ });
+    expect(await within(panel).findByText("−£60.00")).toBeInTheDocument();
+    expect(within(panel).getByText("Net paid")).toBeInTheDocument();
+    // The net it was paid at, beside the sale price.
+    expect(within(panel).getAllByText("£400.00")).toHaveLength(2);
+    expect(within(panel).queryByText("£340.00")).not.toBeInTheDocument();
+    expect(within(panel).queryByText(/provisional/)).not.toBeInTheDocument();
+    expect(within(panel).getByText("(to review)")).toBeInTheDocument();
+    expect(within(panel).getByText("Owed back")).toBeInTheDocument();
+    expect(within(panel).getByText("(proposed, until reviewed)")).toBeInTheDocument();
+  });
+
   it("says the panel's refunds did not load, and tries again", async () => {
     loadPayoutRefundReview.mockResolvedValueOnce({ status: "failed" });
     renderList(true, { payout: MIRA }, heldPage);

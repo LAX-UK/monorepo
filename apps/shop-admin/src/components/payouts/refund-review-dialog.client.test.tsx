@@ -3,8 +3,8 @@ import { pinClock } from "@/test/pin-clock";
 import { adjustment, notStatedAdjustment, review } from "@/test/refund-review-fixtures";
 import { SHOP_API_ERROR_CODES } from "@auction/shop-contracts";
 import { StaffTooltipProvider } from "@auction/staff-ui";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { loadPayoutRefundReview, reviewPayoutRefund, refresh, toastSuccess, toastError } =
   vi.hoisted(() => ({
@@ -567,6 +567,137 @@ describe("signing in again, permission and the network", () => {
     expect(within(stepUp).getByRole("button", { name: "Sign in again" })).toBeInTheDocument();
   });
 
+  describe("signing in again", () => {
+    const KEY = `lax-admin:step-up-draft:payout-refund-review:${PAYOUT}`;
+    const assign = vi.fn();
+
+    beforeEach(() => {
+      sessionStorage.clear();
+      assign.mockReset();
+      vi.stubGlobal("location", {
+        ...window.location,
+        search: "?view=refund_review",
+        assign,
+      });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    async function leaveToSignIn() {
+      reviewPayoutRefund.mockResolvedValue({
+        ok: false,
+        kind: "step_up_required",
+        message: "Recent authentication is required for this action",
+      });
+      show();
+      const open = await dialog();
+      await within(open).findByText("Mira Hale");
+      type(item(open), "40");
+      type(goodwill(open), "20");
+      type(within(open).getByLabelText("Reason for the change"), "Shared with LAX");
+      fireEvent.click(confirm(open, /Confirm and release/));
+      const stepUp = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+      fireEvent.click(within(stepUp).getByRole("button", { name: "Sign in again" }));
+      return open;
+    }
+
+    it("keeps the split and the reason, and comes back to the payout with the dialog asked for", async () => {
+      await leaveToSignIn();
+      const kept = JSON.parse(sessionStorage.getItem(KEY) as string).draft;
+      expect(kept.payoutId).toBe(PAYOUT);
+      expect(kept.review.payoutVersion).toBe(3);
+      expect(kept.draft.note).toBe("Shared with LAX");
+      expect(kept.draft.splits[ADJUSTMENT]).toEqual({
+        artistPence: 4_000,
+        deliveryPence: 0,
+        goodwillPence: 2_000,
+      });
+      expect(assign).toHaveBeenCalledTimes(1);
+      const returnTo = decodeURIComponent(
+        new URL(assign.mock.calls[0]?.[0], "https://x.test").searchParams.get("returnTo") ?? "",
+      );
+      expect(returnTo).toBe(`/payouts?view=refund_review&payout=${PAYOUT}&review=1`);
+      // Only the one send that was refused: nothing goes by itself.
+      expect(reviewPayoutRefund).toHaveBeenCalledTimes(1);
+    });
+
+    it("puts the typed split and reason back when the figures are the ones it was typed against", async () => {
+      await leaveToSignIn();
+      cleanup();
+      reviewPayoutRefund.mockClear();
+      show();
+      const open = await dialog();
+      await within(open).findByText("Mira Hale");
+      await waitFor(() => expect(item(open)).toHaveValue("40.00"));
+      expect(goodwill(open)).toHaveValue("20.00");
+      expect(within(open).getByLabelText("Reason for the change")).toHaveValue("Shared with LAX");
+      expect(within(open).queryByText(/changed while you were reviewing/)).not.toBeInTheDocument();
+      expect(sessionStorage.getItem(KEY)).toBeNull();
+      expect(reviewPayoutRefund).not.toHaveBeenCalled();
+    });
+
+    it("says the figures changed, and keeps only what still applies, when the versions moved", async () => {
+      await leaveToSignIn();
+      cleanup();
+      show(
+        review({
+          payoutVersion: 4,
+          adjustments: [
+            adjustment({
+              version: 3,
+              refundPence: 5_000,
+              sharePence: 5_000,
+              defaultSplit: { artistPence: 5_000, deliveryPence: 0, goodwillPence: 0 },
+            }),
+          ],
+        }),
+      );
+      const open = await dialog();
+      expect(await within(open).findByText(/changed while you were reviewing/)).toBeInTheDocument();
+      await waitFor(() => expect(item(open)).toHaveValue("50.00"));
+      expect(goodwill(open)).toHaveValue("0.00");
+      expect(reviewPayoutRefund).toHaveBeenCalledTimes(1);
+    });
+
+    it("ignores a draft kept for another payout", async () => {
+      await leaveToSignIn();
+      cleanup();
+      const other = "0f8b2c4e-9999-4222-8333-444455556666";
+      sessionStorage.setItem(
+        `lax-admin:step-up-draft:payout-refund-review:${other}`,
+        sessionStorage.getItem(KEY) as string,
+      );
+      sessionStorage.removeItem(KEY);
+      show();
+      const open = await dialog();
+      await within(open).findByText("Mira Hale");
+      expect(item(open)).toHaveValue("60.00");
+      expect(within(open).queryByLabelText("Reason for the change")).not.toBeInTheDocument();
+    });
+
+    it("forgets the kept draft when the dialog is cancelled", async () => {
+      const open = await leaveToSignIn();
+      expect(sessionStorage.getItem(KEY)).not.toBeNull();
+      const stepUp = screen.queryByRole("dialog", { name: "Confirm it’s you" });
+      if (stepUp) fireEvent.keyDown(stepUp, { key: "Escape" });
+      fireEvent.click(within(open).getByRole("button", { name: "Cancel" }));
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+      expect(sessionStorage.getItem(KEY)).toBeNull();
+    });
+
+    it("forgets the kept draft once the review is saved", async () => {
+      await leaveToSignIn();
+      cleanup();
+      show();
+      const open = await dialog();
+      await waitFor(() => expect(item(open)).toHaveValue("40.00"));
+      sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), draft: { stale: true } }));
+      reviewPayoutRefund.mockResolvedValue({ ok: true, data: RESULT });
+      fireEvent.click(confirm(open, /Confirm and release/));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(sessionStorage.getItem(KEY)).toBeNull();
+    });
+  });
+
   it("says the role can't review when the server refuses it", async () => {
     reviewPayoutRefund.mockResolvedValue({ ok: false, kind: "forbidden" });
     show();
@@ -708,6 +839,8 @@ describe("looking without reviewing", () => {
         ],
       }),
     );
+    // A reviewer who opens a payout with nothing left to review moves to the read-only dialog.
+    await screen.findByText("Mira Hale");
     const open = await dialog();
     await within(open).findByText("Mira Hale");
     expect(within(open).getByText("Reviewed by R. Patel, Tue 15 Dec")).toBeInTheDocument();

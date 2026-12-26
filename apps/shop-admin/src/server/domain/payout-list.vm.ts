@@ -1,5 +1,8 @@
 import type { AdminPayoutList } from "@auction/shop-contracts";
-import { PAYOUT_PAID_REFERENCE_MAX_LENGTH } from "@auction/shop-contracts";
+import {
+  PAYOUT_PAID_REFERENCE_MAX_LENGTH,
+  REFUND_RECOVER_ABOVE_PENCE,
+} from "@auction/shop-contracts";
 import { formatStaffMoney, humanizeStatus } from "@auction/staff-ui";
 import { presentStatus } from "./staff-status";
 
@@ -109,28 +112,45 @@ export function markPaidTitle(payout: Pick<PayoutRow, "ownerDisplayName">): stri
 
 export const PAYOUT_PAID_REFERENCE_LIMIT = PAYOUT_PAID_REFERENCE_MAX_LENGTH;
 
-/** What the panel shows for the money: the sale, the fees, what is refunded and the net. */
+/**
+ * What the panel shows for the money: the sale, the fees, what is refunded and the net. An unpaid
+ * payout with a refund to review shows the net the rules propose, marked provisional. A paid
+ * payout's net is never rewritten (a review records what the artist owes back instead), so it
+ * keeps the net it was paid at and says what the review would ask back.
+ */
 export function panelFigures(
-  payout: Pick<PayoutRow, "grossPence" | "deductionsPence" | "refundedPence" | "netPence">,
+  payout: Pick<PayoutRow, "grossPence" | "deductionsPence" | "refundedPence" | "netPence"> & {
+    status?: string;
+  },
   /** The artist parts the rules propose for refunds still to review; 0 when none, or not loaded. */
   proposedArtistPence: number,
   toReview: boolean,
 ): {
   refundedPence: number;
+  /** What the artist is paid; for a paid payout, what was paid. */
   netPence: number;
-  /** The net is not final: a refund is still to review. */
+  /** The net is not final: a refund is still to review (never for a payout already paid). */
   provisional: boolean;
   showRefunded: boolean;
+  /** The payout was paid: its net stays as paid. */
+  paid: boolean;
+  /** What the artist would owe back if the proposed split stands; only on a paid payout. */
+  owedBackPence: number;
 } {
+  const paid = payout.status === "paid";
   const taken = payout.refundedPence ?? 0;
   const refundedPence = taken + (toReview ? proposedArtistPence : 0);
-  const netPence = toReview
-    ? Math.max(0, payout.grossPence - payout.deductionsPence - refundedPence)
-    : payout.netPence;
+  const netPence =
+    toReview && !paid
+      ? Math.max(0, payout.grossPence - payout.deductionsPence - refundedPence)
+      : payout.netPence;
+  const owed = paid && toReview ? proposedArtistPence : 0;
   return {
     refundedPence,
     netPence,
-    provisional: toReview,
+    provisional: toReview && !paid,
     showRefunded: refundedPence > 0 || toReview,
+    paid,
+    owedBackPence: owed > REFUND_RECOVER_ABOVE_PENCE ? owed : 0,
   };
 }
