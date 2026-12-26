@@ -35,6 +35,7 @@ import {
   bidLotWonPayloadSchemaV1,
   bidOutbidPayloadSchemaV1,
   bidStaffBidRefusedAtLimitPayloadSchemaV1,
+  bidUserRenamedByStaffPayloadSchemaV1,
   bidUserSuspendedPayloadSchemaV1,
   bidUserUnsuspendedPayloadSchemaV1,
   looseDomainEventPayloadV1,
@@ -145,6 +146,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "bid.user_anonymised",
   "bid.user_suspended",
   "bid.user_unsuspended",
+  "bid.user_renamed_by_staff",
   "bid.lot_won",
   "bid.outbid",
   "bid.proxy_cancelled",
@@ -494,6 +496,12 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     producers: ["apps/api"],
     consumers: [],
     piiClassification: "operational",
+  },
+  "bid.user_renamed_by_staff": {
+    schema: bidUserRenamedByStaffPayloadSchemaV1,
+    producers: ["apps/api"],
+    consumers: [],
+    piiClassification: "contains_pii",
   },
   "bid.lot_won": {
     schema: bidLotWonPayloadSchemaV1,

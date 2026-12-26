@@ -53,6 +53,7 @@ const LABELS: Record<string, string> = {
   "bid.user_anonymised": "Bid personal data anonymised",
   "bid.user_suspended": "Bidder suspended",
   "bid.user_unsuspended": "Bidder reactivated",
+  "bid.user_renamed_by_staff": "Name changed by staff",
 
   "category.created": "Category created",
   "category.updated": "Category updated",

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { userRegisteredPayloadSchemaV1 } from "./payload-schemas.js";
+import {
+  bidUserRenamedByStaffPayloadSchemaV1,
+  userRegisteredPayloadSchemaV1,
+} from "./payload-schemas.js";
 
 describe("domain event payload timestamps", () => {
   it("accepts RFC 3339 offsets emitted by PostgreSQL JSON", () => {
@@ -35,5 +38,18 @@ describe("domain event payload timestamps", () => {
         createdAt: "2026-08-19T18:00:00",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("bid.user_renamed_by_staff payload", () => {
+  it("holds the name before and after, and nothing else", () => {
+    const payload = { previousName: "Old Name", name: "New Name" };
+    expect(bidUserRenamedByStaffPayloadSchemaV1.parse(payload)).toEqual(payload);
+    expect(
+      bidUserRenamedByStaffPayloadSchemaV1.safeParse({ ...payload, email: "a@b.c" }).success,
+    ).toBe(false);
+    expect(bidUserRenamedByStaffPayloadSchemaV1.safeParse({ ...payload, name: "" }).success).toBe(
+      false,
+    );
   });
 });

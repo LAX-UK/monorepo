@@ -119,7 +119,7 @@ export interface IAdminUserApplicationService {
     op: "suspend" | "unsuspend";
     reason: string | undefined;
   }): Promise<{ count: number }>;
-  updateProfileName(userId: string, name: string): Promise<void>;
+  updateProfileName(actor: AdminActor, userId: string, name: string): Promise<void>;
 }
 
 export interface IAdminInvitationApplicationService {
