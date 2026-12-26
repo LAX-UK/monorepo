@@ -34,6 +34,7 @@ vi.mock("@/components/orders/order-detail-view", () => ({
     production: false,
     swapAcrossOwners: false,
     eraseGuest: false,
+    reviewRefund: false,
   }),
 }));
 

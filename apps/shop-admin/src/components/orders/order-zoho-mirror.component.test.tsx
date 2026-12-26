@@ -45,6 +45,7 @@ const PERMISSIONS = {
   production: false,
   swapAcrossOwners: false,
   eraseGuest: false,
+  reviewRefund: false,
 };
 
 function status(over: Partial<AdminZohoMirrorStatus>): AdminZohoMirrorStatus {
