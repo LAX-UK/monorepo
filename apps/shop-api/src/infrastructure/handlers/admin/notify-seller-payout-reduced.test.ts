@@ -25,6 +25,7 @@ const input = {
   reviewKey: "adjustment-1",
   artistPence: 6_000,
   accountOrigin: "https://account.lax.example/",
+  now: new Date("2026-12-10T12:00:00Z"),
 };
 
 const payout = {

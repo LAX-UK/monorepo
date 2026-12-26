@@ -1,3 +1,4 @@
+import { LONDON_TIME_ZONE, formatDayMonth, formatWeekday } from "@auction/datetime";
 import type { Database } from "@auction/db";
 import {
   shopArtwork,
@@ -28,14 +29,14 @@ export type SellerPayoutReducedInput = {
   artistPence: number;
   /** lax account's public origin, e.g. `https://account.lax.example`. */
   accountOrigin: string;
+  /** The current time; defaults to now. Only a test sets it. */
+  now?: Date;
 };
 
-const PAYABLE_ON = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  timeZone: "Europe/London",
-});
+/** "Fri 18 Dec", with the year when it is not this one. */
+function payableOn(date: Date, now: Date): string {
+  return `${formatWeekday(date, LONDON_TIME_ZONE)} ${formatDayMonth(date, LONDON_TIME_ZONE, now)}`;
+}
 
 /**
  * Tells the seller, once, that a refund review lowered their payout (D17): what the buyer was
@@ -80,7 +81,7 @@ export async function notifySellerPayoutReduced(
     editionLabel: editionDisplayLabel(payout),
     refundedPence: input.artistPence,
     payoutNowPence: payout.netPence,
-    payableOn: hasRealDate ? PAYABLE_ON.format(payout.payoutDueAt) : null,
+    payableOn: hasRealDate ? payableOn(payout.payoutDueAt, input.now ?? new Date()) : null,
     payoutUrl: `${input.accountOrigin.replace(/\/+$/, "")}/account/selling/payouts#payout-${input.payoutId}`,
   });
 }
