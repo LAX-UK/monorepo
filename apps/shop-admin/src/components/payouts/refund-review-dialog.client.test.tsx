@@ -204,7 +204,13 @@ describe("changing the split", () => {
     type(goodwill(open), "20");
     fireEvent.click(confirm(open, /Confirm and release/));
 
-    expect((await within(open).findAllByText("Say why you changed the split.")).length).toBe(2);
+    // One problem: it shows on its field alone, with no summary, and focus goes to that field.
+    expect(await within(open).findAllByText("Say why you changed the split.")).toHaveLength(1);
+    expect(
+      within(open).queryByRole("alert", { name: /There is a problem/ }),
+    ).not.toBeInTheDocument();
+    await waitFor(() => expect(within(open).getByLabelText("Reason for the change")).toHaveFocus());
+    expect(within(open).getByLabelText("Reason for the change")).toBeInvalid();
     expect(reviewPayoutRefund).not.toHaveBeenCalled();
   });
 
@@ -242,15 +248,36 @@ describe("validation", () => {
     const open = await dialog();
     await within(open).findByText("Mira Hale");
     type(item(open), "50");
-    type(within(open).getByLabelText("Reason for the change"), "Shared");
     fireEvent.click(confirm(open, /Confirm and release/));
 
+    // Two problems (the parts, and no reason): a summary at the top and each on its field.
     const summary = await within(open).findByRole("alert", { name: /There is a problem/ });
     expect(within(summary).getByText("The three parts must add up to £60.00.")).toBeInTheDocument();
+    expect(within(summary).getByText("Say why you changed the split.")).toBeInTheDocument();
     expect(within(open).getAllByText("The three parts must add up to £60.00.").length).toBe(2);
+    expect(item(open)).toBeInvalid();
     expect(within(open).getByText("Adds up to £50.00 of £60.00")).toBeInTheDocument();
     expect(reviewPayoutRefund).not.toHaveBeenCalled();
     await waitFor(() => expect(summary).toHaveFocus());
+  });
+
+  it("says a lone problem on its field only, and moves focus there", async () => {
+    show();
+    const open = await dialog();
+    await within(open).findByText("Mira Hale");
+    type(item(open), "50");
+    type(within(open).getByLabelText("Reason for the change"), "Shared");
+    fireEvent.click(confirm(open, /Confirm and release/));
+
+    expect(await within(open).findAllByText("The three parts must add up to £60.00.")).toHaveLength(
+      1,
+    );
+    expect(
+      within(open).queryByRole("alert", { name: /There is a problem/ }),
+    ).not.toBeInTheDocument();
+    await waitFor(() => expect(item(open)).toHaveFocus());
+    expect(item(open)).toHaveAccessibleDescription(/The three parts must add up/);
+    expect(reviewPayoutRefund).not.toHaveBeenCalled();
   });
 
   it("says the item part can't be more than what is left of the sale price, on the item field", async () => {
@@ -259,13 +286,12 @@ describe("validation", () => {
     await within(open).findByText("Mira Hale");
     fireEvent.click(confirm(open, /Confirm and/));
     expect(
-      (
-        await within(open).findAllByText(
-          "The item part can't be more than £50.00, what is left of the sale price.",
-        )
-      ).length,
-    ).toBe(2);
+      await within(open).findAllByText(
+        "The item part can't be more than £50.00, what is left of the sale price.",
+      ),
+    ).toHaveLength(1);
     expect(item(open)).toBeInvalid();
+    await waitFor(() => expect(item(open)).toHaveFocus());
     expect(reviewPayoutRefund).not.toHaveBeenCalled();
   });
 
@@ -274,7 +300,6 @@ describe("validation", () => {
     const open = await dialog();
     await within(open).findByText("Mira Hale");
     type(item(open), "50");
-    type(within(open).getByLabelText("Reason for the change"), "Shared");
     fireEvent.click(confirm(open, /Confirm and release/));
     const summary = await within(open).findByRole("alert", { name: /There is a problem/ });
     fireEvent.click(
@@ -383,9 +408,63 @@ describe("when the figures changed under the reviewer", () => {
       ),
     ).toBeInTheDocument();
     await waitFor(() => expect(loadPayoutRefundReview).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(item(open)).toHaveValue("60.00"));
+    // What was typed survives; only the versions and figures refresh.
+    expect(item(open)).toHaveValue("40");
+    expect(goodwill(open)).toHaveValue("20");
+    expect(within(open).getByLabelText("Reason for the change")).toHaveValue("Shared");
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(toastSuccess).not.toHaveBeenCalled();
+    expect(reviewPayoutRefund).toHaveBeenCalledTimes(1);
+
+    // The next confirm sends the typed figures against the new versions.
+    reviewPayoutRefund.mockResolvedValue({ ok: true, data: RESULT });
+    fireEvent.click(confirm(open, /Confirm and release/));
+    await waitFor(() => expect(reviewPayoutRefund).toHaveBeenCalledTimes(2));
+    expect(reviewPayoutRefund.mock.calls[1]?.[0].body).toEqual({
+      payoutVersion: 4,
+      adjustments: [
+        {
+          adjustmentId: ADJUSTMENT,
+          version: 3,
+          artistPence: 4_000,
+          deliveryPence: 0,
+          goodwillPence: 2_000,
+        },
+      ],
+      note: "Shared",
+    });
+  });
+
+  it("starts a refund again when its amount changed under the reviewer", async () => {
+    reviewPayoutRefund.mockResolvedValue({
+      ok: false,
+      kind: "conflict",
+      code: SHOP_API_ERROR_CODES.FIGURES_CHANGED,
+      message: "changed",
+    });
+    show();
+    const open = await dialog();
+    await within(open).findByText("Mira Hale");
+    type(item(open), "40");
+    type(goodwill(open), "20");
+    type(within(open).getByLabelText("Reason for the change"), "Shared");
+    loadPayoutRefundReview.mockResolvedValue({
+      status: "ok",
+      data: review({
+        payoutVersion: 4,
+        adjustments: [
+          adjustment({
+            version: 3,
+            refundPence: 5_000,
+            sharePence: 5_000,
+            defaultSplit: { artistPence: 5_000, deliveryPence: 0, goodwillPence: 0 },
+          }),
+        ],
+      }),
+    });
+    fireEvent.click(confirm(open, /Confirm and release/));
+    await waitFor(() => expect(item(open)).toHaveValue("50.00"));
+    expect(goodwill(open)).toHaveValue("0.00");
   });
 
   it("sends the new versions on the next confirm", async () => {
@@ -465,6 +544,84 @@ describe("signing in again, permission and the network", () => {
   });
 });
 
+describe("a dropped connection", () => {
+  it("offers Retry when the action itself rejects, with the same idempotency key", async () => {
+    reviewPayoutRefund.mockRejectedValueOnce(new Error("fetch failed"));
+    show();
+    const open = await dialog();
+    await within(open).findByText("Mira Hale");
+    fireEvent.click(confirm(open, /Confirm and release/));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    const [message, options] = toastError.mock.calls[0] ?? [];
+    expect(message).toBe("Action failed. Try again.");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    options.action.onClick();
+    await waitFor(() => expect(reviewPayoutRefund).toHaveBeenCalledTimes(2));
+    const keys = reviewPayoutRefund.mock.calls.map(([input]) => input.idempotencyKey);
+    expect(keys[0]).toBe(keys[1]);
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  });
+});
+
+describe("keyboard and screen reader access", () => {
+  it("names each refund's figures as a group, and describes them with the running total", async () => {
+    const second = "a2000000-1111-4222-8333-444455556666";
+    show(
+      review({
+        adjustments: [
+          adjustment(),
+          adjustment({
+            adjustmentId: second,
+            refundPence: 2_000,
+            sharePence: 2_000,
+            defaultSplit: { artistPence: 2_000, deliveryPence: 0, goodwillPence: 0 },
+          }),
+        ],
+      }),
+    );
+    const open = await dialog();
+    await within(open).findByText("Mira Hale");
+    const groups = within(open).getAllByRole("group");
+    expect(groups.map((group) => group.getAttribute("aria-labelledby"))).toHaveLength(2);
+    const first = within(open).getByRole("group", { name: /Refund of £60\.00/ });
+    expect(item(first)).toHaveAccessibleDescription("Adds up to £60.00 of £60.00 (matches)");
+    const other = within(open).getByRole("group", { name: /Refund of £20\.00/ });
+    expect(item(other)).toHaveValue("20.00");
+    type(item(other), "5");
+    expect(item(other)).toHaveAccessibleDescription("Adds up to £5.00 of £20.00 (does not match)");
+  });
+
+  it("keeps focus in the form when Reset to default takes the reason field away", async () => {
+    show();
+    const open = await dialog();
+    await within(open).findByText("Mira Hale");
+    type(item(open), "40");
+    type(goodwill(open), "20");
+    fireEvent.click(within(open).getByRole("button", { name: "Reset to default" }));
+    await waitFor(() => expect(item(open)).toHaveFocus());
+  });
+
+  it("does not close and reopen as the payout loads, so focus is not lost", async () => {
+    let resolve: (value: unknown) => void = () => undefined;
+    loadPayoutRefundReview.mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    render(
+      <StaffTooltipProvider>
+        <RefundReviewDialog payoutId={PAYOUT} open onOpenChange={onOpenChange} canReview />
+      </StaffTooltipProvider>,
+    );
+    const open = await dialog();
+    resolve({ status: "ok", data: review() });
+    await within(open).findByText("Mira Hale");
+    expect(open).toBeInTheDocument();
+    expect(document.body).toContainElement(open);
+  });
+});
+
 describe("looking without reviewing", () => {
   it("shows a read-only role the same facts with no inputs and no confirm button", async () => {
     show(review(), false);
@@ -473,6 +630,9 @@ describe("looking without reviewing", () => {
     expect(within(open).queryByRole("textbox")).not.toBeInTheDocument();
     expect(within(open).queryByRole("button", { name: /Confirm/ })).not.toBeInTheDocument();
     expect(within(open).getByText("Needs review")).toBeInTheDocument();
+    expect(
+      within(open).getByText("Your role can't review refunds. Finance or an Administrator can."),
+    ).toBeInTheDocument();
     expect(within(open).getByRole("button", { name: "Close" })).toBeInTheDocument();
   });
 

@@ -17,6 +17,7 @@ import {
   SPLIT_FIELDS,
   type SplitField,
   addsUpLine,
+  carryDraft,
   confirmLabel,
   defaultDraft,
   draftChanged,
@@ -34,6 +35,7 @@ import {
   reviewToast,
   reviewedBy,
   shareLine,
+  showsErrorSummary,
   splitBlockId,
   splitFieldId,
   validateReview,
@@ -60,7 +62,7 @@ import {
   toast,
 } from "@auction/staff-ui";
 import { Check } from "@auction/staff-ui/icons";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const FORM_ID = "refund-review-form";
 
@@ -100,22 +102,29 @@ export function RefundReviewDialog({
   const [showFailure, setShowFailure] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  const load = useCallback(async () => {
-    setLoaded({ status: "loading" });
-    let result: Awaited<ReturnType<typeof loadPayoutRefundReview>>;
-    try {
-      result = await loadPayoutRefundReview(payoutId);
-    } catch {
-      result = { status: "failed" };
-    }
-    if (result.status !== "ok") {
-      setLoaded({ status: "failed" });
-      return;
-    }
-    setLoaded({ status: "ready", review: result.data });
-    setDraft(initialDraft(result.data));
-    setFailedSubmits(0);
-  }, [payoutId]);
+  /**
+   * Reads the payout. After a conflict `keep` holds what was on screen: the figures refresh in
+   * place and what the reviewer typed stays where it still applies.
+   */
+  const load = useCallback(
+    async (keep?: { review: AdminPayoutRefundReview; draft: ReviewDraft }) => {
+      if (!keep) setLoaded({ status: "loading" });
+      let result: Awaited<ReturnType<typeof loadPayoutRefundReview>>;
+      try {
+        result = await loadPayoutRefundReview(payoutId);
+      } catch {
+        result = { status: "failed" };
+      }
+      if (result.status !== "ok") {
+        setLoaded({ status: "failed" });
+        return;
+      }
+      setLoaded({ status: "ready", review: result.data });
+      setDraft(keep ? carryDraft(keep.review, result.data, keep.draft) : initialDraft(result.data));
+      setFailedSubmits(0);
+    },
+    [payoutId],
+  );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` is the retry press.
   useEffect(() => {
@@ -127,7 +136,16 @@ export function RefundReviewDialog({
   const errors = review ? validateReview(review, draft) : null;
   const attempted = failedSubmits > 0;
   const shown = attempted && errors ? errors : { split: {}, item: {}, note: null };
-  const summary = review && errors && attempted ? errorSummary(review, errors) : [];
+  const lines = review && errors && attempted ? errorSummary(review, errors) : [];
+  // Two or more problems get the summary; a single one is shown on its field alone.
+  const summary = showsErrorSummary(lines) ? lines : [];
+  const lone = useRef<string | null>(null);
+  lone.current = lines.length === 1 ? (lines[0]?.fieldId ?? null) : null;
+
+  useEffect(() => {
+    if (failedSubmits === 0 || !lone.current) return;
+    document.getElementById(lone.current)?.focus();
+  }, [failedSubmits]);
 
   async function submit() {
     if (!review || !errors) return;
@@ -143,11 +161,17 @@ export function RefundReviewDialog({
     const payee = review.payeeName;
     const ok = await action.run(
       async () => {
-        const result = await reviewPayoutRefund({
-          payoutId,
-          body,
-          idempotencyKey: action.idempotencyKey,
-        });
+        let result: Awaited<ReturnType<typeof reviewPayoutRefund>>;
+        try {
+          result = await reviewPayoutRefund({
+            payoutId,
+            body,
+            idempotencyKey: action.idempotencyKey,
+          });
+        } catch {
+          // A dropped connection is a failed send, not a silent one: Retry, with the same key.
+          result = { ok: false, kind: "failed", message: "Action failed. Try again." };
+        }
         if (!result.ok) failure = result;
         return result;
       },
@@ -161,9 +185,9 @@ export function RefundReviewDialog({
     const refusal = failure as Failure | null;
     if (!refusal) return;
     if (refusal.kind === "conflict" && refusal.code === SHOP_API_ERROR_CODES.FIGURES_CHANGED) {
-      // Nothing was saved. Show the figures as they are now.
+      // Nothing was saved. Show the figures as they are now, and keep what was typed.
       setChanged(true);
-      await load();
+      await load({ review, draft });
     } else if (refusal.kind === "forbidden") {
       setRefused(true);
     } else if (refusal.kind === "failed") {
@@ -199,38 +223,45 @@ export function RefundReviewDialog({
   if (!review || !mode) {
     const failed = loaded.status === "failed";
     return (
-      <StaffDialog
-        open={open}
-        onOpenChange={guardedOpenChange}
-        title={REFUND_REVIEW_DIALOG_TITLE}
-        size="md"
-        footer={
-          <>
-            {cancel}
-            <StaffButton variant="primary" disabled>
-              Confirm and release
-            </StaffButton>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-4">
-          {changed ? <ChangedNotice /> : null}
-          {failed ? (
-            <Notice
-              tone="danger"
-              alert
-              title={REVIEW_LOAD_FAILED}
-              actions={
-                <StaffButton size="sm" variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
-                  Try again
-                </StaffButton>
-              }
-            />
-          ) : (
-            <ReviewSkeleton />
-          )}
-        </div>
-      </StaffDialog>
+      <>
+        <StaffDialog
+          open={open}
+          onOpenChange={guardedOpenChange}
+          title={REFUND_REVIEW_DIALOG_TITLE}
+          size="md"
+          footer={
+            <>
+              {cancel}
+              <StaffButton variant="primary" disabled>
+                Confirm and release
+              </StaffButton>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-4">
+            {changed ? <ChangedNotice /> : null}
+            {failed ? (
+              <Notice
+                tone="danger"
+                alert
+                title={REVIEW_LOAD_FAILED}
+                actions={
+                  <StaffButton
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setAttempt((n) => n + 1)}
+                  >
+                    Try again
+                  </StaffButton>
+                }
+              />
+            ) : (
+              <ReviewSkeleton />
+            )}
+          </div>
+        </StaffDialog>
+        {action.stepUpDialog}
+      </>
     );
   }
 
@@ -248,29 +279,33 @@ export function RefundReviewDialog({
   // Looking only: a role that may not review, a payout already reviewed, or nothing to review.
   if (mode !== "review") {
     return (
-      <StaffDialog
-        open={open}
-        onOpenChange={guardedOpenChange}
-        title={REFUND_REVIEW_DIALOG_TITLE}
-        size="md"
-        footer={
-          <StaffButton variant="secondary" onClick={() => guardedOpenChange(false)}>
-            Close
-          </StaffButton>
-        }
-      >
-        <div className="flex flex-col gap-4">
-          {changed ? <ChangedNotice /> : null}
-          {facts}
-          {review.adjustments.length === 0 ? (
-            <Notice tone="info" title="No refunds on this payout" />
-          ) : (
-            review.adjustments.map((adjustment) => (
-              <ReadOnlyRefund key={adjustment.adjustmentId} adjustment={adjustment} />
-            ))
-          )}
-        </div>
-      </StaffDialog>
+      <>
+        <StaffDialog
+          open={open}
+          onOpenChange={guardedOpenChange}
+          title={REFUND_REVIEW_DIALOG_TITLE}
+          size="md"
+          footer={
+            <StaffButton variant="secondary" onClick={() => guardedOpenChange(false)}>
+              Close
+            </StaffButton>
+          }
+        >
+          <div className="flex flex-col gap-4">
+            {changed ? <ChangedNotice /> : null}
+            {mode === "view_only" ? <Notice tone="info" title={REVIEW_PERMISSION_REFUSED} /> : null}
+            {facts}
+            {review.adjustments.length === 0 ? (
+              <Notice tone="info" title="No refunds on this payout" />
+            ) : (
+              review.adjustments.map((adjustment) => (
+                <ReadOnlyRefund key={adjustment.adjustmentId} adjustment={adjustment} />
+              ))
+            )}
+          </div>
+        </StaffDialog>
+        {action.stepUpDialog}
+      </>
     );
   }
 
@@ -344,43 +379,56 @@ export function RefundReviewDialog({
             const blockError = shown.split[adjustment.adjustmentId];
             const itemError = shown.item[adjustment.adjustmentId];
             const note = shareLine(adjustment);
+            const blockId = splitBlockId(adjustment.adjustmentId);
+            const addsUpId = `${blockId}-adds-up`;
+            const hintId = `${blockId}-hint`;
             return (
-              <section
+              <fieldset
                 key={adjustment.adjustmentId}
-                id={splitBlockId(adjustment.adjustmentId)}
-                aria-labelledby={`${splitBlockId(adjustment.adjustmentId)}-heading`}
+                id={blockId}
+                aria-labelledby={`${blockId}-heading`}
                 className="flex flex-col gap-3"
               >
-                <h3
-                  id={`${splitBlockId(adjustment.adjustmentId)}-heading`}
-                  className="text-staff-sm font-semibold text-staff-fg"
-                >
+                <h3 id={`${blockId}-heading`} className="text-staff-sm font-semibold text-staff-fg">
                   {refundHeading(adjustment)}
                 </h3>
                 {note ? <p className="text-staff-sm text-staff-muted">{note}</p> : null}
                 {adjustment.defaultSplit === null ? (
-                  <p className="text-staff-sm text-staff-muted">{NOT_STATED_HINT}</p>
+                  <p id={hintId} className="text-staff-sm text-staff-muted">
+                    {NOT_STATED_HINT}
+                  </p>
                 ) : null}
                 {adjustment.reopenedReason === "refund_reversed" ? (
                   <p className="text-staff-sm text-staff-muted">
                     The buyer's bank sent this refund back. Usually nothing comes off the artist.
                   </p>
                 ) : null}
-                {SPLIT_FIELDS.map(({ field, label }) => (
-                  <Field
-                    key={field}
-                    label={label}
-                    id={splitFieldId(adjustment.adjustmentId, field)}
-                    error={field === "artistPence" ? itemError : undefined}
-                  >
-                    <MoneyInput
-                      value={split[field]}
-                      readOnly={action.pending}
-                      onValueChange={(pence) => setSplit(adjustment.adjustmentId, field, pence)}
-                    />
-                  </Field>
-                ))}
+                {SPLIT_FIELDS.map(({ field, label }) => {
+                  const fieldId = splitFieldId(adjustment.adjustmentId, field);
+                  const own = field === "artistPence" ? itemError : undefined;
+                  // The field's own error, then the block's, then the running total and the hint.
+                  const describedBy = [
+                    own ? `${fieldId}-error` : null,
+                    blockError ? `${blockId}-error` : null,
+                    addsUpId,
+                    adjustment.defaultSplit === null ? hintId : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
+                  return (
+                    <Field key={field} label={label} id={fieldId} error={own}>
+                      <MoneyInput
+                        value={split[field]}
+                        readOnly={action.pending}
+                        invalid={Boolean(own || blockError)}
+                        aria-describedby={describedBy}
+                        onValueChange={(pence) => setSplit(adjustment.adjustmentId, field, pence)}
+                      />
+                    </Field>
+                  );
+                })}
                 <p
+                  id={addsUpId}
                   className={
                     line.matches
                       ? "flex items-center gap-1.5 text-staff-sm text-staff-muted"
@@ -389,10 +437,15 @@ export function RefundReviewDialog({
                   aria-live="polite"
                 >
                   {line.text}
-                  {line.matches ? <Check aria-label="Adds up" className="size-4" /> : null}
+                  {line.matches ? <Check aria-hidden className="size-4" /> : null}
+                  <span className="sr-only">{line.matches ? "(matches)" : "(does not match)"}</span>
                 </p>
-                {blockError ? <FieldError announce>{blockError}</FieldError> : null}
-              </section>
+                {blockError ? (
+                  <FieldError id={`${blockId}-error`} announce>
+                    {blockError}
+                  </FieldError>
+                ) : null}
+              </fieldset>
             );
           })}
           {isChanged ? (
@@ -408,7 +461,10 @@ export function RefundReviewDialog({
                   maxLength={REFUND_REVIEW_NOTE_MAX_LENGTH}
                   value={draft.note}
                   readOnly={action.pending}
-                  onChange={(event) => setDraft({ ...draft, note: event.target.value })}
+                  onChange={(event) => {
+                    const note = event.target.value;
+                    setDraft((current) => ({ ...current, note }));
+                  }}
                 />
               </Field>
               <div>
@@ -416,7 +472,15 @@ export function RefundReviewDialog({
                   variant="link"
                   size="sm"
                   disabled={action.pending}
-                  onClick={() => setDraft(initialDraft(review))}
+                  onClick={() => {
+                    setDraft(initialDraft(review));
+                    // The reason field goes with it; keep focus in the form, on the first figure.
+                    const first = refundsToReview(review)[0];
+                    if (first) {
+                      const id = splitFieldId(first.adjustmentId, "artistPence");
+                      requestAnimationFrame(() => document.getElementById(id)?.focus());
+                    }
+                  }}
                 >
                   Reset to default
                 </StaffButton>

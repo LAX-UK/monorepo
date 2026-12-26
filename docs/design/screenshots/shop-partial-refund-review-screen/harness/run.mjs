@@ -103,10 +103,14 @@ const steps = {
     await page
       .getByLabel("Reason for the change")
       .fill("Artist agreed to share the cost of the frame");
+    // Typing scrolled the dialog down; show it from the top, Payee first.
+    await page.evaluate(() => {
+      for (const el of document.querySelectorAll('[role="dialog"] *')) el.scrollTop = 0;
+    });
   },
   "dialog-invalid": async (page) => {
+    // Two problems (the parts, and no reason): the summary and each field's own message.
     await page.getByLabel("Item, off the artist's payout").fill("50");
-    await page.getByLabel("Reason for the change").fill("Shared");
     await page.getByRole("button", { name: /Confirm and release/ }).click();
     await page.getByRole("alert", { name: /There is a problem/ }).waitFor();
   },
@@ -118,6 +122,10 @@ const steps = {
     await page.waitForTimeout(150);
   },
   "dialog-conflict": async (page) => {
+    // What was typed stays when the figures refresh.
+    await page.getByLabel("Item, off the artist's payout").first().fill("40");
+    await page.getByLabel("Goodwill, paid by LAX").first().fill("20");
+    await page.getByLabel("Reason for the change").fill("Artist agreed to share the cost");
     await page.getByRole("button", { name: /Confirm and release/ }).click();
     await page.getByText(/This payout changed while you were reviewing it/).waitFor();
   },

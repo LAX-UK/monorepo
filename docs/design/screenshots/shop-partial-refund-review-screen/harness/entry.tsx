@@ -265,11 +265,18 @@ const loads = (extra: Record<string, Review> = {}): Setup["scenario"]["load"] =>
 });
 
 /** The dialog, over the payouts list it is opened from. */
-const dialog = (data: Review, canReview = true) => ({
+const dialog = (
+  data: Review,
+  canReview = true,
+  behind: { page: AdminPayoutList; query: Record<string, string> } = {
+    page: pages.review ?? empty,
+    query: { view: "refund_review" },
+  },
+) => ({
   scenario: { load: loads({ [MIRA]: data, [CAVENDISH]: data }), review: "ok" as const },
   render: () => (
     <>
-      {list(pages.review ?? empty, { view: "refund_review" })}
+      {list(behind.page, behind.query)}
       <RefundReviewDialog
         payoutId={typeof data === "object" ? data.payoutId : MIRA}
         open
@@ -364,7 +371,11 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   "dialog-view-only": { url: "/payouts?view=refund_review", ...dialog(toReview, false) },
   "dialog-already-reviewed": { url: "/payouts?view=refund_review", ...dialog(reviewedAlready) },
-  "dialog-paid-owed-back": { url: "/payouts?view=owed_back", ...dialog(paidOwes) },
+  "dialog-paid-owed-back": {
+    url: "/payouts?view=owed_back",
+    // Behind it, the Owed back list the payout (Cavendish Gallery) is on.
+    ...dialog(paidOwes, true, { page: pages.owed ?? empty, query: { view: "owed_back" } }),
+  },
 
   // Where staff are led to it from.
   overview: {

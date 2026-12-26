@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   NOT_STATED_HINT,
   addsUpLine,
+  carryDraft,
   confirmLabel,
   draftChanged,
   errorSummary,
@@ -17,6 +18,7 @@ import {
   reviewSummary,
   reviewToast,
   reviewedBy,
+  showsErrorSummary,
   splitFieldId,
   validateReview,
   waitingReason,
@@ -380,5 +382,53 @@ describe("the toast", () => {
     expect(reviewToast({ ...base, held: true }, "Mira Hale")).toBe(
       "Refund reviewed. Payout to Mira Hale is still on hold for another refund",
     );
+  });
+});
+
+describe("carrying what was typed over a reload", () => {
+  const typed = {
+    splits: { [ID]: { artistPence: 4_000, deliveryPence: 0, goodwillPence: 2_000 } },
+    note: "Shared",
+  };
+
+  it("keeps the typed parts and the reason when the refund is still waiting", () => {
+    const before = review();
+    const after = review({ payoutVersion: 4, adjustments: [adjustment({ version: 3 })] });
+    expect(carryDraft(before, after, typed)).toEqual(typed);
+  });
+
+  it("follows a new proposal for parts that were left as proposed", () => {
+    const before = review();
+    const after = review({
+      adjustments: [
+        adjustment({ defaultSplit: { artistPence: 0, deliveryPence: 0, goodwillPence: 6_000 } }),
+      ],
+    });
+    expect(carryDraft(before, after, initialDraft(before)).splits[ID]).toEqual({
+      artistPence: 0,
+      deliveryPence: 0,
+      goodwillPence: 6_000,
+    });
+  });
+
+  it("starts again for a refund whose amount changed, and drops one reviewed meanwhile", () => {
+    const before = review();
+    const changed = review({
+      adjustments: [adjustment({ sharePence: 5_000, refundPence: 5_000 })],
+    });
+    expect(carryDraft(before, changed, typed).splits[ID]).toEqual({
+      artistPence: 6_000,
+      deliveryPence: 0,
+      goodwillPence: 0,
+    });
+    const reviewed = review({ adjustments: [adjustment({ status: "reviewed" })] });
+    expect(carryDraft(before, reviewed, typed).splits).toEqual({});
+  });
+});
+
+describe("when the error summary shows", () => {
+  it("is for two or more problems; one is shown on its field alone", () => {
+    expect(showsErrorSummary([{ fieldId: "a" }])).toBe(false);
+    expect(showsErrorSummary([{ fieldId: "a" }, { fieldId: "b" }])).toBe(true);
   });
 });

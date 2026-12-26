@@ -79,6 +79,43 @@ export function initialDraft(review: AdminPayoutRefundReview): ReviewDraft {
   };
 }
 
+/**
+ * The draft after the figures were fetched again (the server said they moved): what was typed stays
+ * where it still applies, and only the proposals and versions refresh. A refund keeps its typed
+ * parts when it is still waiting and the amount it covers is the same; a part left at the old
+ * proposal follows the new one, and a refund that was reviewed meanwhile drops out.
+ */
+export function carryDraft(
+  previous: AdminPayoutRefundReview,
+  next: AdminPayoutRefundReview,
+  draft: ReviewDraft,
+): ReviewDraft {
+  const fresh = initialDraft(next);
+  const splits: Record<string, SplitDraft> = {};
+  for (const adjustment of refundsToReview(next)) {
+    const id = adjustment.adjustmentId;
+    const before = previous.adjustments.find((candidate) => candidate.adjustmentId === id);
+    const typed = draft.splits[id];
+    const keep =
+      typed !== undefined &&
+      before?.status === "to_review" &&
+      before.sharePence === adjustment.sharePence &&
+      splitEdited(before, typed);
+    splits[id] = keep ? typed : (fresh.splits[id] as SplitDraft);
+  }
+  return { splits, note: draft.note };
+}
+
+/** The figures differ from what was proposed (an empty not-stated refund counts as untouched). */
+function splitEdited(adjustment: ReviewAdjustment, draft: SplitDraft): boolean {
+  return !sameSplit(draft, defaultDraft(adjustment));
+}
+
+/** The summary is for two or more problems; a single one is shown on its field alone. */
+export function showsErrorSummary(lines: readonly { fieldId: string }[]): boolean {
+  return lines.length >= 2;
+}
+
 function sameSplit(draft: SplitDraft, other: SplitDraft): boolean {
   return (
     draft.artistPence === other.artistPence &&
