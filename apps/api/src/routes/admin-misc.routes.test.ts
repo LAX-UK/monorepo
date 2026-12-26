@@ -105,7 +105,11 @@ describe("admin misc routes (DIP facade)", () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
-    expect(updateProfileName).toHaveBeenCalledWith(targetUserId, "Updated Name");
+    expect(updateProfileName).toHaveBeenCalledWith(
+      { userId: staffUserId, role: "staff", staffRoles: ["administrator"] },
+      targetUserId,
+      "Updated Name",
+    );
   });
 
   it("GET /platform-catalog/legal-entity-id uses admin.catalog", async () => {

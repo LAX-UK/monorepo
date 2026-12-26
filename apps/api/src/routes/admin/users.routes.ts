@@ -294,7 +294,7 @@ export function attachAdminUsersManagementRoutes(
       if (body.name == null) {
         return c.json({ error: "name is required" }, 400);
       }
-      await container.admin.users.updateProfileName(userId, body.name);
+      await container.admin.users.updateProfileName(actorOf(c), userId, body.name);
       return c.json({ ok: true });
     },
   );
