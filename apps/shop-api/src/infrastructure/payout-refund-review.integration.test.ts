@@ -28,6 +28,7 @@ import {
   setupShopIntegrationPools,
 } from "../test-support/shop-integration-setup.js";
 import { createDrizzleAdminDetailReaders } from "./drizzle-admin-detail.repository.js";
+import { createDrizzlePayoutRefundReviewReader } from "./drizzle-payout-refund-review.reader.js";
 import { createDrizzleShopUnitOfWork } from "./drizzle-shop-transaction-effects.js";
 import { createMarkPayoutPaidHandler } from "./handlers/admin/mark-payout-paid.handler.js";
 import { createRequestRefundHandler } from "./handlers/admin/request-refund.handler.js";
@@ -170,6 +171,66 @@ describe.skipIf(!hasShopIntegrationDb)("staff review of a refund before the arti
       actorSubjectId: "finance-payer",
       idempotencyKey: nextKey(),
     });
+
+  describe("what the review dialog reads", () => {
+    it("shows the figures and versions the review accepts back, and what was confirmed afterwards", async () => {
+      const world = await createRefundWorld(db, "review-read");
+      const reader = createDrizzlePayoutRefundReviewReader(db);
+      const orders = createDrizzleAdminDetailReaders(db);
+      await refund(world, { amountPence: 3_000, reason: "goodwill" });
+
+      const before = await reader.getPayoutRefundReview(world.payoutId);
+      expect(before).toMatchObject({
+        payoutId: world.payoutId,
+        payoutVersion: (await world.payout()).version,
+        grossPence: ITEM_PENCE,
+        deductionsPence: 0,
+        refundedPence: 0,
+        disputeOpen: false,
+        artistRoomPence: ITEM_PENCE,
+        holds: ["Refund review"],
+      });
+      expect(before.adjustments).toHaveLength(1);
+      expect(before.adjustments[0]).toMatchObject({
+        status: "to_review",
+        sharePence: 3_000,
+        refundPence: 3_000,
+        reason: "goodwill",
+        split: null,
+        reviewedAt: null,
+      });
+      expect((await orders.getOrderDetail(world.orderId)).payoutsToReview).toEqual([
+        { payoutId: world.payoutId, payeeName: before.payeeName },
+      ]);
+
+      // What it shows is what the review takes back.
+      const shownBack = before.adjustments.map((row) => ({
+        adjustmentId: row.adjustmentId,
+        version: row.version,
+        ...(row.defaultSplit ?? split(3_000)),
+      }));
+      const result = await review({
+        payoutId: world.payoutId,
+        payoutVersion: before.payoutVersion,
+        adjustments: shownBack,
+        actorSubjectId: REVIEWER,
+      });
+      expect(result.held).toBe(false);
+
+      const after = await reader.getPayoutRefundReview(world.payoutId);
+      expect(after.holds).toEqual([]);
+      expect(after.adjustments[0]).toMatchObject({
+        status: "reviewed",
+        split: shownBack[0] && {
+          artistPence: shownBack[0].artistPence,
+          deliveryPence: shownBack[0].deliveryPence,
+          goodwillPence: shownBack[0].goodwillPence,
+        },
+      });
+      expect(after.adjustments[0]?.reviewedAt).toEqual(expect.any(String));
+      expect((await orders.getOrderDetail(world.orderId)).payoutsToReview).toEqual([]);
+    });
+  });
 
   describe("confirm", () => {
     it("confirms the proposed split: the artist part comes off the net, the hold clears, the payout can be paid", async () => {

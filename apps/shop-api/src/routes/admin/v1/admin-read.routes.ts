@@ -35,6 +35,7 @@ import {
   type AdminPayoutListQuery,
   AdminPayoutListQuerySchema,
   AdminPayoutListSchema,
+  AdminPayoutRefundReviewSchema,
   type AdminSaleAuthorityRequestListQuery,
   AdminSaleAuthorityRequestListQuerySchema,
   AdminSaleAuthorityRequestListSchema,
@@ -219,6 +220,28 @@ export async function registerAdminReadRoutes(
       async (request) => {
         requireShopStaffCapability(request, "payout.mark_paid");
         return deps.adminRead.payouts.listPayouts(request.query as AdminPayoutListQuery);
+      },
+    );
+
+    // What finance reviews: the payout's figures and versions and every refund on it. Read-only;
+    // the review itself (POST, under /payouts) locks and checks these versions again.
+    app.get(
+      "/payouts/:id/refund-review",
+      {
+        schema: {
+          tags: ["shop-admin"],
+          params: Type.Object({ id: Type.String({ format: "uuid" }) }),
+          response: {
+            200: AdminPayoutRefundReviewSchema,
+            403: ShopApiErrorBodySchema,
+            404: ShopApiErrorBodySchema,
+          },
+        },
+      },
+      async (request) => {
+        requireShopStaffCapability(request, "payout.mark_paid");
+        const { id } = request.params as { id: string };
+        return deps.adminRead.payouts.getPayoutRefundReview(id);
       },
     );
   }

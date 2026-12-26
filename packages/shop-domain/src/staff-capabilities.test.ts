@@ -139,6 +139,7 @@ describe("overviewKpiKeysFor", () => {
       "fulfilmentOpenCount",
       "payoutsDueCount",
       "failedRefundsCount",
+      "refundsToReviewCount",
     ]);
   });
 
