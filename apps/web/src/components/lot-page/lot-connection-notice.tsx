@@ -62,6 +62,10 @@ export function ConnectionNoticeView({
 /**
  * Tells the bidder when live updates drop, and nothing while they are healthy. The words go to the
  * page's polite live region once, when the notice changes; the visible line is the same sentence.
+ *
+ * The notice floats over what lies under the price block, out of the flow, so it coming and going
+ * never moves the price, the facts or the Bid button. Its parent is the positioning box: the price
+ * block sets `relative`.
  */
 export function LotConnectionNotice({ className }: { className?: string }) {
   const kind = useConnectionNotice();
@@ -73,10 +77,11 @@ export function LotConnectionNotice({ className }: { className?: string }) {
 
   if (!kind) return null;
   return (
-    <ConnectionNoticeView
-      kind={kind}
-      onRefresh={() => window.location.reload()}
-      {...(className ? { className } : {})}
-    />
+    <div
+      data-testid="connection-notice-overlay"
+      className={cn("absolute inset-x-0 top-full z-10 mt-2 rounded-lg shadow-lax-md", className)}
+    >
+      <ConnectionNoticeView kind={kind} onRefresh={() => window.location.reload()} />
+    </div>
   );
 }

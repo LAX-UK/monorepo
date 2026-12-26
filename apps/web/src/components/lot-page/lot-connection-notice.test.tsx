@@ -56,6 +56,24 @@ describe("LotConnectionNotice", () => {
     expect(screen.queryByTestId("connection-notice")).toBeNull();
   });
 
+  it("floats out of the flow, so showing or hiding it cannot move what is beside it", () => {
+    connection.state = "degraded";
+    render(
+      <section className="relative">
+        <LotConnectionNotice />
+        <button type="button">Bid</button>
+      </section>,
+    );
+    act(() => vi.advanceTimersByTime(3_500));
+
+    const overlay = screen.getByTestId("connection-notice-overlay");
+    expect(overlay).toHaveTextContent("Live updates are slow");
+    // Out of the flow and below its box: a block in the flow above the button would push it down.
+    expect(overlay).toHaveClass("absolute", "top-full");
+    expect(overlay.nextElementSibling).toBe(screen.getByRole("button", { name: "Bid" }));
+    expect(overlay.parentElement).toHaveClass("relative");
+  });
+
   it("does not confirm a recovery from a drop it never reported", () => {
     const { rerender } = render(<LotConnectionNotice />);
     const redraw = () => rerender(<LotConnectionNotice />);

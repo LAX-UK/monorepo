@@ -37,9 +37,9 @@ export function LotPriceBlockPending({ actions }: { actions: LotActionContext })
     <section
       aria-label="Price and bidding"
       aria-busy="true"
-      className="mt-6 rounded-lax-card border border-lax-line bg-lax-surface p-5"
+      className="relative mt-6 rounded-lax-card border border-lax-line bg-lax-surface p-5"
     >
-      <LotConnectionNotice className="mb-4 -mt-1" />
+      <LotConnectionNotice />
       <Skeleton className="h-5 w-24" />
       <Skeleton className="mt-0.5 h-9 w-40" />
       <dl className="m-0 mt-4 grid grid-cols-2 gap-4 border-t border-lax-line-subtle pt-4">
@@ -87,9 +87,9 @@ export function LotPriceBlockView({
   return (
     <section
       aria-label="Price and bidding"
-      className="mt-6 rounded-lax-card border border-lax-line bg-lax-surface p-5"
+      className="relative mt-6 rounded-lax-card border border-lax-line bg-lax-surface p-5"
     >
-      <LotConnectionNotice className="mb-4 -mt-1" />
+      <LotConnectionNotice />
       <span className="block text-lax-13 leading-5 text-lax-muted">{price.label}</span>
       {price.amountText ? (
         <span
