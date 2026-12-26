@@ -95,12 +95,19 @@ async function sendMagicLink(button: HTMLButtonElement | null): Promise<void> {
     // The issuer refuses a sign-in link without a valid check, so the check comes first and the
     // request goes out once, with its token.
     const usedToken = await auth.awaitTurnstileToken([button]);
-    const { response, data } = await auth.postJson("/api/auth/sign-in/magic-link", {
-      email: inputValue("email").trim(),
-      callbackURL: auth.magicLinkCallbackUrl(),
-    });
-    // A token works once: the next request, a resend, waits for a fresh one.
-    if (usedToken) auth.clearTurnstileToken();
+    let result: Awaited<ReturnType<typeof auth.postJson>>;
+    try {
+      result = await auth.postJson("/api/auth/sign-in/magic-link", {
+        email: inputValue("email").trim(),
+        callbackURL: auth.magicLinkCallbackUrl(),
+      });
+    } finally {
+      // A token works once, even when the request threw after the server got it: the next try, a
+      // resend, waits for a fresh one. It is cleared before the answer is handled, so a new check
+      // that answer asks for is not wiped.
+      if (usedToken) auth.clearTurnstileToken();
+    }
+    const { response, data } = result;
     if (await captcha.handle(data, [button])) return;
     if (!response.ok) {
       auth.reportFailure({ response, data }, "other", auth.GENERIC_NETWORK);
