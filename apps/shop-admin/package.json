@@ -22,6 +22,7 @@
     "@auction/artwork-register-contracts": "workspace:*",
     "@auction/branding": "workspace:*",
     "@auction/datetime": "workspace:*",
+    "@auction/http-headers": "workspace:*",
     "@auction/identity-contracts": "workspace:*",
     "@auction/identity-rp": "workspace:*",
     "@auction/observability": "workspace:*",

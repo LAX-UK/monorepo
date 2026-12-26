@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { baseSecurityHeaders } from "@auction/http-headers/security-headers";
 import { resolveSentryOrg } from "@auction/observability";
 import { optimizedPackageImports } from "@auction/observability/next-package-imports";
 import { addSizeBuildDeterminism } from "@auction/observability/next-size-build";
@@ -38,6 +39,15 @@ const nextConfig: NextConfig = {
     addSizeBuildDeterminism(config, { isServer, dev });
     if (!isServer && !dev) addEmptyStateChunk(config);
     return config;
+  },
+  async headers() {
+    // The shared non-CSP set; the Content-Security-Policy is decided separately.
+    return [
+      {
+        source: "/:path*",
+        headers: baseSecurityHeaders({ development: process.env.NODE_ENV === "development" }),
+      },
+    ];
   },
   async redirects() {
     return [
