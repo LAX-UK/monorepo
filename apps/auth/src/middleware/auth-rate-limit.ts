@@ -92,6 +92,27 @@ function digestOf(value: string): string {
   return createHash("sha256").update(value).digest("hex").slice(0, 16);
 }
 
+/**
+ * The sign-in gate refuses a request that carries no valid Turnstile check before any email is
+ * sent or any password is tried. The refusal names which check is missing, so the page can ask
+ * for it and send the same request again.
+ */
+async function captchaRefusalCode(
+  res: Response,
+): Promise<"captcha_required" | "captcha_invalid" | null> {
+  if (res.status !== 400 && res.status !== 403) return null;
+  try {
+    const body = (await res.clone().json()) as { code?: unknown };
+    return body.code === "captcha_required" || body.code === "captcha_invalid" ? body.code : null;
+  } catch {
+    return null;
+  }
+}
+
+async function refund(redis: SlidingWindowStore, attempts: SlidingWindowAttempt[]): Promise<void> {
+  await Promise.all(attempts.map((attempt) => redis.zrem(attempt.key, attempt.member)));
+}
+
 type FailureBucket = { key: string; windowSec: number; max: number };
 
 /**
@@ -268,13 +289,13 @@ export function createMagicLinkIssuerRateLimitMiddleware(
 
     const ip = clientIp(c);
     const ipKey = `rl:auth-issuer:magic-link-ip:${ip}`;
-    const ipCount = await slidingIncrement(redis, ipKey, RL.magicLinkIpWindowSec);
-    if (ipCount > RL.magicLinkIpMax) {
+    const ipAttempt = await slidingIncrementTracked(redis, ipKey, RL.magicLinkIpWindowSec);
+    if (ipAttempt.count > RL.magicLinkIpMax) {
       const retryAfterSec = await slidingWindowRetryAfterSec(
         redis,
         ipKey,
         RL.magicLinkIpWindowSec,
-        ipCount,
+        ipAttempt.count,
         RL.magicLinkIpMax,
       );
       return rateLimited(c, retryAfterSec);
@@ -287,17 +308,23 @@ export function createMagicLinkIssuerRateLimitMiddleware(
       await next();
       return;
     }
+    const emailAttempts: SlidingWindowAttempt[] = [];
     if (typeof body.email === "string") {
       const normalised = body.email.trim().toLowerCase();
       if (normalised.length > 0 && normalised.length <= 254) {
         const emailKey = `rl:auth-issuer:magic-link-email:${normalised}`;
-        const emailCount = await slidingIncrement(redis, emailKey, RL.magicLinkEmailWindowSec);
-        if (emailCount > RL.magicLinkEmailMax) {
+        const emailAttempt = await slidingIncrementTracked(
+          redis,
+          emailKey,
+          RL.magicLinkEmailWindowSec,
+        );
+        emailAttempts.push(emailAttempt);
+        if (emailAttempt.count > RL.magicLinkEmailMax) {
           const retryAfterSec = await slidingWindowRetryAfterSec(
             redis,
             emailKey,
             RL.magicLinkEmailWindowSec,
-            emailCount,
+            emailAttempt.count,
             RL.magicLinkEmailMax,
           );
           return rateLimited(c, retryAfterSec);
@@ -305,6 +332,12 @@ export function createMagicLinkIssuerRateLimitMiddleware(
       }
     }
     await next();
+    // A request the gate refused for a missing check sent no email, so it is not charged. One
+    // refused for an invalid check is still charged to the address, which bounds the
+    // verification calls, but not to the mailbox, which received nothing.
+    const refusal = await captchaRefusalCode(c.res);
+    if (refusal === "captcha_required") await refund(redis, [ipAttempt, ...emailAttempts]);
+    else if (refusal === "captcha_invalid") await refund(redis, emailAttempts);
   });
 }
 
@@ -431,6 +464,7 @@ export function createAuthIssuerRateLimitMiddleware(
 
     if (isSignIn && isPost) {
       const attempts: SlidingWindowAttempt[] = [];
+      const emailAttempts: SlidingWindowAttempt[] = [];
       const email = await emailFromJsonBody(c.req.raw);
       if (email) {
         const emailKey = `rl:auth-issuer:signin-email:${email}`;
@@ -440,6 +474,7 @@ export function createAuthIssuerRateLimitMiddleware(
           RL.signInEmailWindowSec,
         );
         attempts.push(emailAttempt);
+        emailAttempts.push(emailAttempt);
         if (emailAttempt.count > RL.signInEmailMax) {
           const retryAfterSec = await slidingWindowRetryAfterSec(
             redis,
@@ -468,8 +503,14 @@ export function createAuthIssuerRateLimitMiddleware(
 
       await next();
       if (c.res.status < 400) {
-        await Promise.all(attempts.map((attempt) => redis.zrem(attempt.key, attempt.member)));
+        await refund(redis, attempts);
+        return;
       }
+      // A request refused for a missing check was never tried, so it is not charged. One refused
+      // for an invalid check stays charged to the address, which bounds the verification calls.
+      const refusal = await captchaRefusalCode(c.res);
+      if (refusal === "captcha_required") await refund(redis, attempts);
+      else if (refusal === "captcha_invalid") await refund(redis, emailAttempts);
       return;
     }
 

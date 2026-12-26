@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createAuthIssuerRateLimitMiddleware,
   createMachineTokenRateLimitMiddleware,
+  createMagicLinkIssuerRateLimitMiddleware,
   createPasskeyIssuerRateLimitMiddleware,
   createSendVerificationIssuerRateLimitMiddleware,
 } from "./auth-rate-limit.js";
@@ -727,5 +728,60 @@ describe("createPasskeyIssuerRateLimitMiddleware", () => {
     });
     expect(response.status).toBe(200);
     expect(redis.multi).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("magic-link requests the sign-in gate refuses for the check", () => {
+  const path = "/api/auth/sign-in/magic-link";
+  const refusals = {
+    required: { status: 400, code: "captcha_required" },
+    invalid: { status: 403, code: "captcha_invalid" },
+  } as const;
+
+  function createMagicLinkApp(answer: () => { status: number; code?: string }) {
+    const app = new Hono();
+    const store = createInProcessSlidingWindowStore();
+    app.use("/api/auth/*", createAuthIssuerRateLimitMiddleware(store, clientIp));
+    app.use("/api/auth/*", createMagicLinkIssuerRateLimitMiddleware(store, clientIp));
+    app.post("/api/auth/*", (c) => {
+      const { status, code } = answer();
+      return c.json(code ? { code } : { ok: true }, status as 200);
+    });
+    return app;
+  }
+
+  const send = (app: Hono, email = "person@example.com") =>
+    app.request(path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+
+  it("does not charge a request refused for a missing check", async () => {
+    let answer: { status: number; code?: string } = refusals.required;
+    const app = createMagicLinkApp(() => answer);
+    const tries = AUTH_RATE_LIMIT_POLICY.magicLinkIpMax + AUTH_RATE_LIMIT_POLICY.magicLinkEmailMax;
+    for (let i = 0; i < tries; i += 1) expect((await send(app)).status).toBe(400);
+    answer = { status: 200 };
+    for (let i = 0; i < AUTH_RATE_LIMIT_POLICY.magicLinkEmailMax; i += 1) {
+      expect((await send(app)).status).toBe(200);
+    }
+    expect((await send(app)).status).toBe(429);
+  });
+
+  it("does not charge the mailbox for an invalid check, but keeps charging the address", async () => {
+    const app = createMagicLinkApp(() => refusals.invalid);
+    const max = AUTH_RATE_LIMIT_POLICY.magicLinkIpMax;
+    for (let i = 0; i < max; i += 1)
+      expect((await send(app, `p${i}@example.com`)).status).toBe(403);
+    expect((await send(app, "other@example.com")).status).toBe(429);
+  });
+
+  it("still charges requests the check let through", async () => {
+    const app = createMagicLinkApp(() => ({ status: 200 }));
+    for (let i = 0; i < AUTH_RATE_LIMIT_POLICY.magicLinkEmailMax; i += 1) {
+      expect((await send(app)).status).toBe(200);
+    }
+    expect((await send(app)).status).toBe(429);
   });
 });
