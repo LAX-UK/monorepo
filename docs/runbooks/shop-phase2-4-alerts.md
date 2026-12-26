@@ -37,6 +37,8 @@ Monitor these signals after Phase 2–4 flags are enabled on test or production.
 | `blocked_reason = 'refund_review'` on an unpaid payout | Left by the old refund review flow, which nothing clears | Run the refund review backfill below: dry run first, then run it. A `paid` or `cancelled` payout with the flag is not handled by it: review by hand |
 | A refund adjustment in `to_review` or `refund_failed` for more than 5 working days | A refund is waiting for finance, or failed and was not retried or replaced | Review it in LAX Admin › Payouts › Needs refund review, or retry or replace the failed refund on the order |
 
+**Suggested alert:** SQL or metric on payout ledger rows in `due` with `updated_at` older than 7 days (tune to cancellation policy).
+
 ### Backfill payouts held by the old refund review flag
 
 Payouts that were partly refunded before refunds got their own adjustments carry `blocked_reason = 'refund_review'`, which nothing clears. `shop-ops payout backfill-refund-review` hands each refund that touches such a payout to the same code that writes refund adjustments for new refunds, so finance can review them in LAX Admin, and puts back the hold the flag replaced (waiting for delivery, or the cancellation period and due date once the item is handed over). It handles unpaid payouts (`pending_refund_period`, `due`) only. Refunds made before the purpose was recorded are `not_stated`, so the reviewer chooses the split; a refund of the whole order given the reason goodwill is recorded as goodwill.
@@ -47,7 +49,7 @@ What a run writes follows the refund adjustment rules, not the flag:
 - **Other artist payouts of the same order can become held for review.** A refund of the whole order is shared over every item, so its adjustments are also written on the order's other artist payouts, including ones that were never flagged or are already paid. An unpaid payout with such a row is held until finance reviews it.
 - Every figure in the output and every audit entry counts rows actually written, on any payout. `payout.refund_review_backfilled` is written for each flagged payout; `payout.refund_review_backfill_added_adjustments` for each other payout that got rows.
 
-1. **Dry run on test.** It does the real work in one transaction and rolls it back, so it keeps nothing and its counts are what a run would report. It prints counts only, never names or amounts, and needs database write access (to roll back) but no finance capability:
+1. **Dry run on test.** It does the real work in one transaction and rolls it back, so it keeps nothing and its counts are what a run would report. While it runs it holds row locks on the flagged payouts and on the other payouts of their orders, so on production run it off-peak. It prints counts only, never names or amounts, and needs database write access (to roll back) but no finance capability:
 
    ```
    pnpm --filter @auction/shop-api shop-ops payout backfill-refund-review --dry-run --operator ops:<email> --reason "<why>"
@@ -73,49 +75,6 @@ What a run writes follows the refund adjustment rules, not the flag:
 4. **Production.** Dry run first. If `payouts` is 0 there is nothing to do; otherwise run it with `--apply` the same way.
 
 It is safe to run again: a payout it has handled no longer carries the flag, so a re-run changes nothing.
-
-**Suggested alert:** count of `shop_refund_submit_terminal_failure` ≥ 1 in 15 minutes (page finance + on-call).
-
-## Stripe money webhook 5xx
-
-**Source:** `POST /webhooks/stripe` money path (`createDrizzleStripeMoneyWebhookProcessor`).
-
-| Signal | Meaning | Action |
-| --- | --- | --- |
-| HTTP 5xx rate on `/webhooks/stripe` | Handler threw (DB, domain event guard, persist failure) | Check Stripe webhook delivery log; replay after fix; verify idempotency via `shop_processed_payment_event` |
-| Spike in `ShopPaymentWebhookError` with `retryable: true` | Transient DB or race | Stripe retries; confirm duplicate events return 2xx without double effects |
-
-**Suggested alert:** 5xx ratio > 1% over 5 minutes on shop-api webhook route, or any sustained 5xx burst > 10 events.
-
-## Stuck payouts
-
-**Source:** payout eligibility scheduler (`run-payout-eligibility.handler`) and `shop_payout_ledger` status transitions.
-
-| Signal | Meaning | Action |
-| --- | --- | --- |
-| Rows in `pending_refund_period` or `due` older than policy window + SLA | Eligibility job not running, compliance block, or refund/dispute hold | Verify `SHOP_PAYOUTS_ENABLED`, scheduler health, payee compliance fields |
-| `blocked_reason` in (`clawback`, `dispute`) without matching terminal refund/dispute | Stale block after webhook processing | Reconcile order/refund/dispute state; manual finance review |
-| `blocked_reason = 'refund_review'` on an unpaid payout | Left by the old refund review flow, which nothing clears | Run the refund review backfill below: dry run first, then run it. A `paid` or `cancelled` payout with the flag is not handled by it: review by hand |
-| A refund adjustment in `to_review` or `refund_failed` for more than 5 working days | A refund is waiting for finance, or failed and was not retried or replaced | Review it in LAX Admin › Payouts › Needs refund review, or retry or replace the failed refund on the order |
-
-### Backfill payouts held by the old refund review flag
-
-Payouts that were partly refunded before refunds got their own adjustments carry `blocked_reason = 'refund_review'`, which nothing clears. `shop-ops payout backfill-refund-review` gives each of them the refund adjustments it should have had, so finance can review them in LAX Admin, and puts back the hold the flag replaced (waiting for delivery, or the cancellation period and due date once the item is handed over). It handles unpaid payouts (`pending_refund_period`, `due`) only. Refunds made before the purpose was recorded are `not_stated`, so the reviewer chooses the split; a refund of the whole order given the reason goodwill is recorded as goodwill.
-
-1. **Dry run on test.** It reads only and prints counts, never names or amounts:
-
-   ```
-   pnpm --filter @auction/shop-api shop-ops payout backfill-refund-review --dry-run --operator ops:<email> --reason "<why>"
-   ```
-
-   Check that `payouts` matches the number of payouts with `blocked_reason = 'refund_review'`.
-2. **Run it on test.** Same command with `--apply` instead of `--dry-run`. It needs `SHOP_OPS_FINANCE_CLI_ENABLED=true` and an operator with `payout.mark_paid`. Each payout is changed in its own transaction and gets an audit entry (`payout.refund_review_backfilled`).
-3. **Check.** Dry run again: `payouts` is 0. The payouts now show under Needs refund review in LAX Admin › Payouts.
-4. **Production.** Dry run first. If `payouts` is 0 there is nothing to do; otherwise run it with `--apply` the same way.
-
-It is safe to run again: a payout it has handled no longer carries the flag, so a re-run changes nothing.
-
-**Suggested alert:** SQL or metric on payout ledger rows in `due` with `updated_at` older than 7 days (tune to cancellation policy).
 
 ## Dead identity merge inbox
 
