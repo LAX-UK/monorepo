@@ -14,16 +14,9 @@ import {
 } from "./route-js-size-compare.mjs";
 import { appReport, sizeApps, sizeReport } from "./route-js-size-report.mjs";
 
-// A build in the shape Next 15 writes (see check-route-js-budget.test.mjs).
-const APP_MANIFEST = {
-  pages: {
-    "/layout": ["static/chunks/webpack-aaa.js", "static/chunks/app/layout-fff.js"],
-    "/(marketing)/page": ["static/chunks/webpack-aaa.js", "static/chunks/app/page-ccc.js"],
-    "/about/page": ["static/chunks/webpack-aaa.js", "static/chunks/app/about-ddd.js"],
-    "/admin/staff/page": ["static/chunks/app/admin-eee.js"],
-  },
-};
-const BUILD_MANIFEST = { rootMainFiles: ["static/chunks/webpack-aaa.js"] };
+// A build in the shape Next writes: one entry file per route under `static/chunks/app/` (see
+// check-route-js-budget.test.mjs).
+const BUILD_MANIFEST = { rootMainFiles: ["static/chunks/webpack-aaaaaaaaaaaaaaaa.js"] };
 const APP_CONFIG = { fallback: "public", ignore: ["^/admin"], groups: { public: { match: [] } } };
 
 const chunk = (bytes, seed = 7) => {
@@ -36,17 +29,33 @@ const chunk = (bytes, seed = 7) => {
   return out.slice(0, bytes);
 };
 
+// An entry file as webpack writes it: its code, then the ids of the chunks it needs to start.
+const entry = (bytes, seed) => {
+  const tail = "},e=>{e.O(0,[],()=>e(e.s=1)),_N_E=e.O()}]);";
+  return chunk(bytes - tail.length, seed) + tail;
+};
+
 let root;
 function writeBuild(dir, { pageBytes = 4096, aboutSeed = 3 } = {}) {
   const next = path.join(dir, ".next");
-  mkdirSync(path.join(next, "static/chunks/app"), { recursive: true });
-  writeFileSync(path.join(next, "app-build-manifest.json"), JSON.stringify(APP_MANIFEST));
+  for (const dir of ["(marketing)", "about", "admin/staff"]) {
+    mkdirSync(path.join(next, "static/chunks/app", dir), { recursive: true });
+  }
   writeFileSync(path.join(next, "build-manifest.json"), JSON.stringify(BUILD_MANIFEST));
-  writeFileSync(path.join(next, "static/chunks/webpack-aaa.js"), chunk(2048));
-  writeFileSync(path.join(next, "static/chunks/app/layout-fff.js"), chunk(3072, 11));
-  writeFileSync(path.join(next, "static/chunks/app/page-ccc.js"), chunk(pageBytes, 5));
-  writeFileSync(path.join(next, "static/chunks/app/about-ddd.js"), chunk(1024, aboutSeed));
-  writeFileSync(path.join(next, "static/chunks/app/admin-eee.js"), chunk(9000, 13));
+  writeFileSync(path.join(next, "static/chunks/webpack-aaaaaaaaaaaaaaaa.js"), chunk(2048));
+  writeFileSync(path.join(next, "static/chunks/app/layout-ffffffffffffffff.js"), entry(3072, 11));
+  writeFileSync(
+    path.join(next, "static/chunks/app/(marketing)/page-cccccccccccccccc.js"),
+    entry(pageBytes, 5),
+  );
+  writeFileSync(
+    path.join(next, "static/chunks/app/about/page-dddddddddddddddd.js"),
+    entry(1024, aboutSeed),
+  );
+  writeFileSync(
+    path.join(next, "static/chunks/app/admin/staff/page-eeeeeeeeeeeeeeee.js"),
+    entry(9000, 13),
+  );
   return next;
 }
 
@@ -81,7 +90,10 @@ test("a changed script changes the digest even when no route changes size", () =
     nextDir: writeBuild(path.join(root, "d"), { aboutSeed: 3 }),
     appConfig: APP_CONFIG,
   });
-  writeFileSync(path.join(root, "d/.next/static/chunks/app/admin-eee.js"), chunk(9000, 17));
+  writeFileSync(
+    path.join(root, "d/.next/static/chunks/app/admin/staff/page-eeeeeeeeeeeeeeee.js"),
+    entry(9000, 17),
+  );
   const changed = appReport({ nextDir: path.join(root, "d/.next"), appConfig: APP_CONFIG });
   assert.equal(a.clientDigest, b.clientDigest);
   assert.notEqual(a.clientDigest, changed.clientDigest);

@@ -31,6 +31,7 @@ import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
+import { readAppManifest } from "./route-js-app-manifest.mjs";
 import {
   KB,
   auditApp,
@@ -41,7 +42,6 @@ import {
   verdict,
 } from "./route-js-budget-rule.mjs";
 import { chunkModules } from "./route-js-chunk-modules.mjs";
-import { deriveAppManifest } from "./route-js-next16-manifest.mjs";
 import {
   ratchetLines,
   ratchetResult,
@@ -96,13 +96,10 @@ const SENTRY_DSN_LITERAL = /https?:\/\/[\w.-]+@[\w.-]+\/\d+/;
  */
 function auditBuild({ root, app, appConfig, enforce, allowNoSentry }) {
   const nextDir = path.join(root, app, ".next");
-  const appManifestPath = path.join(nextDir, "app-build-manifest.json");
   const buildManifestPath = path.join(nextDir, "build-manifest.json");
   if (!existsSync(buildManifestPath)) return null;
-  // Next 16 writes no app-build-manifest.json; the page manifests are read instead.
-  const appManifest = existsSync(appManifestPath)
-    ? readJson(appManifestPath)
-    : deriveAppManifest(nextDir);
+  // Next 16 writes no app-build-manifest.json, so every version is read from its entry chunks.
+  const appManifest = readAppManifest(nextDir);
   if (!appManifest) return null;
   const buildManifest = readJson(buildManifestPath);
   const chunks = new Map();
