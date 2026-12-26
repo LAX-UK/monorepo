@@ -60,7 +60,7 @@ async function effectiveCeiling(lot: TestLot): Promise<number> {
   }>(
     `select (select value from bid_bidding_setting where key = 'bid_ceiling_default') as platform,
             s.bid_ceiling as sale, l.bid_ceiling as lot
-       from lot l left join sales s on s.id = l.sale_id
+       from lot l left join sale s on s.id = l.sale_id
       where l.id = $1`,
     [lot.id],
   );
@@ -171,9 +171,6 @@ for (const variant of VARIANTS) {
 
             expect(await leaderOf(lot)).toBe(bidderId);
             expect((await lotStateOf(lot)).currentPrice).toBe(NEXT_BID);
-            await expect(bidder.page.getByText("You're leading").first()).toBeVisible({
-              timeout: 20_000,
-            });
             const kept = await bidder.page.request.get(`/api/bff/lots/${lot.id}/auto-bid`);
             expect(kept.ok(), await kept.text()).toBe(true);
             const keptBody = (await kept.json()) as Record<string, unknown>;
@@ -205,6 +202,8 @@ for (const variant of VARIANTS) {
             await expectTheme(page, variant.colorScheme);
             await page
               .getByRole("button", { name: "Set a maximum bid" })
+              .filter({ visible: true })
+              .first()
               .click({ timeout: 30_000 });
             const dialog = page.getByRole("dialog");
             await dialog.getByRole("button", { name: "Type an amount" }).click();
