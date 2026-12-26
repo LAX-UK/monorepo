@@ -209,14 +209,14 @@ describe("ArtworkRegisterReviewService", () => {
     const { service: s } = service();
     const list = await s.listAll({});
     expect(list.items.map((item) => [item.whereItIs.key, item.whereItIs.chip.label])).toEqual([
-      ["draft_lax_art", "Draft on lax.art"],
+      ["draft_lax_art", "Draft on lax art"],
       ["sold", "Sold"],
     ]);
     expect(list.places.map((place) => [place.value, place.label, place.count])).toEqual([
       ["not_offered", "Not offered", 0],
-      ["draft_lax_art", "Draft on lax.art", 1],
-      ["lax_art", "On lax.art", 0],
-      ["bid_sale", "In a LAX Bid sale", 0],
+      ["draft_lax_art", "Draft on lax art", 1],
+      ["lax_art", "On lax art", 0],
+      ["bid_sale", "In a lax bid sale", 0],
       ["private_sale", "In a private sale", 0],
       ["withdrawn", "Withdrawn", 0],
       ["sold", "Sold", 1],

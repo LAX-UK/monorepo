@@ -105,7 +105,7 @@ and images are reused unchanged. Per-category fields are in section 5.
 | `Proposed_Consignor` | Z | read only as a suggestion | **NEW** optional lookup to `Contacts` *(confirm name)*. Lets intake staff note who brought the item before the agreement exists. It is only a proposal: LAX shows it when staff attach the agreement and the person attaching confirms or replaces it. LAX never writes it; once `LAX_Consignor` is filled a layout rule hides it and LAX ignores it. A mismatch is not a hold. |
 | `Reference_Stock_Code` | L | `stock_code` | Issued by LAX as `LAX-OBJ-{CAT}-{MAKER}-{YY}-{NNNN}`, e.g. `LAX-OBJ-WAT-GEN-26-0001` (`CAT` = `WAT`, `JWL`, `OBJ`). Fits the existing `STOCK_CODE_PATTERN` shape with a new `OBJ` kind segment. **A new convention, approved by the owner on 2026-11-23** (10.3). |
 | `Status` | **G** | as originals | Same compare-and-set. |
-| `LAX_Listing*`, `LAX_Location`, `LAX_Sync_Issue` | L | as originals | `LAX_Listing` places for objects: Not offered, Draft lot in LAX Bid, In a LAX Bid sale, In a private sale, Sold in LAX Bid, Sold privately, Sold in the gallery, Withdrawn. |
+| `LAX_Listing*`, `LAX_Location`, `LAX_Sync_Issue` | L | as originals | `LAX_Listing` places for objects: Not offered, Draft lot in lax bid, In a lax bid sale, In a private sale, Sold in lax bid, Sold privately, Sold in the gallery, Withdrawn. |
 | `LAX_Estimate` | L | the open lot's estimate | **NEW** text (255), e.g. "£2,000–3,000 (sale 14 Dec)". Read-only visibility for Zoho users; empty when not in a sale. |
 | `LAX_Sync_State` | L | as originals | **NEW** (1.1). |
 

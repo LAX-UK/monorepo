@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { STALE_WINDOW_MS, planListingUpdate } from "./plan-listing-update.js";
 
 const OBSERVED = new Date("2026-11-05T12:00:00.500Z");
-const wanted = { value: "On lax.art", detail: "Published 1 Nov 2026", link: "https://lax.art/a" };
+const wanted = { value: "On lax art", detail: "Published 1 Nov 2026", link: "https://lax.art/a" };
 const shown = (over = {}) => ({
   value: "Not offered",
   detail: null,
@@ -29,7 +29,7 @@ describe("planListingUpdate", () => {
     expect(planListingUpdate({ wanted, current: shown(), observedAt: OBSERVED })).toEqual({
       kind: "update",
       fields: {
-        LAX_Listing: "On lax.art",
+        LAX_Listing: "On lax art",
         LAX_Listing_Detail: "Published 1 Nov 2026",
         LAX_Listing_Link: "https://lax.art/a",
         LAX_Listing_Updated: "2026-11-05T12:00:00+00:00",
@@ -40,7 +40,7 @@ describe("planListingUpdate", () => {
   it("clears detail and link when there is nothing to say", () => {
     const plan = planListingUpdate({
       wanted: { value: "Not offered", detail: null, link: null },
-      current: shown({ value: "On lax.art", detail: "x", link: "y" }),
+      current: shown({ value: "On lax art", detail: "x", link: "y" }),
       observedAt: OBSERVED,
     });
     expect(plan).toMatchObject({
