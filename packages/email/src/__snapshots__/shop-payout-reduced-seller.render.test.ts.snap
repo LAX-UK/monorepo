@@ -1,0 +1,18 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`shop-payout-reduced-seller > matches the snapshot 1`] = `
+"Payout
+
+
+YOUR PAYOUT HAS CHANGED
+
+The buyer was refunded £60.00 for this print, so your payout is now £340.00. You'll be paid on or after Fri 18 Dec. See the details in lax account.
+
+View payout https://account.lax.example/account/selling/payouts#payout-3f9a12c0
+
+lax shop sends this email because it relates to your order or your account.
+
+lax shop is operated by London Art Exchange Ltd. Registered office: 156 New Cavendish Street, Marylebone, London W1W 6YW, UK
+
+© <year> London Art Exchange Ltd. All rights reserved."
+`;
