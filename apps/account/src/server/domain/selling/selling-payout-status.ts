@@ -12,14 +12,24 @@ export type PayoutStatusVm = {
   stage: "paid" | "to_come" | "cancelled";
 };
 
+/** What a seller reads while a refund on the sale is being checked; the figures stay as they were. */
+export const REFUND_HOLD_LABEL = "On hold: a refund is being checked";
+
 /**
  * A payout's state in plain words, dated when the date means something. Before the refund
  * period ends Shop holds a placeholder due date, so none is shown.
  */
 export function describePayoutStatus(
   status: string,
-  dates: Pick<PortalPayout, "payoutDueAt" | "paidAt"> | null,
+  dates: Pick<PortalPayout, "payoutDueAt" | "paidAt" | "refundUnderReview"> | null,
+  /** Money went back to the buyer for this sale, so a cancelled payout says why. */
+  refundedToBuyer = false,
 ): PayoutStatusVm {
+  // A refund being checked holds the payout, whatever else is true of it. A paid or cancelled
+  // payout has nothing left to hold, so it keeps its own words.
+  if (dates?.refundUnderReview && status !== "paid" && status !== "cancelled") {
+    return { label: REFUND_HOLD_LABEL, tone: "warning", stage: "to_come" };
+  }
   switch (status) {
     case "paid":
       return {
@@ -36,7 +46,12 @@ export function describePayoutStatus(
     case "pending_refund_period":
       return { label: "Waiting for refund period to end", tone: "warning", stage: "to_come" };
     case "cancelled":
-      return { label: "Cancelled", tone: "neutral", shape: "check", stage: "cancelled" };
+      return {
+        label: refundedToBuyer ? "Cancelled: refunded to the buyer" : "Cancelled",
+        tone: "neutral",
+        shape: "check",
+        stage: "cancelled",
+      };
     default:
       return { label: "Status not known", tone: "warning", stage: "to_come" };
   }

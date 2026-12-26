@@ -141,13 +141,77 @@ describe("salesStatementCsv", () => {
     const csv = salesStatementCsv(buildSalesPage(SALES, PAYOUTS, "all", NOW).rows);
     const lines = csv.trimEnd().split("\r\n");
     expect(lines[0]).toBe(
-      "Date sold,Artwork,Edition,Where it sold,Sale price (GBP),lax fees (GBP),Net to you (GBP),Payout",
+      "Date sold,Artwork,Edition,Where it sold,Sale price (GBP),lax fees (GBP),Refunded (GBP),Net to you (GBP),Payout",
     );
     expect(lines[1]).toBe(
-      `2026-10-20,"'=HYPERLINK(""x""), ""Salt""",,lax art,100.00,20.00,80.00,Waiting for refund period to end`,
+      `2026-10-20,"'=HYPERLINK(""x""), ""Salt""",,lax art,100.00,20.00,0.00,80.00,Waiting for refund period to end`,
     );
     expect(lines[2]).toBe(
-      "2026-09-10,Harbour Print,Edition 7,lax shop,850.00,170.00,680.00,Paid Fri 18 Sep 2026",
+      "2026-09-10,Harbour Print,Edition 7,lax shop,850.00,170.00,0.00,680.00,Paid Fri 18 Sep 2026",
+    );
+  });
+});
+
+describe("a refund on the sale", () => {
+  const held = { ...payout(PAYOUT_DUE, "due", { payoutDueAt: "2026-10-02T10:00:00Z" }) };
+
+  it("says a payout is on hold while a refund is being checked, and keeps the figures", () => {
+    const status = describePayoutStatus("pending_refund_period", {
+      payoutDueAt: held.payoutDueAt,
+      paidAt: null,
+      refundUnderReview: true,
+    });
+    expect([status.label, status.tone, status.stage]).toEqual([
+      "On hold: a refund is being checked",
+      "warning",
+      "to_come",
+    ]);
+    const page = buildSalesPage(
+      [sale({ payoutId: PAYOUT_DUE, payoutStatus: "due" })],
+      [{ ...held, refundUnderReview: true }],
+      "all",
+      NOW,
+    );
+    expect(page.rows[0]?.payout.label).toBe("On hold: a refund is being checked");
+    expect(page.rows[0]?.netPence).toBe(68_000);
+  });
+
+  it("does not hold a paid or cancelled payout", () => {
+    const flag = { payoutDueAt: held.payoutDueAt, paidAt: null, refundUnderReview: true };
+    expect(describePayoutStatus("paid", flag).stage).toBe("paid");
+    expect(describePayoutStatus("cancelled", flag).stage).toBe("cancelled");
+  });
+
+  it("says why a payout was cancelled when the buyer was refunded", () => {
+    expect(describePayoutStatus("cancelled", null, true).label).toBe(
+      "Cancelled: refunded to the buyer",
+    );
+    expect(describePayoutStatus("cancelled", null).label).toBe("Cancelled");
+    const [row] = buildSalesPage(
+      [
+        sale({
+          payoutId: PAYOUT_DUE,
+          payoutStatus: "cancelled",
+          refundedPence: 85_000,
+          netPence: 0,
+        }),
+      ],
+      [],
+      "all",
+      NOW,
+    ).rows;
+    expect(row?.payout.label).toBe("Cancelled: refunded to the buyer");
+  });
+
+  it("writes the refund in the statement's CSV", () => {
+    const rows = buildSalesPage(
+      [sale({ refundedPence: 6_000, netPence: 62_000 })],
+      [],
+      "all",
+      NOW,
+    ).rows;
+    expect(salesStatementCsv(rows).split("\r\n")[1]).toBe(
+      "2026-09-10,Harbour Print,Edition 7,lax shop,850.00,170.00,60.00,620.00,Paid",
     );
   });
 });
@@ -193,7 +257,7 @@ describe("salesStatementCsv amounts", () => {
         NOW,
       ).rows,
     );
-    expect(csv).toContain(",0.05,0.01,0.04,");
-    expect(csv).toContain(",1234567.89,0.00,1234567.89,");
+    expect(csv).toContain(",0.05,0.01,0.00,0.04,");
+    expect(csv).toContain(",1234567.89,0.00,0.00,1234567.89,");
   });
 });
