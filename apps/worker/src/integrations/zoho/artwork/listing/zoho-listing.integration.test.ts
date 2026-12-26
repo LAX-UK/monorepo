@@ -233,7 +233,7 @@ describe.skipIf(!url)("LAX listing on Zoho (Postgres)", { timeout: 30_000 }, () 
     await lock.offer({ registerId }, { kind: "bid_lot", id: lotId }, "staff:u1");
     expect(await listing.deliver(offerChanged())).toMatchObject({ outcome: "success" });
     expect(zoho.fields).toMatchObject({
-      LAX_Listing: "In a LAX Bid sale — upcoming",
+      LAX_Listing: "In a lax bid sale — upcoming",
       LAX_Listing_Detail: "Autumn Modern · Lot 12 · starts 12 Nov 2026, 18:00",
       LAX_Listing_Link: `https://lax.bid/lot/harbour-at-dusk/${lotId}`,
     });
@@ -252,7 +252,7 @@ describe.skipIf(!url)("LAX listing on Zoho (Postgres)", { timeout: 30_000 }, () 
   it("the sale-start pass shows live now when a scheduled sale starts on its own time", async () => {
     clock = new Date("2026-11-12T18:05:00Z");
     await saleStartPass.run();
-    expect(zoho.fields.LAX_Listing).toBe("In a LAX Bid sale — live now");
+    expect(zoho.fields.LAX_Listing).toBe("In a lax bid sale — live now");
     const before = zoho.counter.writes;
     await saleStartPass.run();
     expect(zoho.counter.writes).toBe(before);
@@ -318,7 +318,7 @@ describe.skipIf(!url)("LAX listing on Zoho (Postgres)", { timeout: 30_000 }, () 
       payload: { saleId, activatedAt: clock.toISOString() },
     });
     expect(result).toEqual({ outcome: "skipped", reason: "listing_already_in_sync" });
-    expect(zoho.fields.LAX_Listing).toBe("In a LAX Bid sale — live now");
+    expect(zoho.fields.LAX_Listing).toBe("In a lax bid sale — live now");
   });
 
   it("sends nothing when the same event is delivered again", async () => {
@@ -340,7 +340,7 @@ describe.skipIf(!url)("LAX listing on Zoho (Postgres)", { timeout: 30_000 }, () 
     await listing.deliver(offerChanged());
     expect(zoho.fields).toMatchObject({
       Status: "Sold",
-      LAX_Listing: "Sold in LAX Bid",
+      LAX_Listing: "Sold in lax bid",
       LAX_Listing_Detail: "Autumn Modern · Lot 12 · sold 12 Nov 2026",
     });
   });

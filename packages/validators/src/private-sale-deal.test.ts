@@ -94,7 +94,7 @@ describe("dealArtworkSearchResultSchema", () => {
     thumbnailUrl: null,
     whereItIs: {
       key: "lax_art",
-      chip: { label: "On lax.art", tone: "success", marker: "filled" },
+      chip: { label: "On lax art", tone: "success", marker: "filled" },
     },
     available: false,
     lock: {

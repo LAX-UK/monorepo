@@ -1,10 +1,11 @@
-import { AccountSection, ListCard, ListCardRow } from "@/components/account-ui";
+import { AccountSection, ListCardRow } from "@/components/account-ui";
 import { buildReauthHref } from "@/server/domain/account-reauth";
 import type { SettingsRowVm } from "@/server/domain/account-settings.vm";
 import type {
   SignInMethodFlashVm,
   SignInMethodsSectionVm,
 } from "@/server/domain/account-sign-in-methods.vm";
+import { ListCard } from "@auction/ui/lax";
 import { ButtonLink, Notice } from "@auction/ui/lax";
 import type { ReactNode } from "react";
 import { SignInMethodFlash } from "./sign-in-method-flash.client";

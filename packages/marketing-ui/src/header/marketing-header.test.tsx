@@ -133,6 +133,28 @@ describe("MarketingHeader", () => {
     expect(screen.getByTestId("drawer").textContent).toBe("closed");
   });
 
+  describe("belowContainer and dataAttributes", () => {
+    it("renders below rows inside the header after the column, and puts data attributes on it", () => {
+      render(
+        <MarketingHeader
+          testId="x-header"
+          containerClassName="col"
+          rowClassName="row"
+          dataAttributes={{ "data-marker": "" }}
+          topBar={() => <div />}
+          drawer={() => <div />}
+          belowContainer={({ menuOpen }) => <div data-testid="below">{String(menuOpen)}</div>}
+        >
+          {() => <div />}
+        </MarketingHeader>,
+      );
+      const header = screen.getByTestId("x-header");
+      expect(header).toHaveAttribute("data-marker", "");
+      expect(header.lastElementChild).toBe(screen.getByTestId("below"));
+      expect(header.firstElementChild?.className).toBe("col");
+    });
+  });
+
   describe("tooltipProvider", () => {
     function withTooltip(tooltipProvider?: boolean) {
       return render(

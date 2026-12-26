@@ -45,6 +45,13 @@ export type MarketingHeaderProps = {
   children: (state: MarketingHeaderState) => ReactNode;
   /** The phone menu / drawer, inside the column below the main row. */
   drawer: (state: MarketingHeaderState) => ReactNode;
+  /**
+   * Rows inside the `<header>` but outside the centred column, below it: full-bleed strips such as
+   * an attention prompt or a page title.
+   */
+  belowContainer?: (state: MarketingHeaderState) => ReactNode;
+  /** Extra `data-*` attributes on the `<header>`, for example a marker the stylesheet reads. */
+  dataAttributes?: Readonly<Record<`data-${string}`, string>>;
   /** Rendered after the `<header>`, for example the bottom bar. */
   after?: (state: MarketingHeaderState) => ReactNode;
   /** When this value changes (for example the pathname), the menu and search close. */
@@ -72,6 +79,8 @@ export function MarketingHeader({
   topBar,
   children,
   drawer,
+  belowContainer,
+  dataAttributes,
   after,
   resetKey,
   onHeightChange,
@@ -109,6 +118,7 @@ export function MarketingHeader({
   const header = (
     <header
       ref={attachHeader}
+      {...dataAttributes}
       data-testid={testId}
       data-chrome-variant={overHero ? "transparentUntilScroll" : "solid"}
       data-at-top={atTop ? "true" : "false"}
@@ -120,6 +130,7 @@ export function MarketingHeader({
         <div className={rowClassName}>{children(state)}</div>
         {drawer(state)}
       </div>
+      {belowContainer?.(state)}
     </header>
   );
 

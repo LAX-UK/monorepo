@@ -1,5 +1,6 @@
+import { AccountSettingsGroup } from "@/components/account-settings-group";
 import { AccountShell } from "@/components/account-shell";
-import { AccountPageHeader, SettingsGroup } from "@/components/account-ui";
+import { AccountPageHeader } from "@/components/account-ui";
 import { AccountUnavailable } from "@/components/account-unavailable";
 import { loadAccountSession } from "@/server/application/load-account-session";
 import { getLaxAccountContainer } from "@/server/container";
@@ -27,7 +28,7 @@ export default async function HelpPage() {
         description="Find answers in the help centre, or get in touch with us."
       />
       {groups.map((group) => (
-        <SettingsGroup key={group.id} group={group} />
+        <AccountSettingsGroup key={group.id} group={group} />
       ))}
     </AccountShell>
   );

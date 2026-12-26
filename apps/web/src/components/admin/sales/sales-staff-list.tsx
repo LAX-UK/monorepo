@@ -12,6 +12,7 @@ import type { SaleLensId, SaleSettlementFilter } from "@/lib/admin/catalog/sales
 import { listQueryOf } from "@/lib/admin/list-record";
 import {
   SALES_LOAD_ERROR_FILTERS_KEPT,
+  SALES_LOAD_ERROR_TITLE,
   SALE_DELIVERY_FILTERS,
   SALE_SETTLEMENT_FILTER_OPTIONS,
   type SalesListSearch,
@@ -357,6 +358,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
         error={
           props.loadFailed
             ? {
+                title: SALES_LOAD_ERROR_TITLE,
                 description: props.filtered ? SALES_LOAD_ERROR_FILTERS_KEPT : null,
                 onRetry: () => navigate(salesListHref(search, {})),
               }
