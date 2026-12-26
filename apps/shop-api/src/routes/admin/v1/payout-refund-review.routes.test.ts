@@ -211,3 +211,48 @@ describe("POST /admin/v1/payouts/:id/refund-review", () => {
     await app.close();
   });
 });
+
+describe("GET /admin/v1/payouts/:id/refund-review", () => {
+  const review = {
+    payoutId: PAYOUT_ID,
+    payoutVersion: 3,
+    status: "pending_refund_period",
+    payeeName: "Mira Hale",
+    orderId: "88888888-8888-4888-8888-888888888888",
+    orderReference: "LAX-S-10432",
+    itemLabel: "Harbour Print · 12/50",
+    grossPence: 40_000,
+    deductionsPence: 0,
+    refundedPence: 0,
+    netPence: 40_000,
+    payoutDueAt: "2026-12-18T00:00:00.000Z",
+    paidAt: null,
+    possessionRecorded: true,
+    disputeOpen: false,
+    artistRoomPence: 40_000,
+    holds: ["Refund review"],
+    adjustments: [],
+  };
+
+  it.each(ROLES.map((role) => ({ role, allowed: CAN_REVIEW.includes(role) })))(
+    "$role may read it: $allowed",
+    async ({ role, allowed }) => {
+      const getPayoutRefundReview = vi.fn(async () => review);
+      const { adminRead } = createMinimalShopApiTestDeps().admin;
+      const app = await buildApp(role, {
+        admin: {
+          adminRead: { ...adminRead, payouts: { ...adminRead.payouts, getPayoutRefundReview } },
+        },
+      });
+      const response = await app.inject({
+        method: "GET",
+        url: URL,
+        headers: { authorization: "Bearer admin-token-placeholder-minimum-length" },
+      });
+      expect(response.statusCode).toBe(allowed ? 200 : 403);
+      expect(getPayoutRefundReview).toHaveBeenCalledTimes(allowed ? 1 : 0);
+      if (allowed) expect(response.json().payeeName).toBe("Mira Hale");
+      await app.close();
+    },
+  );
+});

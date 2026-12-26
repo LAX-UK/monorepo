@@ -306,6 +306,15 @@ export const AdminOrderDetailSchema = Type.Object({
   refunds: Type.Array(AdminOrderRefundDetailSchema),
   /** Items coming back after a cancellation. Absent from an older shop-api. */
   returns: Type.Optional(Type.Array(AdminOrderReturnDetailSchema)),
+  /** Payouts on this order held while a refund waits for review. Absent from an older shop-api. */
+  payoutsToReview: Type.Optional(
+    Type.Array(
+      Type.Object({
+        payoutId: Type.String({ format: "uuid" }),
+        payeeName: Type.String(),
+      }),
+    ),
+  ),
   /** Newest first. */
   activity: Type.Array(AdminOrderActivitySchema),
 });

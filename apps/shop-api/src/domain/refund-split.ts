@@ -1,3 +1,5 @@
+import { REFUND_RECOVER_ABOVE_PENCE } from "@auction/shop-contracts";
+
 /*
  * How a refund is shared between the artist's payout and LAX, before finance looks at it.
  * Goods come off the artist; delivery and goodwill stay with LAX. Pure rules: no database.
@@ -23,7 +25,7 @@ export type RefundSplit = {
 };
 
 /** A paid payout owes money back only for an artist part above this; below it LAX absorbs it. */
-export const RECOVER_ARTIST_PART_ABOVE_PENCE = 2_500;
+export const RECOVER_ARTIST_PART_ABOVE_PENCE = REFUND_RECOVER_ABOVE_PENCE;
 
 export type DefaultSplitInput = {
   purpose: RefundPurpose;

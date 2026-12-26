@@ -9,6 +9,12 @@ export const REFUND_REVIEW_MAX_ADJUSTMENTS = 50;
 export const REFUND_REVIEW_FIGURES_CHANGED_MESSAGE =
   "This payout changed while you were reviewing it: a refund was added or reviewed by someone else. Check the figures again.";
 
+/**
+ * A paid payout is marked as owed back only for an artist part above this; below it LAX absorbs
+ * the amount. Finance can still recover a smaller one by hand.
+ */
+export const REFUND_RECOVER_ABOVE_PENCE = 2_500;
+
 /** `share` is formatted money, for example "£60.00". */
 export function refundReviewSplitMessage(share: string): string {
   return `The three parts must add up to ${share}.`;
@@ -59,3 +65,70 @@ export const RefundReviewResultSchema = Type.Object({
 
 export type RefundReviewBody = Static<typeof RefundReviewBodySchema>;
 export type RefundReviewResult = Static<typeof RefundReviewResultSchema>;
+
+const SplitSchema = Type.Object({
+  artistPence: Type.Integer({ minimum: 0 }),
+  deliveryPence: Type.Integer({ minimum: 0 }),
+  goodwillPence: Type.Integer({ minimum: 0 }),
+});
+
+/**
+ * What the review dialog and the payout panel show for one payout: the figures and the version
+ * the review will be checked against, and every refund on it that is not void. `status` of an
+ * adjustment is `waiting_for_refund`, `refund_failed`, `to_review`, `reviewed` or `applied`; only
+ * `to_review` ones are confirmed by a review.
+ */
+export const AdminPayoutRefundReviewSchema = Type.Object({
+  payoutId: Type.String({ format: "uuid" }),
+  /** Sent back as `payoutVersion`. */
+  payoutVersion: Type.Integer({ minimum: 1 }),
+  status: Type.String(),
+  payeeName: Type.String(),
+  orderId: Type.String({ format: "uuid" }),
+  /** "LAX-S-10482". */
+  orderReference: Type.String(),
+  /** "Harbour Print · Edition 12"; null when the payout has no item. */
+  itemLabel: Type.Union([Type.String(), Type.Null()]),
+  grossPence: Type.Integer(),
+  deductionsPence: Type.Integer(),
+  refundedPence: Type.Integer(),
+  netPence: Type.Integer(),
+  payoutDueAt: Type.String(),
+  paidAt: Type.Union([Type.String(), Type.Null()]),
+  /** Delivery is recorded for the order; false while the payout waits for delivery. */
+  possessionRecorded: Type.Boolean(),
+  /** The order has a dispute that is open or closed for review. */
+  disputeOpen: Type.Boolean(),
+  /** What is left of the sale price for artist parts to take: sale price less fees and parts taken. */
+  artistRoomPence: Type.Integer({ minimum: 0 }),
+  holds: Type.Array(Type.String()),
+  adjustments: Type.Array(
+    Type.Object({
+      adjustmentId: Type.String({ format: "uuid" }),
+      /** Sent back as the adjustment's `version`. */
+      version: Type.Integer({ minimum: 1 }),
+      refundId: Type.String({ format: "uuid" }),
+      status: Type.String(),
+      /** This payout's share of the refund. */
+      sharePence: Type.Integer({ minimum: 1 }),
+      /** The whole refund, which can be more than this payout's share. */
+      refundPence: Type.Integer({ minimum: 1 }),
+      /** `item`, `delivery`, `goodwill`, `whole_order`, `frame` or `not_stated`. */
+      purpose: Type.String(),
+      /** The reason staff picked, as a word such as `damaged_in_transit`; null when none was kept. */
+      reason: Type.Union([Type.String(), Type.Null()]),
+      refundedAt: Type.String(),
+      /** Null when the refund's purpose was never stated. */
+      defaultSplit: Type.Union([SplitSchema, Type.Null()]),
+      /** The split in force, once reviewed or applied. */
+      split: Type.Union([SplitSchema, Type.Null()]),
+      /** `refund_reversed` when the buyer's bank sent the refund back. */
+      reopenedReason: Type.Union([Type.String(), Type.Null()]),
+      reviewedByName: Type.Union([Type.String(), Type.Null()]),
+      reviewedAt: Type.Union([Type.String(), Type.Null()]),
+      note: Type.Union([Type.String(), Type.Null()]),
+    }),
+  ),
+});
+
+export type AdminPayoutRefundReview = Static<typeof AdminPayoutRefundReviewSchema>;

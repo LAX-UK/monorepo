@@ -5,6 +5,7 @@ import {
   ADMIN_FULFILMENT_STATUSES,
   ADMIN_ORIGINAL_SALE_STATUSES,
   ADMIN_PAYOUT_SOURCES,
+  ADMIN_PAYOUT_STATUSES,
   ADMIN_SALE_AUTHORITY_REQUEST_STATUSES,
   ADMIN_STOCK_HOLD_STATUSES,
   ADMIN_THIRD_PARTY_SALE_STATUSES,
@@ -80,9 +81,34 @@ export function disputeOrderHref(dispute: { orderId: string }): string {
   return `/orders/${encodeURIComponent(dispute.orderId)}#payment`;
 }
 
+/**
+ * Views that are not a status: payouts with a refund waiting for finance, and paid payouts the
+ * artist owes money back on. Their counts come back beside the status counts under the same ids.
+ */
+const REFUND_REVIEW_VIEW: WorkListView = {
+  id: "refund_review",
+  label: "Needs refund review",
+  api: { hold: "refund_review" },
+  statuses: ["refund_review"],
+};
+const OWED_BACK_VIEW: WorkListView = {
+  id: "owed_back",
+  label: "Owed back",
+  api: { hold: "owed_back" },
+  statuses: ["owed_back"],
+};
+
 export const payoutsList = defineWorkList({
   path: "/payouts",
-  views: [ALL, ...byStatus("payout", ["due", "pending_refund_period", "paid", "cancelled"])],
+  views: [
+    // "All" adds up the statuses only: the two views below count payouts already in them.
+    { ...ALL, statuses: ADMIN_PAYOUT_STATUSES },
+    ...byStatus("payout", ["due"]),
+    REFUND_REVIEW_VIEW,
+    ...byStatus("payout", ["pending_refund_period", "paid"]),
+    OWED_BACK_VIEW,
+    ...byStatus("payout", ["cancelled"]),
+  ],
   defaultView: "all",
   filters: { source: ADMIN_PAYOUT_SOURCES },
   sorts: { due: { asc: "due_asc", desc: "due_desc" }, ...created },

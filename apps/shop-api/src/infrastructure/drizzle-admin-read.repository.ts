@@ -8,6 +8,7 @@ import {
   shopOrder,
   shopParty,
   shopPayoutLedger,
+  shopPayoutRefundAdjustment,
   shopProduct,
   shopProductVariant,
   shopRefund,
@@ -64,6 +65,7 @@ import { createDrizzleAdminLookupReader } from "./drizzle-admin-lookup.reader.js
 import { createDrizzleAdminPeopleListsReader } from "./drizzle-admin-people-lists.reader.js";
 import { createDrizzleAdminWorkListsReader } from "./drizzle-admin-work-lists.reader.js";
 import { containsPattern } from "./drizzle-editorial-search.reader.js";
+import { createDrizzlePayoutRefundReviewReader } from "./drizzle-payout-refund-review.reader.js";
 import { loadShopCancellationPolicy } from "./shop-cancellation-policy.js";
 import { loadShopVatPolicy } from "./shop-vat-policy.js";
 
@@ -308,7 +310,10 @@ export function createDrizzleAdminReadRepository(
       },
     },
     fulfilment: { listFulfilment: workLists.listFulfilment },
-    payouts: { listPayouts: workLists.listPayouts },
+    payouts: {
+      listPayouts: workLists.listPayouts,
+      getPayoutRefundReview: createDrizzlePayoutRefundReviewReader(db).getPayoutRefundReview,
+    },
     sales: {
       listStockHolds: workLists.listStockHolds,
       listThirdPartySales: workLists.listThirdPartySales,
@@ -590,6 +595,15 @@ export function createDrizzleAdminReadRepository(
                 .select({ count: sql<number>`count(*)::int` })
                 .from(shopPayoutLedger)
                 .where(eq(shopPayoutLedger.status, "due")),
+            ),
+          refundsToReviewCount: () =>
+            count(
+              db
+                .select({
+                  count: sql<number>`count(distinct ${shopPayoutRefundAdjustment.payoutId})::int`,
+                })
+                .from(shopPayoutRefundAdjustment)
+                .where(eq(shopPayoutRefundAdjustment.status, "to_review")),
             ),
           activeHoldsCount: () =>
             count(

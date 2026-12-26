@@ -498,7 +498,12 @@ export function createMinimalShopApiTestDeps(
           readOrderDailyTotals: async () => ({ paid: new Map(), placed: new Map() }),
         },
         fulfilment: { listFulfilment: async () => ({ items: [], nextCursor: null, counts: {} }) },
-        payouts: { listPayouts: async () => ({ items: [], nextCursor: null, counts: {} }) },
+        payouts: {
+          listPayouts: async () => ({ items: [], nextCursor: null, counts: {} }),
+          getPayoutRefundReview: async () => {
+            throw new Error("not implemented in test deps");
+          },
+        },
         sales: {
           listStockHolds: async () => ({ items: [], nextCursor: null, counts: {} }),
           listThirdPartySales: async () => ({ items: [], nextCursor: null, counts: {} }),
