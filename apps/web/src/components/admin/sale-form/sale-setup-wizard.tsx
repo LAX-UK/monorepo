@@ -158,7 +158,6 @@ export function SaleSetupWizard({
   }, [form]);
 
   const staleEdit = useSaleSetupStaleEdit(sale, form, defaultValues, baselineRef);
-
   const { persistSale, handlePublish: runPublish } = useSaleSetupSubmit({
     form,
     saleId,
@@ -170,8 +169,7 @@ export function SaleSetupWizard({
     setStepNotice,
     setShowFirstSaveNudge,
     onValidationFailure: onSaveValidationFailure,
-    expectedUpdatedAt: staleEdit.expectedUpdatedAt,
-    onStale: staleEdit.markStale,
+    staleEdit,
   });
   const [publishFailure, setPublishFailure] = useState<string | null>(null);
 

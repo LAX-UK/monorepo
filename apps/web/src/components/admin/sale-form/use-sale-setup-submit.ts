@@ -63,10 +63,16 @@ type UseSaleSetupSubmitArgs = {
   setShowFirstSaveNudge: (show: boolean) => void;
   /** A save the form's checks stopped: the errors are on their fields and in the summary. */
   onValidationFailure: () => void;
-  /** The sale's `updatedAt` as the page loaded it; sent with a save of an existing sale. */
-  expectedUpdatedAt?: (() => string | undefined) | undefined;
-  /** A save the API refused because someone else changed the sale since it was loaded. */
-  onStale?: ((stale: StaleEdit) => void) | undefined;
+  /**
+   * The sale's `updatedAt` as the page loaded it, sent with a save of an existing sale, and where
+   * to say so when the API refuses because someone else changed the sale since.
+   */
+  staleEdit?:
+    | {
+        expectedUpdatedAt: () => string | undefined;
+        markStale: (stale: StaleEdit) => void;
+      }
+    | undefined;
 };
 
 export function useSaleSetupSubmit({
@@ -80,8 +86,7 @@ export function useSaleSetupSubmit({
   setStepNotice,
   setShowFirstSaveNudge,
   onValidationFailure,
-  expectedUpdatedAt,
-  onStale,
+  staleEdit,
 }: UseSaleSetupSubmitArgs) {
   const router = useRouter();
   const createIdempotencyKeyRef = useRef(`sale-create-${crypto.randomUUID()}`);
@@ -155,14 +160,14 @@ export function useSaleSetupSubmit({
           return null;
         }
       }
-      const token = expectedUpdatedAt?.();
+      const token = staleEdit?.expectedUpdatedAt();
       const r = await adminUpdateSaleResultAction(
         saleId,
         token ? { ...api.data, expectedUpdatedAt: token } : api.data,
       );
-      if (!r.ok && isStaleEditCode(r.errorCode) && onStale) {
+      if (!r.ok && isStaleEditCode(r.errorCode) && staleEdit) {
         const at = r.meta?.currentUpdatedAt;
-        onStale({ currentUpdatedAt: typeof at === "string" ? at : undefined });
+        staleEdit.markStale({ currentUpdatedAt: typeof at === "string" ? at : undefined });
         return null;
       }
       if (!r.ok) {
@@ -178,10 +183,8 @@ export function useSaleSetupSubmit({
       return saleId;
     },
     [
-      expectedUpdatedAt,
       form,
       lots,
-      onStale,
       router,
       saleId,
       savedTimeZone,
@@ -190,6 +193,7 @@ export function useSaleSetupSubmit({
       setStepNotice,
       showSaveFailure,
       showValidationErrors,
+      staleEdit,
       wizardDraftEntityId,
       wizardGoToRef,
     ],

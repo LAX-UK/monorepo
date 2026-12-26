@@ -29,7 +29,7 @@ vi.mock("@/lib/ui/notify", () => ({
   },
 }));
 
-const stale = { expectedUpdatedAt: () => "2026-12-01T10:00:00.000Z", onStale: vi.fn() };
+const stale = { expectedUpdatedAt: () => "2026-12-01T10:00:00.000Z", markStale: vi.fn() };
 
 function useSubmitHarness({
   saleId,
@@ -54,7 +54,7 @@ function useSubmitHarness({
     setStepNotice: vi.fn(),
     setShowFirstSaveNudge: vi.fn(),
     onValidationFailure,
-    ...(withToken ? stale : {}),
+    ...(withToken ? { staleEdit: stale } : {}),
   });
   // Read during render, as the form does, so the hook sees each change to the errors.
   const errors = form.formState.errors;
@@ -173,14 +173,16 @@ describe("useSaleSetupSubmit", () => {
         errorCode: "stale_version",
         meta: { code: "stale_version", currentUpdatedAt: "2026-12-01T10:05:00.000Z" },
       });
-      stale.onStale.mockReset();
+      stale.markStale.mockReset();
       const { result } = renderSubmit("sale-1", valid, true);
 
       await act(async () => {
         expect(await result.current.submit.persistSale()).toBeNull();
       });
 
-      expect(stale.onStale).toHaveBeenCalledWith({ currentUpdatedAt: "2026-12-01T10:05:00.000Z" });
+      expect(stale.markStale).toHaveBeenCalledWith({
+        currentUpdatedAt: "2026-12-01T10:05:00.000Z",
+      });
       expect(result.current.errors.root).toBeUndefined();
       expect(notifyError).not.toHaveBeenCalled();
     });
