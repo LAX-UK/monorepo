@@ -226,6 +226,8 @@ type AuthTemplateVarsBase = {
     userName?: string | null;
     /** Which inbox received this message — copy differs for current vs new address. */
     recipient: "current" | "new";
+    /** How long the confirmation link works; absent on a message queued before it was sent. */
+    validForDays?: number;
   };
   /** To the new address once LAX client services have started the change; the person opens the link. */
   "staff-email-change-confirm": {

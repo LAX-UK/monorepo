@@ -1,4 +1,5 @@
 import { Button } from "../components/Button.js";
+import { HelpBlock } from "../components/HelpBlock.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
 import type { TemplateVarsByName } from "../types.js";
@@ -11,6 +12,7 @@ export default function ChangeEmail({
   newEmail,
   userName,
   recipient,
+  validForDays,
 }: TemplateVarsByName["change-email"]) {
   const isNewInbox = recipient === "new";
   return (
@@ -28,8 +30,8 @@ export default function ChangeEmail({
       {isNewInbox ? (
         <>
           <TextBlock>
-            Someone requested to use this address ({newEmail}) as the login email for a London Art
-            Exchange account currently registered as {oldEmail}. Confirm only if this was you.
+            Someone requested to use this address ({newEmail}) as the login email for a lax account
+            currently registered as {oldEmail}. Confirm only if this was you.
           </TextBlock>
           <Button href={confirmationUrl}>Confirm I control this address</Button>
         </>
@@ -42,7 +44,11 @@ export default function ChangeEmail({
           <Button href={confirmationUrl}>Confirm from current email</Button>
         </>
       )}
+      {validForDays ? (
+        <TextBlock>{`The link works for ${validForDays} ${validForDays === 1 ? "day" : "days"}.`}</TextBlock>
+      ) : null}
       <TextBlock>If this was not you, do not click the link and contact support.</TextBlock>
+      <HelpBlock />
     </Layout>
   );
 }

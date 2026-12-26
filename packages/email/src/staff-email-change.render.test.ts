@@ -55,3 +55,38 @@ describe("staff-assisted email change emails", () => {
     }
   });
 });
+
+describe("change-email", () => {
+  const VARS = {
+    userName: "Ada",
+    oldEmail: "ada.old@example.com",
+    newEmail: "ada.new@example.com",
+    confirmationUrl: "https://account.lax.bid/account/email-change?t=signed.token",
+    validForDays: 7,
+  } as const;
+
+  it("names the shared lax account, says how long the link works and where to get help", async () => {
+    const rendered = await renderEmail("change-email", { ...VARS, recipient: "new" });
+    for (const body of [rendered.html, rendered.text]) {
+      expect(body).toContain("login email for a lax account");
+      expect(body).not.toContain("London Art Exchange account");
+      expect(body).toContain("The link works for 7 days.");
+      expect(body).toContain("support@lax.bid");
+    }
+    expect(rendered.html).toContain('href="mailto:support@lax.bid"');
+  });
+
+  it("gives the same expiry and support line to the current address", async () => {
+    const rendered = await renderEmail("change-email", { ...VARS, recipient: "current" });
+    for (const body of [rendered.html, rendered.text]) {
+      expect(body).toContain("The link works for 7 days.");
+      expect(body).toContain("support@lax.bid");
+    }
+  });
+
+  it("leaves the expiry line out of a message queued before it was sent", async () => {
+    const { validForDays: _validForDays, ...old } = VARS;
+    const rendered = await renderEmail("change-email", { ...old, recipient: "new" });
+    expect(rendered.text).not.toContain("The link works for");
+  });
+});
