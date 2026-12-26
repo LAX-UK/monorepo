@@ -14,10 +14,12 @@ import {
   type BackfillCounts,
   type BackfillPayoutFacts,
   type BackfillRefundFacts,
-  type PayoutBackfillPlan,
-  countBackfillPlans,
-  emptyBackfillCounts,
+  type CreatedAdjustment,
+  type FlagOutcome,
+  type PayoutBackfillOutcome,
+  countBackfillOutcomes,
   isBackfillCandidate,
+  otherPayoutRows,
   planPayoutBackfill,
 } from "../domain/refund-review-backfill.js";
 import { reconcileRefundAdjustments } from "./refund-adjustments.js";
@@ -28,10 +30,17 @@ import { insertShopAdminAudit } from "./shop-admin-audit.js";
  * (docs/design/shop-partial-refund-review.md). Each such payout gets the refund adjustments it
  * would have had, waiting for review, and the hold it lost to the flag comes back. Re-running
  * finds nothing: the flag is gone from every payout it has handled.
+ *
+ * The rows come from `reconcileRefundAdjustments`, which has its own rules (it skips LAX and
+ * cancelled payouts and refunds with no share of the item, and writes rows on every other artist
+ * payout of the order too, paid or not, flagged or not). The counts and the audit entries are
+ * taken from the rows it returns, so they say what was written. A dry run does the same work in
+ * one transaction and rolls it back, so its counts are those of a real run.
  */
 
 const OLD_REFUND_REVIEW_FLAG = "refund_review";
 const AUDIT_TARGET = "shop_payout_ledger";
+const AUDIT_CAPABILITY = "payout.mark_paid";
 
 export type RefundReviewBackfillResult = {
   dryRun: boolean;
@@ -170,108 +179,163 @@ async function candidatePayoutIds(db: Reader): Promise<string[]> {
   return rows.filter(isBackfillCandidate).map((row) => row.id);
 }
 
-/** Works out what a run would do, without writing anything. */
-export async function planRefundReviewBackfill(db: Database): Promise<PayoutBackfillPlan[]> {
-  const plans: PayoutBackfillPlan[] = [];
-  for (const payoutId of await candidatePayoutIds(db)) {
-    const facts = await loadFacts(db, payoutId);
-    if (facts && isBackfillCandidate(facts)) plans.push(planPayoutBackfill(facts));
+/** Thrown to end the dry run's transaction without committing anything. */
+class DryRunRollback extends Error {
+  constructor() {
+    super("dry run rolled back");
   }
-  return plans;
-}
-
-/** Handles one payout in one transaction. Returns null when it is no longer a candidate. */
-async function applyPayout(
-  db: Database,
-  payoutId: string,
-  operatorSubjectId: string,
-): Promise<PayoutBackfillPlan | null> {
-  return db.transaction(async (tx) => {
-    const session = tx as Database;
-    const [locked] = await session
-      .select({ id: shopPayoutLedger.id })
-      .from(shopPayoutLedger)
-      .where(
-        and(
-          eq(shopPayoutLedger.id, payoutId),
-          eq(shopPayoutLedger.blockedReason, OLD_REFUND_REVIEW_FLAG),
-          inArray(shopPayoutLedger.status, ["pending_refund_period", "due"]),
-        ),
-      )
-      .for("update")
-      .limit(1);
-    if (!locked) return null;
-
-    const facts = await loadFacts(session, payoutId);
-    if (!facts) return null;
-    const plan = planPayoutBackfill(facts);
-
-    if (plan.goodwillRefundIds.length > 0) {
-      await session
-        .update(shopRefund)
-        .set({ purpose: "goodwill" })
-        .where(
-          and(inArray(shopRefund.id, plan.goodwillRefundIds), eq(shopRefund.purpose, "not_stated")),
-        );
-    }
-    for (const { refundId } of plan.adjustments) {
-      await reconcileRefundAdjustments(session, refundId);
-    }
-
-    const periodEndsAt = plan.setCancellationPeriod ? facts.orderRefundPeriodEndsAt : null;
-    await session
-      .update(shopPayoutLedger)
-      .set({
-        blockedReason: plan.blockedReasonAfter,
-        ...(periodEndsAt
-          ? {
-              cancellationPeriodEndsAt: periodEndsAt,
-              payoutDueAt: computePayoutDueAt(periodEndsAt),
-            }
-          : {}),
-      })
-      .where(
-        and(
-          eq(shopPayoutLedger.id, payoutId),
-          eq(shopPayoutLedger.blockedReason, OLD_REFUND_REVIEW_FLAG),
-        ),
-      );
-    await insertShopAdminAudit(session, {
-      actorSubjectId: operatorSubjectId,
-      capability: "payout.mark_paid",
-      action: "payout.refund_review_backfilled",
-      targetType: AUDIT_TARGET,
-      targetId: payoutId,
-      beforeJson: { blockedReason: OLD_REFUND_REVIEW_FLAG },
-      afterJson: {
-        blockedReason: plan.blockedReasonAfter,
-        adjustmentsCreated: plan.adjustments.length,
-        refundsMarkedGoodwill: plan.goodwillRefundIds.length,
-        cancellationPeriodSet: periodEndsAt !== null,
-      },
-    });
-    return plan;
-  });
 }
 
 /**
- * Dry run (the default) reports what would change; `apply` writes it, one transaction per
- * payout. Both report counts only.
+ * Handles one payout inside the transaction it is given. Returns null when it is no longer a
+ * candidate. The caller commits or rolls back.
+ */
+async function handlePayout(
+  session: Database,
+  payoutId: string,
+  operatorSubjectId: string,
+): Promise<PayoutBackfillOutcome | null> {
+  const [locked] = await session
+    .select({ id: shopPayoutLedger.id })
+    .from(shopPayoutLedger)
+    .where(
+      and(
+        eq(shopPayoutLedger.id, payoutId),
+        eq(shopPayoutLedger.blockedReason, OLD_REFUND_REVIEW_FLAG),
+        inArray(shopPayoutLedger.status, ["pending_refund_period", "due"]),
+      ),
+    )
+    .for("update")
+    .limit(1);
+  if (!locked) return null;
+
+  const facts = await loadFacts(session, payoutId);
+  if (!facts) return null;
+  const plan = planPayoutBackfill(facts);
+
+  if (plan.goodwillRefundIds.length > 0) {
+    await session
+      .update(shopRefund)
+      .set({ purpose: "goodwill" })
+      .where(
+        and(inArray(shopRefund.id, plan.goodwillRefundIds), eq(shopRefund.purpose, "not_stated")),
+      );
+  }
+  const created: CreatedAdjustment[] = [];
+  for (const refundId of plan.refundIdsToReconcile) {
+    for (const row of await reconcileRefundAdjustments(session, refundId)) {
+      created.push({ payoutId: row.payoutId, status: row.status });
+    }
+  }
+
+  const periodEndsAt = plan.setCancellationPeriod ? facts.orderRefundPeriodEndsAt : null;
+  const replaced = await session
+    .update(shopPayoutLedger)
+    .set({
+      blockedReason: plan.blockedReasonAfter,
+      ...(periodEndsAt
+        ? {
+            cancellationPeriodEndsAt: periodEndsAt,
+            payoutDueAt: computePayoutDueAt(periodEndsAt),
+          }
+        : {}),
+    })
+    .where(
+      and(
+        eq(shopPayoutLedger.id, payoutId),
+        eq(shopPayoutLedger.blockedReason, OLD_REFUND_REVIEW_FLAG),
+      ),
+    )
+    .returning({ id: shopPayoutLedger.id });
+  // When the refunds settled the payout in full it was cancelled and already lost the flag.
+  const flag: FlagOutcome =
+    replaced.length === 0
+      ? "replaced_by_refund"
+      : plan.blockedReasonAfter === null
+        ? "block_cleared"
+        : "possession_block_restored";
+  const outcome: PayoutBackfillOutcome = {
+    payoutId,
+    plan,
+    created,
+    flag,
+    periodSet: replaced.length > 0 && periodEndsAt !== null,
+  };
+
+  const [after] = await session
+    .select({ status: shopPayoutLedger.status, blockedReason: shopPayoutLedger.blockedReason })
+    .from(shopPayoutLedger)
+    .where(eq(shopPayoutLedger.id, payoutId))
+    .limit(1);
+  const others = otherPayoutRows(outcome);
+  await insertShopAdminAudit(session, {
+    actorSubjectId: operatorSubjectId,
+    capability: AUDIT_CAPABILITY,
+    action: "payout.refund_review_backfilled",
+    targetType: AUDIT_TARGET,
+    targetId: payoutId,
+    beforeJson: { blockedReason: OLD_REFUND_REVIEW_FLAG },
+    afterJson: {
+      status: after?.status ?? null,
+      blockedReason: after?.blockedReason ?? null,
+      adjustmentsCreated: created.filter((row) => row.payoutId === payoutId).length,
+      adjustmentsCreatedOnOtherPayouts: sum(others),
+      refundsMarkedGoodwill: plan.goodwillRefundIds.length,
+      cancellationPeriodSet: outcome.periodSet,
+    },
+  });
+  // Every other payout that got a row is held for review now: say so on that payout too.
+  for (const [otherPayoutId, rows] of [...others].sort(([a], [b]) => a.localeCompare(b))) {
+    await insertShopAdminAudit(session, {
+      actorSubjectId: operatorSubjectId,
+      capability: AUDIT_CAPABILITY,
+      action: "payout.refund_review_backfill_added_adjustments",
+      targetType: AUDIT_TARGET,
+      targetId: otherPayoutId,
+      afterJson: { adjustmentsCreated: rows, backfilledForPayoutId: payoutId },
+    });
+  }
+  return outcome;
+}
+
+function sum(rows: ReadonlyMap<string, number>): number {
+  let total = 0;
+  for (const value of rows.values()) total += value;
+  return total;
+}
+
+/**
+ * Dry run (the default) does the real work in one transaction and rolls it back, so its counts
+ * are what a run would report and nothing is kept; `apply` commits one transaction per payout.
+ * Both report counts only.
  */
 export async function runRefundReviewBackfill(
   db: Database,
   options: { apply: boolean; operatorSubjectId: string },
 ): Promise<RefundReviewBackfillResult> {
-  if (!options.apply) {
-    return { dryRun: true, counts: countBackfillPlans(await planRefundReviewBackfill(db)) };
+  const outcomes: PayoutBackfillOutcome[] = [];
+  const payoutIds = await candidatePayoutIds(db);
+  if (options.apply) {
+    for (const payoutId of payoutIds) {
+      const outcome = await db.transaction((tx) =>
+        handlePayout(tx as Database, payoutId, options.operatorSubjectId),
+      );
+      if (outcome) outcomes.push(outcome);
+    }
+  } else {
+    // One transaction for the whole dry run: rows the first payout's refunds write on the order's
+    // other payouts are seen by the next, as in a real run.
+    try {
+      await db.transaction(async (tx) => {
+        for (const payoutId of payoutIds) {
+          const outcome = await handlePayout(tx as Database, payoutId, options.operatorSubjectId);
+          if (outcome) outcomes.push(outcome);
+        }
+        throw new DryRunRollback();
+      });
+    } catch (error) {
+      if (!(error instanceof DryRunRollback)) throw error;
+    }
   }
-  const done: PayoutBackfillPlan[] = [];
-  for (const payoutId of await candidatePayoutIds(db)) {
-    const plan = await applyPayout(db, payoutId, options.operatorSubjectId);
-    if (plan) done.push(plan);
-  }
-  return {
-    dryRun: false,
-    counts: done.length === 0 ? emptyBackfillCounts() : countBackfillPlans(done),
-  };
+  return { dryRun: !options.apply, counts: countBackfillOutcomes(outcomes) };
 }

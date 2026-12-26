@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   type BackfillPayoutFacts,
   type BackfillRefundFacts,
-  countBackfillPlans,
+  type PayoutBackfillOutcome,
+  countBackfillOutcomes,
   isBackfillCandidate,
+  otherPayoutRows,
   planPayoutBackfill,
   refundTouchesPayout,
 } from "./refund-review-backfill.js";
@@ -44,7 +46,7 @@ describe("refund review backfill planning", () => {
     expect(isBackfillCandidate({ status: "due", blockedReason: null })).toBe(false);
   });
 
-  it("starts each adjustment in the state of its refund", () => {
+  it("hands the refunds that touch the payout to the settlement code, in order", () => {
     const plan = planPayoutBackfill(
       payout({
         refunds: [
@@ -54,11 +56,7 @@ describe("refund review backfill planning", () => {
         ],
       }),
     );
-    expect(plan.adjustments).toEqual([
-      { refundId: "a", status: "to_review" },
-      { refundId: "b", status: "refund_failed" },
-      { refundId: "c", status: "waiting_for_refund" },
-    ]);
+    expect(plan.refundIdsToReconcile).toEqual(["a", "b", "c"]);
   });
 
   it("skips cancelled refunds, frames and refunds of another item", () => {
@@ -73,10 +71,7 @@ describe("refund review backfill planning", () => {
         ],
       }),
     );
-    expect(plan.adjustments.map((adjustment) => adjustment.refundId)).toEqual([
-      "whole-order",
-      "this-item",
-    ]);
+    expect(plan.refundIdsToReconcile).toEqual(["whole-order", "this-item"]);
     expect(
       refundTouchesPayout(
         { orderLineId: null, purpose: "delivery", status: "succeeded" },
@@ -89,7 +84,7 @@ describe("refund review backfill planning", () => {
     const plan = planPayoutBackfill(
       payout({ refunds: [refund({ id: "done", hasAdjustment: true }), refund({ id: "new" })] }),
     );
-    expect(plan.adjustments.map((adjustment) => adjustment.refundId)).toEqual(["new"]);
+    expect(plan.refundIdsToReconcile).toEqual(["new"]);
     expect(plan.alreadyAdjusted).toBe(1);
   });
 
@@ -141,29 +136,117 @@ describe("refund review backfill planning", () => {
     expect(missing.periodMissing).toBe(true);
   });
 
-  it("counts plans without naming anyone", () => {
-    const counts = countBackfillPlans([
-      planPayoutBackfill(
-        payout({ refunds: [refund({ id: "a" }), refund({ id: "b", status: "failed" })] }),
-      ),
-      planPayoutBackfill(
-        payout({
-          id: "payout-2",
-          possessionRecorded: true,
-          orderRefundPeriodEndsAt: new Date("2026-12-01T00:00:00Z"),
-          refunds: [refund({ id: "c", orderLineId: null, auditReason: "goodwill" })],
-        }),
-      ),
+  const outcome = (overrides: Partial<PayoutBackfillOutcome> = {}): PayoutBackfillOutcome => ({
+    payoutId: "payout-1",
+    plan: planPayoutBackfill(payout()),
+    created: [],
+    flag: "possession_block_restored",
+    periodSet: false,
+    ...overrides,
+  });
+
+  it("counts the rows that were written, not the refunds that were handed over", () => {
+    // Scenario: a refund was handed over but nothing was written (a LAX payout, or no share).
+    const counts = countBackfillOutcomes([outcome({ plan: planPayoutBackfill(payout()) })]);
+    expect(counts).toMatchObject({
+      payouts: 1,
+      adjustmentsToReview: 0,
+      adjustmentsRefundFailed: 0,
+      adjustmentsWaitingForRefund: 0,
+      adjustmentsOnOtherPayouts: 0,
+      possessionBlockRestored: 1,
+    });
+  });
+
+  it("counts rows written on the order's other payouts, and how many payouts they reached", () => {
+    const counts = countBackfillOutcomes([
+      outcome({
+        created: [
+          { payoutId: "payout-1", status: "to_review" },
+          { payoutId: "payout-2", status: "to_review" },
+          { payoutId: "payout-3", status: "refund_failed" },
+          { payoutId: "payout-3", status: "waiting_for_refund" },
+        ],
+      }),
+    ]);
+    expect(counts).toMatchObject({
+      payouts: 1,
+      adjustmentsToReview: 2,
+      adjustmentsRefundFailed: 1,
+      adjustmentsWaitingForRefund: 1,
+      adjustmentsOnOtherPayouts: 3,
+      otherPayoutsReached: 2,
+    });
+  });
+
+  it("does not count a second flagged payout of the order as an other payout reached", () => {
+    const counts = countBackfillOutcomes([
+      outcome({
+        created: [
+          { payoutId: "payout-1", status: "to_review" },
+          { payoutId: "payout-2", status: "to_review" },
+        ],
+      }),
+      outcome({ payoutId: "payout-2", flag: "block_cleared", created: [] }),
+    ]);
+    expect(counts.payouts).toBe(2);
+    expect(counts.adjustmentsOnOtherPayouts).toBe(1);
+    expect(counts.otherPayoutsReached).toBe(0);
+    expect(counts.blockCleared).toBe(1);
+  });
+
+  it("groups rows on other payouts by payout", () => {
+    const rows = otherPayoutRows(
+      outcome({
+        created: [
+          { payoutId: "payout-1", status: "to_review" },
+          { payoutId: "payout-2", status: "to_review" },
+          { payoutId: "payout-2", status: "refund_failed" },
+        ],
+      }),
+    );
+    expect([...rows]).toEqual([["payout-2", 2]]);
+  });
+
+  it("counts outcomes without naming anyone", () => {
+    const counts = countBackfillOutcomes([
+      outcome({
+        plan: planPayoutBackfill(
+          payout({ refunds: [refund({ id: "a" }), refund({ id: "b", status: "failed" })] }),
+        ),
+        created: [
+          { payoutId: "payout-1", status: "to_review" },
+          { payoutId: "payout-1", status: "refund_failed" },
+        ],
+      }),
+      outcome({
+        payoutId: "payout-2",
+        plan: planPayoutBackfill(
+          payout({
+            id: "payout-2",
+            possessionRecorded: true,
+            orderRefundPeriodEndsAt: new Date("2026-12-01T00:00:00Z"),
+            refunds: [refund({ id: "c", orderLineId: null, auditReason: "goodwill" })],
+          }),
+        ),
+        created: [{ payoutId: "payout-2", status: "to_review" }],
+        flag: "block_cleared",
+        periodSet: true,
+      }),
+      outcome({ payoutId: "payout-3", flag: "replaced_by_refund" }),
     ]);
     expect(counts).toEqual({
-      payouts: 2,
+      payouts: 3,
       adjustmentsToReview: 2,
       adjustmentsRefundFailed: 1,
       adjustmentsWaitingForRefund: 0,
+      adjustmentsOnOtherPayouts: 0,
+      otherPayoutsReached: 0,
       refundsMarkedGoodwill: 1,
       alreadyAdjusted: 0,
       possessionBlockRestored: 1,
       blockCleared: 1,
+      cancelledByRefund: 1,
       periodSet: 1,
       periodMissing: 0,
     });

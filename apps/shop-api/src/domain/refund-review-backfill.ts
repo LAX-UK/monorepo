@@ -1,7 +1,9 @@
 /*
  * The one-off backfill for payouts held by the old refund review flag
- * (docs/design/shop-partial-refund-review.md). Pure planning: what each held payout needs, from
- * the facts the reader finds. No database, no personal data.
+ * (docs/design/shop-partial-refund-review.md). Pure planning and counting: which refunds to
+ * hand to the refund settlement code for each held payout, and what a run reports. The rows a
+ * run writes come from that code, so the counts are taken from what it wrote, never from this
+ * plan. No database, no personal data.
  */
 
 export type BackfillRefundStatus = "pending" | "succeeded" | "failed" | "cancelled";
@@ -32,12 +34,15 @@ export type BackfillPayoutFacts = {
   refunds: readonly BackfillRefundFacts[];
 };
 
-export type PlannedAdjustmentStatus = "to_review" | "refund_failed" | "waiting_for_refund";
-
 export type PayoutBackfillPlan = {
   payoutId: string;
-  /** Refunds that get an adjustment on this payout, with the status it starts in. */
-  adjustments: { refundId: string; status: PlannedAdjustmentStatus }[];
+  /**
+   * Refunds handed to the refund settlement code for this payout: those that touch it and have
+   * no adjustment on it yet. What that code writes (it skips LAX and cancelled payouts and
+   * refunds with no share of this item, and also writes rows on the order's other artist
+   * payouts) is reported from the rows it returns, not from this list.
+   */
+  refundIdsToReconcile: string[];
   /** Refunds whose purpose becomes goodwill: no item, and staff gave the reason goodwill. */
   goodwillRefundIds: string[];
   /** Refunds that already have an adjustment here: left alone. */
@@ -70,17 +75,6 @@ export function refundTouchesPayout(
   return refund.orderLineId === null || refund.orderLineId === payoutLineId;
 }
 
-export function adjustmentStatusForBackfill(status: BackfillRefundStatus): PlannedAdjustmentStatus {
-  switch (status) {
-    case "succeeded":
-      return "to_review";
-    case "failed":
-      return "refund_failed";
-    default:
-      return "waiting_for_refund";
-  }
-}
-
 /** A refund of the order that staff made as a goodwill gesture is goodwill, not an unknown refund. */
 export function isGoodwillRefund(refund: BackfillRefundFacts): boolean {
   return (
@@ -101,10 +95,7 @@ export function planPayoutBackfill(payout: BackfillPayoutFacts): PayoutBackfillP
     payout.orderRefundPeriodEndsAt !== null;
   return {
     payoutId: payout.id,
-    adjustments: open.map((refund) => ({
-      refundId: refund.id,
-      status: adjustmentStatusForBackfill(refund.status),
-    })),
+    refundIdsToReconcile: open.map((refund) => refund.id),
     goodwillRefundIds: open.filter(isGoodwillRefund).map((refund) => refund.id),
     alreadyAdjusted: touching.length - open.length,
     blockedReasonAfter: payout.possessionRecorded ? null : "pending_possession",
@@ -116,16 +107,46 @@ export function planPayoutBackfill(payout: BackfillPayoutFacts): PayoutBackfillP
   };
 }
 
+/** A refund adjustment row the settlement code wrote during the backfill. */
+export type CreatedAdjustment = { payoutId: string; status: string };
+
+/** What happened to the old flag on a payout the backfill handled. */
+export type FlagOutcome =
+  /** Waiting for delivery: the hold the flag replaced is back. */
+  | "possession_block_restored"
+  /** Handed over: the block is cleared. */
+  | "block_cleared"
+  /** The refunds settled the payout (item refunded in full): it was cancelled and lost the flag. */
+  | "replaced_by_refund";
+
+/** What handling one flagged payout actually did. */
+export type PayoutBackfillOutcome = {
+  payoutId: string;
+  plan: PayoutBackfillPlan;
+  /** Every adjustment row written while handling it, on this payout or any other of the order. */
+  created: readonly CreatedAdjustment[];
+  flag: FlagOutcome;
+  periodSet: boolean;
+};
+
 /** What a run reports: counts only, never who or what was refunded. */
 export type BackfillCounts = {
+  /** Flagged payouts handled. */
   payouts: number;
+  /** Adjustment rows written, on any payout of the affected orders. */
   adjustmentsToReview: number;
   adjustmentsRefundFailed: number;
   adjustmentsWaitingForRefund: number;
+  /** Of those rows, how many went to artist payouts other than the flagged one. */
+  adjustmentsOnOtherPayouts: number;
+  /** Payouts, other than the flagged ones being handled, that got at least one row. */
+  otherPayoutsReached: number;
   refundsMarkedGoodwill: number;
   alreadyAdjusted: number;
   possessionBlockRestored: number;
   blockCleared: number;
+  /** Payouts the refunds settled in full, so the flag went with the cancellation. */
+  cancelledByRefund: number;
   periodSet: number;
   periodMissing: number;
 };
@@ -136,30 +157,51 @@ export function emptyBackfillCounts(): BackfillCounts {
     adjustmentsToReview: 0,
     adjustmentsRefundFailed: 0,
     adjustmentsWaitingForRefund: 0,
+    adjustmentsOnOtherPayouts: 0,
+    otherPayoutsReached: 0,
     refundsMarkedGoodwill: 0,
     alreadyAdjusted: 0,
     possessionBlockRestored: 0,
     blockCleared: 0,
+    cancelledByRefund: 0,
     periodSet: 0,
     periodMissing: 0,
   };
 }
 
-export function countBackfillPlans(plans: readonly PayoutBackfillPlan[]): BackfillCounts {
-  const counts = emptyBackfillCounts();
-  for (const plan of plans) {
-    counts.payouts += 1;
-    for (const adjustment of plan.adjustments) {
-      if (adjustment.status === "to_review") counts.adjustmentsToReview += 1;
-      else if (adjustment.status === "refund_failed") counts.adjustmentsRefundFailed += 1;
-      else counts.adjustmentsWaitingForRefund += 1;
-    }
-    counts.refundsMarkedGoodwill += plan.goodwillRefundIds.length;
-    counts.alreadyAdjusted += plan.alreadyAdjusted;
-    if (plan.blockedReasonAfter === "pending_possession") counts.possessionBlockRestored += 1;
-    else counts.blockCleared += 1;
-    if (plan.setCancellationPeriod) counts.periodSet += 1;
-    if (plan.periodMissing) counts.periodMissing += 1;
+/** Rows written on payouts other than the flagged one, grouped by payout. */
+export function otherPayoutRows(outcome: PayoutBackfillOutcome): Map<string, number> {
+  const rows = new Map<string, number>();
+  for (const row of outcome.created) {
+    if (row.payoutId === outcome.payoutId) continue;
+    rows.set(row.payoutId, (rows.get(row.payoutId) ?? 0) + 1);
   }
+  return rows;
+}
+
+export function countBackfillOutcomes(outcomes: readonly PayoutBackfillOutcome[]): BackfillCounts {
+  const counts = emptyBackfillCounts();
+  const reached = new Set<string>();
+  const handled = new Set(outcomes.map((outcome) => outcome.payoutId));
+  for (const outcome of outcomes) {
+    counts.payouts += 1;
+    for (const row of outcome.created) {
+      if (row.status === "to_review") counts.adjustmentsToReview += 1;
+      else if (row.status === "refund_failed") counts.adjustmentsRefundFailed += 1;
+      else counts.adjustmentsWaitingForRefund += 1;
+      if (row.payoutId !== outcome.payoutId) {
+        counts.adjustmentsOnOtherPayouts += 1;
+        if (!handled.has(row.payoutId)) reached.add(row.payoutId);
+      }
+    }
+    counts.refundsMarkedGoodwill += outcome.plan.goodwillRefundIds.length;
+    counts.alreadyAdjusted += outcome.plan.alreadyAdjusted;
+    if (outcome.flag === "possession_block_restored") counts.possessionBlockRestored += 1;
+    else if (outcome.flag === "block_cleared") counts.blockCleared += 1;
+    else counts.cancelledByRefund += 1;
+    if (outcome.periodSet) counts.periodSet += 1;
+    if (outcome.plan.periodMissing) counts.periodMissing += 1;
+  }
+  counts.otherPayoutsReached = reached.size;
   return counts;
 }
