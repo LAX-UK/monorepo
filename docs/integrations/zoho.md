@@ -256,8 +256,8 @@ Gallery staff mark an artwork sold by setting the Zoho Product's `Status` to `So
 | Where the artwork is | What LAX does |
 |----------------------|---------------|
 | Not offered or withdrawn | Records the sale. |
-| On lax.art | Raises the "Zoho says Sold" item first (payments for the artwork are held from that moment), then records the sale. LAX Shop takes every lax.art listing linked to the Product off sale (unpublished, not archived), audited as `system:shop-scheduler`. |
-| In a LAX Bid sale or a private sale | Records nothing yet. The existing "Zoho says Sold, but this artwork is still for sale" item asks staff to withdraw it there; the next pass (notice or nightly) then records the sale. |
+| On lax art | Raises the "Zoho says Sold" item first (payments for the artwork are held from that moment), then records the sale. LAX Shop takes every lax.art listing linked to the Product off sale (unpublished, not archived), audited as `system:shop-scheduler`. |
+| In a lax bid sale or a private sale | Records nothing yet. The existing "Zoho says Sold, but this artwork is still for sale" item asks staff to withdraw it there; the next pass (notice or nightly) then records the sale. |
 | Already sold, however | Nothing. A repeated notice or LAX's own write-back is a no-op. |
 
 **Open checkouts and invoices are held, never cancelled.** The hold is the existing money pause: while the item is open, lax.art checkout and the re-offer steps are refused and a payment that still arrives goes to finance instead of fulfilment. The pause is also on for as long as the register records the gallery sale (`sold` with ref `gallery_sale`), whatever became of the item, so no lax.art money path completes for a work Zoho says Sold; only Reopen lifts it. Once the sale is recorded the item reads "Sold in the gallery: check for an open checkout or invoice" and stays open (it no longer closes by itself) until staff cancel or refund what was open where it lives and press **Dealt with** (`artwork_register.review`, with a recent sign-in), which closes it as `staff_resolved`. If staff earlier said "It is not sold" and Zoho still says Sold, recording the sale closes that overridden item as `replaced` and raises a fresh open one in the same transaction: Zoho wins. Nothing in payments or refunds changed.
@@ -274,8 +274,8 @@ LAX writes the state it owns back to the Zoho Product, and nothing else (Zoho ow
 
 | "Where it is" place | Zoho `Status` |
 |---------------------|---------------|
-| Not offered, Draft on lax.art, On lax.art, Draft lot in LAX Bid | `Available` |
-| In a LAX Bid sale | `In Auction` |
+| Not offered, Draft on lax art, On lax art, Draft lot in lax bid | `Available` |
+| In a lax bid sale | `In Auction` |
 | In a private sale | `Reserved` |
 | Sold | `Sold` |
 | Withdrawn | `Withdrawn` |
@@ -350,7 +350,9 @@ Staff who work from Zoho see where each original is today, without opening LAX. 
 | `LAX_Listing_Link` | URL | The public lax.art page or Bid lot when buyers can see it; otherwise the LAX Admin or LAX Bid admin page. |
 | `LAX_Listing_Updated` | date-time | When LAX last changed the listing. Also the ordering guard (below). |
 
-Picklist values, in order: Not offered, Draft on lax.art, On lax.art, Draft lot in LAX Bid, In a LAX Bid sale — upcoming, In a LAX Bid sale — live now, In a LAX Bid sale — ended, In a private sale, Sold on lax.art, Sold in LAX Bid, Sold privately, Sold in the gallery, Sold, Withdrawn. The words come from `packages/artwork-register-contracts` (`lax-listing.ts`, built on `where-it-is.ts`), so LAX Admin and Zoho cannot drift. `Status` is unchanged and keeps its own write-back above.
+Picklist values, in order: Not offered, Draft on lax art, On lax art, Draft lot in lax bid, In a lax bid sale — upcoming, In a lax bid sale — live now, In a lax bid sale — ended, In a private sale, Sold on lax art, Sold in lax bid, Sold privately, Sold in the gallery, Sold, Withdrawn. The words come from `packages/artwork-register-contracts` (`lax-listing.ts`, built on `where-it-is.ts`), so LAX Admin and Zoho cannot drift. `Status` is unchanged and keeps its own write-back above.
+
+Zoho keeps each option's API value as first created; the sandbox options were renamed from the older wording (lax.art, LAX Bid), and writes with the new wording match the renamed options. Production creates the field with this wording.
 
 **Setting up an org.** Create the four fields on Products with the labels LAX Listing, LAX Listing Detail, LAX Listing Link and LAX Listing Updated (Zoho derives the API names above), add the picklist values in the order above, and set field permissions to read-only for every profile except the one the integration user has (and Administrator, who can always change field settings). In the sandbox (`laxintegrationtest`) this is done; plain "Sold" still has to be added to the picklist there in Setup (Zoho stores it without the option, but views and filters only offer listed values). Add the fields to the Products layout.
 
@@ -678,7 +680,7 @@ Design: [Zoho CRM as catalogue master](../design/zoho-catalogue-master.md), PR 5
 
 **`LAX_Estimate`.** The open lot's estimate (`marketing_details.estimate`) and its sale day, `£6,000 – £8,000 (sale 14 Dec)`, written with the listing once the lot is attached to a sale and published (scheduled or live); empty while it is a draft and otherwise. The reserve is never sent. It follows the lot and sale events the listing already hears, `lot.estimate_changed` (new: LAX Bid publishes it when staff change a lot's estimate) and the nightly pass.
 
-**Status and `LAX_Listing`** are the originals' writers, unchanged: a draft lot reads `Draft lot in LAX Bid` / Available, a published lot `In a LAX Bid sale — …` / In Auction, a paid lot `Sold in LAX Bid` / Sold. An unsold lot withdraws the item as for an original: `Withdrawn` for 30 days, then Available and Not offered. **Owner decision pending:** design flow 2.4 shows Available / Not offered straight after an unsold lot, while design 1.2 lists `Withdrawn` among the objects' places; the code keeps the originals' behaviour until the owner confirms which. A Bid item Zoho shows as Sold is recorded as sold in the gallery (`Sold in the gallery`), as for an original.
+**Status and `LAX_Listing`** are the originals' writers, unchanged: a draft lot reads `Draft lot in lax bid` / Available, a published lot `In a lax bid sale — …` / In Auction, a paid lot `Sold in lax bid` / Sold. An unsold lot withdraws the item as for an original: `Withdrawn` for 30 days, then Available and Not offered. **Owner decision pending:** design flow 2.4 shows Available / Not offered straight after an unsold lot, while design 1.2 lists `Withdrawn` among the objects' places; the code keeps the originals' behaviour until the owner confirms which. A Bid item Zoho shows as Sold is recorded as sold in the gallery (`Sold in the gallery`), as for an original.
 
 **Auction Consignment deal (10.3, rule 7).** With `ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT` set, `artwork_register.consignor_changed` on a Bid item consigned by a client with an account upserts one deal per item (`consignment:<registerId>`) named `<Surname> — <CAT> — <LAX-OBJ code> — Auction Consignment — <YYYY-MM>`. The consignor is read when the event is handled, so the deal always follows the item's consignor now: a new client moves the deal (its Contact, its ledger subject and its consignment stage); LAX's own stock or a client with no account moves it to `ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT_ENDED`. The consignor is marked `Eligibility_LAX_Bid`, never LAX Art. An original is skipped (`not_a_bid_item_consignment`).
 
