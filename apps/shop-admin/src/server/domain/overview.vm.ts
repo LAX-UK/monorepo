@@ -48,6 +48,13 @@ export function buildOverviewTiles(input: {
       value: input.kpis.payoutsDueCount,
     },
     {
+      key: "refunds-to-review",
+      label: "Refunds to review",
+      href: "/payouts?view=refund_review",
+      value: input.kpis.refundsToReviewCount,
+      alertWhenAbove: "warning",
+    },
+    {
       key: "failed-refunds",
       label: "Failed refunds",
       href: "/orders?refund=failed",

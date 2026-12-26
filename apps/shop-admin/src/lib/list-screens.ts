@@ -171,6 +171,7 @@ export const LIST_SCREENS = {
       "Payee",
       { header: "Status", width: "216px" },
       { header: "Amount", width: "128px", numeric: true },
+      { header: "On hold", width: "232px", hideBelow: "xl" },
       { header: "Source", width: "160px", hideBelow: "xl" },
       { header: "Due", width: "136px" },
       ROW_ACTIONS,

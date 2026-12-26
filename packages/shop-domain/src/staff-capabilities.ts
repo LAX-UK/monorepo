@@ -304,6 +304,7 @@ export const OVERVIEW_KPI_CAPABILITY = {
   failedRefundsCount: "refund.write",
   activeHoldsCount: "stock_hold.write",
   pendingAuthorityRequestsCount: "sale_authority.write",
+  refundsToReviewCount: "payout.mark_paid",
 } as const satisfies Record<string, ShopStaffCapability>;
 
 export type OverviewKpiKey = keyof typeof OVERVIEW_KPI_CAPABILITY;

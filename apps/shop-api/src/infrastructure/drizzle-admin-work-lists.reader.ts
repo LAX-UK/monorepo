@@ -166,6 +166,25 @@ export function createDrizzleAdminWorkListsReader(db: Database) {
     return holds;
   }
 
+  /** How many refunds on each payout wait for review. */
+  async function readRefundsToReview(payoutIds: readonly string[]): Promise<Map<string, number>> {
+    if (payoutIds.length === 0) return new Map();
+    const rows = await db
+      .select({
+        payoutId: shopPayoutRefundAdjustment.payoutId,
+        total: sql<number>`count(*)::int`,
+      })
+      .from(shopPayoutRefundAdjustment)
+      .where(
+        and(
+          inArray(shopPayoutRefundAdjustment.payoutId, [...payoutIds]),
+          eq(shopPayoutRefundAdjustment.status, "to_review"),
+        ),
+      )
+      .groupBy(shopPayoutRefundAdjustment.payoutId);
+    return new Map(rows.map((row) => [row.payoutId, Number(row.total)]));
+  }
+
   return {
     async listFulfilment(
       input: AdminFulfilmentListQuery,
@@ -263,6 +282,22 @@ export function createDrizzleAdminWorkListsReader(db: Database) {
       const sortColumn =
         key === "created" ? shopPayoutLedger.createdAt : shopPayoutLedger.payoutDueAt;
       const search = searchPatterns(input.q);
+      // Rows with a refund waiting for review, and paid payouts the artist owes money back on.
+      const toReview = exists(
+        db
+          .select({ one: sql`1` })
+          .from(shopPayoutRefundAdjustment)
+          .where(
+            and(
+              eq(shopPayoutRefundAdjustment.payoutId, shopPayoutLedger.id),
+              eq(shopPayoutRefundAdjustment.status, "to_review"),
+            ),
+          ),
+      );
+      const owedBack = and(
+        eq(shopPayoutLedger.status, "paid"),
+        eq(shopPayoutLedger.blockedReason, "clawback"),
+      );
       const filters = [
         input.source ? eq(shopPayoutLedger.source, input.source) : undefined,
         search
@@ -273,7 +308,7 @@ export function createDrizzleAdminWorkListsReader(db: Database) {
             )
           : undefined,
       ];
-      const [rows, countRows] = await Promise.all([
+      const [rows, countRows, [viewCounts]] = await Promise.all([
         db
           .select({ payout: shopPayoutLedger, ownerDisplayName: shopParty.displayName })
           .from(shopPayoutLedger)
@@ -282,6 +317,8 @@ export function createDrizzleAdminWorkListsReader(db: Database) {
             and(
               ...filters,
               input.status ? eq(shopPayoutLedger.status, input.status) : undefined,
+              input.hold === "refund_review" ? toReview : undefined,
+              input.hold === "owed_back" ? owedBack : undefined,
               cursor ? keysetAfter(sortColumn, shopPayoutLedger.id, cursor, direction) : undefined,
             ),
           )
@@ -293,8 +330,17 @@ export function createDrizzleAdminWorkListsReader(db: Database) {
           .innerJoin(shopParty, eq(shopPayoutLedger.ownerPartyId, shopParty.id))
           .where(and(...filters))
           .groupBy(shopPayoutLedger.status),
+        db
+          .select({
+            refundReview: sql<number>`count(*) filter (where ${toReview})::int`,
+            owedBack: sql<number>`count(*) filter (where ${owedBack})::int`,
+          })
+          .from(shopPayoutLedger)
+          .innerJoin(shopParty, eq(shopPayoutLedger.ownerPartyId, shopParty.id))
+          .where(and(...filters)),
       ]);
       const holdsByPayout = await readPayoutHolds(rows.map(({ payout }) => payout));
+      const toReviewByPayout = await readRefundsToReview(rows.map(({ payout }) => payout.id));
       return {
         ...pageOf(
           rows,
@@ -315,12 +361,17 @@ export function createDrizzleAdminWorkListsReader(db: Database) {
             status: payout.status,
             payoutDueAt: payout.payoutDueAt.toISOString(),
             paidAt: iso(payout.paidAt),
+            refundsToReview: toReviewByPayout.get(payout.id) ?? 0,
             holds: holdsByPayout.get(payout.id) ?? [],
             paidReference: payout.paidReference ?? null,
             createdAt: payout.createdAt.toISOString(),
           }),
         ),
-        counts: countsOf(countRows),
+        counts: {
+          ...countsOf(countRows),
+          refund_review: Number(viewCounts?.refundReview ?? 0),
+          owed_back: Number(viewCounts?.owedBack ?? 0),
+        },
       };
     },
 

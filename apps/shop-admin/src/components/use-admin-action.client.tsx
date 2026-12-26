@@ -19,16 +19,19 @@ import { useCallback } from "react";
  *
  * If the server still asks for a fresh sign-in soon after one, the dialog says "We could not
  * confirm your sign-in" instead of sending them round again. `keepDraft` runs just before the
- * person leaves, so a form can keep what was typed for when they come back.
+ * person leaves, so a form can keep what was typed for when they come back, and `returnSearch` names the query
+ * to come back to when it is not the page's own (a dialog that a link opens).
  */
-export function useAdminAction(options: { keepDraft?: () => void } = {}) {
+export function useAdminAction(
+  options: { keepDraft?: () => void; returnSearch?: () => string } = {},
+) {
   const mutation = useAdminMutation();
   const pathname = usePathname();
-  const { keepDraft } = options;
+  const { keepDraft, returnSearch } = options;
   const stepUp = useStaffStepUp({
     onReauthenticate: () => {
       keepDraft?.();
-      startStepUpReauth(pathname);
+      startStepUpReauth(pathname, returnSearch?.());
     },
     alreadyReauthenticated: recentStepUpReauth,
   });

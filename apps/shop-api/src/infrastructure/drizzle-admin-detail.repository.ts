@@ -11,6 +11,7 @@ import {
   shopOrderLine,
   shopParty,
   shopPayoutLedger,
+  shopPayoutRefundAdjustment,
   shopProduct,
   shopProductVariant,
   shopProductionTask,
@@ -31,7 +32,7 @@ import {
   parseFramingTaskStatus,
   printReadyForFraming,
 } from "@auction/shop-domain";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { PORTAL_ME_LIST_LIMIT } from "../domain/portal-me-list-limit.js";
 import { notFound } from "../errors/shop-api-error.js";
 import { readClientCommerce } from "./admin-client-commerce.js";
@@ -447,6 +448,24 @@ export function createDrizzleAdminDetailReaders(db: Database) {
             ).map((row) => [row.id, row.name?.trim() || null] as const)
           : [],
       );
+      // Payouts on this order held while a refund waits for finance's review.
+      const payoutsToReview = lineIds.length
+        ? await db
+            .selectDistinct({ payoutId: shopPayoutLedger.id, payeeName: shopParty.displayName })
+            .from(shopPayoutRefundAdjustment)
+            .innerJoin(
+              shopPayoutLedger,
+              eq(shopPayoutLedger.id, shopPayoutRefundAdjustment.payoutId),
+            )
+            .innerJoin(shopParty, eq(shopParty.id, shopPayoutLedger.ownerPartyId))
+            .where(
+              and(
+                inArray(shopPayoutLedger.orderLineId, lineIds),
+                eq(shopPayoutRefundAdjustment.status, "to_review"),
+              ),
+            )
+            .orderBy(asc(shopParty.displayName), asc(shopPayoutLedger.id))
+        : [];
       const tasks = lineIds.length
         ? await db
             .select({
@@ -594,6 +613,7 @@ export function createDrizzleAdminDetailReaders(db: Database) {
                 }
               : null,
         })),
+        payoutsToReview,
         returns: returns.map((row) => ({
           returnId: row.id,
           orderLineId: row.orderLineId,

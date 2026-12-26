@@ -34,6 +34,7 @@ describe("buildOverviewTiles", () => {
       [
         "To fulfil",
         "Payouts due",
+        "Refunds to review",
         "Failed refunds",
         "Active holds",
         "Pending limit requests",
@@ -43,7 +44,7 @@ describe("buildOverviewTiles", () => {
     ["account_manager", ["Active holds", "Pending limit requests", "New enquiries"]],
     ["broker", ["Active holds", "New enquiries"]],
     ["operations", ["To fulfil", "New enquiries"]],
-    ["finance", ["Payouts due", "Failed refunds"]],
+    ["finance", ["Payouts due", "Refunds to review", "Failed refunds"]],
     ["catalogue_editor", []],
   ] as const)("shows %s staff only the tiles for what they can open", (role, expected) => {
     expect(tilesFor(role)).toEqual(expected);
@@ -59,6 +60,7 @@ describe("buildOverviewTiles", () => {
     expect(tiles.map((tile) => tile.href)).toEqual([
       "/fulfilment",
       "/payouts?view=due",
+      "/payouts?view=refund_review",
       "/orders?refund=failed",
       "/holds?view=active",
       "/requests",
@@ -195,5 +197,35 @@ describe("buildWelcomeSections", () => {
     );
     expect(sections.map((section) => section.title)).toEqual(["Gallery", "Shop"]);
     expect(sections[0]?.items.map((item) => item.href)).toContain("/artworks");
+  });
+});
+
+describe("refunds to review", () => {
+  const tileFor = (role: ShopStaffRole, count: number | undefined) =>
+    buildOverviewTiles({
+      navGroups: buildAdminNavGroups({
+        capabilities: capabilitiesForRole(role),
+        features: FEATURES,
+      }),
+      kpis: count === undefined ? {} : { refundsToReviewCount: count },
+      newEnquiryCount: null,
+    }).find((tile) => tile.key === "refunds-to-review");
+
+  it("links to the Needs refund review view and is a warning while any wait", () => {
+    expect(tileFor("finance", 3)).toEqual({
+      key: "refunds-to-review",
+      label: "Refunds to review",
+      href: "/payouts?view=refund_review",
+      value: 3,
+      tone: "warning",
+    });
+  });
+
+  it("is calm at zero", () => {
+    expect(tileFor("finance", 0)?.tone).toBeUndefined();
+  });
+
+  it("is not shown to a role the API sent no count to", () => {
+    expect(tileFor("operations", undefined)).toBeUndefined();
   });
 });

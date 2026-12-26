@@ -16,6 +16,7 @@ import type {
   AdminOverviewKpis,
   AdminPartyLookupItem,
   AdminPayoutListQuery,
+  AdminPayoutRefundReview,
   AdminSaleAuthorityRequestListQuery,
   AdminStaffListQuery,
   AdminStockHoldListQuery,
@@ -109,6 +110,8 @@ export type AdminPayoutListItem = {
   status: string;
   payoutDueAt: string;
   paidAt: string | null;
+  /** Refunds on the payout waiting for finance's review. */
+  refundsToReview: number;
   /** Every reason the payout is held, in words staff read; empty when nothing holds it. */
   holds: string[];
   paidReference: string | null;
@@ -241,6 +244,8 @@ export interface AdminFulfilmentReader {
 
 export interface AdminPayoutReader {
   listPayouts(input: AdminPayoutListQuery): Promise<WorkListResult<AdminPayoutListItem>>;
+  /** The payout's figures, versions and refunds, for the refund review dialog and the panel. */
+  getPayoutRefundReview(payoutId: string): Promise<AdminPayoutRefundReview>;
 }
 
 export type StockHoldListInput = AdminStockHoldListQuery & {

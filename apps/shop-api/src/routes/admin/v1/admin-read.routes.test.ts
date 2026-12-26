@@ -58,7 +58,7 @@ describe("admin read routes", () => {
     }
 
     it.each([
-      ["finance", ["payoutsDueCount", "failedRefundsCount"]],
+      ["finance", ["payoutsDueCount", "failedRefundsCount", "refundsToReviewCount"]],
       ["operations", ["fulfilmentOpenCount"]],
       ["broker", ["activeHoldsCount"]],
       ["catalogue_editor", []],
@@ -70,6 +70,7 @@ describe("admin read routes", () => {
           "failedRefundsCount",
           "activeHoldsCount",
           "pendingAuthorityRequestsCount",
+          "refundsToReviewCount",
         ],
       ],
     ] as const)("%s staff are sent, and the database is asked for, only %j", async (role, keys) => {
