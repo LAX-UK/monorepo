@@ -41,7 +41,7 @@ function outcomeOf(
 ): PayoutOutcome {
   if (!plan.rewritesNet) {
     if (plan.owedBackPence > 0) return { kind: "owed_back" };
-    return payout.blockedReason === "clawback" ? { kind: "clear_owed_back" } : { kind: "none" };
+    return payout.blockedReason === "clawback" ? { kind: "recheck_owed_back" } : { kind: "none" };
   }
   return plan.cancelsPayout ? { kind: "cancel" } : { kind: "rewrite_net" };
 }

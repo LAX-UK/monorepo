@@ -270,7 +270,7 @@ describe("reviewPayoutRefund", () => {
     expect(result.owedBack).toBe(false);
   });
 
-  it("takes off the owed-back mark the refund's proposal left when finance moves it all to LAX", async () => {
+  it("asks for the owed-back mark to be rechecked when finance moves it all to LAX", async () => {
     const { repository, audit } = setup({
       payout: payout({ status: "paid", blockedReason: "clawback" }),
     });
@@ -283,7 +283,7 @@ describe("reviewPayoutRefund", () => {
         note: "LAX absorbs it",
       }),
     );
-    expect(repository.applyOutcome).toHaveBeenCalledWith(PAYOUT_ID, { kind: "clear_owed_back" });
+    expect(repository.applyOutcome).toHaveBeenCalledWith(PAYOUT_ID, { kind: "recheck_owed_back" });
     expect(result.owedBack).toBe(false);
   });
 

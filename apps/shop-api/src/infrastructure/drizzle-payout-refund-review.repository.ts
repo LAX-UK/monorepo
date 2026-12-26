@@ -18,6 +18,7 @@ import { payoutHasOpenDispute } from "./payout-dispute-guard.js";
 import { payoutHasRefundToReview } from "./payout-refund-guard.js";
 import {
   lockOrderPayouts,
+  payoutOwesBack,
   recomputePayoutRefunded,
   voidOpenAdjustmentsForPayout,
 } from "./refund-adjustments.js";
@@ -145,7 +146,10 @@ export function createDrizzlePayoutRefundReviewRepository(
             .set({ blockedReason: "clawback", ...bumpVersion })
             .where(and(eq(shopPayoutLedger.id, payoutId), eq(shopPayoutLedger.status, "paid")));
           return;
-        case "clear_owed_back":
+        case "recheck_owed_back": {
+          // `clawback` has other causes (a dispute lost on the order), so the mark comes off only
+          // when no source of money owed back remains.
+          if (await payoutOwesBack(db, payoutId)) return;
           await db
             .update(shopPayoutLedger)
             .set({ blockedReason: null, ...bumpVersion })
@@ -157,6 +161,7 @@ export function createDrizzlePayoutRefundReviewRepository(
               ),
             );
           return;
+        }
         case "rewrite_net":
           await recomputePayoutRefunded(db, payoutId);
           await db

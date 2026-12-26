@@ -35,8 +35,11 @@ export type PayoutOutcome =
   | { kind: "cancel" }
   /** Already paid: the net it was paid at stays; an amount is owed back, recovered by hand. */
   | { kind: "owed_back" }
-  /** Already paid and, as confirmed, nothing is owed back: the mark the refund's proposal left is taken off. */
-  | { kind: "clear_owed_back" }
+  /**
+   * Already paid and, as confirmed, the refunds owe nothing back. The owed-back mark is taken off
+   * only when nothing else keeps it: a dispute lost on the order, or other refund amounts owed.
+   */
+  | { kind: "recheck_owed_back" }
   /** Already paid and nothing to recover. */
   | { kind: "none" };
 

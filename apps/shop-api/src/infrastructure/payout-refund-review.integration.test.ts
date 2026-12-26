@@ -556,6 +556,46 @@ describe.skipIf(!hasShopIntegrationDb)("staff review of a refund before the arti
         .reduce((sum, row) => sum + (row.artistPence ?? 0), 0);
       expect(reviewed).toBe(ITEM_PENCE);
     });
+
+    it("keeps the owed-back mark a lost dispute set when a delivery refund moves nothing off the artist", async () => {
+      const world = await createRefundWorld(db, "review-paid-lost-dispute", {
+        payoutStatus: "paid",
+      });
+      await db.insert(shopDispute).values({
+        orderId: world.orderId,
+        stripeDisputeId: `dp_${world.suffix}`,
+        amountPence: ITEM_PENCE,
+        status: "lost",
+        closedAt: new Date(),
+      });
+      await db
+        .update(shopPayoutLedger)
+        .set({ blockedReason: "clawback" })
+        .where(eq(shopPayoutLedger.id, world.payoutId));
+
+      await refund(world, { amountPence: 1_200, purpose: "delivery" });
+      const result = await review(await shown(world, {}));
+
+      expect(result).toMatchObject({ status: "paid", owedBack: false, netPence: ITEM_PENCE });
+      expect(await world.payout()).toMatchObject({ status: "paid", blockedReason: "clawback" });
+    });
+
+    it("takes the mark off once neither a lost dispute nor a refund amount is owed", async () => {
+      const world = await createRefundWorld(db, "review-paid-won-dispute", {
+        payoutStatus: "paid",
+      });
+      await db.insert(shopDispute).values({
+        orderId: world.orderId,
+        stripeDisputeId: `dp_${world.suffix}`,
+        amountPence: ITEM_PENCE,
+        status: "won",
+        closedAt: new Date(),
+      });
+      const refundId = await refund(world, { amountPence: 3_000 });
+      expect((await world.payout()).blockedReason).toBe("clawback");
+      await review(await shown(world, { [refundId]: split(0, 0, 3_000) }, "LAX absorbs it"));
+      expect((await world.payout()).blockedReason).toBeNull();
+    });
   });
 
   describe("permission and step-up, through the route", () => {
