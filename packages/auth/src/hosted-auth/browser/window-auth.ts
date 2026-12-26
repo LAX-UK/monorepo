@@ -27,6 +27,8 @@ export type HostedAuthApi = {
   bindFieldConstraints(root?: ParentNode | null): void;
   focusById(id: string): void;
   ensureTurnstile(buttons?: Array<HTMLButtonElement | null>): Promise<boolean>;
+  /** Shows the check and resolves with its token, or "" when there is none to wait for. */
+  awaitTurnstileToken(buttons?: Array<HTMLButtonElement | null>): Promise<string>;
   clearTurnstileToken(): void;
   onTokenChange(listener: (token: string) => void): () => void;
   GENERIC_SIGN_IN: string;
