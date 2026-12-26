@@ -6,8 +6,8 @@ export type LotImagesPageModel = {
   lotId: string;
   images: string[];
   imageAlts: string[];
-  /** The lot's `updatedAt` as loaded, the token a save is made against. */
-  updatedAt: string;
+  /** The lot's `updatedAt` as loaded, the token a save is made against; none on a live lot, where bids move it. */
+  updatedAt: string | undefined;
 };
 
 /** Data/composition boundary for `/admin/lots/[id]/images`. */
@@ -18,6 +18,6 @@ export async function loadAdminLotImagesPage(lotId: string): Promise<LotImagesPa
     lotId,
     images: auction.images,
     imageAlts: (auction.marketingDetails.imageAlts ?? []).map((alt) => alt ?? ""),
-    updatedAt: auction.updatedAt.toISOString(),
+    updatedAt: auction.status === "active" ? undefined : auction.updatedAt.toISOString(),
   };
 }

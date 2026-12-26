@@ -4,7 +4,7 @@ import {
   adminUpdateLotMarketingDetailsResultAction,
   adminUpdateLotResultAction,
 } from "@/lib/actions/admin";
-import type { StaleEdit } from "@/lib/admin/stale-edit-types";
+import type { StaleEditSave } from "@/lib/admin/stale-edit-types";
 import { notify } from "@/lib/ui/notify";
 import { isStaleEditCode } from "@auction/validators";
 import { useRouter } from "next/navigation";
@@ -15,13 +15,7 @@ export type LotImageSaveEntry = {
   alt: string;
 };
 
-/** What a save needs to refuse a change over someone else's: the loaded token, and where to say so. */
-export type LotImagesStaleEdit = {
-  expectedUpdatedAt: () => string | undefined;
-  onStale: (stale: StaleEdit) => void;
-};
-
-export function useLotImagesSave(lotId: string, staleEdit?: LotImagesStaleEdit) {
+export function useLotImagesSave(lotId: string, staleEdit?: StaleEditSave) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [lastResult, setLastResult] = useState<"idle" | "ok" | "partial" | "error">("idle");
@@ -42,7 +36,7 @@ export function useLotImagesSave(lotId: string, staleEdit?: LotImagesStaleEdit) 
         if (!r.ok && isStaleEditCode(r.errorCode) && staleEdit) {
           // The notice says so beside the photos; nothing was saved.
           const at = r.meta?.currentUpdatedAt;
-          staleEdit.onStale({ currentUpdatedAt: typeof at === "string" ? at : undefined });
+          staleEdit.markStale({ currentUpdatedAt: typeof at === "string" ? at : undefined });
           setLastResult("error");
           return;
         }

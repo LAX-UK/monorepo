@@ -65,7 +65,7 @@ describe("useLotImagesSave", () => {
       adminUpdateLotResultAction.mockResolvedValue({ ok: true });
       adminUpdateLotMarketingDetailsResultAction.mockResolvedValue({ ok: true });
       const { result } = renderHook(() =>
-        useLotImagesSave("lot-1", { expectedUpdatedAt: () => token, onStale: vi.fn() }),
+        useLotImagesSave("lot-1", { expectedUpdatedAt: () => token, markStale: vi.fn() }),
       );
 
       act(() => {
@@ -93,9 +93,9 @@ describe("useLotImagesSave", () => {
         errorCode: "stale_version",
         meta: { code: "stale_version", currentUpdatedAt: "2026-12-01T10:05:00.000Z" },
       });
-      const onStale = vi.fn();
+      const markStale = vi.fn();
       const { result } = renderHook(() =>
-        useLotImagesSave("lot-1", { expectedUpdatedAt: () => token, onStale }),
+        useLotImagesSave("lot-1", { expectedUpdatedAt: () => token, markStale }),
       );
 
       act(() => {
@@ -103,7 +103,7 @@ describe("useLotImagesSave", () => {
       });
 
       await waitFor(() => {
-        expect(onStale).toHaveBeenCalledWith({ currentUpdatedAt: "2026-12-01T10:05:00.000Z" });
+        expect(markStale).toHaveBeenCalledWith({ currentUpdatedAt: "2026-12-01T10:05:00.000Z" });
       });
       expect(result.current.error).toBeNull();
       expect(adminUpdateLotMarketingDetailsResultAction).not.toHaveBeenCalled();

@@ -37,21 +37,30 @@ export function LotImagesTabBoard({
   savedRef.current = saved;
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
+  // Set when the photos saved but their alt text did not: the page then holds the new photos with
+  // the old alt text, which is not someone else's change, and what the person typed is still unsaved.
+  const partialRef = useRef(false);
   const staleEdit = useStaleEdit(
     loadedUpdatedAt,
     // Photos the person has changed keep their order and alt text; otherwise the board shows the current ones.
     () => {
       if (!dirtyRef.current) setEntries(savedRef.current);
     },
-    { defaults: saved, current: () => entries },
+    {
+      defaults: saved,
+      current: () =>
+        partialRef.current &&
+        entries.map((e) => e.key).join("\n") === saved.map((e) => e.key).join("\n")
+          ? saved
+          : entries,
+    },
   );
-  const { save, pending, lastResult, error } = useLotImagesSave(lotId, {
-    expectedUpdatedAt: staleEdit.expectedUpdatedAt,
-    onStale: staleEdit.markStale,
-  });
+  const { save, pending, lastResult, error } = useLotImagesSave(lotId, staleEdit);
 
   useEffect(() => {
-    if (lastResult === "ok" || lastResult === "partial") setDirty(false);
+    partialRef.current = lastResult === "partial";
+    // A partial save keeps the board dirty: the alt text typed is not saved, and Save retries it.
+    if (lastResult === "ok") setDirty(false);
   }, [lastResult]);
 
   return (

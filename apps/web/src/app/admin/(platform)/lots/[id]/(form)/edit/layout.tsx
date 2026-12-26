@@ -30,6 +30,8 @@ export default async function AdminEditLotLayout({ params, children }: Props) {
   }
 
   const { auction, canEditCore, isDraft } = page;
+  // A live lot's `updatedAt` moves with every bid, so a save there is not guarded by it.
+  const loadedUpdatedAt = auction.status === "active" ? undefined : auction.updatedAt.toISOString();
   // Read only when the form that holds the field shows; a failed read leaves the field out.
   const ceiling = canEditCore ? await getServerLotBidCeiling(id) : null;
 
@@ -68,7 +70,7 @@ export default async function AdminEditLotLayout({ params, children }: Props) {
                   htmlFormId={CATALOG_FORM_IDS.lot}
                   showArtistField={false}
                   lotEditSection="auction"
-                  loadedUpdatedAt={auction.updatedAt.toISOString()}
+                  loadedUpdatedAt={loadedUpdatedAt}
                   bidCeiling={
                     ceiling?.ok ? (
                       <LotBidCeilingField
@@ -90,7 +92,7 @@ export default async function AdminEditLotLayout({ params, children }: Props) {
             artistId={auction.artistId ?? null}
             htmlFormId={CATALOG_FORM_IDS.lotMarketing}
             lotEditSection="catalog"
-            loadedUpdatedAt={auction.updatedAt.toISOString()}
+            loadedUpdatedAt={loadedUpdatedAt}
           />
         }
         documentsSection={<LotDocumentsTabBoard lotId={id} initialDocuments={page.lotDocuments} />}

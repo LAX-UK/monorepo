@@ -1,10 +1,10 @@
 "use client";
 
-import type { StaleEdit } from "@/lib/admin/stale-edit-types";
+import type { StaleEdit, StaleEditSave } from "@/lib/admin/stale-edit-types";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type { StaleEdit };
+export type { StaleEdit, StaleEditSave };
 
 /** This form's own fields: what the page now says they are, and what the form holds right now. */
 export type StaleEditValues = {

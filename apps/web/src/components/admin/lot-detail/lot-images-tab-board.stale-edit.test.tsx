@@ -18,9 +18,14 @@ vi.mock("@/lib/ui/notify", () => ({
 vi.mock("@/components/admin/lot-catalogue-images-field", () => ({
   // Removing the photo stands in for any change to the list.
   LotCatalogueImagesField: ({ onChange }: { onChange: (next: unknown[]) => void }) => (
-    <button type="button" onClick={() => onChange([])}>
-      Remove photo
-    </button>
+    <>
+      <button type="button" onClick={() => onChange([])}>
+        Remove photo
+      </button>
+      <button type="button" onClick={() => onChange([{ key: "k2", alt: "typed" }])}>
+        Replace photo
+      </button>
+    </>
   ),
 }));
 
@@ -75,6 +80,59 @@ describe("saving photos over someone else's change", () => {
     expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
     expect(screen.queryByText(/The photos were not saved/)).toBeNull();
     // Nothing was saved, so the unsaved photos stay to be saved after the reload.
+    expect(screen.getByRole("button", { name: "Save photos" })).toBeTruthy();
+  });
+
+  it("sends the refreshed version on a second save by the same person", async () => {
+    updateLot.mockResolvedValue({ ok: true });
+    updateMarketing.mockResolvedValue({ ok: true });
+    const { rerender } = renderBoard();
+    await savePhotos();
+    await waitFor(() => expect(updateLot).toHaveBeenCalledTimes(1));
+
+    const REFRESHED = "2026-12-01T10:05:00.000Z";
+    rerender(
+      <LotImagesTabBoard
+        lotId="lot-1"
+        initialImages={[]}
+        initialAlts={[]}
+        loadedUpdatedAt={REFRESHED}
+      />,
+    );
+    // Same photos as saved (none); make another change and save again.
+    await userEvent.click(screen.getByRole("button", { name: "Remove photo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save photos" }));
+
+    await waitFor(() => expect(updateLot).toHaveBeenCalledTimes(2));
+    expect(updateLot).toHaveBeenLastCalledWith("lot-1", {
+      images: [],
+      expectedUpdatedAt: REFRESHED,
+    });
+    expect(screen.queryByText("This lot was updated")).toBeNull();
+  });
+
+  it("shows no stale notice and keeps what was typed when the photos saved but the alt text did not", async () => {
+    updateLot.mockResolvedValue({ ok: true });
+    updateMarketing.mockResolvedValue({ ok: false, error: "nope" });
+    const { rerender } = renderBoard();
+    await userEvent.click(screen.getByRole("button", { name: "Replace photo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save photos" }));
+    expect(
+      await screen.findByText(/The photos were saved, but their alt text was not/),
+    ).toBeTruthy();
+
+    // The refresh brings back the new photos with the old alt text.
+    rerender(
+      <LotImagesTabBoard
+        lotId="lot-1"
+        initialImages={["k2"]}
+        initialAlts={[""]}
+        loadedUpdatedAt="2026-12-01T10:05:00.000Z"
+      />,
+    );
+
+    expect(screen.queryByText("This lot was updated")).toBeNull();
+    // Still unsaved, so the person can retry.
     expect(screen.getByRole("button", { name: "Save photos" })).toBeTruthy();
   });
 });

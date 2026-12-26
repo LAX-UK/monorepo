@@ -4,7 +4,7 @@ import {
   clearWizardDraft,
   wizardDraftCookieKey,
 } from "@/components/admin/admin-form-wizard/wizard-draft";
-import type { StaleEdit } from "@/components/admin/use-stale-edit";
+import type { StaleEditSave } from "@/components/admin/use-stale-edit";
 import {
   adminCreateSaleResultAction,
   adminUpdateSaleResultAction,
@@ -67,12 +67,7 @@ type UseSaleSetupSubmitArgs = {
    * The sale's `updatedAt` as the page loaded it, sent with a save of an existing sale, and where
    * to say so when the API refuses because someone else changed the sale since.
    */
-  staleEdit?:
-    | {
-        expectedUpdatedAt: () => string | undefined;
-        markStale: (stale: StaleEdit) => void;
-      }
-    | undefined;
+  staleEdit?: StaleEditSave | undefined;
 };
 
 export function useSaleSetupSubmit({

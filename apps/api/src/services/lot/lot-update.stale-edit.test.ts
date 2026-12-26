@@ -95,23 +95,15 @@ describe("editing a lot someone else has saved since it was loaded", () => {
     expect(result.isErr() && (result.error as LotError).code).toBe(STALE_EDIT_CODE);
   });
 
-  it("answers the same on a live lot, whose image edit is guarded too", async () => {
+  it("saves photos on a live lot whose updatedAt has moved, without comparing a token", async () => {
     const { svc, update } = setup(lot({ status: "active", updatedAt: CHANGED }));
 
-    const mismatch = await svc.update("staff", LOT_ID, { images: ["a.jpg"] }, ["cataloguer"], {
+    const result = await svc.update("staff", LOT_ID, { images: ["a.jpg"] }, ["cataloguer"], {
       expectedUpdatedAt: LOADED,
     });
-    expect(mismatch.isErr() && (mismatch.error as LotError).code).toBe(STALE_EDIT_CODE);
 
-    const match = await svc.update("staff", LOT_ID, { images: ["a.jpg"] }, ["cataloguer"], {
-      expectedUpdatedAt: CHANGED,
-    });
-    expect(match.isOk()).toBe(true);
-    expect(update).toHaveBeenCalledWith(
-      LOT_ID,
-      { images: ["a.jpg"] },
-      { onlyIfStatus: "active", expectedUpdatedAt: CHANGED },
-    );
+    expect(result.isOk()).toBe(true);
+    expect(update).toHaveBeenCalledWith(LOT_ID, { images: ["a.jpg"] }, { onlyIfStatus: "active" });
   });
 
   it("is unchanged for a writer that sends no token", async () => {
@@ -159,6 +151,27 @@ describe("saving catalogue copy of a lot someone else has saved since it was loa
     expect((result.error as LotError).code).toBe(STALE_EDIT_CODE);
     expect((result.error as LotError).meta).toEqual({ currentUpdatedAt: CHANGED.toISOString() });
     expect(updateMarketingDetails).not.toHaveBeenCalled();
+  });
+
+  it("answers the same when the repository's compare-and-set loses a race", async () => {
+    const { svc, updateMarketingDetails } = setup(lot());
+    updateMarketingDetails.mockRejectedValueOnce(
+      new LotError("changed", 409, STALE_EDIT_CODE, { currentUpdatedAt: CHANGED.toISOString() }),
+    );
+
+    const result = await copy(svc, LOADED);
+
+    expect(result.isErr() && result.error.status).toBe(409);
+    expect(result.isErr() && (result.error as LotError).code).toBe(STALE_EDIT_CODE);
+  });
+
+  it("saves the copy of a live lot whose updatedAt has moved, without comparing a token", async () => {
+    const { svc, updateMarketingDetails } = setup(lot({ status: "active", updatedAt: CHANGED }));
+
+    const result = await copy(svc, LOADED);
+
+    expect(result.isOk()).toBe(true);
+    expect(updateMarketingDetails).toHaveBeenCalledWith(LOT_ID, { artistNote: "A note" });
   });
 
   it("takes no token for granted when none is sent", async () => {

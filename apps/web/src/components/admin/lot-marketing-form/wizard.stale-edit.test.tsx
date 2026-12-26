@@ -86,4 +86,40 @@ describe("saving catalogue copy over someone else's change", () => {
     expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
     expect(screen.queryByText("The catalogue copy was not saved")).toBeNull();
   });
+
+  it("sends the refreshed version on a second save by the same person, and says nothing", async () => {
+    updateMarketing.mockResolvedValue({ ok: true });
+    const marketingDetails = { estimate: { low: "100.00", high: "200.00", currency: "GBP" } };
+    const props = { lotId: "lot-1", artists: [], artistId: null };
+    const { rerender } = render(
+      <AdminLotMarketingForm
+        {...props}
+        marketingDetails={marketingDetails}
+        loadedUpdatedAt={LOADED}
+      />,
+    );
+    await saveWithNote();
+    await waitFor(() => expect(updateMarketing).toHaveBeenCalledTimes(1));
+
+    // The refresh after the save: the page now holds the saved copy and the new version.
+    const REFRESHED = "2026-12-01T10:05:00.000Z";
+    rerender(
+      <AdminLotMarketingForm
+        {...props}
+        marketingDetails={{ ...marketingDetails, artistNote: "Painted in 1912" }}
+        loadedUpdatedAt={REFRESHED}
+      />,
+    );
+    await userEvent.type(screen.getByRole("textbox", { name: /^Note/ }), " in oil");
+    await userEvent.click(screen.getByRole("button", { name: "Save catalogue copy" }));
+
+    await waitFor(() => expect(updateMarketing).toHaveBeenCalledTimes(2));
+    expect(updateMarketing.mock.calls[1]?.[1]).toEqual(
+      expect.objectContaining({
+        artistNote: "Painted in 1912 in oil",
+        expectedUpdatedAt: REFRESHED,
+      }),
+    );
+    expect(screen.queryByText("This lot was updated")).toBeNull();
+  });
 });
