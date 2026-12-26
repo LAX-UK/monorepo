@@ -4,7 +4,9 @@ import {
   adminUpdateLotMarketingDetailsResultAction,
   adminUpdateLotResultAction,
 } from "@/lib/actions/admin";
+import type { StaleEditSave } from "@/lib/admin/stale-edit-types";
 import { notify } from "@/lib/ui/notify";
+import { isStaleEditCode } from "@auction/validators";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 
@@ -13,7 +15,7 @@ export type LotImageSaveEntry = {
   alt: string;
 };
 
-export function useLotImagesSave(lotId: string) {
+export function useLotImagesSave(lotId: string, staleEdit?: StaleEditSave) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [lastResult, setLastResult] = useState<"idle" | "ok" | "partial" | "error">("idle");
@@ -26,7 +28,18 @@ export function useLotImagesSave(lotId: string) {
       startTransition(async () => {
         const images = entries.map((e) => e.key);
         const alts = entries.map((e) => e.alt);
-        const r = await adminUpdateLotResultAction(lotId, { images });
+        const expectedUpdatedAt = staleEdit?.expectedUpdatedAt();
+        const r = await adminUpdateLotResultAction(
+          lotId,
+          expectedUpdatedAt ? { images, expectedUpdatedAt } : { images },
+        );
+        if (!r.ok && isStaleEditCode(r.errorCode) && staleEdit) {
+          // The notice says so beside the photos; nothing was saved.
+          const at = r.meta?.currentUpdatedAt;
+          staleEdit.markStale({ currentUpdatedAt: typeof at === "string" ? at : undefined });
+          setLastResult("error");
+          return;
+        }
         if (!r.ok) {
           setLastResult("error");
           setError(`The photos were not saved. ${r.error}`);
@@ -48,7 +61,7 @@ export function useLotImagesSave(lotId: string) {
         router.refresh();
       });
     },
-    [lotId, router],
+    [lotId, router, staleEdit],
   );
 
   return { save, pending, lastResult, error };

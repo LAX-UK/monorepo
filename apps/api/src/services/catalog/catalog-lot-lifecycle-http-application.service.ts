@@ -142,6 +142,7 @@ export class CatalogLotLifecycleHttpApplicationService
   }
 
   async updateMarketingDetails(input: {
+    expectedUpdatedAt?: Date | undefined;
     userId?: string | undefined;
     role: UserRole;
     lotId: string;
@@ -155,6 +156,7 @@ export class CatalogLotLifecycleHttpApplicationService
       input.body as Parameters<ILotService["updateMarketingDetails"]>[2],
       staff,
       input.userId,
+      input.expectedUpdatedAt,
     );
     if (result.isErr()) return catalogRouteFromResult(result);
     return { kind: "ok", data: await this.present(result.value) };

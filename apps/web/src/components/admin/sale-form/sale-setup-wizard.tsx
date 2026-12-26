@@ -45,6 +45,7 @@ import { SaleDocumentsStep } from "./steps/documents-step";
 import { SaleIdentityStep } from "./steps/identity-step";
 import { SaleSetupReviewStep } from "./steps/review-step";
 import { SaleScheduleStep } from "./steps/schedule-step";
+import { SaleSetupStaleNotice, useSaleSetupStaleEdit } from "./use-sale-setup-stale-edit";
 import { SALE_SETUP_STEP_FIELD_GROUPS } from "./use-sale-setup-steps";
 import { useSaleSetupSubmit } from "./use-sale-setup-submit";
 import { useSaleSetupWizardView } from "./use-sale-setup-wizard-view";
@@ -156,6 +157,7 @@ export function SaleSetupWizard({
     if (firstInvalidStep >= 0) wizardGoToRef.current(firstInvalidStep);
   }, [form]);
 
+  const staleEdit = useSaleSetupStaleEdit(sale, form, defaultValues, baselineRef);
   const { persistSale, handlePublish: runPublish } = useSaleSetupSubmit({
     form,
     saleId,
@@ -167,6 +169,7 @@ export function SaleSetupWizard({
     setStepNotice,
     setShowFirstSaveNudge,
     onValidationFailure: onSaveValidationFailure,
+    staleEdit,
   });
   const [publishFailure, setPublishFailure] = useState<string | null>(null);
 
@@ -349,6 +352,7 @@ export function SaleSetupWizard({
           errors={staffFormSummaryErrors(form.formState.errors, SALE_FORM_ID, SUMMARY_ORDER)}
           focusKey={failedAttempts}
         />
+        <SaleSetupStaleNotice staleEdit={staleEdit} />
         {form.formState.errors.root?.message ? (
           <Notice tone="danger" alert title="The sale was not saved">
             {form.formState.errors.root.message}

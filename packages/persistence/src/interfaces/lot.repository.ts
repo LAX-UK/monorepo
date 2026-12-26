@@ -71,8 +71,16 @@ export interface ILotWriteRepository {
     input: Partial<CreateLotInput>,
     options?: { onlyIfStatus?: Lot["status"]; expectedUpdatedAt?: Date },
   ): Promise<Lot>;
-  /** Merge marketing JSONB for the four managed keys; preserves other marketing keys. */
-  updateMarketingDetails(id: string, patch: UpdateLotMarketingDetailsInput): Promise<Lot>;
+  /**
+   * Merge marketing JSONB for the four managed keys; preserves other marketing keys. With
+   * `expectedUpdatedAt` it applies only while the lot still has that `updatedAt` (to the
+   * millisecond); otherwise it throws a 409 `LotError` with code `stale_version`.
+   */
+  updateMarketingDetails(
+    id: string,
+    patch: UpdateLotMarketingDetailsInput,
+    options?: { expectedUpdatedAt?: Date },
+  ): Promise<Lot>;
   setWinner(id: string, winnerId: string, buyerLegalEntityId: string): Promise<void>;
   setDutchLastDecrementAt(id: string, at: Date | null): Promise<void>;
   updateDutchCurrentPrice(id: string, price: string, lastDecrementAt: Date): Promise<void>;

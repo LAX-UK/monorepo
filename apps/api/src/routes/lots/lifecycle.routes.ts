@@ -158,7 +158,8 @@ export function attachLotLifecycleRoutes(r: LotHono, deps: LotRouteDeps): void {
       const role = (c.get("userRole") ?? "client") as UserRole;
       const userId = c.get("userId") as string;
       const { id } = c.req.valid("param");
-      const body = c.req.valid("json");
+      // The form's token is not a marketing field: it is split off before the patch is read.
+      const { expectedUpdatedAt, ...body } = c.req.valid("json");
       return respondCatalogRouteOutcome(
         c,
         await http().updateMarketingDetails({
@@ -167,6 +168,7 @@ export function attachLotLifecycleRoutes(r: LotHono, deps: LotRouteDeps): void {
           lotId: id,
           body,
           staffRoles: c.get("userStaffRoles"),
+          ...(expectedUpdatedAt ? { expectedUpdatedAt: new Date(expectedUpdatedAt) } : {}),
         }),
       );
     },

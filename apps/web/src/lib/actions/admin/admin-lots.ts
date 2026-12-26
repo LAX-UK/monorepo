@@ -96,7 +96,8 @@ export async function adminUpdateLotMarketingDetailsResultAction(
     const { adminLots } = getWriteContainer();
     const r = await adminLots.updateMarketingDetails(id, parsed.data);
     if (!r.ok) {
-      return actionFailure(r.message, undefined, r.status);
+      const meta = readApiActionErrorMeta(r.body);
+      return actionFailure(r.message, undefined, r.status, r.code, meta);
     }
     // The estimate, description and condition report show on the lot page and its sale's cards.
     const lot = await getAdminLotById(id).catch(() => null);

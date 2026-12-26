@@ -66,6 +66,7 @@ export interface ICatalogLotLifecycleHttpApplicationService {
   }): Promise<CatalogRouteOutcome<PresentedLot>>;
 
   updateMarketingDetails(input: {
+    expectedUpdatedAt?: Date | undefined;
     userId?: string | undefined;
     role: UserRole;
     lotId: string;

@@ -75,7 +75,8 @@ export async function updateLot(
   }
   const a = await deps.lotRepo.findById(lotId);
   if (!a) return err(new LotError("Lot not found", 404));
-  const expectedUpdatedAt = options?.expectedUpdatedAt;
+  // A live lot's `updatedAt` moves with every bid, so it is no token there: the edit is not guarded.
+  const expectedUpdatedAt = a.status === "active" ? undefined : options?.expectedUpdatedAt;
   // Refused before any work; the repository's compare-and-set below settles a race after this read.
   if (isStaleEdit(a.updatedAt, expectedUpdatedAt)) return err(staleEditError("lot", a.updatedAt));
 
@@ -84,7 +85,7 @@ export async function updateLot(
   }
 
   if (a.status === "active") {
-    return editLiveLot(deps, a, input, "ignoreFrozen", expectedUpdatedAt);
+    return editLiveLot(deps, a, input, "ignoreFrozen");
   }
 
   const lockMsg = englishOnlyAdminLotAuctionTypeViolation({
@@ -142,7 +143,7 @@ export async function updateLot(
     );
   } catch (error) {
     if (isLotStatusChanged(error)) {
-      return explainLostEdit(deps, lotId, input, expectedUpdatedAt);
+      return explainLostEdit(deps, lotId, input);
     }
     if (error instanceof LotError) return err(error);
     const mapped = mapLotUpdateDbError(error);
@@ -180,7 +181,6 @@ async function editLiveLot(
   live: Lot,
   input: Partial<CreateLotInput>,
   mode: "ignoreFrozen" | "refuseFrozen",
-  expectedUpdatedAt?: Date | undefined,
 ): Promise<Result<Lot, LotError>> {
   const refused = mode === "refuseFrozen" && touchesFieldsFrozenOnLiveLot(input);
   if (refused || input.images === undefined) {
@@ -190,16 +190,13 @@ async function editLiveLot(
     const updated = await deps.lotRepo.update(
       live.id,
       { images: input.images },
-      {
-        onlyIfStatus: "active",
-        ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
-      },
+      // No `expectedUpdatedAt`: bids, extensions and Dutch ticks move it on a live lot.
+      { onlyIfStatus: "active" },
     );
     await deps.imageCleanup?.enqueueRemovedMany(live.images, input.images);
     return ok(updated);
   } catch (error) {
     if (isLotStatusChanged(error)) return err(lotChangedUnderEditError());
-    if (error instanceof LotError && error.code === STALE_EDIT_CODE) return err(error);
     throw error;
   }
 }
@@ -316,12 +313,11 @@ async function explainLostEdit(
   deps: LotServiceDeps,
   lotId: string,
   input: Partial<CreateLotInput>,
-  expectedUpdatedAt?: Date | undefined,
 ): Promise<Result<Lot, LotError>> {
   const current = await deps.lotRepo.findById(lotId);
   if (!current) return err(new LotError("Lot not found", 404));
   if (current.status === "active") {
-    return editLiveLot(deps, current, input, "refuseFrozen", expectedUpdatedAt);
+    return editLiveLot(deps, current, input, "refuseFrozen");
   }
   if (current.status === "ended" || current.status === "cancelled" || current.status === "voided") {
     return err(new LotError("This lot cannot be edited"));
@@ -336,6 +332,7 @@ export async function updateLotMarketingDetails(
   patch: UpdateLotMarketingDetailsInput,
   userStaffRoles?: StaffRoles | undefined,
   actorUserId?: string | undefined,
+  expectedUpdatedAt?: Date | undefined,
 ): Promise<Result<Lot, LotError | AuthzError>> {
   const role = normalizeUserRoleOrClient(userRole);
   const staff = userStaffRoles;
@@ -350,6 +347,10 @@ export async function updateLotMarketingDetails(
   }
   const a = await deps.lotRepo.findById(lotId);
   if (!a) return err(new LotError("Lot not found", 404));
+  // Refused before any work; the repository's compare-and-set below settles a race after this read.
+  // Not on a live lot: its `updatedAt` moves with every bid, so it is no token there.
+  const expected = a.status === "active" ? undefined : expectedUpdatedAt;
+  if (isStaleEdit(a.updatedAt, expected)) return err(staleEditError("lot", a.updatedAt));
   if (a.status === "cancelled" || a.status === "ended") {
     return err(new LotError("Cannot update marketing details for this lot", 400));
   }
@@ -361,7 +362,17 @@ export async function updateLotMarketingDetails(
     });
     if (ceilingResult.isErr()) return err(ceilingResult.error);
   }
-  const updated = await deps.lotRepo.updateMarketingDetails(lotId, patch);
+  // A write with no token takes no third argument: it is the write every other caller makes.
+  let updated: Lot;
+  try {
+    updated = expected
+      ? await deps.lotRepo.updateMarketingDetails(lotId, patch, { expectedUpdatedAt: expected })
+      : await deps.lotRepo.updateMarketingDetails(lotId, patch);
+  } catch (error) {
+    // A write that landed between the check above and this one: the same answer as the check.
+    if (error instanceof LotError && error.code === STALE_EDIT_CODE) return err(error);
+    throw error;
+  }
   if (patch.estimate !== undefined && !sameEstimate(a.marketingDetails?.estimate, patch.estimate)) {
     // A Bid item's Zoho `LAX_Estimate` follows the estimate (systems in sync, PR 5 review).
     await deps.domainEventSink?.publish({
