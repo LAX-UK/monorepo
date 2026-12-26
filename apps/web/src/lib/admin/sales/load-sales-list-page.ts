@@ -23,15 +23,7 @@ export async function loadAdminSalesListPage(
   options: { canManageAtg?: boolean } = {},
 ) {
   const model = buildSalesListPageModel(sp);
-  const {
-    query,
-    statusFilter,
-    lifecycleSlug,
-    deliveryFilter,
-    activeLensId,
-    lenses,
-    activeFilterCount,
-  } = model;
+  const { query, deliveryFilter, activeLensId, lenses, activeFilterCount } = model;
 
   const [salesSummary, salesResult, departments, atgAttention] = await Promise.all([
     // Without the summary the cards, tab counts and attention say so; they never show zeros.
@@ -57,11 +49,10 @@ export async function loadAdminSalesListPage(
   const boardRows = salesResult.rows.map(toAdminSaleBoardRow);
   const hasFiltersBeyondLens =
     Boolean(query.q?.trim()) ||
-    Boolean(statusFilter) ||
     Boolean(deliveryFilter) ||
-    Boolean(query.atgAttention) ||
-    Boolean(lifecycleSlug && activeLensId === "all") ||
-    Boolean(model.sort && activeLensId === "all");
+    Boolean(model.settlementFilter) ||
+    Boolean(model.setupFilter) ||
+    Boolean(query.atgAttention);
   const listPaginationTotal = salesSummary
     ? resolveSalesListPaginationTotal({
         activeLensId,
@@ -97,14 +88,11 @@ export async function loadAdminSalesListPage(
     activeFilterCount,
     activeFilterChips: buildSalesActiveFilterChips(sp, {
       ...(query.q ? { q: query.q } : {}),
-      ...(statusFilter ? { status: statusFilter } : {}),
       ...(deliveryFilter ? { deliveryMode: deliveryFilter } : {}),
-      ...(lifecycleSlug ? { lifecycle: lifecycleSlug } : {}),
+      ...(query.settlement ? { settlement: query.settlement } : {}),
       ...(model.sort ? { sort: model.sort } : {}),
       ...(query.atgAttention ? { atgAttention: query.atgAttention } : {}),
-      activeLensId,
-      lensOwnedLifecycle: activeLensId !== "all" && activeLensId !== "setup" && !sp.lifecycle,
-      setupLens: model.setupLens,
+      setupFilter: model.setupFilter,
     }),
     boardPagination,
     listPaginationTotal,

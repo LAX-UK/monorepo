@@ -28,35 +28,34 @@ describe("buildLotsActiveFilterChips", () => {
 });
 
 describe("buildSalesActiveFilterChips", () => {
-  it("humanizes status and delivery filters", () => {
+  it("humanizes the delivery and settlement filters", () => {
     const chips = buildSalesActiveFilterChips(
-      { status: "draft", delivery: "online" },
-      { status: "draft", deliveryMode: "online" },
+      { lens: "ended", delivery: "online", settlement: "by_hand" },
+      { deliveryMode: "online", settlement: "by_hand" },
     );
-    expect(chips.find((c) => c.id === "status")?.label).toBe("Status: Draft");
     expect(chips.find((c) => c.id === "deliveryMode")?.label).toBe("Delivery: Online");
+    expect(chips.find((c) => c.id === "settlement")?.label).toBe("Settlement: By hand (ATG)");
   });
 
-  it("includes lifecycle and sort chips when not lens-owned", () => {
+  it("clears a retired Closed link's settlement back to the Ended tab", () => {
     const chips = buildSalesActiveFilterChips(
-      { lifecycle: "upcoming", sort: "startAsc" },
-      {
-        lifecycle: "upcoming",
-        sort: "startAsc",
-        activeLensId: "all",
-        lensOwnedLifecycle: false,
-      },
+      { lens: "closed", lifecycle: "closed" },
+      { settlement: "to_settle" },
     );
-    expect(chips.find((c) => c.id === "lifecycle")?.label).toContain("Upcoming");
+    expect(chips.find((c) => c.id === "settlement")?.clearHref).toBe(
+      "/admin/sales?lens=ended&offset=0",
+    );
+  });
+
+  it("includes the sort chip, and a setup chip that clears back to Drafts", () => {
+    const chips = buildSalesActiveFilterChips(
+      { lens: "setup", sort: "startAsc" },
+      { sort: "startAsc", setupFilter: true },
+    );
     expect(chips.find((c) => c.id === "sort")?.label).toContain("Starting soonest");
-  });
-
-  it("includes setup lens chip", () => {
-    const chips = buildSalesActiveFilterChips(
-      { lens: "setup", status: "draft" },
-      { status: "draft", setupLens: true, activeLensId: "setup" },
+    expect(chips.find((c) => c.id === "needsSetup")?.clearHref).toBe(
+      "/admin/sales?lens=drafts&sort=startAsc&offset=0",
     );
-    expect(chips.some((c) => c.id === "lens")).toBe(true);
   });
 });
 

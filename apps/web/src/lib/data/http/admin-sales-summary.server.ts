@@ -4,11 +4,11 @@ import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 
 export type AdminSalesLensCounts = {
   all: number;
+  drafts: number;
   upcoming: number;
   live: number;
-  closed: number;
-  settled: number;
-  setup: number;
+  ended: number;
+  cancelled: number;
 };
 
 /** Why the drafts that need setting up do, so the list can say what is missing. */
@@ -39,6 +39,8 @@ export type AdminSalesListSummary = {
   totalHammerValue: string;
   /** Of `totalHammerValue`, the hammer of ATG auctions closed in the period. */
   atgHammerValue: string;
+  /** When the next sale starts, as an ISO time; null when none, or from an API that predates it. */
+  nextSaleStartsAt?: string | null;
   lensCounts: AdminSalesLensCounts;
 };
 

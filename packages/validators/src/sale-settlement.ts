@@ -1,5 +1,9 @@
-/** Admin list filter for ended-sale settlement (buyer payment captured or refunded). */
-export const saleSettlementStatuses = ["settled", "unsettled"] as const;
+/**
+ * Admin list filter for ended-sale settlement (buyer payment captured or refunded). `unsettled` is
+ * everything not settled; `to_settle` leaves out the ATG sales finance settles by hand, which
+ * `by_hand` names on its own.
+ */
+export const saleSettlementStatuses = ["settled", "unsettled", "to_settle", "by_hand"] as const;
 
 export type SaleSettlementStatus = (typeof saleSettlementStatuses)[number];
 

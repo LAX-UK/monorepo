@@ -19,32 +19,51 @@ describe("salesListController", () => {
   });
 
   it("asks for a state staff see, so a sale ATG runs is listed by what ATG reports", async () => {
-    expect(await requestFor({ lifecycle: "live" })).toMatchObject({ staffState: "live" });
-    expect(await requestFor({ lifecycle: "upcoming" })).toMatchObject({ staffState: "upcoming" });
-    expect(await requestFor({ status: "draft" })).toMatchObject({ staffState: "draft" });
-    expect(await requestFor({ status: "cancelled" })).toMatchObject({ staffState: "cancelled" });
+    expect(await requestFor({ lens: "live" })).toMatchObject({ staffState: "live" });
+    expect(await requestFor({ lens: "upcoming" })).toMatchObject({ staffState: "upcoming" });
+    expect(await requestFor({ lens: "drafts" })).toMatchObject({ staffState: "draft" });
+    expect(await requestFor({ lens: "ended" })).toMatchObject({ staffState: "ended" });
+    expect(await requestFor({ lens: "cancelled" })).toMatchObject({ staffState: "cancelled" });
+    expect(await requestFor({})).not.toHaveProperty("staffState");
   });
 
   it("never asks for the stored status, which says Draft for a sale ATG runs", async () => {
-    expect(await requestFor({ lifecycle: "live" })).not.toHaveProperty("status");
+    expect(await requestFor({ lens: "live" })).not.toHaveProperty("status");
   });
 
-  it("lists closed and settled sales in the ended state, split by settlement", async () => {
+  it("narrows the ended sales by settlement", async () => {
+    for (const settlement of ["to_settle", "settled", "by_hand"]) {
+      expect(await requestFor({ lens: "ended", settlement })).toMatchObject({
+        staffState: "ended",
+        settlementStatus: settlement,
+      });
+    }
+  });
+
+  it("keeps links saved before the tabs changed working", async () => {
     expect(await requestFor({ lifecycle: "closed" })).toMatchObject({
       staffState: "ended",
-      settlementStatus: "unsettled",
+      settlementStatus: "to_settle",
     });
-    expect(await requestFor({ lifecycle: "settled" })).toMatchObject({
+    expect(await requestFor({ lens: "settled", lifecycle: "settled" })).toMatchObject({
       staffState: "ended",
       settlementStatus: "settled",
     });
-  });
-
-  it("keeps the setup view to drafts that need setup", async () => {
-    expect(await requestFor({ lens: "setup" })).toMatchObject({
+    expect(await requestFor({ lens: "setup", status: "draft" })).toMatchObject({
       staffState: "draft",
       needsSetup: true,
     });
+    expect(await requestFor({ status: "draft" })).toMatchObject({ staffState: "draft" });
+    expect(await requestFor({ status: "active" })).toMatchObject({ staffState: "live" });
+    expect(await requestFor({ lifecycle: "upcoming" })).toMatchObject({ staffState: "upcoming" });
+  });
+
+  it("keeps the Drafts setup filter to drafts", async () => {
+    expect(await requestFor({ lens: "drafts", needsSetup: "1" })).toMatchObject({
+      staffState: "draft",
+      needsSetup: true,
+    });
+    expect(await requestFor({ lens: "live", needsSetup: "1" })).not.toHaveProperty("needsSetup");
   });
 
   describe("an ATG attention item", () => {

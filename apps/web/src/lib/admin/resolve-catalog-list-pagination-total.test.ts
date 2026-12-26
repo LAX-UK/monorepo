@@ -31,17 +31,17 @@ describe("resolveLotsListPaginationTotal", () => {
 describe("resolveSalesListPaginationTotal", () => {
   const lensCounts = {
     all: 50,
+    drafts: 3,
     upcoming: 10,
     live: 8,
-    closed: 20,
-    settled: 12,
-    setup: 3,
+    ended: 32,
+    cancelled: 1,
   };
 
   it("returns lens count when only the lens is active", () => {
     expect(
       resolveSalesListPaginationTotal({
-        activeLensId: "setup",
+        activeLensId: "drafts",
         lensCounts,
         hasFiltersBeyondLens: false,
       }),

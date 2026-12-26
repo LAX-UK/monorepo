@@ -71,7 +71,7 @@ export type ListSalesFilter = {
   q?: string | undefined;
   deliveryMode?: Sale["deliveryMode"] | undefined;
   /** Applies to ended sales — filters by buyer payment settlement on sold lots. */
-  settlementStatus?: "settled" | "unsettled" | undefined;
+  settlementStatus?: "settled" | "unsettled" | "to_settle" | "by_hand" | undefined;
   /**
    * Draft sales missing lots or onsite venue details. Sales ATG owns or still holds are left out:
    * their catalogue is set up on ATG's side.

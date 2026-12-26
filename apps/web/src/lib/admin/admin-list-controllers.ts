@@ -1,4 +1,4 @@
-export type { SaleLifecycleSlug, SalesListQuery } from "./list-controllers/sales-list-controller";
+export type { SalesListQuery } from "./list-controllers/sales-list-controller";
 export {
   salesListController,
   salesListExportFilters,

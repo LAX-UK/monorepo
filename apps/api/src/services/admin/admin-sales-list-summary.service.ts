@@ -8,11 +8,11 @@ import type {
 
 export type AdminSalesLensCounts = {
   all: number;
+  drafts: number;
   upcoming: number;
   live: number;
-  closed: number;
-  settled: number;
-  setup: number;
+  ended: number;
+  cancelled: number;
 };
 
 /** Why the drafts that need setting up do, so the Sales list can say what is missing. */
@@ -43,6 +43,8 @@ export type AdminSalesListSummary = {
   totalHammerValue: string;
   /** Of `totalHammerValue`, the hammer of ATG auctions closed in the period. */
   atgHammerValue: string;
+  /** When the next sale starts (the earliest Upcoming sale, test sales left out), as an ISO time; null when none. */
+  nextSaleStartsAt: string | null;
   lensCounts: AdminSalesLensCounts;
 };
 
@@ -82,11 +84,11 @@ export class AdminSalesListSummaryService {
       lax,
       atgHammerValue,
       lensAll,
+      lensDrafts,
       lensUpcoming,
       lensLive,
-      lensClosed,
-      lensSettled,
-      lensSetup,
+      lensEnded,
+      lensCancelled,
     ] = await Promise.all([
       this.saleRepo.countMatching(forCards("live")),
       this.saleRepo.countMatching({ ...forCards("live"), atgOwned: true }),
@@ -109,11 +111,11 @@ export class AdminSalesListSummaryService {
       this.lotRepo.sumEndedHammer({ endedSince: since, excludeTestSales: true }),
       this.atgHammer.sumClosedHammer(since),
       this.saleRepo.countMatching({}),
+      this.saleRepo.countMatching(inBucket("draft")),
       this.saleRepo.countMatching(inBucket("upcoming")),
       this.saleRepo.countMatching(inBucket("live")),
-      this.saleRepo.countMatching({ ...inBucket("ended"), settlementStatus: "unsettled" }),
-      this.saleRepo.countMatching({ ...inBucket("ended"), settlementStatus: "settled" }),
-      this.saleRepo.countMatching({ needsSetup: true }),
+      this.saleRepo.countMatching(inBucket("ended")),
+      this.saleRepo.countMatching(inBucket("cancelled")),
     ]);
 
     // With one draft to set up, the banner links straight to its setup.
@@ -122,6 +124,17 @@ export class AdminSalesListSummaryService {
         ? await this.saleRepo.list({
             ...forCards("draft"),
             needsSetup: true,
+            limit: 1,
+            offset: 0,
+          })
+        : [];
+
+    // The Live tab's empty state says when the next sale starts.
+    const [nextSale] =
+      upcomingCount > 0
+        ? await this.saleRepo.list({
+            ...forCards("upcoming"),
+            sort: "startAsc",
             limit: 1,
             offset: 0,
           })
@@ -141,15 +154,16 @@ export class AdminSalesListSummaryService {
       },
       completedCount,
       avgLotsPerSale,
+      nextSaleStartsAt: nextSale ? nextSale.startTime.toISOString() : null,
       totalHammerValue: addMoneyStrings(lax.total, atgHammerValue),
       atgHammerValue,
       lensCounts: {
         all: lensAll,
+        drafts: lensDrafts,
         upcoming: lensUpcoming,
         live: lensLive,
-        closed: lensClosed,
-        settled: lensSettled,
-        setup: lensSetup,
+        ended: lensEnded,
+        cancelled: lensCancelled,
       },
     };
   }

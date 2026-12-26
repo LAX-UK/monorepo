@@ -85,6 +85,11 @@ function listWhere(input: Omit<ListSalesFilter, "limit" | "offset" | "sort">) {
     conditions.push(sql`not ${closedOnAtgSettledByHand()}`);
   } else if (input.settlementStatus === "unsettled") {
     conditions.push(sql`(${soldLotMissingSettledPayment()} or ${closedOnAtgSettledByHand()})`);
+  } else if (input.settlementStatus === "to_settle") {
+    conditions.push(soldLotMissingSettledPayment());
+    conditions.push(sql`not ${closedOnAtgSettledByHand()}`);
+  } else if (input.settlementStatus === "by_hand") {
+    conditions.push(closedOnAtgSettledByHand());
   }
   if (input.staffState) {
     conditions.push(saleStaffStateSql(input.staffState.now)[input.staffState.bucket]);
