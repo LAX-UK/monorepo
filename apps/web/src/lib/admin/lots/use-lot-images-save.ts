@@ -1,10 +1,10 @@
 "use client";
 
-import type { StaleEdit } from "@/components/admin/use-stale-edit";
 import {
   adminUpdateLotMarketingDetailsResultAction,
   adminUpdateLotResultAction,
 } from "@/lib/actions/admin";
+import type { StaleEdit } from "@/lib/admin/stale-edit-types";
 import { notify } from "@/lib/ui/notify";
 import { isStaleEditCode } from "@auction/validators";
 import { useRouter } from "next/navigation";
