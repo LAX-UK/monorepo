@@ -210,17 +210,26 @@ async function artistRoomPence(
   );
 }
 
+/** An adjustment row written by `reconcileRefundAdjustments`, as it was created. */
+export type CreatedRefundAdjustment = {
+  id: string;
+  payoutId: string;
+  refundId: string;
+  status: AdjustmentRow["status"];
+};
+
 /**
  * Writes the adjustments a refund calls for on the order's artist payouts, once. A payout that
  * already has one for this refund, however it has moved on, is left alone; a cancelled payout,
- * a LAX payout and a frame (which has no payout) never get one.
+ * a LAX payout and a frame (which has no payout) never get one. Returns the rows it wrote.
  */
 async function ensureAdjustments(
   db: Database,
   refund: RefundRow,
   payouts: readonly PayoutRow[],
-): Promise<void> {
-  if (refund.purpose === "frame" || refund.status === "cancelled") return;
+): Promise<CreatedRefundAdjustment[]> {
+  const written: CreatedRefundAdjustment[] = [];
+  if (refund.purpose === "frame" || refund.status === "cancelled") return written;
 
   const [order] = await db
     .select({ deliveryPence: shopOrder.fulfilmentSurchargePence })
@@ -307,6 +316,12 @@ async function ensureAdjustments(
       .onConflictDoNothing()
       .returning();
     if (created) {
+      written.push({
+        id: created.id,
+        payoutId: created.payoutId,
+        refundId: created.refundId,
+        status: created.status,
+      });
       await insertShopAdminAudit(db, {
         actorSubjectId: REFUND_ADJUSTMENT_ACTOR,
         capability: AUDIT_CAPABILITY,
@@ -317,6 +332,7 @@ async function ensureAdjustments(
       });
     }
   }
+  return written;
 }
 
 /**
@@ -665,14 +681,18 @@ async function restoreRefundsAfterReopen(
  * Brings the adjustments of one refund up to date with the refund as it stands: creates them
  * the first time, then moves them with the refund (waiting, failed, to review, void, reopened
  * after the bank sent the money back), and settles each payout they sit on. Safe to call after
- * any change to the refund, any number of times, in any order.
+ * any change to the refund, any number of times, in any order. Returns the rows it created, on
+ * whichever of the order's payouts they went to.
  */
-export async function reconcileRefundAdjustments(db: Database, refundId: string): Promise<void> {
+export async function reconcileRefundAdjustments(
+  db: Database,
+  refundId: string,
+): Promise<CreatedRefundAdjustment[]> {
   const refund = await loadRefund(db, refundId);
-  if (!refund) return;
+  if (!refund) return [];
   const payouts = await lockOrderPayouts(db, refund.orderId);
   const payoutById = new Map(payouts.map((payout) => [payout.id, payout]));
-  await ensureAdjustments(db, refund, payouts);
+  const created = await ensureAdjustments(db, refund, payouts);
 
   const rows = await db
     .select()
@@ -690,6 +710,7 @@ export async function reconcileRefundAdjustments(db: Database, refundId: string)
   for (const payoutId of [...payoutIds].sort()) {
     await settlePayout(db, payoutId);
   }
+  return created;
 }
 
 /** Closes every adjustment still waiting, failed or to review on these payouts. Returns how many. */
