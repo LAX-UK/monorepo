@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { pinClock } from "@/test/pin-clock";
 import { expectBackCloses, expectQueuePanel } from "@/test/queue-panel";
+import { review } from "@/test/refund-review-fixtures";
 import type { AdminPayoutList } from "@auction/shop-contracts";
 import { StaffTooltipProvider } from "@auction/staff-ui";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -11,10 +12,18 @@ const markPayoutPaid = vi.fn();
 const refresh = vi.fn();
 const push = vi.fn();
 
-vi.mock("@/server/application/admin-operations-actions.server", () => ({ markPayoutPaid }));
+const loadPayoutRefundReview = vi.fn();
+const reviewPayoutRefund = vi.fn();
+
+vi.mock("@/server/application/admin-operations-actions.server", () => ({
+  markPayoutPaid,
+  loadPayoutRefundReview,
+  reviewPayoutRefund,
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: vi.fn(), refresh }),
   usePathname: () => "/payouts",
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -80,10 +89,14 @@ const page: AdminPayoutList = {
   counts: { due: 1, pending_refund_period: 1, paid: 1, cancelled: 1 },
 };
 
-function renderList(canMarkPaid = true, query: Record<string, string> = {}) {
+function renderList(
+  canMarkPaid = true,
+  query: Record<string, string> = {},
+  shown: AdminPayoutList = page,
+) {
   return render(
     <StaffTooltipProvider>
-      <PayoutList state={payoutsList.parse(query)} page={page} canMarkPaid={canMarkPaid} />
+      <PayoutList state={payoutsList.parse(query)} page={shown} canMarkPaid={canMarkPaid} />
     </StaffTooltipProvider>,
   );
 }
@@ -320,5 +333,141 @@ describe("the payouts queue", () => {
     renderList(false, { payout: theo.id });
     const panel = await screen.findByRole("dialog", { name: theo.panel });
     expect(within(panel).queryByRole("button", { name: /Mark .* paid/ })).toBeNull();
+  });
+});
+
+describe("payouts with a refund to review", () => {
+  const MIRA = "9d000000-1111-4222-8333-444455556666";
+  const heldPage: AdminPayoutList = {
+    items: [
+      row({
+        payoutId: MIRA,
+        ownerDisplayName: "Mira Hale",
+        grossPence: 40_000,
+        deductionsPence: 0,
+        refundedPence: 0,
+        netPence: 40_000,
+        refundsToReview: 1,
+        holds: ["Refund review"],
+      }),
+      row({
+        payoutId: "9e000000-1111-4222-8333-444455556666",
+        ownerDisplayName: "Ada Lee",
+        status: "pending_refund_period",
+        refundsToReview: 0,
+        holds: ["Waiting for delivery", "Dispute"],
+      }),
+    ],
+    nextCursor: null,
+    counts: { due: 1, pending_refund_period: 1, refund_review: 1, owed_back: 2 },
+  };
+
+  beforeEach(() => {
+    loadPayoutRefundReview.mockResolvedValue({
+      status: "ok",
+      data: review({ payoutId: MIRA }),
+    });
+  });
+
+  it("adds the two views, after Due and after Paid, with their counts", () => {
+    renderList(true, {}, heldPage);
+    expect(screen.getByRole("link", { name: /Needs refund review\s*1/ })).toHaveAttribute(
+      "href",
+      "/payouts?view=refund_review",
+    );
+    expect(screen.getByRole("link", { name: /Owed back\s*2/ })).toHaveAttribute(
+      "href",
+      "/payouts?view=owed_back",
+    );
+  });
+
+  it("shows every hold reason in the On hold column", () => {
+    renderList(true, {}, heldPage);
+    expect(within(tableRow("Mira Hale")).getByText("Refund review")).toBeInTheDocument();
+    expect(
+      within(tableRow("Ada Lee")).getByText("Waiting for delivery, Dispute"),
+    ).toBeInTheDocument();
+  });
+
+  it("offers Review refund… in the row menu of the payout with a refund waiting, and disables Mark paid with the reason", () => {
+    renderList(true, {}, heldPage);
+    expect(menuItem("Mira Hale", /Review refund…/)).toBeInTheDocument();
+    expect(menuItem("Ada Lee", /Review refund…/)).not.toBeInTheDocument();
+    const blocked = menuItem("Mira Hale", /Mark £400.00 paid/);
+    expect(blocked).toHaveAttribute("aria-disabled", "true");
+    expect(blocked).toHaveTextContent("On hold until the refund is reviewed");
+  });
+
+  it("hides Review refund… from a role that may not review", () => {
+    renderList(false, {}, heldPage);
+    expect(screen.queryByRole("menuitem", { name: /Review refund…/ })).not.toBeInTheDocument();
+  });
+
+  it("opens the review dialog from the row menu", async () => {
+    renderList(true, {}, heldPage);
+    fireEvent.click(menuItem("Mira Hale", /Review refund…/) as HTMLElement);
+    expect(
+      await screen.findByRole("dialog", { name: "Review refund and release payout" }),
+    ).toBeInTheDocument();
+    expect(loadPayoutRefundReview).toHaveBeenCalledWith(MIRA);
+  });
+
+  it("shows the hold, a provisional net and the refunds in the panel, and Review refund… as the primary action", async () => {
+    renderList(true, { payout: MIRA }, heldPage);
+    const panel = await screen.findByRole("dialog", { name: /Payout to Mira Hale/ });
+    expect(within(panel).getByText("On hold: Refund review")).toBeInTheDocument();
+    expect(await within(panel).findByText("−£60.00")).toBeInTheDocument();
+    expect(within(panel).getByText("(to review)")).toBeInTheDocument();
+    expect(within(panel).getByText("£340.00")).toBeInTheDocument();
+    expect(within(panel).getByText("(provisional until reviewed)")).toBeInTheDocument();
+    expect(within(panel).getByText("Sale price")).toBeInTheDocument();
+    expect(within(panel).getByText("LAX fees")).toBeInTheDocument();
+    expect(
+      within(panel).getByText("£60.00 · Damaged in transit · Item · Succeeded Mon 14 Dec"),
+    ).toBeInTheDocument();
+    expect(within(panel).getByText("Needs review")).toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: /Mark .* paid/ })).not.toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: "Review refund…" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Review refund and release payout" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says the panel's refunds did not load, and tries again", async () => {
+    loadPayoutRefundReview.mockResolvedValueOnce({ status: "failed" });
+    renderList(true, { payout: MIRA }, heldPage);
+    const panel = await screen.findByRole("dialog", { name: /Payout to Mira Hale/ });
+    expect(
+      await within(panel).findByText("The payout didn't load. Try again."),
+    ).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: "Try again" }));
+    expect(await within(panel).findByText("Needs review")).toBeInTheDocument();
+  });
+
+  it("shows Mark paid disabled with the hold's reason in the panel of a held payout nobody can review yet", async () => {
+    renderList(true, { payout: "9e000000-1111-4222-8333-444455556666" }, heldPage);
+    const panel = await screen.findByRole("dialog", { name: /Payout to Ada Lee/ });
+    expect(within(panel).getByRole("button", { name: /Mark £85.00 paid/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  it("opens the dialog on the payout the order page linked to", async () => {
+    window.history.replaceState(null, "", `/payouts?view=refund_review&payout=${MIRA}&review=1`);
+    renderList(true, { view: "refund_review", payout: MIRA }, heldPage);
+    expect(
+      await screen.findByRole("dialog", { name: "Review refund and release payout" }),
+    ).toBeInTheDocument();
+  });
+
+  it("explains an empty Needs refund review view", () => {
+    renderList(true, { view: "refund_review" }, { items: [], nextCursor: null, counts: {} });
+    expect(screen.getByText("No refunds to review")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "When a refund on an order goes through, the artist's payout waits here for you to confirm how much comes off it.",
+      ),
+    ).toBeInTheDocument();
   });
 });

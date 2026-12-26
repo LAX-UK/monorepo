@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  canReviewRefund,
+  firstHoldReason,
+  holdsText,
   markPaidAvailability,
   markPaidConfirmLabel,
   markPaidTitle,
+  panelFigures,
   payoutReference,
   payoutSourceLabel,
   presentPayoutStatus,
@@ -63,5 +67,92 @@ describe("list helpers", () => {
   it("names the source of a payout", () => {
     expect(payoutSourceLabel("third_party_sale")).toBe("Third-party sale");
     expect(payoutSourceLabel("something_new")).toBe("Something new");
+  });
+});
+
+describe("the On hold column", () => {
+  it("lists every reason, comma separated, and nothing for a payout nothing holds", () => {
+    expect(holdsText({ holds: ["Refund review", "Dispute"] })).toBe("Refund review, Dispute");
+    expect(holdsText({ holds: [] })).toBeNull();
+    expect(holdsText({})).toBeNull();
+  });
+});
+
+describe("Mark paid on a held payout", () => {
+  it("is disabled with the first hold in a sentence, even on a due payout", () => {
+    expect(
+      markPaidAvailability({ status: "due", holds: ["Refund review"] }, { canMarkPaid: true }),
+    ).toEqual({ kind: "blocked", reason: "On hold until the refund is reviewed" });
+    expect(
+      markPaidAvailability(
+        { status: "pending_refund_period", holds: ["Waiting for delivery"] },
+        { canMarkPaid: true },
+      ),
+    ).toEqual({ kind: "blocked", reason: "On hold until delivery is recorded" });
+  });
+
+  it("names the first of several holds", () => {
+    expect(firstHoldReason({ holds: ["Refund failed", "Dispute"] })).toBe(
+      "On hold until the failed refund is retried or replaced",
+    );
+  });
+
+  it("still hides the action from a role that cannot pay", () => {
+    expect(
+      markPaidAvailability({ status: "due", holds: ["Refund review"] }, { canMarkPaid: false }),
+    ).toEqual({ kind: "hidden" });
+  });
+});
+
+describe("Review refund…", () => {
+  it("is offered to a role that may review, on a payout with a refund waiting", () => {
+    expect(
+      canReviewRefund({ refundsToReview: 1, holds: ["Refund review"] }, { canMarkPaid: true }),
+    ).toBe(true);
+    expect(canReviewRefund({ refundsToReview: 0, holds: [] }, { canMarkPaid: true })).toBe(false);
+  });
+
+  it("is hidden from a role that may not", () => {
+    expect(
+      canReviewRefund({ refundsToReview: 2, holds: ["Refund review"] }, { canMarkPaid: false }),
+    ).toBe(false);
+  });
+
+  it("reads the hold when an older API sends no count", () => {
+    expect(canReviewRefund({ holds: ["Refund review"] }, { canMarkPaid: true })).toBe(true);
+    expect(canReviewRefund({ holds: ["Dispute"] }, { canMarkPaid: true })).toBe(false);
+  });
+});
+
+describe("the panel's figures", () => {
+  const payout = { grossPence: 40_000, deductionsPence: 0, refundedPence: 0, netPence: 40_000 };
+
+  it("shows the net as it is, and no Refunded line, when nothing is refunded", () => {
+    expect(panelFigures(payout, 0, false)).toEqual({
+      refundedPence: 0,
+      netPence: 40_000,
+      provisional: false,
+      showRefunded: false,
+    });
+  });
+
+  it("shows what the rules propose off the artist as provisional while a refund waits", () => {
+    expect(panelFigures(payout, 6_000, true)).toEqual({
+      refundedPence: 6_000,
+      netPence: 34_000,
+      provisional: true,
+      showRefunded: true,
+    });
+  });
+
+  it("shows what was reviewed as final", () => {
+    expect(
+      panelFigures({ ...payout, refundedPence: 6_000, netPence: 34_000 }, 0, false),
+    ).toMatchObject({
+      refundedPence: 6_000,
+      netPence: 34_000,
+      provisional: false,
+      showRefunded: true,
+    });
   });
 });

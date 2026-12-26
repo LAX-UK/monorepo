@@ -1,15 +1,24 @@
 "use client";
 
 import { MarkPayoutPaidDialog } from "@/components/payouts/mark-payout-paid-dialog.client";
+import {
+  PayoutRefundsSection,
+  usePayoutRefunds,
+} from "@/components/payouts/payout-refunds-section.client";
+import { RefundReviewDialog } from "@/components/payouts/refund-review-dialog.client";
 import { filterChip, knownFacts } from "@/components/use-work-list.client";
 import { useWorkQueue } from "@/components/use-work-queue.client";
 import {
   type PayoutRow,
+  canReviewRefund,
+  holdsText,
   markPaidAvailability,
+  panelFigures,
   payoutReference,
   payoutSourceLabel,
   presentPayoutStatus,
 } from "@/server/domain/payout-list.vm";
+import { refundsToReview } from "@/server/domain/payout-refund-review.vm";
 import { payoutsList } from "@/server/domain/sales-lists.vm";
 import type { WorkListState } from "@/server/domain/work-list.vm";
 import { ADMIN_PAYOUT_SOURCES, type AdminPayoutList } from "@auction/shop-contracts";
@@ -24,13 +33,15 @@ import {
   StaffButton,
   StaffDate,
   StaffMoney,
+  StatusBadge,
   formatStaffDate,
   formatStaffDateTime,
   formatStaffMoney,
   toast,
 } from "@auction/staff-ui";
-import { Banknote, Copy, PanelRight } from "@auction/staff-ui/icons";
-import { useMemo, useState } from "react";
+import { Banknote, ClipboardCheck, Copy, PanelRight } from "@auction/staff-ui/icons";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type PayoutState = WorkListState<"source">;
 
@@ -56,6 +67,16 @@ function markPaidAction(
       ? { disabledReason: availability.reason }
       : { onSelect: onPay }),
   };
+}
+
+/** Review refund…, as the row menu offers it, for a payout with a refund waiting for review. */
+function reviewAction(
+  payout: PayoutRow,
+  canMarkPaid: boolean,
+  onReview: () => void,
+): OverflowAction | null {
+  if (!canReviewRefund(payout, { canMarkPaid })) return null;
+  return { id: "review-refund", label: "Review refund…", icon: ClipboardCheck, onSelect: onReview };
 }
 
 /**
@@ -85,7 +106,34 @@ export function PayoutList({
     queueNoun: "payout",
   });
   const [payingId, setPayingId] = useState<string | null>(null);
+  // The order page's "Review refund" link opens the payout with the dialog (`?review=1`).
+  const reviewFromLink = useSearchParams().get("review") === "1" ? list.panel.openId : null;
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const openedFromLink = useRef<string | null>(null);
+  // The dialog opens a moment after the panel, so it stacks on top of it: two modals opened in
+  // the same render leave the later one behind the first one's focus trap.
+  useEffect(() => {
+    if (!reviewFromLink || openedFromLink.current === reviewFromLink) return;
+    openedFromLink.current = reviewFromLink;
+    const timer = setTimeout(() => setReviewingId(reviewFromLink), 0);
+    return () => clearTimeout(timer);
+  }, [reviewFromLink]);
   const opened = page.items.find((item) => item.payoutId === list.panel.openId) ?? null;
+  const toReviewOpened = opened ? canReviewRefund(opened, { canMarkPaid }) : false;
+  const refunds = usePayoutRefunds(
+    opened?.payoutId ?? null,
+    Boolean(opened && (opened.holds?.length || (opened.refundedPence ?? 0) > 0)),
+  );
+  const proposedArtistPence =
+    refunds.loaded.status === "ready"
+      ? refundsToReview(refunds.loaded.review).reduce(
+          (sum, adjustment) => sum + (adjustment.defaultSplit?.artistPence ?? 0),
+          0,
+        )
+      : 0;
+  const figures = opened
+    ? panelFigures(opened, proposedArtistPence, toReviewOpened || (opened.refundsToReview ?? 0) > 0)
+    : null;
   const paying = page.items.find((item) => item.payoutId === payingId) ?? null;
 
   const columns = useMemo<DataColumn<PayoutRow>[]>(
@@ -120,6 +168,15 @@ export function PayoutList({
         mobile: "meta",
         truncate: false,
         cell: (row) => <StaffMoney minor={row.netPence} />,
+      },
+      {
+        id: "holds",
+        header: "On hold",
+        width: "232px",
+        hideBelow: "xl",
+        mobile: "meta",
+        truncate: false,
+        cell: (row) => holdsText(row),
       },
       {
         id: "source",
@@ -215,12 +272,26 @@ export function PayoutList({
                 title: "Nothing due to pay",
                 description: "Payouts become due once the refund period on the sale has ended.",
               }
-            : {
-                illustration: "ledger",
-                title: "No payouts yet",
-                description:
-                  "Money owed to artists and owners appears here once a sale has completed.",
-              }
+            : state.view === "refund_review"
+              ? {
+                  illustration: "ledger",
+                  title: "No refunds to review",
+                  description:
+                    "When a refund on an order goes through, the artist's payout waits here for you to confirm how much comes off it.",
+                }
+              : state.view === "owed_back"
+                ? {
+                    illustration: "ledger",
+                    title: "Nothing owed back",
+                    description:
+                      "When a refund is reviewed after the artist was paid, the amount to recover appears here.",
+                  }
+                : {
+                    illustration: "ledger",
+                    title: "No payouts yet",
+                    description:
+                      "Money owed to artists and owners appears here once a sale has completed.",
+                  }
         }
         noResults={{ noun: "payouts" }}
         table={{
@@ -243,6 +314,7 @@ export function PayoutList({
                   icon: PanelRight,
                   onSelect: () => list.panel.open(row.payoutId),
                 },
+                reviewAction(row, canMarkPaid, () => setReviewingId(row.payoutId)),
                 markPaidAction(row, canMarkPaid, () => setPayingId(row.payoutId)),
                 {
                   id: "copy",
@@ -263,25 +335,58 @@ export function PayoutList({
         onOpenChange={list.panel.onOpenChange}
         title={opened ? `Payout to ${opened.ownerDisplayName}` : "Payout"}
         status={
-          opened ? <MappedStatusBadge status={opened.status} present={presentPayoutStatus} /> : null
+          opened ? (
+            <>
+              <MappedStatusBadge status={opened.status} present={presentPayoutStatus} />
+              {holdsText(opened) ? (
+                <StatusBadge tone="warning">On hold: {holdsText(opened)}</StatusBadge>
+              ) : null}
+            </>
+          ) : null
         }
         meta={
-          opened
+          opened && figures
             ? [
-                { label: "Net to pay", value: formatStaffMoney(opened.netPence) },
+                {
+                  label: "Net to pay",
+                  value: figures.provisional ? (
+                    <>
+                      {formatStaffMoney(figures.netPence)}{" "}
+                      <span className="text-staff-muted">(provisional until reviewed)</span>
+                    </>
+                  ) : (
+                    formatStaffMoney(figures.netPence)
+                  ),
+                },
                 { label: "Due", value: formatStaffDate(opened.payoutDueAt) },
               ]
             : []
         }
         summary={
-          opened
+          opened && figures
             ? knownFacts([
-                { label: "Gross", value: formatStaffMoney(opened.grossPence), numeric: true },
+                { label: "Sale price", value: formatStaffMoney(opened.grossPence), numeric: true },
                 {
-                  label: "Deductions",
+                  label: "LAX fees",
                   value: formatStaffMoney(-opened.deductionsPence),
                   numeric: true,
                 },
+                ...(figures.showRefunded
+                  ? [
+                      {
+                        label: "Refunded",
+                        value: (
+                          <>
+                            {formatStaffMoney(-figures.refundedPence)}
+                            {figures.provisional ? (
+                              <span className="text-staff-muted"> (to review)</span>
+                            ) : null}
+                          </>
+                        ),
+                        numeric: true,
+                      },
+                    ]
+                  : []),
                 { label: "Source", value: payoutSourceLabel(opened.source) },
                 // How it was paid, once it has been.
                 ...(opened.paidAt
@@ -310,7 +415,17 @@ export function PayoutList({
             : []
         }
         footer={
-          opened && openedPay ? (
+          opened && toReviewOpened ? (
+            // While a refund waits for review, reviewing it is the next step: it takes the place
+            // of Mark paid.
+            <StaffButton
+              variant="primary"
+              icon={<ClipboardCheck aria-hidden />}
+              onClick={() => setReviewingId(opened.payoutId)}
+            >
+              Review refund…
+            </StaffButton>
+          ) : opened && openedPay ? (
             <StaffButton
               variant="primary"
               icon={<Banknote aria-hidden />}
@@ -322,8 +437,28 @@ export function PayoutList({
           ) : null
         }
       >
-        {null}
+        {opened && (opened.holds?.length || (opened.refundedPence ?? 0) > 0) ? (
+          <PayoutRefundsSection loaded={refunds.loaded} onRetry={refunds.retry} />
+        ) : null}
       </DetailPanel>
+
+      {reviewingId ? (
+        <RefundReviewDialog
+          payoutId={reviewingId}
+          open
+          canReview={canMarkPaid}
+          onOpenChange={(open) => {
+            if (open) return;
+            setReviewingId(null);
+            // The link that opened it carries `review=1`; closing takes it off the address.
+            const url = new URL(window.location.href);
+            if (url.searchParams.has("review")) {
+              url.searchParams.delete("review");
+              window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+            }
+          }}
+        />
+      ) : null}
 
       {paying ? (
         <MarkPayoutPaidDialog
