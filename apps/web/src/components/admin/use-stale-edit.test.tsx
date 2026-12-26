@@ -71,4 +71,45 @@ describe("the version a form saves against", () => {
     const { result } = renderHook(() => useStaleEdit(undefined, vi.fn()));
     expect(result.current.expectedUpdatedAt()).toBeUndefined();
   });
+
+  describe("when the page brings a newer version with this form's field values", () => {
+    const A = { title: "Old" };
+    const B = { title: "Changed by someone else" };
+
+    it("page brings a newer token and changed field values -> stale, not adopted", () => {
+      const { result, rerender } = renderHook(
+        ({ at, defaults }) => useStaleEdit(at, vi.fn(), { defaults, current: () => A }),
+        { initialProps: { at: T1, defaults: A } },
+      );
+
+      rerender({ at: T2, defaults: B });
+
+      expect(result.current.stale).toEqual({ currentUpdatedAt: T2 });
+      expect(result.current.expectedUpdatedAt()).toBe(T1);
+    });
+
+    it("page brings a newer token and unchanged field values -> adopted", () => {
+      const { result, rerender } = renderHook(
+        ({ at, defaults }) => useStaleEdit(at, vi.fn(), { defaults, current: () => A }),
+        { initialProps: { at: T1, defaults: A } },
+      );
+
+      rerender({ at: T2, defaults: { ...A } });
+
+      expect(result.current.stale).toBeNull();
+      expect(result.current.expectedUpdatedAt()).toBe(T2);
+    });
+
+    it("takes the newer version when the changed values are what the form itself holds", () => {
+      const { result, rerender } = renderHook(
+        ({ at, defaults }) => useStaleEdit(at, vi.fn(), { defaults, current: () => B }),
+        { initialProps: { at: T1, defaults: A } },
+      );
+
+      rerender({ at: T2, defaults: B });
+
+      expect(result.current.stale).toBeNull();
+      expect(result.current.expectedUpdatedAt()).toBe(T2);
+    });
+  });
 });

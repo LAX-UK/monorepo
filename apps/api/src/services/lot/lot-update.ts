@@ -30,6 +30,9 @@ import type { LotServiceDeps } from "./lot-types.js";
 
 /** What a staff form adds to an edit; other writers send neither. */
 export type UpdateLotOptions = {
+  // Note for the live-lot path: `updatedAt` is not a safe token on an active lot. Bids, anti-snipe
+  // extensions and Dutch ticks all bump it, so a guard there would refuse nearly every save. A
+  // future live-lot guard needs a content-only token (one those writes do not move).
   /** The lot's `updatedAt` as the form loaded it: the edit lands only while it still is. */
   expectedUpdatedAt?: Date | undefined;
 };
@@ -163,7 +166,10 @@ async function editLiveLot(
     const updated = await deps.lotRepo.update(
       live.id,
       { images: input.images },
-      { onlyIfStatus: "active", ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) },
+      {
+        onlyIfStatus: "active",
+        ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+      },
     );
     await deps.imageCleanup?.enqueueRemovedMany(live.images, input.images);
     return ok(updated);
@@ -214,7 +220,11 @@ async function saveValidatedEdit(
       // concurrent switch of the sale to onsite or hybrid cannot slip a Buy now or Dutch lot in.
       if (!saleChanged && typeChanged && before.saleId) {
         await repos.sale.findByIdForUpdate(before.saleId);
-        const txDeps: LotServiceDeps = { ...deps, lotRepo: repos.lot, saleRepo: repos.sale };
+        const txDeps: LotServiceDeps = {
+          ...deps,
+          lotRepo: repos.lot,
+          saleRepo: repos.sale,
+        };
         const format = await assertLotFormatAllowedOnUpdate(txDeps, before, patch);
         if (format.isErr()) throw format.error;
       }
@@ -251,7 +261,11 @@ async function replanSaleChangeUnderLock(
   locked: Lot,
   input: Partial<CreateLotInput>,
 ): Promise<Partial<CreateLotInput>> {
-  const txDeps: LotServiceDeps = { ...deps, lotRepo: repos.lot, saleRepo: repos.sale };
+  const txDeps: LotServiceDeps = {
+    ...deps,
+    lotRepo: repos.lot,
+    saleRepo: repos.sale,
+  };
   const assigned = await prepareSaleAssignmentPatch(txDeps, locked.id, locked, input);
   if (assigned.isErr()) throw assigned.error;
   const format = await assertLotFormatAllowedOnUpdate(txDeps, locked, assigned.value);

@@ -99,7 +99,12 @@ export function AdminSaleForm({
     shouldFocusError: false,
   });
 
-  const staleEdit = useStaleEdit(loadedUpdatedAt, () => form.reset(defaultValuesRef.current));
+  const staleEdit = useStaleEdit(
+    loadedUpdatedAt,
+    // The person's edited fields keep what they typed; the rest take the reloaded record.
+    () => form.reset(defaultValuesRef.current, { keepDirtyValues: true }),
+    { defaults: defaultValues, current: () => form.getValues() },
+  );
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "buyerPremiumTiers",

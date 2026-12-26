@@ -11,7 +11,8 @@ function whenPhrase(label: string): string {
 /**
  * A form that was saved over someone else's change: said where the person is working, with a
  * Reload that brings in the current record. The save was refused, nothing was overwritten. The
- * API does not say who made the change, so it is not named.
+ * The API does not say who made the change (it can be another tab or a system write), so the copy
+ * stays neutral.
  */
 export function StaleEditNotice({
   record,
@@ -40,9 +41,9 @@ export function StaleEditNotice({
       }
     >
       {label
-        ? `Someone else saved this ${record} ${whenPhrase(label)}, so your save was not applied.`
-        : `Someone else saved this ${record} while you had it open, so your save was not applied.`}{" "}
-      Reload to see their changes; what you typed here is replaced.
+        ? `This ${record} was saved ${whenPhrase(label)} since you opened it, so your save was not applied.`
+        : `This ${record} was saved since you opened it, so your save was not applied.`}{" "}
+      Reload to see the changes; fields you edited keep what you typed.
     </Notice>
   );
 }

@@ -17,7 +17,9 @@ describe("the stale edit notice", () => {
     );
 
     expect(screen.getByRole("alert")).toHaveTextContent("This lot was updated");
-    expect(screen.getByRole("alert")).toHaveTextContent("Someone else saved this lot 5m ago");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "This lot was saved 5m ago since you opened it",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Reload" }));
     expect(onReload).toHaveBeenCalledOnce();
   });
@@ -33,14 +35,14 @@ describe("the stale edit notice", () => {
     );
 
     expect(screen.getByRole("alert")).toHaveTextContent("This sale was updated");
-    expect(screen.getByRole("alert")).toHaveTextContent(/saved this sale on /);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /This sale was saved on .* since you opened it/,
+    );
   });
 
   it("still reads whole when the API did not say when", () => {
     render(<StaleEditNotice record="sale" onReload={() => {}} />);
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Someone else saved this sale while you had it open",
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent("This sale was saved since you opened it");
   });
 });

@@ -138,7 +138,10 @@ export function AdminLotForm({
   const savedPlacement = useMemo(
     () =>
       mode === "edit"
-        ? { auctionType: defaultValues.auctionType, saleId: defaultValues.saleId || null }
+        ? {
+            auctionType: defaultValues.auctionType,
+            saleId: defaultValues.saleId || null,
+          }
         : null,
     [mode, defaultValues.auctionType, defaultValues.saleId],
   );
@@ -179,7 +182,12 @@ export function AdminLotForm({
     // The error summary takes focus on a failed submit and links to each field.
     shouldFocusError: false,
   });
-  const staleEdit = useStaleEdit(loadedUpdatedAt, () => form.reset(baselineRef.current));
+  const staleEdit = useStaleEdit(
+    loadedUpdatedAt,
+    // The person's edited fields keep what they typed; the rest take the reloaded record.
+    () => form.reset(baselineRef.current, { keepDirtyValues: true }),
+    { defaults: defaultValues, current: () => form.getValues() },
+  );
   const auctionType = form.watch("auctionType");
   const assignedSaleId = form.watch("saleId");
   const saleDeliveryMode = (assignedSaleId && salesById.get(assignedSaleId)?.deliveryMode) || null;
@@ -366,7 +374,9 @@ export function AdminLotForm({
                 if (stepIndex >= LOT_WIZARD_FIELD_STEPS) return true;
                 const fields = lotStepFields[stepIndex];
                 if (!fields?.length) return true;
-                const ok = await validateWizardStep(form, formSchema, fields, { focus: false });
+                const ok = await validateWizardStep(form, formSchema, fields, {
+                  focus: false,
+                });
                 if (!ok) setFailedAttempts((count) => count + 1);
                 return ok;
               }}
