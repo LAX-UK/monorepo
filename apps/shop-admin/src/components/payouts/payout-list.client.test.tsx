@@ -567,6 +567,71 @@ describe("payouts with a refund to review", () => {
     expect(within(panel).queryByText("Refunds on this order")).not.toBeInTheDocument();
   });
 
+  it("reads no refunds and shows no error for a third-party sale payout, even one on hold", async () => {
+    const SALE = "9a000000-1111-4222-8333-444455556666";
+    loadPayoutRefundReview.mockClear();
+    renderList(
+      true,
+      { payout: SALE },
+      {
+        items: [
+          row({
+            payoutId: SALE,
+            ownerDisplayName: "Third Seller",
+            source: "third_party_sale",
+            status: "pending_refund_period",
+            holds: ["Waiting for delivery"],
+          }),
+        ],
+        nextCursor: null,
+        counts: {},
+      },
+    );
+    const panel = await screen.findByRole("dialog", { name: /Payout to Third Seller/ });
+    expect(within(panel).getByText("On hold: Waiting for delivery")).toBeInTheDocument();
+    expect(within(panel).queryByText("Refunds on this order")).not.toBeInTheDocument();
+    expect(within(panel).queryByText("The payout didn't load. Try again.")).not.toBeInTheDocument();
+    expect(loadPayoutRefundReview).not.toHaveBeenCalled();
+  });
+
+  it("treats a refund read that finds no order line as no refunds, not a failure", async () => {
+    const LEE = "9f000000-1111-4222-8333-444455556666";
+    loadPayoutRefundReview.mockResolvedValue({ status: "not_found" });
+    renderList(
+      true,
+      { payout: LEE },
+      {
+        items: [
+          row({ payoutId: LEE, ownerDisplayName: "Lee Park", refundedPence: 500, holds: [] }),
+        ],
+        nextCursor: null,
+        counts: {},
+      },
+    );
+    const panel = await screen.findByRole("dialog", { name: /Payout to Lee Park/ });
+    expect(await within(panel).findByText("No refunds on this payout.")).toBeInTheDocument();
+    expect(within(panel).queryByText("The payout didn't load. Try again.")).not.toBeInTheDocument();
+  });
+
+  it("does not show one payout's refunds in the panel of the next payout while it loads", async () => {
+    const A = "9a000000-1111-4222-8333-444455556666";
+    const B = "9b000000-1111-4222-8333-444455556666";
+    loadPayoutRefundReview.mockImplementation(async (id: string) =>
+      id === A ? { status: "ok", data: review({ payoutId: A }) } : new Promise(() => {}),
+    );
+    const items = [
+      row({ payoutId: A, ownerDisplayName: "Alma", holds: ["Refund review"], refundsToReview: 1 }),
+      row({ payoutId: B, ownerDisplayName: "Bram", holds: ["Refund review"], refundsToReview: 1 }),
+    ];
+    renderList(true, { payout: A }, { items, nextCursor: null, counts: {} });
+    const alma = await screen.findByRole("dialog", { name: /Payout to Alma/ });
+    expect(await within(alma).findByText("Needs review")).toBeInTheDocument();
+    // J steps the panel to the next payout in the queue without closing it.
+    fireEvent.keyDown(alma, { key: "j" });
+    const panel = await screen.findByRole("dialog", { name: /Payout to Bram/ });
+    expect(within(panel).queryByText("Needs review")).not.toBeInTheDocument();
+  });
+
   it("explains an empty Needs refund review view", () => {
     renderList(true, { view: "refund_review" }, { items: [], nextCursor: null, counts: {} });
     expect(screen.getByText("No refunds to review")).toBeInTheDocument();

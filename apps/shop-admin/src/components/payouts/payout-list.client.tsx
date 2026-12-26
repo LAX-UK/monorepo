@@ -121,11 +121,16 @@ export function PayoutList({
   const opened = page.items.find((item) => item.payoutId === list.panel.openId) ?? null;
   const toReviewOpened = opened ? canReviewRefund(opened, { canMarkPaid }) : false;
   // A refund LAX paid in full (delivery, goodwill) leaves no hold and nothing off the artist, so
-  // the row cannot say there is one: every open panel reads its refunds, and shows the list when
-  // the row suggests refunds (while it loads) or the read found some.
-  const refunds = usePayoutRefunds(opened?.payoutId ?? null, opened !== null);
+  // the row cannot say there is one: every open panel of an order-line payout reads its refunds,
+  // and shows the list when the row suggests refunds (while it loads) or the read found some.
+  // Third-party and original sales have no order line, so no refunds and nothing to read.
+  const refunds = usePayoutRefunds(
+    opened?.payoutId ?? null,
+    opened !== null && opened.source === "order_line",
+  );
   const showRefunds = Boolean(
     opened &&
+      opened.source === "order_line" &&
       (opened.holds?.length ||
         (opened.refundedPence ?? 0) > 0 ||
         (refunds.loaded.status === "ready" && refunds.loaded.review.adjustments.length > 0)),

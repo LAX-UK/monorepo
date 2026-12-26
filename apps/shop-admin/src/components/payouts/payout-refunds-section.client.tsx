@@ -8,11 +8,13 @@ import {
 } from "@/server/domain/payout-refund-review.vm";
 import type { AdminPayoutRefundReview } from "@auction/shop-contracts";
 import { Notice, PanelSection, Skeleton, StaffButton, StatusBadge } from "@auction/staff-ui";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Loaded =
   | { status: "loading" }
   | { status: "failed" }
+  /** The payout has no order line (a third-party or original sale), so it has no refunds. */
+  | { status: "none" }
   | { status: "ready"; review: AdminPayoutRefundReview };
 
 /**
@@ -20,26 +22,41 @@ type Loaded =
  * use the same read, so it is loaded once by the panel and handed down.
  */
 export function usePayoutRefunds(payoutId: string | null, enabled: boolean) {
-  const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
+  const [state, setState] = useState<{ payoutId: string; loaded: Loaded } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const latest = useRef(0);
 
   const load = useCallback(async (id: string) => {
-    setLoaded({ status: "loading" });
+    const mine = ++latest.current;
+    // An answer for a payout that is no longer the one asked for is dropped.
+    const settle = (loaded: Loaded) => {
+      if (mine === latest.current) setState({ payoutId: id, loaded });
+    };
+    setState({ payoutId: id, loaded: { status: "loading" } });
     try {
       const result = await loadPayoutRefundReview(id);
-      setLoaded(
-        result.status === "ok" ? { status: "ready", review: result.data } : { status: "failed" },
+      settle(
+        result.status === "ok"
+          ? { status: "ready", review: result.data }
+          : // A payout with no order line has no refunds to read: not an error.
+            result.status === "not_found"
+            ? { status: "none" }
+            : { status: "failed" },
       );
     } catch {
-      setLoaded({ status: "failed" });
+      settle({ status: "failed" });
     }
   }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` is the retry press.
   useEffect(() => {
     if (payoutId && enabled) void load(payoutId);
+    else latest.current++;
   }, [payoutId, enabled, load, attempt]);
 
+  // Until the read for this payout has landed, the previous payout's refunds are not shown.
+  const loaded: Loaded =
+    state && state.payoutId === payoutId ? state.loaded : { status: "loading" };
   return { loaded, retry: () => setAttempt((n) => n + 1) };
 }
 
@@ -69,7 +86,7 @@ export function PayoutRefundsSection({
             </StaffButton>
           }
         />
-      ) : loaded.review.adjustments.length === 0 ? (
+      ) : loaded.status === "none" || loaded.review.adjustments.length === 0 ? (
         <p className="text-staff-sm text-staff-muted">No refunds on this payout.</p>
       ) : (
         <ul className="flex flex-col gap-2">
