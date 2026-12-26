@@ -212,6 +212,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
       prevHref={lotNavVM.prevHref}
       nextHref={lotNavVM.nextHref}
       positionLabel={lotNavVM.positionLabel}
+      lotNumber={auction.lotNumber}
     />
   ) : (
     <MarketingDetailWayfinding
