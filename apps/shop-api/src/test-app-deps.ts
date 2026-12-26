@@ -834,6 +834,15 @@ export function createMinimalShopApiTestDeps(
         refundId: "00000000-0000-4000-8000-000000000012",
         status: "cancelled" as const,
       }),
+      reviewPayoutRefund: async () => ({
+        payoutId: "00000000-0000-4000-8000-000000000016",
+        status: "due",
+        refundedPence: 0,
+        netPence: 0,
+        cancelled: false,
+        owedBack: false,
+        held: false,
+      }),
       advanceReturn: async () => ({
         returnId: "00000000-0000-4000-8000-000000000013",
         status: "in_transit" as const,
