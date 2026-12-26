@@ -122,6 +122,7 @@ export class EmailChangeService {
           newEmail: target,
           userName: subject.name,
           recipient: confirmFor === "old" ? ("current" as const) : ("new" as const),
+          validForDays: Math.round(EMAIL_CHANGE_TOKEN_TTL_SECONDS / 86_400),
         },
       };
     });

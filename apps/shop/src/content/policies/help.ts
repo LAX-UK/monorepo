@@ -3,11 +3,13 @@ import { LAX_ART_POLICIES, type LegalPolicyDocument } from "@auction/marketing-u
 import { QUOTE_HOLD_WORKING_DAYS, QUOTE_PAYMENT_WINDOW_MS } from "@auction/shop-domain";
 import { SHOP_POLICY_PATHS, SHOP_POLICY_SOURCES } from "./shop-policy-status";
 
-/** Contact details for the help page; the phone and email are the gallery's, from the shared contact. */
+/**
+ * Contact details for the help page, as policy-text links: the phone and email are the gallery's,
+ * from the shared contact, with its one display format for the number.
+ */
 export const SHOP_HELP_CONTACT = {
-  email: GALLERY_CONTACT.email.replace("@", "(@)"),
-  emailHref: `mailto:${GALLERY_CONTACT.email}`,
-  phone: `Phone: ${GALLERY_CONTACT.phone}`,
+  email: `Email: [${GALLERY_CONTACT.email}](mailto:${GALLERY_CONTACT.email})`,
+  phone: `Phone: [${GALLERY_CONTACT.phone}](${GALLERY_CONTACT.phoneHref})`,
   address: "156 New Cavendish St, London W1W 6YW",
 } as const;
 

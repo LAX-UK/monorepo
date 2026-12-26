@@ -1,6 +1,9 @@
 import type { EmailEnqueueInput } from "@auction/auth";
 import { describe, expect, it, vi } from "vitest";
-import { verifyEmailChangeToken } from "../lib/email-change-token.js";
+import {
+  EMAIL_CHANGE_TOKEN_TTL_SECONDS,
+  verifyEmailChangeToken,
+} from "../lib/email-change-token.js";
 import { EmailChangeService } from "./email-change.service.js";
 import { IdentityOperationError } from "./identity-operations.service.js";
 
@@ -63,6 +66,8 @@ describe("EmailChangeService.start", () => {
     expect(sent.map((mail) => mail.to)).toEqual(["Old@Example.com", "new@example.com"]);
     for (const mail of sent) {
       expect(mail.template).toBe("change-email");
+      // The link expires with the signed token; the mail says so in whole days.
+      expect(mail.vars.validForDays).toBe(Math.round(EMAIL_CHANGE_TOKEN_TTL_SECONDS / 86_400));
       const vars = mail.vars as unknown as { confirmationUrl: string };
       expect(
         vars.confirmationUrl.startsWith("https://account.example/account/email-change?t="),
