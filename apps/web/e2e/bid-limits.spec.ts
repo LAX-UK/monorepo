@@ -293,14 +293,14 @@ test.describe("bid limits on the server @journey", () => {
           await test.step("an amount above the ceiling is refused, whatever the confirm mode", async () => {
             const refused = await bidThroughProxy(bidder, lot, ABOVE_CEILING);
             expect(refused.status(), await refused.text()).toBe(400);
-            expect(((await refused.json()) as { code?: string }).code).toBe("bid_above_ceiling");
+            expect(((await refused.json()) as { code?: string }).code).toBe("above_ceiling");
             expect(await leaderOf(lot)).toBeNull();
           });
 
           await test.step("a maximum above the ceiling is refused too", async () => {
             const refused = await bidThroughProxy(bidder, lot, NEXT_BID, ABOVE_CEILING);
             expect(refused.status(), await refused.text()).toBe(400);
-            expect(((await refused.json()) as { code?: string }).code).toBe("bid_above_ceiling");
+            expect(((await refused.json()) as { code?: string }).code).toBe("above_ceiling");
             expect(await leaderOf(lot)).toBeNull();
           });
 
