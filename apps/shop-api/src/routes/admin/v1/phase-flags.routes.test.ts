@@ -31,6 +31,10 @@ describe("admin phase feature flags", () => {
       { method: "POST", url: "/admin/v1/returns/00000000-0000-4000-8000-000000000013/in-transit" },
       { method: "POST", url: "/admin/v1/returns/00000000-0000-4000-8000-000000000013/receive" },
       { method: "POST", url: "/admin/v1/payouts/mark-paid" },
+      {
+        method: "POST",
+        url: "/admin/v1/payouts/00000000-0000-4000-8000-000000000016/refund-review",
+      },
     ];
     for (const { method, url } of routes) {
       const response = await app.inject({ method, url, payload: {} });

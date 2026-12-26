@@ -8,6 +8,7 @@ import {
   shopPayoutRefundAdjustment,
   shopRefund,
 } from "@auction/db/schema";
+import { resolveLaxAccountOrigin } from "@auction/lax-ecosystem";
 import { computePayoutDueAt } from "@auction/shop-domain";
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { HOLDING_REFUND_ADJUSTMENT_STATUSES } from "../domain/payout-holds.js";
@@ -24,6 +25,8 @@ import {
   purposeCountsAtSettlement,
   withoutArtistPart,
 } from "../domain/refund-split.js";
+import { createDrizzleShopNotificationPublisher } from "./drizzle-shop-notification.publisher.js";
+import { notifySellerPayoutReduced } from "./handlers/admin/notify-seller-payout-reduced.js";
 import { insertShopAdminAudit } from "./shop-admin-audit.js";
 
 /*
@@ -432,6 +435,76 @@ export async function recomputePayoutRefunded(db: Database, payoutId: string): P
     .where(eq(shopPayoutLedger.id, payoutId));
 }
 
+type AdjustmentWithPurpose = Awaited<ReturnType<typeof adjustmentRowsOfPayout>>[number];
+
+async function adjustmentRowsOfPayout(db: Database, payoutId: string) {
+  return db
+    .select({ adjustment: shopPayoutRefundAdjustment, purpose: shopRefund.purpose })
+    .from(shopPayoutRefundAdjustment)
+    .innerJoin(shopRefund, eq(shopRefund.id, shopPayoutRefundAdjustment.refundId))
+    .where(eq(shopPayoutRefundAdjustment.payoutId, payoutId))
+    .orderBy(asc(shopPayoutRefundAdjustment.createdAt), asc(shopPayoutRefundAdjustment.id));
+}
+
+/** The artist parts a payout's refunds stand at: confirmed, and proposed for refunds not yet reviewed. */
+function artistPartsOf(rows: readonly AdjustmentWithPurpose[]) {
+  const reviewedArtistPence = rows
+    .filter(({ adjustment }) => adjustment.status === "reviewed" || adjustment.status === "applied")
+    .reduce((sum, { adjustment }) => sum + (adjustment.artistPence ?? 0), 0);
+  const proposed = rows.filter(
+    ({ adjustment }) => adjustment.status === "to_review" && defaultSplitOf(adjustment) !== null,
+  );
+  const proposedArtistPence = proposed
+    .filter(
+      ({ adjustment, purpose }) =>
+        purposeCountsAtSettlement(purpose) && adjustment.reopenedReason === null,
+    )
+    .reduce((sum, { adjustment }) => sum + (adjustment.defaultArtistPence ?? 0), 0);
+  return { reviewedArtistPence, proposed, proposedArtistPence };
+}
+
+/**
+ * Whether a payout that was already paid has money owed back, worked out from every source: a
+ * dispute lost on its order (the card network took the money back), and the artist parts of its
+ * refunds that the net it was paid at does not reflect (confirmed, or still proposed) above the
+ * recovery threshold. The one place that decides it, for the mark `clawback` to be set when
+ * either holds and taken off only when neither does. Nothing is recovered by this: recovery is
+ * by hand.
+ */
+export async function payoutOwesBack(
+  db: Database,
+  payoutId: string,
+  known?: {
+    payout: { refundedPence: number };
+    rows: readonly AdjustmentWithPurpose[];
+  },
+): Promise<boolean> {
+  const payout =
+    known?.payout ??
+    (
+      await db
+        .select({ refundedPence: shopPayoutLedger.refundedPence })
+        .from(shopPayoutLedger)
+        .where(eq(shopPayoutLedger.id, payoutId))
+        .limit(1)
+    )[0];
+  if (!payout) return false;
+  const [lost] = await db
+    .select({ id: shopDispute.id })
+    .from(shopPayoutLedger)
+    .innerJoin(shopOrderLine, eq(shopOrderLine.id, shopPayoutLedger.orderLineId))
+    .innerJoin(shopDispute, eq(shopDispute.orderId, shopOrderLine.orderId))
+    .where(and(eq(shopPayoutLedger.id, payoutId), eq(shopDispute.status, "lost")))
+    .limit(1);
+  if (lost) return true;
+  const rows = known?.rows ?? (await adjustmentRowsOfPayout(db, payoutId));
+  const { reviewedArtistPence, proposedArtistPence } = artistPartsOf(rows);
+  // What was reviewed before the payment is already off the net that was paid; only artist
+  // parts not yet reflected in `refunded_pence` can be owed back.
+  const unreflectedPence = Math.max(0, reviewedArtistPence - payout.refundedPence);
+  return owesBackAfterPayout(unreflectedPence + proposedArtistPence);
+}
+
 /**
  * What the refunds that have settled do to a payout nobody has paid yet. When the artist parts
  * of its refunds reach what the artist would be paid, the item has been refunded in full: the
@@ -455,34 +528,14 @@ async function settlePayout(db: Database, payoutId: string): Promise<void> {
     .limit(1);
   if (!payout) return;
 
-  const rows = await db
-    .select({ adjustment: shopPayoutRefundAdjustment, purpose: shopRefund.purpose })
-    .from(shopPayoutRefundAdjustment)
-    .innerJoin(shopRefund, eq(shopRefund.id, shopPayoutRefundAdjustment.refundId))
-    .where(eq(shopPayoutRefundAdjustment.payoutId, payoutId))
-    .orderBy(asc(shopPayoutRefundAdjustment.createdAt), asc(shopPayoutRefundAdjustment.id));
-
-  const reviewedArtistPence = rows
-    .filter(({ adjustment }) => adjustment.status === "reviewed" || adjustment.status === "applied")
-    .reduce((sum, { adjustment }) => sum + (adjustment.artistPence ?? 0), 0);
-  const proposed = rows.filter(
-    ({ adjustment }) => adjustment.status === "to_review" && defaultSplitOf(adjustment) !== null,
-  );
-  const proposedArtistPence = proposed
-    .filter(
-      ({ adjustment, purpose }) =>
-        purposeCountsAtSettlement(purpose) && adjustment.reopenedReason === null,
-    )
-    .reduce((sum, { adjustment }) => sum + (adjustment.defaultArtistPence ?? 0), 0);
+  const rows = await adjustmentRowsOfPayout(db, payoutId);
+  const { reviewedArtistPence, proposed, proposedArtistPence } = artistPartsOf(rows);
   const artistRoom = payout.grossPence - payout.deductionsPence;
 
   if (payout.status === "paid") {
-    // What was reviewed before the payment is already off the net that was paid; only artist
-    // parts not yet reflected in `refunded_pence` can be owed back.
-    const unreflectedReviewedPence = Math.max(0, reviewedArtistPence - payout.refundedPence);
     if (
       payout.blockedReason !== "clawback" &&
-      owesBackAfterPayout(unreflectedReviewedPence + proposedArtistPence)
+      (await payoutOwesBack(db, payoutId, { payout, rows }))
     ) {
       await db
         .update(shopPayoutLedger)
@@ -497,11 +550,13 @@ async function settlePayout(db: Database, payoutId: string): Promise<void> {
   // Fully refunded: apply every refund that has a proposed split. The artist's total can never
   // pass what the artist would have been paid, whatever order the refunds were proposed in.
   let remainingRoom = artistRoom - reviewedArtistPence;
+  let firstAppliedId: string | null = null;
   for (const { adjustment } of proposed) {
     const split = defaultSplitOf(adjustment);
     if (!split) continue;
     const artistPence = Math.min(split.artistPence, Math.max(0, remainingRoom));
     remainingRoom -= artistPence;
+    firstAppliedId ??= adjustment.id;
     await changeAdjustment(
       db,
       adjustment,
@@ -529,6 +584,28 @@ async function settlePayout(db: Database, payoutId: string): Promise<void> {
   // Nothing is left to wait for on a payout that is cancelled: a refund still on its way, or
   // one that failed, would otherwise stay open on it for good.
   if (cancelled.length > 0) {
+    // The seller hears of it once (D17). The first adjustment applied names this cancellation, so
+    // a replayed settlement queues the same email key and nothing is sent twice.
+    if (firstAppliedId) {
+      const [now] = await db
+        .select({ refundedPence: shopPayoutLedger.refundedPence })
+        .from(shopPayoutLedger)
+        .where(eq(shopPayoutLedger.id, payoutId))
+        .limit(1);
+      await notifySellerPayoutReduced(
+        db,
+        { session: db, notifications: createDrizzleShopNotificationPublisher() },
+        {
+          payoutId,
+          reviewKey: firstAppliedId,
+          artistPence: now?.refundedPence ?? 0,
+          accountOrigin: resolveLaxAccountOrigin(
+            process.env.LAX_ACCOUNT_PUBLIC_ORIGIN,
+            process.env.NODE_ENV,
+          ),
+        },
+      );
+    }
     // A to-review row with no split is open here too: nothing was proposed that could apply.
     await voidOpenAdjustments(db, [payoutId], "refunded_in_full", [
       "waiting_for_refund",

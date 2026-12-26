@@ -571,6 +571,12 @@ function describeActivity(entry: AdminOrderDetail["activity"][number]): {
         tone: "neutral",
       };
     }
+    case "refund_reviewed":
+      // The API writes the sentence, so the timeline and the audit log can never word it apart.
+      return {
+        title: text(detail.summary) ?? "Refund reviewed",
+        tone: "success",
+      };
     case "retry_refund":
       return {
         title: `Refund of ${money(detail.amountPence) ?? "an amount"} sent again`,

@@ -63,6 +63,27 @@ describe("artwork catalogue access by role", () => {
     },
   );
 
+  it.each<ShopStaffRole>(["shop_admin", "catalogue_editor", "read_only", "finance"])(
+    "lets %s open one artwork",
+    async (role) => {
+      expect(await status(role, "GET", `/admin/v1/artworks/${ID}`)).not.toBe(403);
+    },
+  );
+
+  it.each<ShopStaffRole>(["editor", "broker", "operations"])(
+    "keeps one artwork from %s",
+    async (role) => {
+      expect(await status(role, "GET", `/admin/v1/artworks/${ID}`)).toBe(403);
+    },
+  );
+
+  it.each<ShopStaffRole>(["read_only", "finance", "editor", "broker", "operations"])(
+    "refuses %s an artwork import",
+    async (role) => {
+      expect(await status(role, "POST", "/admin/v1/artworks/import")).toBe(403);
+    },
+  );
+
   it("refuses Read-only every artwork write", async () => {
     expect(await status("read_only", "PUT", `/admin/v1/artworks/${ID}`)).toBe(403);
     expect(await status("read_only", "POST", "/admin/v1/artworks")).toBe(403);

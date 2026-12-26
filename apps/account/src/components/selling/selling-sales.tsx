@@ -90,6 +90,9 @@ function SalesTable({ rows }: { rows: SaleRowVm[] }) {
               lax fees
             </TableHead>
             <TableHead scope="col" className={cn(EDGE, "h-11 text-right")}>
+              Refunded
+            </TableHead>
+            <TableHead scope="col" className={cn(EDGE, "h-11 text-right")}>
               Net to you
             </TableHead>
             <TableHead scope="col" className={cn(EDGE, "h-11")}>
@@ -112,6 +115,9 @@ function SalesTable({ rows }: { rows: SaleRowVm[] }) {
               </TableCell>
               <TableCell className={cn(CELL, MONEY)}>{formatPence(row.salePricePence)}</TableCell>
               <TableCell className={cn(CELL, MONEY)}>{formatPence(row.feesPence)}</TableCell>
+              <TableCell className={cn(CELL, MONEY)}>
+                {row.refundedPence > 0 ? formatPence(row.refundedPence) : "—"}
+              </TableCell>
               <TableCell className={cn(CELL, MONEY, "font-semibold text-on-surface")}>
                 {formatPence(row.netPence)}
               </TableCell>
@@ -154,6 +160,12 @@ function SalesList({ rows }: { rows: SaleRowVm[] }) {
             <dd className={MONEY}>{formatPence(row.salePricePence)}</dd>
             <dt>lax fees</dt>
             <dd className={MONEY}>{formatPence(row.feesPence)}</dd>
+            {row.refundedPence > 0 ? (
+              <>
+                <dt>Refunded</dt>
+                <dd className={MONEY}>{formatPence(row.refundedPence)}</dd>
+              </>
+            ) : null}
           </dl>
           <SellingStatus
             label={row.payout.label}
@@ -218,6 +230,9 @@ export function SellingSales({ page }: { page: SalesPageVm }) {
             />
             <SellingStat label="Sale price" value={formatPence(summary.salePricePence)} />
             <SellingStat label="lax fees" value={formatPence(summary.feesPence)} />
+            {summary.refundedPence > 0 ? (
+              <SellingStat label="Refunded" value={formatPence(summary.refundedPence)} />
+            ) : null}
             <SellingStat
               label="Net to you"
               value={formatPence(summary.netPence)}
