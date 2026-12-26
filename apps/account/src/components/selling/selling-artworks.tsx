@@ -1,4 +1,4 @@
-import { AccountSection, CARD, EMPTY_STATE, ListCard, ListCardRow } from "@/components/account-ui";
+import { AccountSection, CARD, EMPTY_STATE, ListCardRow } from "@/components/account-ui";
 import type { ArtistArtworkVm, ArtistSaleVm } from "@/server/domain/selling/selling-artworks.vm";
 import { cn } from "@auction/ui";
 import {
@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@auction/ui/components/table";
+import { ListCard } from "@auction/ui/lax";
 import { EmptyState } from "@auction/ui/lax/empty-state";
 import { CELL, EDGE, MONEY, ROW, SellingStatus, formatPence } from "./selling-parts";
 

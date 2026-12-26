@@ -221,6 +221,9 @@ export type {
   RecordRowMediaProps,
   RecordRowProps,
 } from "./record-row.js";
+export { CardHeader } from "./card-header.js";
+export { ListCard } from "./list-card.js";
+export { SettingsGroup } from "./settings-group.js";
 export { Surface } from "./surface.js";
 export type { SurfaceProps } from "./surface.js";
 export { Stepper, StepperProgress } from "./stepper.js";

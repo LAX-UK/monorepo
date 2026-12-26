@@ -1,5 +1,6 @@
+import { AccountSettingsGroup } from "@/components/account-settings-group";
 import { AccountShell } from "@/components/account-shell";
-import { AccountPageHeader, SettingsGroup } from "@/components/account-ui";
+import { AccountPageHeader } from "@/components/account-ui";
 import { AccountUnavailable } from "@/components/account-unavailable";
 import { loadAccountSession } from "@/server/application/load-account-session";
 import { loadDataExport } from "@/server/application/load-data-export";
@@ -48,7 +49,7 @@ export default async function PrivacyPage() {
         description="Email alerts, your data and the policies that cover your account."
       />
       {groups.map((group) => (
-        <SettingsGroup key={group.id} group={group} />
+        <AccountSettingsGroup key={group.id} group={group} />
       ))}
     </AccountShell>
   );

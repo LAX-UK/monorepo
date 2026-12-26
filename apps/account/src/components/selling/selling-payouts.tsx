@@ -1,7 +1,8 @@
-import { AccountSection, EMPTY_STATE, LIST_ROW, ListCard } from "@/components/account-ui";
+import { AccountSection, EMPTY_STATE, LIST_ROW } from "@/components/account-ui";
 import { PORTFOLIO_ROUTES } from "@/server/domain/portfolio-routes";
 import type { PayoutsListVm } from "@/server/domain/selling/selling-payouts.vm";
 import { cn } from "@auction/ui";
+import { ListCard } from "@auction/ui/lax";
 import { EmptyState } from "@auction/ui/lax/empty-state";
 import { MONEY, SellingStatus, formatPence } from "./selling-parts";
 
