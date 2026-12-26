@@ -4,6 +4,7 @@ import {
   salePanelRedirect,
   salesAttention,
   salesFilterChips,
+  salesLegacyViewRedirect,
   salesListHref,
   salesMetrics,
   salesRangeSummary,
@@ -41,6 +42,9 @@ export default async function AdminSalesPage({
   // The sale panel is gone: an old shared `?sale=` link opens the sale's page.
   const panelRedirect = salePanelRedirect(sp);
   if (panelRedirect) redirect(panelRedirect);
+  // Old lens, lifecycle and status values move to their current form once, here.
+  const legacyRedirect = salesLegacyViewRedirect(sp);
+  if (legacyRedirect) redirect(legacyRedirect);
   const page = await loadAdminSalesListPage(sp, { canManageAtg });
   const { model, salesSummary, loadFailed, boardRows, lensesItems, listPaginationTotal } = page;
   const { query } = model;

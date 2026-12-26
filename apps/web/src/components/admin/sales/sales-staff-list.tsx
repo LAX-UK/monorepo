@@ -351,7 +351,14 @@ export function SalesStaffList(props: SalesStaffListProps) {
         }
         activeFilters={activeFilters}
         onClearFilters={() =>
-          navigate(salesListHref(search, { q: null, delivery: null, ...settlementPatch(null) }))
+          navigate(
+            salesListHref(search, {
+              q: null,
+              delivery: null,
+              needsSetup: null,
+              ...settlementPatch(null),
+            }),
+          )
         }
         loading={pending}
         filtered={props.filtered}

@@ -12,6 +12,7 @@ import {
   salesAttention,
   salesEmptyCopy,
   salesFilterChips,
+  salesLegacyViewRedirect,
   salesMetrics,
   salesRangeSummary,
   salesSortHref,
@@ -436,6 +437,29 @@ describe("sales staff list view model", () => {
     );
     expect(salePanelRedirect({ sale: "sale_1", success: "Saved" })).toBe("/admin/sales/sale_1");
     expect(salePanelRedirect({ lens: "live" })).toBeNull();
+  });
+});
+
+describe("salesLegacyViewRedirect", () => {
+  it("moves old links to the current form", () => {
+    expect(salesLegacyViewRedirect({ lens: "closed" })).toBe(
+      "/admin/sales?lens=ended&settlement=to_settle",
+    );
+    expect(salesLegacyViewRedirect({ lifecycle: "settled" })).toBe(
+      "/admin/sales?lens=ended&settlement=settled",
+    );
+    expect(salesLegacyViewRedirect({ lens: "setup" })).toBe(
+      "/admin/sales?lens=drafts&needsSetup=1",
+    );
+    expect(salesLegacyViewRedirect({ status: "scheduled", q: "abc" })).toBe(
+      "/admin/sales?q=abc&lens=upcoming",
+    );
+  });
+
+  it("leaves current links alone", () => {
+    expect(salesLegacyViewRedirect({ lens: "ended", settlement: "settled" })).toBeNull();
+    expect(salesLegacyViewRedirect({ lens: "drafts", needsSetup: "1" })).toBeNull();
+    expect(salesLegacyViewRedirect({})).toBeNull();
   });
 });
 

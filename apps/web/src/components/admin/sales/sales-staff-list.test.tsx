@@ -7,8 +7,9 @@ import { SalesStaffList, type SalesStaffListProps } from "./sales-staff-list";
 
 vi.mock("@/components/exports/export-button", () => ({ ExportButton: () => null }));
 vi.mock("next/link", async () => (await import("@/test/row-link")).nextLinkMock());
+const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ refresh: vi.fn(), push: nav.push, replace: nav.push }),
   usePathname: () => "/admin/sales",
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -245,6 +246,27 @@ describe("SalesStaffList", () => {
         expect(screen.getByRole("radio", { name })).toBeInTheDocument();
       }
       expect(screen.queryByText(/set by the tabs/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Reset all", () => {
+    const chips = [
+      { id: "q", label: "Search: art", clearHref: "/admin/sales?lens=drafts&needsSetup=1" },
+      { id: "needsSetup", label: "Needs setup", clearHref: "/admin/sales?lens=drafts&q=art" },
+    ];
+
+    it("clears Needs setup and keeps the Drafts tab", () => {
+      nav.push.mockClear();
+      renderList({
+        activeLens: "drafts",
+        search: { lens: "drafts", needsSetup: "1", q: "art" },
+        filterChips: chips,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
+      const target = String(nav.push.mock.calls.at(-1)?.[0]);
+      expect(target).toContain("lens=drafts");
+      expect(target).not.toContain("needsSetup");
+      expect(target).not.toContain("q=");
     });
   });
 });

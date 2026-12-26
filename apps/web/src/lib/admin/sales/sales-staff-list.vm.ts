@@ -6,9 +6,11 @@ import {
 } from "@/lib/admin/catalog-route-helpers";
 import type { AdminSaleBoardRow } from "@/lib/admin/catalog/sale-table-row";
 import {
+  SALE_LENS_IDS,
   SALE_SETTLEMENT_FILTERS,
   SALE_SETTLEMENT_LABELS,
   type SaleLensId,
+  resolveSaleListView,
 } from "@/lib/admin/catalog/sales-lenses";
 import type { CatalogActiveFilterChip, CatalogSegmentItem } from "@/lib/admin/catalog/types";
 import { panelParamRedirect } from "@/lib/admin/list-record";
@@ -155,6 +157,26 @@ export function salesListHref(
  */
 export function salePanelRedirect(current: SalesListSearch): string | null {
   return panelParamRedirect(current, "sale", adminSaleHref);
+}
+
+/**
+ * An old link names its tab or filter in `lens`, `lifecycle` or `status` (Closed, Settled, Needs
+ * setup, a stored status). This is the one place that turns it into the current form, e.g.
+ * `lens=closed` into `lens=ended&settlement=to_settle`; null when the link is already current.
+ */
+export function salesLegacyViewRedirect(current: SalesListSearch): string | null {
+  const firstOf = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+  const lens = firstOf(current.lens).trim().toLowerCase();
+  const legacyLens = lens !== "" && !(SALE_LENS_IDS as readonly string[]).includes(lens);
+  if (!legacyLens && !firstOf(current.lifecycle) && !firstOf(current.status)) return null;
+  const view = resolveSaleListView(current);
+  return salesListHref(current, {
+    lens: view.lens === "all" ? null : view.lens,
+    lifecycle: null,
+    status: null,
+    settlement: view.settlement ?? null,
+    needsSetup: view.needsSetup ? "1" : null,
+  });
 }
 
 /**
