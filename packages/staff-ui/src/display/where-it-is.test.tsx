@@ -4,9 +4,9 @@ import { WhereItIsChip, type WhereItIsChipSpec, WhereItIsSection } from "./where
 
 const CHIPS: ReadonlyArray<[WhereItIsChipSpec, string]> = [
   [{ label: "Not offered", tone: "neutral", marker: "hollow" }, "ring"],
-  [{ label: "Draft on lax.art", tone: "info", marker: "hollow" }, "ring"],
-  [{ label: "On lax.art", tone: "success", marker: "filled" }, "dot"],
-  [{ label: "In a LAX Bid sale", tone: "info", marker: "filled" }, "dot"],
+  [{ label: "Draft on lax art", tone: "info", marker: "hollow" }, "ring"],
+  [{ label: "On lax art", tone: "success", marker: "filled" }, "dot"],
+  [{ label: "In a lax bid sale", tone: "info", marker: "filled" }, "dot"],
   [{ label: "Withdrawn", tone: "warning", marker: "filled" }, "dot"],
   [{ label: "Sold", tone: "neutral", marker: "check" }, "check"],
 ];
@@ -21,7 +21,7 @@ describe("WhereItIsChip", () => {
 });
 
 describe("WhereItIsSection", () => {
-  const chip: WhereItIsChipSpec = { label: "On lax.art", tone: "success", marker: "filled" };
+  const chip: WhereItIsChipSpec = { label: "On lax art", tone: "success", marker: "filled" };
   const event = { id: "e1", title: "Published on lax.art", at: "2026-11-02T15:20:00Z" };
 
   it("shows what the place is about above the line", () => {
@@ -45,7 +45,7 @@ describe("WhereItIsSection", () => {
       <WhereItIsSection chip={chip} lead="Live on lax.art" trail=" since Mon 2 Nov, 15:20 GMT" />,
     );
     const region = screen.getByRole("region", { name: "Where it is" });
-    expect(within(region).getByText("On lax.art")).toBeInTheDocument();
+    expect(within(region).getByText("On lax art")).toBeInTheDocument();
     expect(within(region).getByText("Live on lax.art").tagName).toBe("STRONG");
     expect(region).toHaveTextContent("Live on lax.art since Mon 2 Nov, 15:20 GMT");
   });
@@ -136,7 +136,7 @@ describe("WhereItIsSection", () => {
       />,
     );
     expect(screen.getByRole("status", { name: "Checking where it is" })).toBeInTheDocument();
-    expect(screen.queryByText("On lax.art")).toBeNull();
+    expect(screen.queryByText("On lax art")).toBeNull();
     expect(screen.queryByRole("button", { name: "Offer" })).toBeNull();
   });
 });

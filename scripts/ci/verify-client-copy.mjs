@@ -399,30 +399,6 @@ export const PRODUCT_NAME_EXCEPTIONS = [
       "Refusal text that the worker writes to the Zoho LAX_Sync_Issue field; waits for the production Zoho rename (product names PR 8).",
   },
   {
-    path: "apps/web/src/components/admin/kit/sheet-where-it-is.tsx",
-    string: "Draft on lax.art",
-    reason:
-      "Specimen of the LAX_Listing picklist labels written to Zoho; waits for the production Zoho rename (product names PR 8).",
-  },
-  {
-    path: "apps/web/src/components/admin/kit/sheet-where-it-is.tsx",
-    string: "On lax.art",
-    reason:
-      "Specimen of the LAX_Listing picklist labels written to Zoho; waits for the production Zoho rename (product names PR 8).",
-  },
-  {
-    path: "apps/web/src/components/admin/kit/sheet-where-it-is.tsx",
-    string: "Draft lot in LAX Bid",
-    reason:
-      "Specimen of the LAX_Listing picklist labels written to Zoho; waits for the production Zoho rename (product names PR 8).",
-  },
-  {
-    path: "apps/web/src/components/admin/kit/sheet-where-it-is.tsx",
-    string: "In a LAX Bid sale",
-    reason:
-      "Specimen of the LAX_Listing picklist labels written to Zoho; waits for the production Zoho rename (product names PR 8).",
-  },
-  {
     path: "apps/web/src/components/sections/saleroom/sale-visit-actions.tsx",
     string: "PRODID:-//LAX Bid//Lot//EN",
     reason: "iCalendar PRODID is a protocol identifier, not copy.",

@@ -36,15 +36,15 @@ describe("computeZohoListing", () => {
       factsFor("held", null, { laxArt: laxArtListing({ published: false, publishedAt: null }) }),
     );
     expect(listing).toMatchObject({
-      value: "Draft on lax.art",
+      value: "Draft on lax art",
       link: `https://admin.lax.art/artworks/${ARTWORK_ID}`,
     });
   });
 
-  it("reads On lax.art with the public page and the date it went up", () => {
+  it("reads On lax art with the public page and the date it went up", () => {
     expect(compute(factsFor("lax_art", shopRef, { laxArt: laxArtListing() }))).toEqual({
       key: "lax_art",
-      value: "On lax.art",
+      value: "On lax art",
       detail: "Published 1 Nov 2026",
       link: "https://lax.art/artworks/harbour-at-dusk",
     });
@@ -53,7 +53,7 @@ describe("computeZohoListing", () => {
   it("reads a draft lot, linking to LAX Bid's admin page", () => {
     const listing = compute(factsFor("held", null, { lot: lotIn("draft", "scheduled") }));
     expect(listing).toMatchObject({
-      value: "Draft lot in LAX Bid",
+      value: "Draft lot in lax bid",
       detail: "Autumn Modern · Lot 12 · draft lot",
       link: `https://lax.bid/admin/lots/${LOT_ID}`,
     });
@@ -65,17 +65,17 @@ describe("computeZohoListing", () => {
 
     expect(at("scheduled", "scheduled")).toEqual({
       key: "bid_sale_upcoming",
-      value: "In a LAX Bid sale — upcoming",
+      value: "In a lax bid sale — upcoming",
       detail: "Autumn Modern · Lot 12 · starts 12 Nov 2026, 18:00",
       link: PUBLIC_LOT,
     });
     expect(at("scheduled", "active")).toMatchObject({
-      value: "In a LAX Bid sale — live now",
+      value: "In a lax bid sale — live now",
       detail: "Autumn Modern · Lot 12 · live now, ends 14 Nov 2026, 20:00",
     });
-    expect(at("active", "active").value).toBe("In a LAX Bid sale — live now");
+    expect(at("active", "active").value).toBe("In a lax bid sale — live now");
     expect(at("ended", "active")).toMatchObject({
-      value: "In a LAX Bid sale — ended",
+      value: "In a lax bid sale — ended",
       detail: "Autumn Modern · Lot 12 · lot closed, sold once the buyer pays",
     });
   });
@@ -88,12 +88,12 @@ describe("computeZohoListing", () => {
     };
 
     expect(withSale("scheduled", "2026-11-05T18:00:00Z").value).toBe(
-      "In a LAX Bid sale — upcoming",
+      "In a lax bid sale — upcoming",
     );
     expect(withSale("scheduled", "2026-11-05T09:00:00Z").value).toBe(
-      "In a LAX Bid sale — live now",
+      "In a lax bid sale — live now",
     );
-    expect(withSale("ended", "2026-11-05T09:00:00Z").value).toBe("In a LAX Bid sale — ended");
+    expect(withSale("ended", "2026-11-05T09:00:00Z").value).toBe("In a lax bid sale — ended");
   });
 
   it("links a lot in a test sale to the admin page, never the public one", () => {
@@ -125,7 +125,7 @@ describe("computeZohoListing", () => {
     const soldAt = moved("sold", "bid_sale", "2026-11-14T21:00:00Z");
     const atgLot = lotIn("ended", "ended", { soldOnAtg: true });
     expect(compute(factsFor("sold", lotRef, { lot: atgLot, ...soldAt }))).toMatchObject({
-      value: "Sold in LAX Bid",
+      value: "Sold in lax bid",
       detail: "Autumn Modern · Lot 12 · Sold in LAX Bid (ATG) · 14 Nov 2026",
       link: PUBLIC_LOT,
     });
@@ -172,13 +172,13 @@ describe("computeZohoListing", () => {
     expect(
       compute(factsFor("sold", lotRef, { lot: lotIn("ended", "ended"), ...soldAt })),
     ).toMatchObject({
-      value: "Sold in LAX Bid",
+      value: "Sold in lax bid",
       detail: "Autumn Modern · Lot 12 · sold 14 Nov 2026",
       link: PUBLIC_LOT,
     });
     expect(
       compute(factsFor("sold", shopRef, { laxArt: laxArtListing(), ...soldAt })),
-    ).toMatchObject({ value: "Sold on lax.art", detail: "Sold 14 Nov 2026" });
+    ).toMatchObject({ value: "Sold on lax art", detail: "Sold 14 Nov 2026" });
     expect(compute(factsFor("sold", { kind: "private_sale", id: "d" }, { ...soldAt })).value).toBe(
       "Sold privately",
     );
@@ -196,7 +196,7 @@ describe("computeZohoListing", () => {
     const recent = moved("withdrawn", "bid_sale", "2026-11-01T09:00:00Z");
     expect(compute(factsFor("withdrawn", null, recent))).toMatchObject({
       value: "Withdrawn",
-      detail: "Withdrawn from LAX Bid 1 Nov 2026",
+      detail: "Withdrawn from lax bid 1 Nov 2026",
     });
     const old = moved("withdrawn", "lax_art", "2026-09-01T09:00:00Z");
     expect(compute(factsFor("withdrawn", null, old)).value).toBe("Not offered");
