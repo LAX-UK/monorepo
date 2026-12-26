@@ -182,11 +182,37 @@ describe("a refund on the sale", () => {
     expect(describePayoutStatus("cancelled", flag).stage).toBe("cancelled");
   });
 
-  it("says why a payout was cancelled when the buyer was refunded", () => {
-    expect(describePayoutStatus("cancelled", null, true).label).toBe(
+  it("says a payout was cancelled by a refund only when the refund cancelled it", () => {
+    const dates = { payoutDueAt: held.payoutDueAt, paidAt: null };
+    expect(describePayoutStatus("cancelled", { ...dates, cancelledByRefund: true }).label).toBe(
       "Cancelled: refunded to the buyer",
     );
+    expect(describePayoutStatus("cancelled", { ...dates, cancelledByRefund: false }).label).toBe(
+      "Cancelled",
+    );
+    expect(describePayoutStatus("cancelled", dates).label).toBe("Cancelled");
     expect(describePayoutStatus("cancelled", null).label).toBe("Cancelled");
+  });
+
+  it("does not blame a refund for a payout cancelled for another reason", () => {
+    // A lost dispute can cancel a payout that already carries a reviewed partial refund.
+    const [row] = buildSalesPage(
+      [
+        sale({
+          payoutId: PAYOUT_DUE,
+          payoutStatus: "cancelled",
+          refundedPence: 6_000,
+          netPence: 0,
+        }),
+      ],
+      [{ ...held, status: "cancelled", cancelledByRefund: false }],
+      "all",
+      NOW,
+    ).rows;
+    expect(row?.payout.label).toBe("Cancelled");
+  });
+
+  it("says a payout was cancelled by a refund after the item was refunded in full", () => {
     const [row] = buildSalesPage(
       [
         sale({
@@ -196,7 +222,7 @@ describe("a refund on the sale", () => {
           netPence: 0,
         }),
       ],
-      [],
+      [{ ...held, status: "cancelled", cancelledByRefund: true }],
       "all",
       NOW,
     ).rows;

@@ -115,11 +115,7 @@ export function buildSaleRows(
       feesPence: sale.feesPence,
       refundedPence: sale.refundedPence ?? 0,
       netPence: sale.netPence,
-      payout: describePayoutStatus(
-        sale.payoutStatus,
-        payoutById.get(sale.payoutId) ?? null,
-        (sale.refundedPence ?? 0) > 0,
-      ),
+      payout: describePayoutStatus(sale.payoutStatus, payoutById.get(sale.payoutId) ?? null),
     }));
 }
 

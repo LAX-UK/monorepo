@@ -114,7 +114,7 @@ export function buildPayoutsList(
       grossPence: payout.grossPence,
       feesPence: payout.deductionsPence,
       refundedPence: payout.refundedPence ?? 0,
-      status: describePayoutStatus(payout.status, payout, (payout.refundedPence ?? 0) > 0),
+      status: describePayoutStatus(payout.status, payout),
     }));
   const totals = { paidPence: 0, toComePence: 0 };
   for (const row of rows) {

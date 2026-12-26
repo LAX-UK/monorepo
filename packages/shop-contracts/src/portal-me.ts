@@ -94,6 +94,12 @@ export const PortalPayoutSchema = Type.Object({
    * is held and its figures may change. Optional so an older shop-api, which sends none, parses.
    */
   refundUnderReview: Type.Optional(Type.Boolean()),
+  /**
+   * A cancelled payout was cancelled because the buyer was refunded for the item in full, not for
+   * another reason (a lost dispute, a print swap, a cancelled sale). Optional so an older
+   * shop-api, which sends none, still parses.
+   */
+  cancelledByRefund: Type.Optional(Type.Boolean()),
   status: Type.String(),
   payoutDueAt: Type.String(),
   paidAt: Type.Union([Type.String(), Type.Null()]),

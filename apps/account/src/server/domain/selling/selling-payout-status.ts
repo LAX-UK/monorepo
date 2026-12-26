@@ -21,9 +21,10 @@ export const REFUND_HOLD_LABEL = "On hold: a refund is being checked";
  */
 export function describePayoutStatus(
   status: string,
-  dates: Pick<PortalPayout, "payoutDueAt" | "paidAt" | "refundUnderReview"> | null,
-  /** Money went back to the buyer for this sale, so a cancelled payout says why. */
-  refundedToBuyer = false,
+  dates: Pick<
+    PortalPayout,
+    "payoutDueAt" | "paidAt" | "refundUnderReview" | "cancelledByRefund"
+  > | null,
 ): PayoutStatusVm {
   // A refund being checked holds the payout, whatever else is true of it. A paid or cancelled
   // payout has nothing left to hold, so it keeps its own words.
@@ -47,7 +48,7 @@ export function describePayoutStatus(
       return { label: "Waiting for refund period to end", tone: "warning", stage: "to_come" };
     case "cancelled":
       return {
-        label: refundedToBuyer ? "Cancelled: refunded to the buyer" : "Cancelled",
+        label: dates?.cancelledByRefund ? "Cancelled: refunded to the buyer" : "Cancelled",
         tone: "neutral",
         shape: "check",
         stage: "cancelled",

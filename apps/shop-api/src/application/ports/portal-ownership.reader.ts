@@ -45,6 +45,8 @@ export type PortalPayoutRow = {
   refundedPence: number;
   /** A refund on the sale is in progress or waiting for review, so the payout is held. */
   refundUnderReview: boolean;
+  /** Cancelled because the item was refunded in full, not for another reason. */
+  cancelledByRefund: boolean;
   netPence: number;
   status: string;
   payoutDueAt: string;
