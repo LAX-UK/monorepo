@@ -10,24 +10,12 @@ import { MARKETING_PAGE_GUTTER_X } from "@/lib/marketing/chrome";
 import { useMarketingHeaderTitle } from "@/lib/marketing/marketing-header-title-context";
 import { restoreMegaMenuAuthedHrefs } from "@/lib/marketing/mega-menu-href-rewrite";
 import type { LaxFamilyLinkVm, LaxProductLinkVm } from "@auction/lax-ecosystem";
+import { MarketingHeader } from "@auction/marketing-ui/header/marketing-header";
 import { MarketingTopBarSlots } from "@auction/marketing-ui/header/marketing-top-bar-slots";
-import {
-  headerChromeClassName,
-  useHeaderChrome,
-} from "@auction/marketing-ui/header/use-header-chrome";
 import { cn } from "@auction/ui/lib/utils";
 import { Menu, X } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import {
-  type ReactNode,
-  Suspense,
-  forwardRef,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type ReactNode, Suspense, forwardRef, useMemo, useRef, useSyncExternalStore } from "react";
 import { AccountNeedsYouProvider } from "./account-switcher/account-needs-you";
 import { BidAttentionPrompt } from "./bid-attention-prompt";
 import { BidHeaderAccount } from "./bid-header-account";
@@ -39,6 +27,9 @@ import { ThemeToggle } from "./theme-toggle";
 
 /** There is nothing to subscribe to: the value only differs between the server and the client. */
 const subscribeNever = () => () => {};
+
+/** Sticky sub-chrome re-runs its scroll-driven positioning when the header's height changes. */
+const dispatchScroll = () => window.dispatchEvent(new Event("scroll"));
 
 export type SiteHeaderChromeVariant = "solid" | "transparentUntilScroll";
 
@@ -72,8 +63,6 @@ function SiteHeaderShell({
     const base = navProp ?? emptyMegaMenuSections();
     return user ? restoreMegaMenuAuthedHrefs(base) : base;
   }, [navProp, user]);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [megaOpen, setMegaOpen] = useState(false);
   const pathname = usePathname();
   const searchKey = searchParams == null ? "" : searchParams.toString();
   const { title: marketingPageTitle } = useMarketingHeaderTitle();
@@ -93,98 +82,43 @@ function SiteHeaderShell({
   const resolvedVariant: SiteHeaderChromeVariant =
     chromeVariant ?? (overHero ? "transparentUntilScroll" : "solid");
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: close mobile menu when the route changes
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname, searchKey]);
-
-  const { isTransparent, atTop, headerTone, attachHeader } = useHeaderChrome({
-    transparent: resolvedVariant === "transparentUntilScroll",
-    overlayOpen: megaOpen || menuOpen,
-    // Sticky sub-chrome on Bid positions itself from scroll events, so a height change re-runs it.
-    onHeightChange: () => window.dispatchEvent(new Event("scroll")),
-  });
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <>
-      <header
-        ref={attachHeader}
-        data-chrome-variant={resolvedVariant}
-        {...(heroPending ? { "data-hero-pending": "" } : {})}
-        data-at-top={atTop ? "true" : "false"}
-        data-header-tone={headerTone}
-        className={cn("group/header", headerChromeClassName(isTransparent, megaOpen))}
-      >
-        <div className={cn("mx-auto max-w-[var(--container-max,1440px)]", MARKETING_PAGE_GUTTER_X)}>
-          {/* 36px, from 1024px. About us, Contact us and FAQ sit at its right. */}
-          {familyBar}
-
-          {/* The main row: the slim 56px bar up to 1023px, 72px on a desktop. */}
-          <div className="flex h-14 items-center lg:h-[72px]">
-            <HeaderMegaNav
-              sections={nav}
-              pathname={pathname}
-              searchParams={searchParams}
-              onOpenChange={setMegaOpen}
-              headerTone={headerTone}
-              logo={lockup}
-              trailing={
-                // One provider for the phone account button and the account menu, so the
-                // "needs you" numbers are read once when either list opens.
-                <AccountNeedsYouProvider enabled={user !== null}>
-                  <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2 lg:gap-3">
-                    {/* From 640px the attention prompt is a chip in the row; below it is the
-                      strip under the bar. */}
-                    <BidAttentionPrompt placement="bar" />
-                    <BidPhoneAccount />
-                    <MarketingTopBarSlots
-                      searchField={
-                        <HeaderSearchTrigger tone={headerTone} layout="pill" fullBarFrom="xl" />
-                      }
-                      searchIcon={
-                        <HeaderSearchTrigger tone={headerTone} layout="icon" fullBarFrom="xl" />
-                      }
-                      productAction={
-                        <div className="hidden lg:flex">
-                          <ThemeToggle headerTone={headerTone} />
-                        </div>
-                      }
-                      account={
-                        <BidHeaderAccount
-                          headerTone={headerTone}
-                          laxProductLinks={laxProductLinks}
-                        />
-                      }
-                      menuButton={
-                        <MobileMenuIconButton
-                          ref={menuButtonRef}
-                          menuOpen={menuOpen}
-                          headerTone={headerTone}
-                          onToggle={() => setMenuOpen((o) => !o)}
-                        />
-                      }
-                    />
-                  </div>
-                </AccountNeedsYouProvider>
-              }
-            />
-          </div>
-        </div>
-        {/* Edge to edge under the bar, outside the page gutter. */}
-        <BidAttentionPrompt placement="strip" />
-        {marketingPageTitle ? (
-          <div
-            className={cn("mx-auto max-w-[var(--container-max,1440px)]", MARKETING_PAGE_GUTTER_X)}
-          >
-            <div className="site-header-page-title border-t border-nav-border px-2 pb-2 pt-1 lg:hidden">
-              <p className="truncate text-center font-headline text-sm font-semibold text-on-surface">
-                {marketingPageTitle}
-              </p>
+    <MarketingHeader
+      testId="bid-header"
+      className="group/header"
+      overHero={resolvedVariant === "transparentUntilScroll"}
+      dataAttributes={heroPending ? { "data-hero-pending": "" } : {}}
+      resetKey={`${pathname}:${searchKey}`}
+      // Sticky sub-chrome on Bid positions itself from scroll events, so a height change re-runs it.
+      onHeightChange={dispatchScroll}
+      containerClassName={cn(
+        "mx-auto max-w-[var(--container-max,1440px)]",
+        MARKETING_PAGE_GUTTER_X,
+      )}
+      // The main row: the slim 56px bar up to 1023px, 72px on a desktop.
+      rowClassName="flex h-14 items-center lg:h-[72px]"
+      // 36px, from 1024px. About us, Contact us and FAQ sit at its right.
+      topBar={() => familyBar}
+      belowContainer={() => (
+        <>
+          {/* Edge to edge under the bar, outside the page gutter. */}
+          <BidAttentionPrompt placement="strip" />
+          {marketingPageTitle ? (
+            <div
+              className={cn("mx-auto max-w-[var(--container-max,1440px)]", MARKETING_PAGE_GUTTER_X)}
+            >
+              <div className="site-header-page-title border-t border-nav-border px-2 pb-2 pt-1 lg:hidden">
+                <p className="truncate text-center font-headline text-sm font-semibold text-on-surface">
+                  {marketingPageTitle}
+                </p>
+              </div>
             </div>
-          </div>
-        ) : null}
-
+          ) : null}
+        </>
+      )}
+      drawer={({ menuOpen, setMenuOpen }) => (
         <BidPhoneMenuMount
           open={menuOpen}
           onOpenChange={setMenuOpen}
@@ -194,8 +128,55 @@ function SiteHeaderShell({
           familyLinks={familyLinks}
           returnFocusRef={menuButtonRef}
         />
-      </header>
-    </>
+      )}
+    >
+      {({ headerTone, menuOpen, setMenuOpen, setMegaOpen }) => (
+        <HeaderMegaNav
+          sections={nav}
+          pathname={pathname}
+          searchParams={searchParams}
+          onOpenChange={setMegaOpen}
+          headerTone={headerTone}
+          logo={lockup}
+          trailing={
+            // One provider for the phone account button and the account menu, so the
+            // "needs you" numbers are read once when either list opens.
+            <AccountNeedsYouProvider enabled={user !== null}>
+              <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2 lg:gap-3">
+                {/* From 640px the attention prompt is a chip in the row; below it is the
+                  strip under the bar. */}
+                <BidAttentionPrompt placement="bar" />
+                <BidPhoneAccount />
+                <MarketingTopBarSlots
+                  searchField={
+                    <HeaderSearchTrigger tone={headerTone} layout="pill" fullBarFrom="xl" />
+                  }
+                  searchIcon={
+                    <HeaderSearchTrigger tone={headerTone} layout="icon" fullBarFrom="xl" />
+                  }
+                  productAction={
+                    <div className="hidden lg:flex">
+                      <ThemeToggle headerTone={headerTone} />
+                    </div>
+                  }
+                  account={
+                    <BidHeaderAccount headerTone={headerTone} laxProductLinks={laxProductLinks} />
+                  }
+                  menuButton={
+                    <MobileMenuIconButton
+                      ref={menuButtonRef}
+                      menuOpen={menuOpen}
+                      headerTone={headerTone}
+                      onToggle={() => setMenuOpen((o) => !o)}
+                    />
+                  }
+                />
+              </div>
+            </AccountNeedsYouProvider>
+          }
+        />
+      )}
+    </MarketingHeader>
   );
 }
 
