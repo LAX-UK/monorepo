@@ -8,9 +8,7 @@ import type { WizardDraftPayload } from "@/components/admin/admin-form-wizard/wi
 import { CatalogPublishReadiness } from "@/components/admin/catalog/catalog-publish-readiness";
 import { FormDirtyGuard } from "@/components/admin/form-dirty-guard";
 import { staffFormSummaryErrors } from "@/components/admin/forms/staff-form-fields";
-import { StaleEditNotice } from "@/components/admin/stale-edit-notice";
 import { useGuardedNavigation } from "@/components/admin/use-guarded-navigation";
-import { useStaleEdit } from "@/components/admin/use-stale-edit";
 import { CATALOG_FORM_IDS } from "@/lib/admin/catalog-form-ids";
 import { saleDetailReadinessDismissKey } from "@/lib/admin/compute-sale-detail-readiness";
 import type { ConnectRequiredByLotId } from "@/lib/admin/connect-readiness-shared";
@@ -47,6 +45,7 @@ import { SaleDocumentsStep } from "./steps/documents-step";
 import { SaleIdentityStep } from "./steps/identity-step";
 import { SaleSetupReviewStep } from "./steps/review-step";
 import { SaleScheduleStep } from "./steps/schedule-step";
+import { SaleSetupStaleNotice, useSaleSetupStaleEdit } from "./use-sale-setup-stale-edit";
 import { SALE_SETUP_STEP_FIELD_GROUPS } from "./use-sale-setup-steps";
 import { useSaleSetupSubmit } from "./use-sale-setup-submit";
 import { useSaleSetupWizardView } from "./use-sale-setup-wizard-view";
@@ -158,12 +157,7 @@ export function SaleSetupWizard({
     if (firstInvalidStep >= 0) wizardGoToRef.current(firstInvalidStep);
   }, [form]);
 
-  const staleEdit = useStaleEdit(
-    sale?.updatedAt ? new Date(sale.updatedAt).toISOString() : undefined,
-    // The person's edited fields keep what they typed; the rest take the reloaded record.
-    () => form.reset(baselineRef.current, { keepDirtyValues: true }),
-    { defaults: defaultValues, current: () => form.getValues() },
-  );
+  const staleEdit = useSaleSetupStaleEdit(sale, form, defaultValues, baselineRef);
 
   const { persistSale, handlePublish: runPublish } = useSaleSetupSubmit({
     form,
@@ -360,13 +354,7 @@ export function SaleSetupWizard({
           errors={staffFormSummaryErrors(form.formState.errors, SALE_FORM_ID, SUMMARY_ORDER)}
           focusKey={failedAttempts}
         />
-        {staleEdit.stale ? (
-          <StaleEditNotice
-            record="sale"
-            currentUpdatedAt={staleEdit.stale.currentUpdatedAt}
-            onReload={staleEdit.reload}
-          />
-        ) : null}
+        <SaleSetupStaleNotice staleEdit={staleEdit} />
         {form.formState.errors.root?.message ? (
           <Notice tone="danger" alert title="The sale was not saved">
             {form.formState.errors.root.message}
