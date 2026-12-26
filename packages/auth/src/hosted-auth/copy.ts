@@ -11,6 +11,8 @@ export const HOSTED_COPY = {
   /** The one-account promise, as lax account words it. */
   oneAccountTitle: "One account for all of lax",
   oneAccountLead: "Sign in once to manage your details, security and works across",
+  /** The same promise when this deployment offers one product: nothing to be "across". */
+  oneAccountLeadSingle: "Sign in to manage your details, security and works on",
   /** The product names the promise lists, each set in plain text. */
   oneAccountProducts: { bid: "lax bid", shop: "lax shop", art: "lax art" },
   /** Quiet line under the heading when the person came from a product: "to continue to lax bid". */

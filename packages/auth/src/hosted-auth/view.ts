@@ -1,4 +1,4 @@
-import type { HostedBrandProfile } from "./brand.js";
+import type { HostedBrandProfile, HostedNamedProduct } from "./brand.js";
 import { selectHostedBrand } from "./brand.js";
 import { HOSTED_COPY } from "./copy.js";
 import type { HostedAuthFlow } from "./flow-context.js";
@@ -20,6 +20,11 @@ export type HostedAuthCapabilities = {
   passkeysEnabled?: boolean;
   emailFirst: boolean;
   requireEmailVerification: boolean;
+  /**
+   * The products this deployment offers, which the one-account promise names. Unset: all of
+   * them. lax bid is always offered.
+   */
+  offeredProducts?: readonly HostedNamedProduct[];
 };
 
 export type HostedAuthPageConfig = {
