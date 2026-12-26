@@ -129,13 +129,15 @@ async function saveSaleEdit(
     return deps.transactionRunner.runInTransaction(async (tx) => {
       const repos = txRepos(deps, tx);
       // Sale row lock first, as attach takes it: the lots checked are the ones committed now.
-      if (modeSwitch) await repos.sale.findByIdForUpdate(before.id);
+      // The row is locked for every edit, so the diff below is against what is committed now: a
+      // change landed between the read and the lock is not attributed to this actor.
+      const locked = (await repos.sale.findByIdForUpdate(before.id)) ?? before;
       await assertModeSwitchAllowed(modeSwitch, repos.lot);
       await syncDraftLots?.(repos.lot);
       const updated = await write(repos.sale);
-      const event = rescheduleEvent(actorUserId, before, updated);
+      const event = rescheduleEvent(actorUserId, locked, updated);
       if (event && sink) await sink.withTx(tx).publish(event);
-      const edit = staffEditEvent(actorUserId, before, updated);
+      const edit = staffEditEvent(actorUserId, locked, updated);
       if (edit && sink) await sink.withTx(tx).publish(edit);
       return updated;
     });

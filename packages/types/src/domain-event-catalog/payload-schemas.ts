@@ -54,6 +54,7 @@ export const SALE_STAFF_EDIT_FIELDS = [
   "endTime",
   "previewStartTime",
   "buyerPremiumRate",
+  "buyerPremiumTiers",
   "venueId",
   "streamUrl",
   "heroPresentation",
@@ -62,10 +63,23 @@ export const SALE_STAFF_EDIT_FIELDS = [
 /** A recorded value: money and dates as strings, never a float. */
 const staffEditValueSchema = z.union([z.string().max(500), z.number(), z.boolean(), z.null()]);
 
+/** Fields whose recorded value is longer than a plain one, with the length they may reach. */
+export const STAFF_EDIT_LONG_VALUE_MAX: Readonly<Record<string, number>> = {
+  // The premium bands as one canonical JSON string.
+  buyerPremiumTiers: 2000,
+};
+
+function staffEditChangeSchema(field: string) {
+  const max = STAFF_EDIT_LONG_VALUE_MAX[field];
+  const value = max
+    ? z.union([z.string().max(max), z.number(), z.boolean(), z.null()])
+    : staffEditValueSchema;
+  return z.object({ from: value, to: value }).strict();
+}
+
 function staffEditChangesSchema(fields: readonly string[]) {
-  const change = z.object({ from: staffEditValueSchema, to: staffEditValueSchema }).strict();
-  const shape: Record<string, z.ZodOptional<typeof change>> = {};
-  for (const field of fields) shape[field] = change.optional();
+  const shape: Record<string, z.ZodOptional<ReturnType<typeof staffEditChangeSchema>>> = {};
+  for (const field of fields) shape[field] = staffEditChangeSchema(field).optional();
   return z
     .object({ changes: z.object(shape).strict() })
     .strict()
