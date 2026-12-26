@@ -528,6 +528,36 @@ describe.skipIf(!hasShopIntegrationDb)("staff review of a refund before the arti
     });
   });
 
+  describe("a second refund on a payout that was already paid", () => {
+    it("refuses artist parts above what the first review left, and accepts them at it", async () => {
+      const world = await createRefundWorld(db, "review-paid-second", { payoutStatus: "paid" });
+      // £60.00 of the £80.00 sale comes off the artist in the first review.
+      await refund(world, { amountPence: 6_000 });
+      await review(await shown(world, {}));
+      expect(await world.payout()).toMatchObject({ blockedReason: "clawback", refundedPence: 0 });
+
+      // A second refund, whose artist part would take the artist £10.00 past the sale price.
+      const second = await dashboardRefund(world, 3_000);
+      await expect(
+        review(await shown(world, { [second]: split(3_000) }, "Whole refund off the artist")),
+      ).rejects.toMatchObject({ code: SHOP_API_ERROR_CODES.VALIDATION });
+      expect(await world.adjustmentFor(second)).toMatchObject({ status: "to_review" });
+
+      const result = await review(
+        await shown(world, { [second]: split(2_000, 0, 1_000) }, "Up to what the sale leaves"),
+      );
+      expect(result).toMatchObject({ status: "paid", owedBack: true, netPence: ITEM_PENCE });
+      expect(await world.adjustmentFor(second)).toMatchObject({
+        status: "reviewed",
+        artistPence: 2_000,
+      });
+      const reviewed = (await world.adjustments())
+        .filter((row) => row.status === "reviewed")
+        .reduce((sum, row) => sum + (row.artistPence ?? 0), 0);
+      expect(reviewed).toBe(ITEM_PENCE);
+    });
+  });
+
   describe("permission and step-up, through the route", () => {
     async function buildApp(role: ShopStaffRole, authAgeSeconds = 0) {
       vi.mocked(verifyBearerToken).mockResolvedValue({

@@ -71,6 +71,21 @@ export function formatPounds(pence: number): string {
   return `£${(pence / 100).toFixed(2)}`;
 }
 
+/**
+ * What can still come off the artist: the sale price less deductions and every artist part
+ * already taken. A paid payout's `refundedPence` stays at the figure it was paid at, so the
+ * artist parts reviewed since count too: the larger of the two is what is already taken.
+ */
+export function artistRoomPence(
+  payout: Pick<
+    ReviewablePayout,
+    "grossPence" | "deductionsPence" | "refundedPence" | "reviewedArtistPence"
+  >,
+): number {
+  const taken = Math.max(payout.refundedPence, payout.reviewedArtistPence);
+  return Math.max(0, payout.grossPence - payout.deductionsPence - taken);
+}
+
 function refuse(kind: ReviewRefusalKind, message: string): RefundReviewPlan {
   return { ok: false, kind, message };
 }
@@ -131,7 +146,7 @@ export function planRefundReview(
     });
   }
 
-  const roomPence = Math.max(0, payout.grossPence - payout.deductionsPence - payout.refundedPence);
+  const roomPence = artistRoomPence(payout);
   if (totals.artistPence > roomPence) {
     return refuse("invalid", refundReviewItemPartMessage(formatPounds(roomPence)));
   }

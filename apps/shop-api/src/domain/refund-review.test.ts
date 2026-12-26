@@ -271,6 +271,42 @@ describe("planRefundReview", () => {
       expect(plan).toMatchObject({ ok: true, owedBackPence: 3_500 });
     });
 
+    it("counts artist parts reviewed since the payment towards what is left to take", () => {
+      const second = itemRefund({
+        adjustmentId: ADJ_2,
+        sharePence: 30_000,
+        defaultSplit: null,
+      });
+      const review = (artistPence: number) =>
+        planRefundReview(paid({ reviewedArtistPence: 30_000 }), [second], {
+          payoutVersion: 3,
+          adjustments: [
+            send(
+              { artistPence, deliveryPence: 0, goodwillPence: 30_000 - artistPence },
+              { adjustmentId: ADJ_2 },
+            ),
+          ],
+          note: "Agreed with finance",
+        });
+      expect(review(30_000)).toMatchObject({ ok: false, kind: "invalid" });
+      expect(review(10_001)).toMatchObject({ ok: false, kind: "invalid" });
+      expect(review(10_000)).toMatchObject({ ok: true, owedBackPence: 40_000 });
+    });
+
+    it("keeps what the net already reflects from being counted twice", () => {
+      // Reviewed before the payment: in the paid net and in the reviewed total alike.
+      const plan = planRefundReview(
+        paid({ refundedPence: 5_000, reviewedArtistPence: 5_000 }),
+        [itemRefund({ sharePence: 35_000, defaultSplit: null })],
+        {
+          payoutVersion: 3,
+          adjustments: [send({ artistPence: 35_000, deliveryPence: 0, goodwillPence: 0 })],
+          note: "Full remainder",
+        },
+      );
+      expect(plan).toMatchObject({ ok: true, owedBackPence: 35_000 });
+    });
+
     it("never cancels the payout, even when the whole sale price is refunded", () => {
       const open = itemRefund({
         sharePence: 40_000,
