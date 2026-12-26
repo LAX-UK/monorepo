@@ -678,3 +678,63 @@ describe("payouts with a refund to review", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("viewing a reviewed refund", () => {
+  const LEE = "9f000000-1111-4222-8333-444455556666";
+  const reviewedPage: AdminPayoutList = {
+    items: [row({ payoutId: LEE, ownerDisplayName: "Lee Park", refundedPence: 6_000, holds: [] })],
+    nextCursor: null,
+    counts: {},
+  };
+  const reviewed = () =>
+    review({
+      payoutId: LEE,
+      holds: [],
+      adjustments: [
+        adjustment({
+          status: "reviewed",
+          split: { artistPence: 4_000, deliveryPence: 0, goodwillPence: 2_000 },
+          reviewedByName: "R. Patel",
+          reviewedAt: "2026-12-15T09:00:00.000Z",
+          note: "Artist agreed to share the cost",
+        }),
+      ],
+    });
+
+  it.each([true, false])(
+    "opens the read-only dialog from the refund's row (can mark paid: %s) and gives focus back",
+    async (canMarkPaid) => {
+      loadPayoutRefundReview.mockResolvedValue({ status: "ok", data: reviewed() });
+      renderList(canMarkPaid, { payout: LEE }, reviewedPage);
+      const panel = await screen.findByRole("dialog", { name: /Payout to Lee Park/ });
+      const viewReview = await within(panel).findByRole("button", {
+        name: "View review of £60.00 refund",
+      });
+      viewReview.focus();
+      fireEvent.click(viewReview);
+      const dialog = await screen.findByRole("dialog", {
+        name: "Review refund and release payout",
+      });
+      await within(dialog).findByText("Mira Hale");
+      expect(within(dialog).getByText("£40.00")).toBeInTheDocument();
+      expect(within(dialog).getByText("£20.00")).toBeInTheDocument();
+      expect(within(dialog).getByText("Reviewed by R. Patel, Tue 15 Dec")).toBeInTheDocument();
+      expect(within(dialog).getByText("Artist agreed to share the cost")).toBeInTheDocument();
+      expect(within(dialog).queryByRole("button", { name: /Confirm/ })).not.toBeInTheDocument();
+      expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+      await waitFor(() => expect(viewReview).toHaveFocus());
+    },
+  );
+
+  it("offers no View review on a refund still to review", async () => {
+    loadPayoutRefundReview.mockResolvedValue({
+      status: "ok",
+      data: review({ payoutId: LEE }),
+    });
+    renderList(true, { payout: LEE }, reviewedPage);
+    const panel = await screen.findByRole("dialog", { name: /Payout to Lee Park/ });
+    await within(panel).findByText("Needs review");
+    expect(within(panel).queryByRole("button", { name: /View review/ })).not.toBeInTheDocument();
+  });
+});

@@ -109,6 +109,9 @@ export function PayoutList({
   // The order page's "Review refund" link opens the payout with the dialog (`?review=1`).
   const reviewFromLink = useSearchParams().get("review") === "1" ? list.panel.openId : null;
   const [reviewingId, setReviewingId] = useState<string | null>(null);
+  // A reviewed refund's "View review": the read-only dialog, and the button to give focus back to.
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const viewTrigger = useRef<HTMLElement | null>(null);
   const openedFromLink = useRef<string | null>(null);
   // The dialog opens a moment after the panel, so it stacks on top of it: two modals opened in
   // the same render leave the later one behind the first one's focus trap.
@@ -464,7 +467,14 @@ export function PayoutList({
         }
       >
         {showRefunds ? (
-          <PayoutRefundsSection loaded={refunds.loaded} onRetry={refunds.retry} />
+          <PayoutRefundsSection
+            loaded={refunds.loaded}
+            onRetry={refunds.retry}
+            onViewReview={(trigger) => {
+              viewTrigger.current = trigger;
+              setViewingId(opened?.payoutId ?? null);
+            }}
+          />
         ) : null}
       </DetailPanel>
 
@@ -484,6 +494,22 @@ export function PayoutList({
               url.searchParams.delete("review");
               window.history.replaceState(null, "", `${url.pathname}${url.search}`);
             }
+          }}
+        />
+      ) : null}
+
+      {viewingId ? (
+        <RefundReviewDialog
+          payoutId={viewingId}
+          open
+          readOnly
+          canReview={false}
+          onOpenChange={(open) => {
+            if (open) return;
+            setViewingId(null);
+            // The dialog was opened from a button inside the panel: focus goes back to it.
+            const trigger = viewTrigger.current;
+            requestAnimationFrame(() => trigger?.focus());
           }}
         />
       ) : null}

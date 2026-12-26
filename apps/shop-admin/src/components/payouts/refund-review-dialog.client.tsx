@@ -29,6 +29,7 @@ import {
   parseSavedReview,
   refundHeading,
   refundStatusLabel,
+  refundsReviewed,
   refundsToReview,
   restoreReview,
   reviewDraftKey,
@@ -94,6 +95,7 @@ export function RefundReviewDialog({
   onOpenChange,
   onReviewed,
   canReview,
+  readOnly = false,
 }: {
   payoutId: string;
   open: boolean;
@@ -101,6 +103,8 @@ export function RefundReviewDialog({
   /** The review was saved: whatever shows this payout's refunds reads them again. */
   onReviewed?: () => void;
   canReview: boolean;
+  /** Opened from a reviewed refund: the confirmed split, who reviewed it, when and why. Nothing to edit. */
+  readOnly?: boolean;
 }) {
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
   const [draft, setDraft] = useState<ReviewDraft>({ splits: {}, note: "" });
@@ -124,9 +128,11 @@ export function RefundReviewDialog({
   // Read once: a kept review comes back for this payout only, and only the first time it opens.
   const kept = useRef<SavedReview | null | undefined>(undefined);
   const forgetKept = useCallback(() => {
+    // Looking at a reviewed refund never touches a review kept for the payout.
+    if (readOnly) return;
     kept.current = null;
     takeStepUpDraft(reviewDraftKey(payoutId));
-  }, [payoutId]);
+  }, [payoutId, readOnly]);
 
   /**
    * Reads the payout. After a conflict `keep` holds what was on screen: the figures refresh in
@@ -135,7 +141,7 @@ export function RefundReviewDialog({
   const load = useCallback(
     async (keep?: { review: AdminPayoutRefundReview; draft: ReviewDraft }) => {
       if (!keep) setLoaded({ status: "loading" });
-      if (!keep && kept.current === undefined) {
+      if (!readOnly && !keep && kept.current === undefined) {
         kept.current = parseSavedReview(takeStepUpDraft(reviewDraftKey(payoutId)));
       }
       let result: Awaited<ReturnType<typeof loadPayoutRefundReview>>;
@@ -151,7 +157,8 @@ export function RefundReviewDialog({
       setLoaded({ status: "ready", review: result.data });
       // Back from signing in again: the typed split returns when the figures are the ones it was
       // typed against; when they moved, what still applies stays and the notice says so.
-      const restored = keep ? null : restoreReview(kept.current ?? null, payoutId, result.data);
+      const restored =
+        keep || readOnly ? null : restoreReview(kept.current ?? null, payoutId, result.data);
       if (restored?.changed) setChanged(true);
       setDraft(
         restored
@@ -162,7 +169,7 @@ export function RefundReviewDialog({
       );
       setFailedSubmits(0);
     },
-    [payoutId],
+    [payoutId, readOnly],
   );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` is the retry press.
@@ -171,7 +178,7 @@ export function RefundReviewDialog({
   }, [open, load, attempt]);
 
   const review = loaded.status === "ready" ? loaded.review : null;
-  const mode = review ? reviewMode(review, { canReview }) : null;
+  const mode = review ? (readOnly ? "reviewed" : reviewMode(review, { canReview })) : null;
   const errors = review ? validateReview(review, draft) : null;
   const attempted = failedSubmits > 0;
   const shown = attempted && errors ? errors : { split: {}, item: {}, note: null };
@@ -340,6 +347,7 @@ export function RefundReviewDialog({
 
   // Looking only: a role that may not review, a payout already reviewed, or nothing to review.
   if (mode !== "review") {
+    const shownRefunds = readOnly ? refundsReviewed(review) : review.adjustments;
     return (
       <>
         <StaffDialog
@@ -357,10 +365,10 @@ export function RefundReviewDialog({
             {changed ? <ChangedNotice /> : null}
             {mode === "view_only" ? <Notice tone="info" title={REVIEW_PERMISSION_REFUSED} /> : null}
             {facts}
-            {review.adjustments.length === 0 ? (
+            {shownRefunds.length === 0 ? (
               <Notice tone="info" title="No refunds on this payout" />
             ) : (
-              review.adjustments.map((adjustment) => (
+              shownRefunds.map((adjustment) => (
                 <ReadOnlyRefund key={adjustment.adjustmentId} adjustment={adjustment} />
               ))
             )}

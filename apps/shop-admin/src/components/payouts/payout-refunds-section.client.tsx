@@ -7,7 +7,14 @@ import {
   refundStatusLabel,
 } from "@/server/domain/payout-refund-review.vm";
 import type { AdminPayoutRefundReview } from "@auction/shop-contracts";
-import { Notice, PanelSection, Skeleton, StaffButton, StatusBadge } from "@auction/staff-ui";
+import {
+  Notice,
+  PanelSection,
+  Skeleton,
+  StaffButton,
+  StatusBadge,
+  formatStaffMoney,
+} from "@auction/staff-ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type Loaded =
@@ -64,9 +71,12 @@ export function usePayoutRefunds(payoutId: string | null, enabled: boolean) {
 export function PayoutRefundsSection({
   loaded,
   onRetry,
+  onViewReview,
 }: {
   loaded: Loaded;
   onRetry: () => void;
+  /** A reviewed refund's "View review" was pressed; `trigger` is the button, for focus on close. */
+  onViewReview?: (trigger: HTMLElement) => void;
 }) {
   return (
     <PanelSection title="Refunds on this order">
@@ -98,7 +108,20 @@ export function PayoutRefundsSection({
                 className="flex items-baseline justify-between gap-3 text-staff-sm text-staff-fg"
               >
                 <span className="min-w-0 break-words">{refundListLine(adjustment)}</span>
-                <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+                <span className="flex shrink-0 items-baseline gap-2">
+                  {onViewReview &&
+                  (adjustment.status === "reviewed" || adjustment.status === "applied") ? (
+                    <StaffButton
+                      variant="link"
+                      size="sm"
+                      aria-label={`View review of ${formatStaffMoney(adjustment.refundPence)} refund`}
+                      onClick={(event) => onViewReview(event.currentTarget)}
+                    >
+                      View review
+                    </StaffButton>
+                  ) : null}
+                  <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+                </span>
               </li>
             );
           })}

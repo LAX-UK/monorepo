@@ -33,7 +33,8 @@ Payouts list and panel
 - `panel-failed-refund`: a payout waiting for delivery with a failed refund.
 - `panel-paid-to-review`: a payout already paid with a refund to review: the net it was paid at
   (never provisional), Refunded (to review) and what the artist would owe back.
-- `panel-owed-back`: a paid payout after a review took £60.00 off the artist.
+- `panel-owed-back`: a paid payout after a review took £60.00 off the artist; the reviewed refund's
+  row has View review, which opens `dialog-already-reviewed`.
 
 Review dialog (section 9.4)
 
