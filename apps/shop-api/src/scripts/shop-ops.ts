@@ -7,6 +7,7 @@ import type {
 import { checkSeparateApprover, rolesHaveCapability } from "@auction/shop-domain";
 import { createShopApiContainer } from "../container.js";
 import { loadShopApiEnv } from "../env.js";
+import { runRefundReviewBackfill } from "../infrastructure/refund-review-backfill.js";
 import { parseRefundRequestFlags } from "./shop-ops-refund-flags.js";
 
 function readArg(flag: string): string | undefined {
@@ -34,6 +35,7 @@ Groups:
   production create-task --order-line-id <uuid> --edition-id <uuid> --idempotency-key <key>
   refund request --order-id <uuid> --amount-pence <n> [--order-line-id <uuid>] [--purpose delivery] [--refund-reason <reason>] --idempotency-key <key> --confirm
   payout mark-paid --payout-id <uuid> --paid-reference <ref> --idempotency-key <key> --confirm [--approved-by <ops:email>]
+  payout backfill-refund-review [--dry-run | --apply]   (dry run unless --apply; prints counts only)
   backfill phase2 --dry-run
   staff grant --subject <id> --role <role>
 `);
@@ -181,6 +183,20 @@ try {
         2,
       ),
     );
+  } else if (group === "payout" && action === "backfill-refund-review") {
+    const apply = hasFlag("--apply");
+    if (apply && hasFlag("--dry-run")) {
+      throw new Error("payout backfill-refund-review takes --dry-run or --apply, not both");
+    }
+    if (apply) {
+      await assertFinanceCliEnabled();
+      await assertOperatorCapability(operator, "payout.mark_paid");
+    }
+    const result = await runRefundReviewBackfill(container.db, {
+      apply,
+      operatorSubjectId: operator,
+    });
+    console.log(JSON.stringify({ ...result, operator, reason, host: hostIdentity() }, null, 2));
   } else if (group === "payout" && action === "mark-paid") {
     await assertFinanceCliEnabled();
     if (!hasFlag("--confirm")) {
