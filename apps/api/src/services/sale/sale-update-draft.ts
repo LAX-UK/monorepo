@@ -8,7 +8,7 @@ import type {
   StaffRoles,
   UserRole,
 } from "@auction/types";
-import { isClosedLotStatus } from "@auction/types";
+import { SALE_STAFF_EDIT_FIELDS, isClosedLotStatus } from "@auction/types";
 import {
   HERO_VIDEO_URL_REQUIRED,
   SALE_TIME_ZONE_LOCKED_MESSAGE,
@@ -25,6 +25,7 @@ import { canManageCatalogue } from "../../lib/catalogue-auth.js";
 import { type AuthzError, LotError, missingCatalogueCapabilityError } from "../../lib/errors.js";
 import { lotTimingViolationForSale } from "../../lib/lot-sale-timing.js";
 import { enrichPressCoverageWithOpenGraphImages } from "../../lib/press-coverage-enrichment.js";
+import { diffStaffEditFields } from "../../lib/staff-edit-changes.js";
 import { isStaleEdit, staleEditError } from "../../lib/stale-edit.js";
 import { assertTimeZoneChangeableOnAtg } from "../sale-channel-guards.js";
 import { publishSaleEvent, txRepos } from "./sale-mutation-context.js";
@@ -75,6 +76,20 @@ function rescheduleEvent(
   };
 }
 
+/** The `sale.updated_by_staff` event for an edit, or null when no recorded field changed. */
+function staffEditEvent(actorUserId: string | undefined, before: Sale, after: Sale) {
+  if (!actorUserId) return null;
+  const changes = diffStaffEditFields(before, after, SALE_STAFF_EDIT_FIELDS);
+  if (!changes) return null;
+  return {
+    aggregateType: "sale",
+    aggregateId: after.id,
+    eventType: "sale.updated_by_staff",
+    payload: { changes },
+    actorUserId,
+  };
+}
+
 type SaleModeSwitch = { saleId: string; to: SaleDeliveryMode };
 
 /** Throws a `LotError` when the lots of the sale cannot go into the mode it is being switched to. */
@@ -120,6 +135,8 @@ async function saveSaleEdit(
       const updated = await write(repos.sale);
       const event = rescheduleEvent(actorUserId, before, updated);
       if (event && sink) await sink.withTx(tx).publish(event);
+      const edit = staffEditEvent(actorUserId, before, updated);
+      if (edit && sink) await sink.withTx(tx).publish(edit);
       return updated;
     });
   }
@@ -128,6 +145,8 @@ async function saveSaleEdit(
   const updated = await write(deps.saleRepo);
   const event = rescheduleEvent(actorUserId, before, updated);
   if (event && deps.domainEventSink) await deps.domainEventSink.publish(event);
+  const edit = staffEditEvent(actorUserId, before, updated);
+  if (edit && deps.domainEventSink) await deps.domainEventSink.publish(edit);
   return updated;
 }
 
@@ -243,6 +262,9 @@ export async function updateDraftSale(
       if (e instanceof LotError) return err(e);
       throw e;
     }
+    // No transaction on this path, so the record follows the update.
+    const edit = staffEditEvent(actorUserId, sale, updated);
+    if (edit) await deps.domainEventSink?.publish(edit);
     if (patch.coverImages !== undefined) {
       await deps.imageCleanup?.enqueueRemovedMany(sale.coverImages, patch.coverImages);
     }

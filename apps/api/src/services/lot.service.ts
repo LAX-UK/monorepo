@@ -47,7 +47,7 @@ import {
 } from "./lot/lot-public-api.js";
 import { archiveEndedSummary, countMatching, getById, list } from "./lot/lot-read.js";
 import type { ListBidsForPublicApiResult, LotServiceDeps } from "./lot/lot-types.js";
-import { updateLot, updateLotMarketingDetails } from "./lot/lot-update.js";
+import { type UpdateLotOptions, updateLot, updateLotMarketingDetails } from "./lot/lot-update.js";
 import {
   approveWithdrawalRequest,
   declineWithdrawalRequest,
@@ -175,7 +175,7 @@ export class LotService implements ILotService {
     lotId: string,
     input: Partial<CreateLotInput>,
     userStaffRoles?: StaffRoles | undefined,
-    options?: { expectedUpdatedAt?: Date | undefined },
+    options?: UpdateLotOptions,
   ): Promise<Result<Lot, LotError | AuthzError>> {
     return updateLot(this.deps, userRole, lotId, input, userStaffRoles, options);
   }
@@ -185,8 +185,16 @@ export class LotService implements ILotService {
     lotId: string,
     patch: UpdateLotMarketingDetailsInput,
     userStaffRoles?: StaffRoles | undefined,
+    actorUserId?: string | undefined,
   ): Promise<Result<Lot, LotError | AuthzError>> {
-    return updateLotMarketingDetails(this.deps, userRole, lotId, patch, userStaffRoles);
+    return updateLotMarketingDetails(
+      this.deps,
+      userRole,
+      lotId,
+      patch,
+      userStaffRoles,
+      actorUserId,
+    );
   }
 
   getById(id: string): Promise<Lot | null> {

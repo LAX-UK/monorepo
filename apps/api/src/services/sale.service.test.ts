@@ -2072,7 +2072,7 @@ describe("SaleService venue assignment", () => {
       const result = await svc.updateDraft(
         "staff",
         sale.id,
-        { startTime: sale.startTime, title: "Renamed" },
+        { startTime: sale.startTime, description: "Renamed" },
         ["administrator"],
         "staff-1",
       );
@@ -2159,7 +2159,7 @@ describe("SaleService venue assignment", () => {
       const result = await svc.updateDraft(
         "staff",
         sale.id,
-        { isTest: true, title: "Renamed" },
+        { isTest: true, description: "Renamed" },
         ["administrator"],
         "staff-1",
       );

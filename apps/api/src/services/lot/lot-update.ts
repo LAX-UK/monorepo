@@ -1,7 +1,7 @@
 import type { Database } from "@auction/db";
 import type { ISaleRepository, TransactionRepos } from "@auction/persistence/interfaces";
 import type { CreateLotInput, Lot, StaffRoles } from "@auction/types";
-import { normalizeUserRoleOrClient } from "@auction/types";
+import { LOT_STAFF_EDIT_FIELDS, normalizeUserRoleOrClient } from "@auction/types";
 import type { UpdateLotMarketingDetailsInput } from "@auction/validators";
 import {
   STALE_EDIT_CODE,
@@ -11,6 +11,7 @@ import {
 import { type Result, err, ok } from "neverthrow";
 import { canManageCatalogue } from "../../lib/catalogue-auth.js";
 import { type AuthzError, LotError, missingCatalogueCapabilityError } from "../../lib/errors.js";
+import { diffStaffEditFields } from "../../lib/staff-edit-changes.js";
 import { isStaleEdit, staleEditError } from "../../lib/stale-edit.js";
 import { assertLotMovableOnAtg } from "../sale-channel-guards.js";
 import { type LotPriceFields, assertPricesWithinCeiling } from "./lot-ceiling-guard.js";
@@ -35,7 +36,23 @@ export type UpdateLotOptions = {
   // future live-lot guard needs a content-only token (one those writes do not move).
   /** The lot's `updatedAt` as the form loaded it: the edit lands only while it still is. */
   expectedUpdatedAt?: Date | undefined;
+  /** The staff member saving the edit; with it, what changed is recorded as `lot.updated_by_staff`. */
+  actorUserId?: string | undefined;
 };
+
+/** The `lot.updated_by_staff` event for an edit, or null when no recorded field changed. */
+function lotEditEvent(actorUserId: string | undefined, before: Lot, after: Lot) {
+  if (!actorUserId) return null;
+  const changes = diffStaffEditFields(before, after, LOT_STAFF_EDIT_FIELDS);
+  if (!changes) return null;
+  return {
+    aggregateType: "lot",
+    aggregateId: after.id,
+    eventType: "lot.updated_by_staff",
+    payload: { changes },
+    actorUserId,
+  };
+}
 
 export async function updateLot(
   deps: LotServiceDeps,
@@ -115,7 +132,14 @@ export async function updateLot(
   }
   let updated: Lot;
   try {
-    updated = await saveValidatedEdit(deps, a, patch, input, expectedUpdatedAt);
+    updated = await saveValidatedEdit(
+      deps,
+      a,
+      patch,
+      input,
+      expectedUpdatedAt,
+      options?.actorUserId,
+    );
   } catch (error) {
     if (isLotStatusChanged(error)) {
       return explainLostEdit(deps, lotId, input, expectedUpdatedAt);
@@ -193,6 +217,7 @@ async function saveValidatedEdit(
   patch: Partial<CreateLotInput>,
   input: Partial<CreateLotInput>,
   expectedUpdatedAt?: Date | undefined,
+  actorUserId?: string | undefined,
 ): Promise<Lot> {
   const guard = {
     onlyIfStatus: before.status,
@@ -238,11 +263,17 @@ async function saveValidatedEdit(
         : patch;
       const row = await repos.lot.update(before.id, finalPatch, guard);
       if (saleChanged) await recordSaleChange(tx, row);
+      // Same transaction as the update: the record exists exactly when the edit does.
+      const event = lotEditEvent(actorUserId, before, row);
+      if (event && deps.domainEventSink) await deps.domainEventSink.withTx(tx).publish(event);
       return row;
     });
   }
   const row = await deps.lotRepo.update(before.id, patch, guard);
   if (saleChanged) await recordLifecycle(deps, (tx) => recordSaleChange(tx, row));
+  // No transaction here (unit wiring): the event follows the update.
+  const event = lotEditEvent(actorUserId, before, row);
+  if (event && deps.domainEventSink) await deps.domainEventSink.publish(event);
   return row;
 }
 
@@ -302,6 +333,7 @@ export async function updateLotMarketingDetails(
   lotId: string,
   patch: UpdateLotMarketingDetailsInput,
   userStaffRoles?: StaffRoles | undefined,
+  actorUserId?: string | undefined,
 ): Promise<Result<Lot, LotError | AuthzError>> {
   const role = normalizeUserRoleOrClient(userRole);
   const staff = userStaffRoles;
@@ -336,11 +368,33 @@ export async function updateLotMarketingDetails(
       eventType: "lot.estimate_changed",
       payload: { saleId: updated.saleId ?? null },
     });
+    const changes = diffStaffEditFields(
+      estimateFields(a.marketingDetails?.estimate),
+      estimateFields(updated.marketingDetails?.estimate),
+      ["estimateLow", "estimateHigh", "estimateCurrency"],
+    );
+    if (actorUserId && changes) {
+      await deps.domainEventSink?.publish({
+        aggregateType: "lot",
+        aggregateId: lotId,
+        eventType: "lot.updated_by_staff",
+        payload: { changes },
+        actorUserId,
+      });
+    }
   }
   return ok(updated);
 }
 
 type EstimateLike = { low?: string; high?: string; currency?: string } | null | undefined;
+
+function estimateFields(estimate: EstimateLike) {
+  return {
+    estimateLow: estimate?.low ?? null,
+    estimateHigh: estimate?.high ?? null,
+    estimateCurrency: estimate?.currency ?? null,
+  };
+}
 
 function sameEstimate(a: EstimateLike, b: EstimateLike): boolean {
   if (!a || !b) return !a && !b;

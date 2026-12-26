@@ -125,6 +125,7 @@ export class CatalogLotLifecycleHttpApplicationService
   }
 
   async update(input: {
+    userId?: string | undefined;
     role: UserRole;
     lotId: string;
     body: Partial<CreateLotInput>;
@@ -132,16 +133,16 @@ export class CatalogLotLifecycleHttpApplicationService
     expectedUpdatedAt?: Date | undefined;
   }): Promise<CatalogRouteOutcome<PresentedLot>> {
     const staff = input.staffRoles;
-    const result = input.expectedUpdatedAt
-      ? await this.lotService.update(input.role, input.lotId, input.body, staff, {
-          expectedUpdatedAt: input.expectedUpdatedAt,
-        })
-      : await this.lotService.update(input.role, input.lotId, input.body, staff);
+    const result = await this.lotService.update(input.role, input.lotId, input.body, staff, {
+      ...(input.expectedUpdatedAt ? { expectedUpdatedAt: input.expectedUpdatedAt } : {}),
+      ...(input.userId ? { actorUserId: input.userId } : {}),
+    });
     if (result.isErr()) return catalogRouteFromResult(result);
     return { kind: "ok", data: await this.present(result.value) };
   }
 
   async updateMarketingDetails(input: {
+    userId?: string | undefined;
     role: UserRole;
     lotId: string;
     body: Record<string, unknown>;
@@ -153,6 +154,7 @@ export class CatalogLotLifecycleHttpApplicationService
       input.lotId,
       input.body as Parameters<ILotService["updateMarketingDetails"]>[2],
       staff,
+      input.userId,
     );
     if (result.isErr()) return catalogRouteFromResult(result);
     return { kind: "ok", data: await this.present(result.value) };
