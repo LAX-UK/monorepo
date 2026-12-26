@@ -186,6 +186,7 @@ export class LotService implements ILotService {
     patch: UpdateLotMarketingDetailsInput,
     userStaffRoles?: StaffRoles | undefined,
     actorUserId?: string | undefined,
+    expectedUpdatedAt?: Date | undefined,
   ): Promise<Result<Lot, LotError | AuthzError>> {
     return updateLotMarketingDetails(
       this.deps,
@@ -194,6 +195,7 @@ export class LotService implements ILotService {
       patch,
       userStaffRoles,
       actorUserId,
+      expectedUpdatedAt,
     );
   }
 

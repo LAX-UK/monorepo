@@ -57,4 +57,56 @@ describe("useLotImagesSave", () => {
       expect(result.current.lastResult).toBe("partial");
     });
   });
+
+  describe("saving over a change someone else made", () => {
+    const token = "2026-12-01T10:00:00.000Z";
+
+    it("sends the loaded version with the photos", async () => {
+      adminUpdateLotResultAction.mockResolvedValue({ ok: true });
+      adminUpdateLotMarketingDetailsResultAction.mockResolvedValue({ ok: true });
+      const { result } = renderHook(() =>
+        useLotImagesSave("lot-1", { expectedUpdatedAt: () => token, onStale: vi.fn() }),
+      );
+
+      act(() => {
+        result.current.save([{ key: "k1", alt: "" }]);
+      });
+
+      await waitFor(() => {
+        expect(adminUpdateLotResultAction).toHaveBeenCalledWith("lot-1", {
+          images: ["k1"],
+          expectedUpdatedAt: token,
+        });
+      });
+      // The alt text follows the photos in a second write, which carries no version.
+      await waitFor(() => expect(adminUpdateLotMarketingDetailsResultAction).toHaveBeenCalled());
+      expect(adminUpdateLotMarketingDetailsResultAction).toHaveBeenCalledWith("lot-1", {
+        imageAlts: [""],
+      });
+    });
+
+    it("hands a stale_version refusal to the notice, with when, and saves nothing more", async () => {
+      adminUpdateLotResultAction.mockResolvedValue({
+        ok: false,
+        error: "This lot was updated by someone else.",
+        status: 409,
+        errorCode: "stale_version",
+        meta: { code: "stale_version", currentUpdatedAt: "2026-12-01T10:05:00.000Z" },
+      });
+      const onStale = vi.fn();
+      const { result } = renderHook(() =>
+        useLotImagesSave("lot-1", { expectedUpdatedAt: () => token, onStale }),
+      );
+
+      act(() => {
+        result.current.save([{ key: "k1", alt: "a" }]);
+      });
+
+      await waitFor(() => {
+        expect(onStale).toHaveBeenCalledWith({ currentUpdatedAt: "2026-12-01T10:05:00.000Z" });
+      });
+      expect(result.current.error).toBeNull();
+      expect(adminUpdateLotMarketingDetailsResultAction).not.toHaveBeenCalled();
+    });
+  });
 });

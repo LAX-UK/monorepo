@@ -334,6 +334,7 @@ export async function updateLotMarketingDetails(
   patch: UpdateLotMarketingDetailsInput,
   userStaffRoles?: StaffRoles | undefined,
   actorUserId?: string | undefined,
+  expectedUpdatedAt?: Date | undefined,
 ): Promise<Result<Lot, LotError | AuthzError>> {
   const role = normalizeUserRoleOrClient(userRole);
   const staff = userStaffRoles;
@@ -348,6 +349,8 @@ export async function updateLotMarketingDetails(
   }
   const a = await deps.lotRepo.findById(lotId);
   if (!a) return err(new LotError("Lot not found", 404));
+  // Refused before any work; the repository's compare-and-set below settles a race after this read.
+  if (isStaleEdit(a.updatedAt, expectedUpdatedAt)) return err(staleEditError("lot", a.updatedAt));
   if (a.status === "cancelled" || a.status === "ended") {
     return err(new LotError("Cannot update marketing details for this lot", 400));
   }
@@ -359,7 +362,10 @@ export async function updateLotMarketingDetails(
     });
     if (ceilingResult.isErr()) return err(ceilingResult.error);
   }
-  const updated = await deps.lotRepo.updateMarketingDetails(lotId, patch);
+  // A write with no token takes no third argument: it is the write every other caller makes.
+  const updated = expectedUpdatedAt
+    ? await deps.lotRepo.updateMarketingDetails(lotId, patch, { expectedUpdatedAt })
+    : await deps.lotRepo.updateMarketingDetails(lotId, patch);
   if (patch.estimate !== undefined && !sameEstimate(a.marketingDetails?.estimate, patch.estimate)) {
     // A Bid item's Zoho `LAX_Estimate` follows the estimate (systems in sync, PR 5 review).
     await deps.domainEventSink?.publish({

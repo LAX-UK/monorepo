@@ -14,6 +14,7 @@ export default async function AdminLotImagesPage({ params }: Props) {
       lotId={page.lotId}
       initialImages={page.images}
       initialAlts={page.imageAlts}
+      loadedUpdatedAt={page.updatedAt}
     />
   );
 }

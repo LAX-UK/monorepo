@@ -90,6 +90,7 @@ export default async function AdminEditLotLayout({ params, children }: Props) {
             artistId={auction.artistId ?? null}
             htmlFormId={CATALOG_FORM_IDS.lotMarketing}
             lotEditSection="catalog"
+            loadedUpdatedAt={auction.updatedAt.toISOString()}
           />
         }
         documentsSection={<LotDocumentsTabBoard lotId={id} initialDocuments={page.lotDocuments} />}

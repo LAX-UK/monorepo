@@ -83,6 +83,8 @@ export interface ILotWriteService {
     userStaffRoles?: StaffRoles | undefined,
     /** The staff member making the edit, recorded with what changed. */
     actorUserId?: string | undefined,
+    /** The `updatedAt` a staff form loaded; the edit is refused with a 409 if the lot has moved on. */
+    expectedUpdatedAt?: Date | undefined,
   ): Promise<Result<Lot, LotError | AuthzError>>;
 }
 

@@ -4,6 +4,7 @@ import {
   clearWizardDraft,
   wizardDraftCookieKey,
 } from "@/components/admin/admin-form-wizard/wizard-draft";
+import type { StaleEdit } from "@/components/admin/use-stale-edit";
 import {
   adminCreateSaleResultAction,
   adminUpdateSaleResultAction,
@@ -30,6 +31,7 @@ import {
 } from "@/lib/forms/schemas/admin-sale-form";
 import { notify } from "@/lib/ui/notify";
 import type { Lot } from "@auction/types";
+import { isStaleEditCode } from "@auction/validators";
 import { useRouter } from "next/navigation";
 import type { RefObject } from "react";
 import { useCallback, useRef } from "react";
@@ -61,6 +63,10 @@ type UseSaleSetupSubmitArgs = {
   setShowFirstSaveNudge: (show: boolean) => void;
   /** A save the form's checks stopped: the errors are on their fields and in the summary. */
   onValidationFailure: () => void;
+  /** The sale's `updatedAt` as the page loaded it; sent with a save of an existing sale. */
+  expectedUpdatedAt?: (() => string | undefined) | undefined;
+  /** A save the API refused because someone else changed the sale since it was loaded. */
+  onStale?: ((stale: StaleEdit) => void) | undefined;
 };
 
 export function useSaleSetupSubmit({
@@ -74,6 +80,8 @@ export function useSaleSetupSubmit({
   setStepNotice,
   setShowFirstSaveNudge,
   onValidationFailure,
+  expectedUpdatedAt,
+  onStale,
 }: UseSaleSetupSubmitArgs) {
   const router = useRouter();
   const createIdempotencyKeyRef = useRef(`sale-create-${crypto.randomUUID()}`);
@@ -147,7 +155,16 @@ export function useSaleSetupSubmit({
           return null;
         }
       }
-      const r = await adminUpdateSaleResultAction(saleId, api.data);
+      const token = expectedUpdatedAt?.();
+      const r = await adminUpdateSaleResultAction(
+        saleId,
+        token ? { ...api.data, expectedUpdatedAt: token } : api.data,
+      );
+      if (!r.ok && isStaleEditCode(r.errorCode) && onStale) {
+        const at = r.meta?.currentUpdatedAt;
+        onStale({ currentUpdatedAt: typeof at === "string" ? at : undefined });
+        return null;
+      }
       if (!r.ok) {
         showSaveFailure(r);
         return null;
@@ -161,8 +178,10 @@ export function useSaleSetupSubmit({
       return saleId;
     },
     [
+      expectedUpdatedAt,
       form,
       lots,
+      onStale,
       router,
       saleId,
       savedTimeZone,
