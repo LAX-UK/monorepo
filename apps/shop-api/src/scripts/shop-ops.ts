@@ -7,7 +7,6 @@ import type {
 import { checkSeparateApprover, rolesHaveCapability } from "@auction/shop-domain";
 import { createShopApiContainer } from "../container.js";
 import { loadShopApiEnv } from "../env.js";
-import { runRefundReviewBackfill } from "../infrastructure/refund-review-backfill.js";
 import { parseRefundRequestFlags } from "./shop-ops-refund-flags.js";
 
 function readArg(flag: string): string | undefined {
@@ -192,7 +191,7 @@ try {
       await assertFinanceCliEnabled();
       await assertOperatorCapability(operator, "payout.mark_paid");
     }
-    const result = await runRefundReviewBackfill(container.db, {
+    const result = await container.backfillRefundReview({
       apply,
       operatorSubjectId: operator,
     });
