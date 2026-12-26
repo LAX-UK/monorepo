@@ -23,12 +23,28 @@ const twitterCardBase = {
   creator: SITE_TWITTER_HANDLE,
 };
 
+/**
+ * The default lax bid share card, served by the site's own `opengraph-image` route. A page that
+ * sets `openGraph` of its own does not inherit the card the route file gives its parents, so the
+ * pages that use the default name it here.
+ */
+function defaultShareImage(base: string) {
+  return {
+    url: `${base}/opengraph-image`,
+    width: 1200,
+    height: 630,
+    alt: SITE_NAME,
+  };
+}
+
 /** Open Graph / Twitter text fields only — images come from co-located `opengraph-image.tsx`. */
 function socialTextFields(opts: {
   url: string;
   title: string;
   description: string;
   type?: "website" | "profile";
+  /** The card to share with the page, when the page has no `opengraph-image` file of its own. */
+  image?: ReturnType<typeof defaultShareImage>;
 }) {
   return {
     openGraph: {
@@ -37,11 +53,13 @@ function socialTextFields(opts: {
       url: opts.url,
       title: opts.title,
       description: opts.description,
+      ...(opts.image ? { images: [opts.image] } : {}),
     },
     twitter: {
       ...twitterCardBase,
       title: opts.title,
       description: opts.description,
+      ...(opts.image ? { images: [opts.image.url] } : {}),
     },
   };
 }
@@ -89,6 +107,7 @@ export function metadataForStatic(opts: {
       url,
       title: fullTitle,
       description: opts.description,
+      image: defaultShareImage(base),
     }),
   });
 }
