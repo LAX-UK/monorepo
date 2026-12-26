@@ -120,9 +120,15 @@ export function PayoutList({
   }, [reviewFromLink]);
   const opened = page.items.find((item) => item.payoutId === list.panel.openId) ?? null;
   const toReviewOpened = opened ? canReviewRefund(opened, { canMarkPaid }) : false;
-  const refunds = usePayoutRefunds(
-    opened?.payoutId ?? null,
-    Boolean(opened && (opened.holds?.length || (opened.refundedPence ?? 0) > 0)),
+  // A refund LAX paid in full (delivery, goodwill) leaves no hold and nothing off the artist, so
+  // the row cannot say there is one: every open panel reads its refunds, and shows the list when
+  // the row suggests refunds (while it loads) or the read found some.
+  const refunds = usePayoutRefunds(opened?.payoutId ?? null, opened !== null);
+  const showRefunds = Boolean(
+    opened &&
+      (opened.holds?.length ||
+        (opened.refundedPence ?? 0) > 0 ||
+        (refunds.loaded.status === "ready" && refunds.loaded.review.adjustments.length > 0)),
   );
   const proposedArtistPence =
     refunds.loaded.status === "ready"
@@ -437,7 +443,7 @@ export function PayoutList({
           ) : null
         }
       >
-        {opened && (opened.holds?.length || (opened.refundedPence ?? 0) > 0) ? (
+        {showRefunds ? (
           <PayoutRefundsSection loaded={refunds.loaded} onRetry={refunds.retry} />
         ) : null}
       </DetailPanel>
@@ -447,6 +453,8 @@ export function PayoutList({
           payoutId={reviewingId}
           open
           canReview={canMarkPaid}
+          // The list refreshes itself; the panel's refunds and figures come from their own read.
+          onReviewed={refunds.retry}
           onOpenChange={(open) => {
             if (open) return;
             setReviewingId(null);

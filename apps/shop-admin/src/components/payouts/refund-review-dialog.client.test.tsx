@@ -166,17 +166,74 @@ describe("confirming the proposed split", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("says the payout is still on hold when the server says something else holds it", async () => {
+  it("says another refund holds the payout when one is still in progress", async () => {
     reviewPayoutRefund.mockResolvedValue({ ok: true, data: { ...RESULT, held: true } });
-    show();
+    show(
+      review({
+        adjustments: [
+          adjustment(),
+          adjustment({
+            adjustmentId: "a2000000-1111-4222-8333-444455556666",
+            status: "waiting_for_refund",
+          }),
+        ],
+      }),
+    );
     const open = await dialog();
     await within(open).findByText("Mira Hale");
-    fireEvent.click(confirm(open, /Confirm and release/));
+    fireEvent.click(confirm(open, "Confirm review"));
     await waitFor(() =>
       expect(toastSuccess).toHaveBeenCalledWith(
         "Refund reviewed. Payout to Mira Hale is still on hold for another refund",
       ),
     );
+  });
+
+  it("says the dispute holds the payout, not another refund", async () => {
+    reviewPayoutRefund.mockResolvedValue({ ok: true, data: { ...RESULT, held: true } });
+    show(review({ disputeOpen: true }));
+    const open = await dialog();
+    await within(open).findByText("Mira Hale");
+    fireEvent.click(confirm(open, "Confirm review"));
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith(
+        "Refund reviewed. Your review is saved, but the payout to Mira Hale stays on hold until the dispute is won or withdrawn",
+      ),
+    );
+  });
+
+  it("says when the payout becomes due when delivery holds it", async () => {
+    reviewPayoutRefund.mockResolvedValue({ ok: true, data: { ...RESULT, held: true } });
+    show(review({ possessionRecorded: false }));
+    const open = await dialog();
+    await within(open).findByText("Mira Hale");
+    fireEvent.click(confirm(open, /Confirm and release/));
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith(
+        "Refund reviewed. Payout to Mira Hale becomes due 14 days after delivery",
+      ),
+    );
+  });
+
+  it("tells the caller the review was saved, before it closes", async () => {
+    const onReviewed = vi.fn();
+    loadPayoutRefundReview.mockResolvedValue({ status: "ok", data: review() });
+    render(
+      <StaffTooltipProvider>
+        <RefundReviewDialog
+          payoutId={PAYOUT}
+          open
+          onOpenChange={onOpenChange}
+          onReviewed={onReviewed}
+          canReview
+        />
+      </StaffTooltipProvider>,
+    );
+    const open = await dialog();
+    await within(open).findByText("Mira Hale");
+    fireEvent.click(confirm(open, /Confirm and release/));
+    await waitFor(() => expect(onReviewed).toHaveBeenCalledTimes(1));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
 

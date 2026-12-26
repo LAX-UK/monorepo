@@ -85,11 +85,14 @@ export function RefundReviewDialog({
   payoutId,
   open,
   onOpenChange,
+  onReviewed,
   canReview,
 }: {
   payoutId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The review was saved: whatever shows this payout's refunds reads them again. */
+  onReviewed?: () => void;
   canReview: boolean;
 }) {
   const action = useAdminAction();
@@ -158,7 +161,6 @@ export function RefundReviewDialog({
     setRefused(false);
     setShowFailure(false);
     let failure: Failure | null = null;
-    const payee = review.payeeName;
     const ok = await action.run(
       async () => {
         let result: Awaited<ReturnType<typeof reviewPayoutRefund>>;
@@ -175,10 +177,11 @@ export function RefundReviewDialog({
         if (!result.ok) failure = result;
         return result;
       },
-      (result) => reviewToast(result, payee),
+      (result) => reviewToast(result, review),
       "review this refund",
     );
     if (ok) {
+      onReviewed?.();
       onOpenChange(false);
       return;
     }

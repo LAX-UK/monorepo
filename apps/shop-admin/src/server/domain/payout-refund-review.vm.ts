@@ -45,7 +45,9 @@ export function refundsToReview(review: AdminPayoutRefundReview): ReviewAdjustme
 }
 
 /** Refunds on the payout that are still on their way or failed: they keep it held after this review. */
-export function refundsStillOpen(review: AdminPayoutRefundReview): ReviewAdjustment[] {
+export function refundsStillOpen(
+  review: Pick<AdminPayoutRefundReview, "adjustments">,
+): ReviewAdjustment[] {
   return review.adjustments.filter(
     (adjustment) =>
       adjustment.status === "waiting_for_refund" || adjustment.status === "refund_failed",
@@ -498,16 +500,48 @@ export function reviewNotices(review: AdminPayoutRefundReview): ReviewNotice[] {
   return notices;
 }
 
-/** The toast after a review, from what the server says happened. */
+/**
+ * What still holds the payout once this review is saved, in the words of the dialog's own notices
+ * and summary: another refund (9.4), an open dispute (D21), delivery not yet recorded.
+ */
+export function remainingHoldReasons(
+  review: Pick<AdminPayoutRefundReview, "disputeOpen" | "possessionRecorded" | "adjustments">,
+): { anotherRefund: boolean; dispute: boolean; delivery: boolean } {
+  return {
+    anotherRefund: refundsStillOpen(review).length > 0,
+    dispute: review.disputeOpen,
+    delivery: !review.possessionRecorded,
+  };
+}
+
+/** The toast after a review, from what the server says happened and what held the payout. */
 export function reviewToast(
   result: { cancelled: boolean; owedBack: boolean; held: boolean; netPence: number },
-  payeeName: string,
+  review: Pick<
+    AdminPayoutRefundReview,
+    "payeeName" | "disputeOpen" | "possessionRecorded" | "adjustments"
+  >,
 ): string {
+  const payeeName = review.payeeName;
   if (result.cancelled) return `Refund reviewed. Payout to ${payeeName} cancelled`;
   if (result.owedBack)
     return `Refund reviewed. ${payeeName} owes money back on a payout already paid`;
-  if (result.held)
-    return `Refund reviewed. Payout to ${payeeName} is still on hold for another refund`;
+  if (result.held) {
+    const why = remainingHoldReasons(review);
+    if (why.dispute && why.anotherRefund) {
+      return `Refund reviewed. Payout to ${payeeName} is still on hold for another refund and an open dispute`;
+    }
+    if (why.dispute) {
+      return `Refund reviewed. Your review is saved, but the payout to ${payeeName} stays on hold until the dispute is won or withdrawn`;
+    }
+    if (why.anotherRefund) {
+      return `Refund reviewed. Payout to ${payeeName} is still on hold for another refund`;
+    }
+    if (why.delivery) {
+      return `Refund reviewed. Payout to ${payeeName} becomes due 14 days after delivery`;
+    }
+    return `Refund reviewed. Payout to ${payeeName} is still on hold`;
+  }
   return `Refund reviewed. Payout of ${formatStaffMoney(result.netPence)} to ${payeeName} released`;
 }
 

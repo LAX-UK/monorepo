@@ -375,12 +375,62 @@ describe("what the dialog shows for each payout", () => {
 
 describe("the toast", () => {
   const base = { cancelled: false, owedBack: false, held: false, netPence: 34_000 };
-  it("says the payout was released, or that it is still held", () => {
-    expect(reviewToast(base, "Mira Hale")).toBe(
+  const held = { ...base, held: true };
+  it("says the payout was released", () => {
+    expect(reviewToast(base, review())).toBe(
       "Refund reviewed. Payout of £340.00 to Mira Hale released",
     );
-    expect(reviewToast({ ...base, held: true }, "Mira Hale")).toBe(
-      "Refund reviewed. Payout to Mira Hale is still on hold for another refund",
+  });
+
+  it("says another refund holds it when one is still in progress or failed", () => {
+    for (const status of ["waiting_for_refund", "refund_failed"]) {
+      expect(
+        reviewToast(
+          held,
+          review({ adjustments: [adjustment({ adjustmentId: "a2", status }), adjustment()] }),
+        ),
+      ).toBe("Refund reviewed. Payout to Mira Hale is still on hold for another refund");
+    }
+  });
+
+  it("says the dispute holds it, in the dialog's words, not another refund", () => {
+    expect(reviewToast(held, review({ disputeOpen: true }))).toBe(
+      "Refund reviewed. Your review is saved, but the payout to Mira Hale stays on hold until the dispute is won or withdrawn",
+    );
+  });
+
+  it("says when the payout becomes due when delivery is what holds it", () => {
+    expect(reviewToast(held, review({ possessionRecorded: false }))).toBe(
+      "Refund reviewed. Payout to Mira Hale becomes due 14 days after delivery",
+    );
+  });
+
+  it("names both when another refund and a dispute hold it", () => {
+    expect(
+      reviewToast(
+        held,
+        review({
+          disputeOpen: true,
+          adjustments: [adjustment({ adjustmentId: "a2", status: "waiting_for_refund" })],
+        }),
+      ),
+    ).toBe(
+      "Refund reviewed. Payout to Mira Hale is still on hold for another refund and an open dispute",
+    );
+  });
+
+  it("does not guess a reason when another block holds it", () => {
+    expect(reviewToast(held, review({ holds: ["Refund review", "Cancellation"] }))).toBe(
+      "Refund reviewed. Payout to Mira Hale is still on hold",
+    );
+  });
+
+  it("says cancelled and owed back before anything about holds", () => {
+    expect(reviewToast({ ...held, cancelled: true }, review({ disputeOpen: true }))).toBe(
+      "Refund reviewed. Payout to Mira Hale cancelled",
+    );
+    expect(reviewToast({ ...base, owedBack: true }, review({ status: "paid" }))).toBe(
+      "Refund reviewed. Mira Hale owes money back on a payout already paid",
     );
   });
 });

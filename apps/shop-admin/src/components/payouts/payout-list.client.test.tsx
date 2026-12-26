@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { pinClock } from "@/test/pin-clock";
 import { expectBackCloses, expectQueuePanel } from "@/test/queue-panel";
-import { review } from "@/test/refund-review-fixtures";
+import { adjustment, review } from "@/test/refund-review-fixtures";
 import type { AdminPayoutList } from "@auction/shop-contracts";
 import { StaffTooltipProvider } from "@auction/staff-ui";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -459,6 +459,112 @@ describe("payouts with a refund to review", () => {
     expect(
       await screen.findByRole("dialog", { name: "Review refund and release payout" }),
     ).toBeInTheDocument();
+  });
+
+  it("reads the panel's refunds again once a review is saved, so it no longer says Needs review", async () => {
+    reviewPayoutRefund.mockResolvedValue({
+      ok: true,
+      data: {
+        payoutId: MIRA,
+        status: "pending_refund_period",
+        refundedPence: 6_000,
+        netPence: 34_000,
+        cancelled: false,
+        owedBack: false,
+        held: false,
+      },
+    });
+    renderList(true, { payout: MIRA }, heldPage);
+    const panel = await screen.findByRole("dialog", { name: /Payout to Mira Hale/ });
+    expect(await within(panel).findByText("Needs review")).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: "Review refund…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Review refund and release payout" });
+    await within(dialog).findByText("Adds up to £60.00 of £60.00");
+    // After the save the server reads the refund as reviewed.
+    loadPayoutRefundReview.mockResolvedValue({
+      status: "ok",
+      data: review({
+        payoutId: MIRA,
+        adjustments: [
+          adjustment({
+            status: "reviewed",
+            split: { artistPence: 6_000, deliveryPence: 0, goodwillPence: 0 },
+          }),
+        ],
+      }),
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Confirm and release/ }));
+    await waitFor(() => expect(reviewPayoutRefund).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(within(panel).queryByText("Needs review")).not.toBeInTheDocument());
+    expect(within(panel).getByText(/Reviewed/)).toBeInTheDocument();
+  });
+
+  it("clears ?review=1 and returns focus to the open panel when the linked dialog closes", async () => {
+    window.history.replaceState(null, "", `/payouts?view=refund_review&payout=${MIRA}&review=1`);
+    renderList(true, { view: "refund_review", payout: MIRA }, heldPage);
+    const dialog = await screen.findByRole("dialog", { name: "Review refund and release payout" });
+    await within(dialog).findByText("Adds up to £60.00 of £60.00");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Review refund and release payout" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(window.location.search).not.toContain("review=1");
+    const panel = await screen.findByRole("dialog", { name: /Payout to Mira Hale/ });
+    await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
+  });
+
+  it("lists a refund LAX paid in full on a payout with no hold and nothing off the artist", async () => {
+    const LEE = "9f000000-1111-4222-8333-444455556666";
+    loadPayoutRefundReview.mockResolvedValue({
+      status: "ok",
+      data: review({
+        payoutId: LEE,
+        holds: [],
+        adjustments: [
+          adjustment({
+            purpose: "delivery",
+            reason: null,
+            sharePence: 1_200,
+            refundPence: 1_200,
+            status: "reviewed",
+            split: { artistPence: 0, deliveryPence: 1_200, goodwillPence: 0 },
+          }),
+        ],
+      }),
+    });
+    renderList(
+      true,
+      { payout: LEE },
+      {
+        items: [row({ payoutId: LEE, ownerDisplayName: "Lee Park", refundedPence: 0, holds: [] })],
+        nextCursor: null,
+        counts: {},
+      },
+    );
+    const panel = await screen.findByRole("dialog", { name: /Payout to Lee Park/ });
+    expect(await within(panel).findByText("Paid by LAX")).toBeInTheDocument();
+  });
+
+  it("shows no refunds section on a payout that has none", async () => {
+    const LEE = "9f000000-1111-4222-8333-444455556666";
+    loadPayoutRefundReview.mockResolvedValue({
+      status: "ok",
+      data: review({ payoutId: LEE, holds: [], adjustments: [] }),
+    });
+    renderList(
+      true,
+      { payout: LEE },
+      {
+        items: [row({ payoutId: LEE, ownerDisplayName: "Lee Park", holds: [] })],
+        nextCursor: null,
+        counts: {},
+      },
+    );
+    const panel = await screen.findByRole("dialog", { name: /Payout to Lee Park/ });
+    await waitFor(() => expect(loadPayoutRefundReview).toHaveBeenCalledWith(LEE));
+    expect(within(panel).queryByText("Refunds on this order")).not.toBeInTheDocument();
   });
 
   it("explains an empty Needs refund review view", () => {
