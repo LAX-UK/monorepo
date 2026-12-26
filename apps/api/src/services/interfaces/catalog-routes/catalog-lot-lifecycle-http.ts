@@ -56,6 +56,7 @@ export interface ICatalogLotLifecycleHttpApplicationService {
   }): Promise<CatalogRouteNoContent | CatalogRouteErr>;
 
   update(input: {
+    userId?: string | undefined;
     role: UserRole;
     lotId: string;
     body: Partial<CreateLotInput>;
@@ -65,6 +66,7 @@ export interface ICatalogLotLifecycleHttpApplicationService {
   }): Promise<CatalogRouteOutcome<PresentedLot>>;
 
   updateMarketingDetails(input: {
+    userId?: string | undefined;
     role: UserRole;
     lotId: string;
     body: Record<string, unknown>;

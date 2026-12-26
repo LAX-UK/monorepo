@@ -129,6 +129,7 @@ export function attachLotLifecycleRoutes(r: LotHono, deps: LotRouteDeps): void {
     zValidator("json", updateLotSchema),
     async (c) => {
       const role = (c.get("userRole") ?? "client") as UserRole;
+      const userId = c.get("userId") as string;
       const { id } = c.req.valid("param");
       // The form's token is not a lot field: it is split off before the edit is read as one.
       const { expectedUpdatedAt, ...body } = c.req.valid("json") as Partial<CreateLotInput> & {
@@ -137,6 +138,7 @@ export function attachLotLifecycleRoutes(r: LotHono, deps: LotRouteDeps): void {
       return respondCatalogRouteOutcome(
         c,
         await http().update({
+          userId,
           role,
           lotId: id,
           body,
@@ -154,11 +156,13 @@ export function attachLotLifecycleRoutes(r: LotHono, deps: LotRouteDeps): void {
     zValidator("json", updateLotMarketingDetailsSchema),
     async (c) => {
       const role = (c.get("userRole") ?? "client") as UserRole;
+      const userId = c.get("userId") as string;
       const { id } = c.req.valid("param");
       const body = c.req.valid("json");
       return respondCatalogRouteOutcome(
         c,
         await http().updateMarketingDetails({
+          userId,
           role,
           lotId: id,
           body,
