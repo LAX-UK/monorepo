@@ -2,6 +2,7 @@ import type { Database } from "@auction/db";
 import {
   shopAdminAudit,
   shopOrder,
+  shopOrderLine,
   shopPayoutLedger,
   shopPayoutRefundAdjustment,
   shopRefund,
@@ -9,13 +10,14 @@ import {
 import { and, eq } from "drizzle-orm";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type RefundWorld, createRefundWorld } from "../test-support/refund-world.js";
-import { requireDefined } from "../test-support/shop-fixtures.js";
+import { ITEM_PENCE, type RefundWorld, createRefundWorld } from "../test-support/refund-world.js";
+import { insertTestMerchandise, requireDefined } from "../test-support/shop-fixtures.js";
 import {
   createShopDb,
   hasShopIntegrationDb,
   setupShopIntegrationPools,
 } from "../test-support/shop-integration-setup.js";
+import { payoutHasRefundToReview } from "./payout-refund-guard.js";
 import { runRefundReviewBackfill } from "./refund-review-backfill.js";
 
 const OPERATOR = "ops:backfill-test@example.com";
@@ -215,6 +217,168 @@ describe.skipIf(!hasShopIntegrationDb)(
         .update(shopPayoutLedger)
         .set({ blockedReason: null })
         .where(eq(shopPayoutLedger.id, paid.payoutId));
+    });
+
+    const auditEntries = async (payoutId: string, action: string) =>
+      db
+        .select({ afterJson: shopAdminAudit.afterJson })
+        .from(shopAdminAudit)
+        .where(and(eq(shopAdminAudit.action, action), eq(shopAdminAudit.targetId, payoutId)));
+
+    const rowsOn = async (payoutId: string) =>
+      db
+        .select()
+        .from(shopPayoutRefundAdjustment)
+        .where(eq(shopPayoutRefundAdjustment.payoutId, payoutId));
+
+    /** Adds a second item to the order, with its own artist payout that nothing holds. */
+    async function addSecondItem(world: RefundWorld, pricePence: number) {
+      const merchandise = await insertTestMerchandise(db, `${world.suffix}-second`);
+      const [line] = await db
+        .insert(shopOrderLine)
+        .values({
+          orderId: world.orderId,
+          productVariantId: merchandise.variantId,
+          unitPricePence: pricePence,
+        })
+        .returning({ id: shopOrderLine.id });
+      const [payout] = await db
+        .insert(shopPayoutLedger)
+        .values({
+          orderLineId: requireDefined(line?.id, "second line"),
+          ownerPartyId: world.ownerPartyId,
+          grossPence: pricePence,
+          netPence: pricePence,
+          payoutDueAt: new Date("2000-01-01T00:00:00Z"),
+          status: "due",
+          source: "order_line",
+        })
+        .returning({ id: shopPayoutLedger.id });
+      return requireDefined(payout?.id, "second payout");
+    }
+
+    const secondItemPence = 2_000;
+
+    it("counts and audits what was written: a LAX payout gets no row, and the flag still goes", async () => {
+      const lax = await createRefundWorld(db, "backfill-lax", {
+        payoutStatus: "pending_refund_period",
+      });
+      await db
+        .update(shopPayoutLedger)
+        .set({ payeeKind: "lax" })
+        .where(eq(shopPayoutLedger.id, lax.payoutId));
+      await addRefund(lax, { status: "succeeded", amountPence: 1_000, onLine: true });
+      await holdWithOldFlag(lax);
+
+      const dry = await runRefundReviewBackfill(db, { apply: false, operatorSubjectId: OPERATOR });
+      expect(dry.counts).toMatchObject({
+        payouts: 1,
+        adjustmentsToReview: 0,
+        adjustmentsRefundFailed: 0,
+        adjustmentsWaitingForRefund: 0,
+        adjustmentsOnOtherPayouts: 0,
+      });
+      expect((await lax.payout()).blockedReason).toBe("refund_review");
+      expect(await auditCount(lax.payoutId)).toBe(0);
+
+      const run = await runRefundReviewBackfill(db, { apply: true, operatorSubjectId: OPERATOR });
+      expect(run.counts).toEqual(dry.counts);
+      expect(await lax.adjustments()).toHaveLength(0);
+      expect((await lax.payout()).blockedReason).toBe("pending_possession");
+      const [entry] = await auditEntries(lax.payoutId, "payout.refund_review_backfilled");
+      expect(JSON.parse(entry?.afterJson ?? "{}")).toMatchObject({ adjustmentsCreated: 0 });
+    });
+
+    it("counts and audits rows written on the order's other payouts, and a dry run equals a run", async () => {
+      // Two items; only the first payout is flagged; the whole order is refunded.
+      const world = await createRefundWorld(db, "backfill-two-items", {
+        payoutStatus: "pending_refund_period",
+      });
+      const secondPayoutId = await addSecondItem(world, secondItemPence);
+      const refundId = await addRefund(world, {
+        status: "succeeded",
+        amountPence: ITEM_PENCE + secondItemPence,
+        onLine: false,
+      });
+      await holdWithOldFlag(world);
+
+      const dry = await runRefundReviewBackfill(db, { apply: false, operatorSubjectId: OPERATOR });
+      // Nothing is kept by a dry run, including on the other payout.
+      expect(await rowsOn(world.payoutId)).toHaveLength(0);
+      expect(await rowsOn(secondPayoutId)).toHaveLength(0);
+      expect((await world.payout()).blockedReason).toBe("refund_review");
+      expect(await auditCount(world.payoutId)).toBe(0);
+      expect(
+        (await auditEntries(secondPayoutId, "payout.refund_review_backfill_added_adjustments"))
+          .length,
+      ).toBe(0);
+      expect(dry.counts).toMatchObject({
+        payouts: 1,
+        adjustmentsToReview: 2,
+        adjustmentsOnOtherPayouts: 1,
+        otherPayoutsReached: 1,
+      });
+
+      const run = await runRefundReviewBackfill(db, { apply: true, operatorSubjectId: OPERATOR });
+      expect(run.counts).toEqual(dry.counts);
+
+      expect((await world.adjustmentFor(refundId))?.payoutId).toBeDefined();
+      expect(await rowsOn(world.payoutId)).toHaveLength(1);
+      const [otherRow] = await rowsOn(secondPayoutId);
+      expect(otherRow).toMatchObject({
+        refundId,
+        status: "to_review",
+        sharePence: secondItemPence,
+      });
+      // The other payout is held for review now, though it was never flagged.
+      const [heldOther] = await db
+        .select({ id: shopPayoutLedger.id })
+        .from(shopPayoutLedger)
+        .where(and(eq(shopPayoutLedger.id, secondPayoutId), payoutHasRefundToReview(db)));
+      expect(heldOther?.id).toBe(secondPayoutId);
+
+      const [flagged] = await auditEntries(world.payoutId, "payout.refund_review_backfilled");
+      expect(JSON.parse(flagged?.afterJson ?? "{}")).toMatchObject({
+        adjustmentsCreated: 1,
+        adjustmentsCreatedOnOtherPayouts: 1,
+      });
+      const added = await auditEntries(
+        secondPayoutId,
+        "payout.refund_review_backfill_added_adjustments",
+      );
+      expect(added).toHaveLength(1);
+      expect(JSON.parse(added[0]?.afterJson ?? "{}")).toMatchObject({
+        adjustmentsCreated: 1,
+        backfilledForPayoutId: world.payoutId,
+      });
+    });
+
+    it("counts a row once when both payouts of the order are flagged, in a dry run and a run", async () => {
+      const world = await createRefundWorld(db, "backfill-both-flagged", {
+        payoutStatus: "pending_refund_period",
+      });
+      const secondPayoutId = await addSecondItem(world, secondItemPence);
+      await db
+        .update(shopPayoutLedger)
+        .set({ blockedReason: "refund_review" })
+        .where(eq(shopPayoutLedger.id, secondPayoutId));
+      await addRefund(world, {
+        status: "succeeded",
+        amountPence: ITEM_PENCE + secondItemPence,
+        onLine: false,
+      });
+      await holdWithOldFlag(world);
+
+      const dry = await runRefundReviewBackfill(db, { apply: false, operatorSubjectId: OPERATOR });
+      const run = await runRefundReviewBackfill(db, { apply: true, operatorSubjectId: OPERATOR });
+      expect(run.counts).toEqual(dry.counts);
+      expect(run.counts).toMatchObject({
+        payouts: 2,
+        adjustmentsToReview: 2,
+        otherPayoutsReached: 0,
+      });
+      expect(await rowsOn(world.payoutId)).toHaveLength(1);
+      expect(await rowsOn(secondPayoutId)).toHaveLength(1);
     });
   },
 );
