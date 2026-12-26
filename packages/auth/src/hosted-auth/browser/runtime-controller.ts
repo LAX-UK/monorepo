@@ -10,7 +10,12 @@ import {
   verificationCallbackUrl,
 } from "./continue.js";
 import { HOSTED_AUTH_MESSAGES as msg } from "./messages.js";
-import { isCaptchaRequiredPayload, submitEnabled } from "./turnstile.js";
+import {
+  TOKEN_WAIT_MS,
+  isCaptchaRequiredPayload,
+  submitEnabled,
+  waitForToken,
+} from "./turnstile.js";
 import type { HostedAuthApi } from "./window-auth.js";
 
 type HostedAuthGlobals = {
@@ -389,6 +394,30 @@ export function installHostedAuthRuntime(): HostedAuthApi {
     return true;
   }
 
+  /**
+   * Shows the check ahead of a request that always needs one and waits for its token, so the
+   * request goes out once, with the token. Resolves "" when the page has no check to show or it
+   * did not finish in time; the request is then sent anyway and the issuer's answer decides.
+   */
+  async function awaitTurnstileToken(
+    buttons: Array<HTMLButtonElement | null> = [],
+  ): Promise<string> {
+    if (!config.turnstileSiteKey || !document.getElementById("turnstile-host")) return "";
+    if (currentToken()) return currentToken();
+    if (g.__turnstileWidgetId === undefined) {
+      try {
+        await ensureTurnstile(buttons);
+      } catch {
+        return "";
+      }
+    }
+    return waitForToken({
+      current: currentToken,
+      subscribe: onTokenChange,
+      timeoutMs: TOKEN_WAIT_MS,
+    });
+  }
+
   for (const node of document.querySelectorAll("[data-password-toggle]")) {
     node.addEventListener("click", () => {
       const id = node.getAttribute("data-password-toggle");
@@ -424,6 +453,7 @@ export function installHostedAuthRuntime(): HostedAuthApi {
     bindFieldConstraints,
     focusById,
     ensureTurnstile,
+    awaitTurnstileToken,
     clearTurnstileToken,
     onTokenChange,
     GENERIC_SIGN_IN: msg.GENERIC_SIGN_IN,

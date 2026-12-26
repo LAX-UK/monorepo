@@ -85,6 +85,7 @@ export type LotServiceOptions = {
   telephoneBidBookingService?: ITelephoneBidBookingSaleroomBridge | null;
   repoFactory?: IRepositoryFactory | null;
   saleChannelReader?: ISaleChannelReader | null;
+  bidCeilings?: LotServiceDeps["bidCeilings"];
   publicLotResults?: IPublicLotResultReader | null;
   bidderPaddles?: IBidderPaddleReader | null;
   bidderIdentities?: BidderIdentityReader | null;
@@ -118,6 +119,7 @@ export class LotService implements ILotService {
       telephoneBidBookingService: opts.telephoneBidBookingService ?? null,
       repoFactory: opts.repoFactory ?? null,
       saleChannelReader: opts.saleChannelReader ?? null,
+      bidCeilings: opts.bidCeilings ?? null,
       publicLotResults: opts.publicLotResults ?? null,
       bidderPaddles: opts.bidderPaddles ?? null,
       bidderIdentities: opts.bidderIdentities ?? null,
@@ -173,8 +175,9 @@ export class LotService implements ILotService {
     lotId: string,
     input: Partial<CreateLotInput>,
     userStaffRoles?: StaffRoles | undefined,
+    options?: { expectedUpdatedAt?: Date | undefined },
   ): Promise<Result<Lot, LotError | AuthzError>> {
-    return updateLot(this.deps, userRole, lotId, input, userStaffRoles);
+    return updateLot(this.deps, userRole, lotId, input, userStaffRoles, options);
   }
 
   updateMarketingDetails(

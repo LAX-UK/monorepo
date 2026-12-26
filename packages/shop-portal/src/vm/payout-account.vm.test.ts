@@ -14,7 +14,7 @@ describe("buildPayoutAccountViewModel", () => {
   it("asks to set up when no account exists", () => {
     const vm = buildPayoutAccountViewModel({ ...base, accountLinked: false, ready: false });
     expect(vm).toMatchObject({ stage: "not_started", surface: "onboarding" });
-    expect(vm.description).toMatch(/separate from any LAX\.bid/);
+    expect(vm.description).toMatch(/separate from any lax bid/);
   });
 
   it("treats a missing status as not started", () => {

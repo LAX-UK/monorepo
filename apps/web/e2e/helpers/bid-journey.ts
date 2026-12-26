@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { type Browser, type Page, expect } from "@playwright/test";
+import { type Browser, type BrowserContextOptions, type Page, expect } from "@playwright/test";
 import type { TestLot } from "./test-lot";
 
 /**
@@ -25,9 +25,11 @@ export async function openBidder(
   browser: Browser,
   storageState: string,
   baseURL?: string,
+  /** A phone-sized or dark-themed bidder, for example. */
+  contextOptions: BrowserContextOptions = {},
 ): Promise<OpenedBidder> {
   const origin = new URL(baseURL ?? "http://localhost:3000").origin;
-  const context = await browser.newContext({ storageState, baseURL: origin });
+  const context = await browser.newContext({ ...contextOptions, storageState, baseURL: origin });
   return { page: await context.newPage(), origin, close: () => context.close() };
 }
 
@@ -71,6 +73,8 @@ export async function bidThroughProxy(
   lot: TestLot,
   amount: number,
   maximum?: number,
+  /** The token the server gave for this exact amount, when it asked the bidder to confirm it. */
+  largeBidConfirmation?: string,
 ) {
   return bidder.page.request.post("/api/bff/bids", {
     headers: {
@@ -82,7 +86,34 @@ export async function bidThroughProxy(
       lotId: lot.id,
       amount,
       ...(maximum !== undefined ? { maxAutoBidAmount: maximum } : {}),
+      ...(largeBidConfirmation !== undefined ? { largeBidConfirmation } : {}),
     },
     failOnStatusCode: false,
   });
+}
+
+type ProxyAnswer = Awaited<ReturnType<typeof bidThroughProxy>>;
+
+/**
+ * Places a bid that may be far above what the lot is expected to make, the way a client that
+ * follows the API does: when the server asks for a confirmation (`large_bid_confirmation_required`,
+ * which it does only when `BID_LARGE_CONFIRM_MODE=enforce`) the bid is sent again with the token it
+ * gave; otherwise the first answer stands. Either way the bid ends up placed or refused for good.
+ */
+export async function bidConfirmingIfAsked(
+  bidder: OpenedBidder,
+  lot: TestLot,
+  amount: number,
+  maximum?: number,
+): Promise<{ answer: ProxyAnswer; asked: boolean }> {
+  const first = await bidThroughProxy(bidder, lot, amount, maximum);
+  if (first.status() !== 409) return { answer: first, asked: false };
+  const body = (await first.json()) as {
+    code?: string;
+    details?: { confirmationToken?: string };
+  };
+  expect(body.code).toBe("large_bid_confirmation_required");
+  const token = body.details?.confirmationToken;
+  expect(token, "the server's confirmation names a token").toBeTruthy();
+  return { answer: await bidThroughProxy(bidder, lot, amount, maximum, token), asked: true };
 }

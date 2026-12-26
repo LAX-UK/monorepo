@@ -1,4 +1,3 @@
-import { lotViewerCaption } from "@/components/artwork-viewer/lot-viewer-caption";
 import { LotDetails } from "@/components/lot-page/lot-details";
 import { LotIdentity } from "@/components/lot-page/lot-identity";
 import { LotMedia } from "@/components/lot-page/lot-media/lot-media";
@@ -8,7 +7,9 @@ import { LotWayfinding } from "@/components/lot-page/lot-wayfinding";
 import type { WithdrawnLotPageData } from "@/lib/lot-page/load-withdrawn-lot.server";
 import { buildLotDetails, lotFactsLine } from "@/lib/lot-page/lot-details";
 import { lotImageAlts } from "@/lib/lot-page/lot-image-alts";
+import { lotViewerCaption } from "@/lib/lot-page/lot-viewer-caption";
 import { buildWithdrawnLotView } from "@/lib/lot-page/withdrawn-lot";
+import { toImageSlides } from "@/lib/media/image-slides";
 import { toGalleryImages } from "@auction/types";
 import { LaxDensityProvider } from "@auction/ui/lax/density";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
@@ -21,6 +22,7 @@ import { TooltipProvider } from "@auction/ui/lax/tooltip";
 export function WithdrawnLotPage({ data, now }: { data: WithdrawnLotPageData; now: Date }) {
   const { lot, artist, sale } = data;
   const view = buildWithdrawnLotView(now);
+  const images = toGalleryImages(lot.images, lotImageAlts(lot, artist?.name), lot.imageAssets);
   return (
     <LaxDensityProvider density="client">
       <TooltipProvider>
@@ -42,11 +44,8 @@ export function WithdrawnLotPage({ data, now }: { data: WithdrawnLotPageData; no
                   medium: lot.medium,
                   dimensions: lot.dimensions,
                 })}
-                images={toGalleryImages(
-                  lot.images,
-                  lotImageAlts(lot, artist?.name),
-                  lot.imageAssets,
-                )}
+                images={images}
+                slides={toImageSlides(images)}
               />
               <div className="min-w-0 lg:sticky lg:top-[calc(var(--header-offset,var(--header-height,4rem))+1.5rem)]">
                 <LotIdentity

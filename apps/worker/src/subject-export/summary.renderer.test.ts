@@ -68,7 +68,7 @@ describe("Your LAX data.html", () => {
   it("names each product's company", () => {
     expect(html).toContain("Kept by London Auction Xchange LTD.");
     expect(html).toContain("Kept by London Art Exchange Ltd.");
-    expect(html).toContain("LAX Shop and lax.art");
+    expect(html).toContain("lax shop and lax art");
   });
 
   it("links every section to its data file", () => {

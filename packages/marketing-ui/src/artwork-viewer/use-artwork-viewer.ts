@@ -3,7 +3,6 @@
 import { useCallback, useMemo, useState } from "react";
 import type { ArtworkViewerProps } from "./artwork-viewer.js";
 import { preloadArtworkViewer } from "./preload.js";
-import { openWithMorph } from "./viewer-morph.js";
 import { whenViewerMounted } from "./viewer-presence.js";
 
 type ViewerState = {
@@ -29,7 +28,7 @@ export type ArtworkViewerBinding = {
 
 /**
  * The page's side of the viewer: which picture is open, and the call that opens it. It holds
- * only state and the morph, so it is safe in a page's own code; the viewer itself stays in its
+ * only state, so it is safe in a page's own code: the viewer and its opening morph stay in the
  * lazy chunk. `open` loads that chunk if it is not already there (`preloadArtworkViewer` on hover,
  * focus or touch does it ahead of time) and waits for the viewer to be on the page, so the morph
  * starts with the viewer ready to draw.
@@ -46,13 +45,13 @@ export function useArtworkViewer(): ArtworkViewerBinding {
     (at: number, from?: HTMLElement | null, returnFocusTo?: HTMLElement | null) => {
       const active = document.activeElement;
       const opener = returnFocusTo ?? (active instanceof HTMLElement ? active : null);
-      void preloadArtworkViewer()
-        .then(() => whenViewerMounted())
-        .then(() => {
-          openWithMorph(from, () =>
-            setState({ open: true, index: at, from: from ?? null, opener }),
-          );
-        });
+      void preloadArtworkViewer().then(async (viewer) => {
+        await whenViewerMounted();
+        // The morph ships with the viewer's chunk, so the page's own code carries none of it.
+        viewer.openWithMorph(from, () =>
+          setState({ open: true, index: at, from: from ?? null, opener }),
+        );
+      });
     },
     [],
   );

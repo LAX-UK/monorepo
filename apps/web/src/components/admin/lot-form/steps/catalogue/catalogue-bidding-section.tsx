@@ -8,6 +8,7 @@ import {
 import type { FieldSpec, LotCatalogueFieldKey } from "@/lib/admin/lot-catalogue";
 import type { AdminLotFormValues } from "@/lib/forms/schemas/admin-lot-form";
 import { FieldRow, FormSection } from "@auction/staff-ui";
+import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { LOT_FORM_ID, LOT_MONEY_FIELDS, lotFieldProps } from "../../lot-field-spec";
 
@@ -23,6 +24,8 @@ type BiddingFieldKey =
 type Props = {
   form: UseFormReturn<AdminLotFormValues>;
   fields: Pick<Record<LotCatalogueFieldKey, FieldSpec>, BiddingFieldKey>;
+  /** The lot's "Bid ceiling" field, for a lot that exists; it is saved apart, with a reason. */
+  bidCeiling?: ReactNode;
 };
 
 const ORDER: readonly Exclude<BiddingFieldKey, "autoBidEnabled">[] = [
@@ -34,10 +37,10 @@ const ORDER: readonly Exclude<BiddingFieldKey, "autoBidEnabled">[] = [
   "dutchDecrementIntervalMs",
 ];
 
-export function CatalogueBiddingSection({ form, fields }: Props) {
+export function CatalogueBiddingSection({ form, fields, bidCeiling }: Props) {
   const visible = ORDER.filter((key) => fields[key].visible);
   const autoBid = fields.autoBidEnabled.visible;
-  if (visible.length === 0 && !autoBid) return null;
+  if (visible.length === 0 && !autoBid && !bidCeiling) return null;
   return (
     <FormSection
       title="Bidding rules"
@@ -80,6 +83,7 @@ export function CatalogueBiddingSection({ form, fields }: Props) {
           )}
         </FieldRow>
       ) : null}
+      {bidCeiling}
     </FormSection>
   );
 }

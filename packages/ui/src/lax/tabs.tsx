@@ -44,7 +44,11 @@ function TabCount({ item }: { item: TabNavItem }) {
   if (item.count === undefined) return null;
   return (
     <Count
-      className="shrink-0"
+      className={cn(
+        "shrink-0",
+        // Muted, not subtle: subtle is 4.38:1 in dark on the neutral chip (AA needs 4.5:1); muted is 5.74:1 light, 5.89:1 dark.
+        item.count === 0 && item.countTone !== "attention" && "text-lax-muted",
+      )}
       value={item.count}
       {...(item.countTone ? { tone: item.countTone } : {})}
       {...(item.countLabel ? { label: item.countLabel } : {})}

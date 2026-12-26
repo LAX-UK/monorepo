@@ -1,7 +1,8 @@
-import { LAX_ART_POLICIES } from "@auction/marketing-ui";
+import { GALLERY_CONTACT } from "@auction/branding";
+import { LAX_ART_POLICIES, parseLegalPolicyText } from "@auction/marketing-ui";
 import { QUOTE_HOLD_WORKING_DAYS, QUOTE_PAYMENT_WINDOW_MS } from "@auction/shop-domain";
 import { describe, expect, it } from "vitest";
-import { quotePaymentWindowWords } from "./help";
+import { SHOP_HELP_CONTACT, quotePaymentWindowWords } from "./help";
 import {
   OUTSIDE_UK_HELP_HREF,
   SHOP_POLICY_DOCUMENTS,
@@ -57,8 +58,8 @@ describe("Shop policy pages", () => {
     });
     const text = shopPolicyTexts(help).join("\n");
     for (const detail of [
-      "info(@)thelax.art",
-      "Phone: +44 800 208 4800",
+      "Email: [info@thelax.art](mailto:info@thelax.art)",
+      "Phone: [+44 800 208 4800](tel:+448002084800)",
       "156 New Cavendish St, London W1W 6YW",
       "[Your orders](/account/orders)",
       "[lax account](https://account.example/account)",
@@ -69,7 +70,22 @@ describe("Shop policy pages", () => {
     ]) {
       expect(text).toContain(detail);
     }
+    expect(text).not.toContain("(@)");
     expect(SHOP_POLICY_RELEASES.help.status).toBe("approved");
+  });
+
+  it("gives the help contact email as a mailto link and the phone as one tel link", () => {
+    expect(SHOP_HELP_CONTACT.email).toBe(
+      `Email: [${GALLERY_CONTACT.email}](mailto:${GALLERY_CONTACT.email})`,
+    );
+    expect(SHOP_HELP_CONTACT.phone).toBe(
+      `Phone: [${GALLERY_CONTACT.phone}](${GALLERY_CONTACT.phoneHref})`,
+    );
+    expect(GALLERY_CONTACT.phoneHref).toBe(`tel:${GALLERY_CONTACT.phone.replace(/\s/g, "")}`);
+    const links = parseLegalPolicyText(`${SHOP_HELP_CONTACT.email} ${SHOP_HELP_CONTACT.phone}`)
+      .filter((part) => part.kind === "link")
+      .map((part) => part.kind === "link" && part.href);
+    expect(links).toEqual(["mailto:info@thelax.art", "tel:+448002084800"]);
   });
 });
 

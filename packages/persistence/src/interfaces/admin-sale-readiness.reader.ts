@@ -20,6 +20,8 @@ export type AdminSaleReadinessSourceRow = {
   lotsDraft: number;
   lotsMissingPhotos: number;
   lotsMissingEstimates: number;
+  /** Lots whose high estimate is above a tenth of their effective bid ceiling. */
+  lotsEstimateAboveCeiling: number;
   pendingRegistrations: number;
   pendingTelephoneBookings: number;
   sessionStatus: string | null;

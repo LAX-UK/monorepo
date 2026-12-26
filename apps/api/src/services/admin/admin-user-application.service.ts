@@ -9,6 +9,7 @@ import type {
 import type { StaffRoles } from "@auction/types";
 import { AuthzError } from "../../lib/errors.js";
 import type { AdminActor, AdminUserService } from "../admin-user.service.js";
+import type { IDomainEventSink } from "../domain-event-sink.js";
 import type {
   AdminUserDetailResponse,
   IAdminUserApplicationService,
@@ -24,6 +25,7 @@ export class AdminUserApplicationService implements IAdminUserApplicationService
     private readonly adminUsers: AdminUserService,
     private readonly profiles: ProfileService,
     adminUserReader: IAdminUserBrowseReader,
+    private readonly domainEventSink: IDomainEventSink,
   ) {
     this.listQuery = new AdminUserListQueryService(adminUserReader, adminUsers);
   }
@@ -155,7 +157,25 @@ export class AdminUserApplicationService implements IAdminUserApplicationService
     return { count: new Set(ids).size };
   }
 
-  updateProfileName(userId: string, name: string) {
-    return this.profiles.updateProfile(userId, { name });
+  /**
+   * Renames a person and records who did it: one `bid.user_renamed_by_staff` event with the
+   * actor and the name before and after. The name lives in LAX Account, so the change and the
+   * event cannot share a transaction; the event is written once the rename has been accepted,
+   * and a failure to write it is reported rather than swallowed.
+   */
+  async updateProfileName(actor: AdminActor, userId: string, name: string): Promise<void> {
+    const [target] = await this.adminUsers.getByIds(actor.role, actor.staffRoles, [userId]);
+    if (!target) throw new AuthzError("User not found", 404);
+    const previousName = target.name;
+    await this.profiles.updateProfile(userId, { name });
+    if (previousName === name) return;
+    await this.domainEventSink.publish({
+      aggregateType: "user",
+      aggregateId: userId,
+      eventType: "bid.user_renamed_by_staff",
+      payload: { previousName, name },
+      actorUserId: actor.userId,
+      schemaVersion: 1,
+    });
   }
 }

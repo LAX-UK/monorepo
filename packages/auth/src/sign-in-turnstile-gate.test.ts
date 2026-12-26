@@ -112,3 +112,62 @@ describe("runSignInTurnstileGate remote address", () => {
     ).resolves.toBeNull();
   });
 });
+
+describe("runSignInTurnstileGate magic link with the secret set", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const redis = { get: vi.fn(), incr: vi.fn(), expire: vi.fn(), del: vi.fn() };
+  const request = (body: Record<string, unknown>) =>
+    new Request("https://auth.example.com/api/auth/sign-in/magic-link", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "user@example.com", ...body }),
+    });
+
+  it("refuses a request with no token and never reaches the issuer", async () => {
+    const authHandler = vi.fn(async () => new Response("{}", { status: 200 }));
+    const res = await runSignInTurnstileGate({
+      incoming: request({}),
+      redis,
+      turnstileSecret: "secret",
+      authHandler,
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ code: "captcha_required" });
+    expect(authHandler).not.toHaveBeenCalled();
+  });
+
+  it("refuses a token the siteverify call rejects", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ success: false })),
+    );
+    const authHandler = vi.fn(async () => new Response("{}", { status: 200 }));
+    const res = await runSignInTurnstileGate({
+      incoming: request({ turnstileToken: "bad" }),
+      redis,
+      turnstileSecret: "secret",
+      authHandler,
+    });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: "captcha_invalid" });
+    expect(authHandler).not.toHaveBeenCalled();
+  });
+
+  it("forwards a request with a valid token on the first try, without the token", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ success: true })),
+    );
+    const authHandler = vi.fn(async (_req: Request) => new Response("{}", { status: 200 }));
+    const res = await runSignInTurnstileGate({
+      incoming: request({ turnstileToken: "good" }),
+      redis,
+      turnstileSecret: "secret",
+      authHandler,
+    });
+    expect(res.status).toBe(200);
+    const forwarded = await authHandler.mock.calls[0]?.[0].json();
+    expect(forwarded).toEqual({ email: "user@example.com" });
+  });
+});

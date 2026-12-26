@@ -6,7 +6,9 @@ import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "
 import type { ISaleRepository, ListSalesFilter } from "../interfaces/index.js";
 import { mapSaleRow } from "../lib/entity-row-mappers.js";
 import { containsPattern } from "../lib/like-pattern.js";
+import { staleEditError } from "../lib/lot.error.js";
 import { lockSaleRow } from "../lib/sale-row-lock.js";
+import { sameInstantMs } from "../lib/same-instant.js";
 import {
   atgOwnedDraftSaleForStatusesSql,
   saleIsClosedOnAtgForStaffSql,
@@ -252,7 +254,11 @@ export class DrizzleSaleRepository implements ISaleRepository {
     return this.withCategoryIds(rows);
   }
 
-  async update(id: string, patch: Partial<CreateSaleInput>): Promise<Sale> {
+  async update(
+    id: string,
+    patch: Partial<CreateSaleInput>,
+    options?: { expectedUpdatedAt?: Date },
+  ): Promise<Sale> {
     const rowPatch: Partial<typeof sale.$inferInsert> = { updatedAt: new Date() };
     if (patch.title !== undefined) rowPatch.title = patch.title;
     if (patch.description !== undefined) rowPatch.description = patch.description ?? null;
@@ -310,9 +316,31 @@ export class DrizzleSaleRepository implements ISaleRepository {
       const [updated] = await tx
         .update(sale)
         .set(rowPatch)
-        .where(and(eq(sale.id, id), saleNotDeleted(), ...zoneGuard))
+        .where(
+          and(
+            eq(sale.id, id),
+            saleNotDeleted(),
+            ...zoneGuard,
+            // Compare and set: the write lands only on the version the editor loaded.
+            options?.expectedUpdatedAt
+              ? sameInstantMs(sale.updatedAt, options.expectedUpdatedAt)
+              : undefined,
+          ),
+        )
         .returning();
-      if (!updated) throw new Error("Sale update failed");
+      if (!updated) {
+        if (options?.expectedUpdatedAt) {
+          const [current] = await tx
+            .select({ updatedAt: sale.updatedAt })
+            .from(sale)
+            .where(and(eq(sale.id, id), saleNotDeleted()))
+            .limit(1);
+          if (current && current.updatedAt.getTime() !== options.expectedUpdatedAt.getTime()) {
+            throw staleEditError("sale", current.updatedAt);
+          }
+        }
+        throw new Error("Sale update failed");
+      }
       if (categoryIds !== undefined) {
         await tx.delete(saleCategories).where(eq(saleCategories.saleId, id));
         if (categoryIds.length > 0) {

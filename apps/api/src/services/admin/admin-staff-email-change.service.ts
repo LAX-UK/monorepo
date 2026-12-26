@@ -207,7 +207,7 @@ export class AdminStaffEmailChangeService {
     if (actor.userId === targetUserId) {
       return {
         status: 403,
-        message: "Change your own email address from LAX Account, not from the staff tools",
+        message: "Change your own email address from lax account, not from the staff tools",
       };
     }
     return null;

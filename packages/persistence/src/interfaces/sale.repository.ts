@@ -12,7 +12,15 @@ export interface ISaleRepository {
   countMatching(filter: Omit<ListSalesFilter, "limit" | "offset" | "sort">): Promise<number>;
   /** Sales that may need status sync after lot transitions. */
   findWithStatuses(statuses: SaleStatus[]): Promise<Sale[]>;
-  update(id: string, patch: Partial<CreateSaleInput>): Promise<Sale>;
+  /**
+   * With `expectedUpdatedAt` the write applies only while the sale still has that `updatedAt`
+   * (to the millisecond); otherwise it throws a 409 `LotError` with code `stale_version`.
+   */
+  update(
+    id: string,
+    patch: Partial<CreateSaleInput>,
+    options?: { expectedUpdatedAt?: Date },
+  ): Promise<Sale>;
   updateStatus(id: string, status: SaleStatus): Promise<void>;
   /**
    * Moves the sale to `to` only if it is currently in one of `from`; the row lock it takes is held

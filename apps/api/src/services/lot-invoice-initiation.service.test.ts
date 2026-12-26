@@ -48,7 +48,7 @@ function buildService(
     domainEvents?: Partial<IDomainEventSink>;
     log?: { warn: ReturnType<typeof vi.fn> };
     metrics?: { record: ReturnType<typeof vi.fn> };
-    ceilings?: Partial<IBidCeilingReader> | null;
+    ceilings?: Partial<IBidCeilingReader>;
     refusals?: Partial<IInvoiceRefusalRecorder>;
   } = {},
 ) {
@@ -115,19 +115,16 @@ function buildService(
         .mockResolvedValue({ id: "buyer-1", email: "buyer@example.com", name: "Buyer" }),
     } as unknown as IUserRepository,
     { forInvoice: async ({ winnerUserId }) => [winnerUserId] },
-    overrides.metrics,
-    overrides.log,
-    undefined,
-    overrides.ceilings === null
-      ? null
-      : ({
-          forLot: vi.fn().mockResolvedValue("100000000.00"),
-          ...overrides.ceilings,
-        } as unknown as IBidCeilingReader),
+    {
+      forLot: vi.fn().mockResolvedValue("100000000.00"),
+      ...overrides.ceilings,
+    } as unknown as IBidCeilingReader,
     {
       recordAboveCeiling: vi.fn().mockResolvedValue(true),
       ...overrides.refusals,
     } as IInvoiceRefusalRecorder,
+    overrides.metrics,
+    overrides.log,
   );
 
   return {

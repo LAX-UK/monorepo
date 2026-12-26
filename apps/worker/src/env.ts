@@ -720,7 +720,7 @@ export const envSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message:
-          "STORAGE_DRIVER must be s3 in production when ZOHO_ARTWORK_SYNC_MODE is live, so Zoho pictures are stored where lax.art serves them from",
+          "STORAGE_DRIVER must be s3 in production when ZOHO_ARTWORK_SYNC_MODE is live, so Zoho pictures are stored where lax art serves them from",
         path: ["STORAGE_DRIVER"],
       });
     }

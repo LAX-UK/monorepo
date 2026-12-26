@@ -2,19 +2,17 @@ import { describe, expect, it } from "vitest";
 import { lotViewerCaption } from "./lot-viewer-caption";
 
 describe("lotViewerCaption", () => {
-  it("names the work, its maker and year, then its medium and size", () => {
+  it("names the work, its maker, then its medium and size", () => {
     expect(
       lotViewerCaption({
         title: "Evening sky over the Thames",
         artist: "Ada Moore",
-        year: "1994",
         medium: "Oil on canvas",
         dimensions: "90 x 120 cm",
       }),
     ).toEqual({
       title: "Evening sky over the Thames",
       artist: "Ada Moore",
-      year: "1994",
       medium: "Oil on canvas",
       size: "90 × 120 cm",
     });

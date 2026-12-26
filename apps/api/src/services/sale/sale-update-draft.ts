@@ -1,5 +1,5 @@
 import { lotsAfterSaleZoneChange, reinterpretInZone } from "@auction/datetime";
-import type { ILotRepository } from "@auction/persistence/interfaces";
+import type { ILotRepository, ISaleRepository } from "@auction/persistence/interfaces";
 import type {
   CreateSaleInput,
   Sale,
@@ -25,6 +25,7 @@ import { canManageCatalogue } from "../../lib/catalogue-auth.js";
 import { type AuthzError, LotError, missingCatalogueCapabilityError } from "../../lib/errors.js";
 import { lotTimingViolationForSale } from "../../lib/lot-sale-timing.js";
 import { enrichPressCoverageWithOpenGraphImages } from "../../lib/press-coverage-enrichment.js";
+import { isStaleEdit, staleEditError } from "../../lib/stale-edit.js";
 import { assertTimeZoneChangeableOnAtg } from "../sale-channel-guards.js";
 import { publishSaleEvent, txRepos } from "./sale-mutation-context.js";
 import type { SaleServiceDeps } from "./sale-types.js";
@@ -101,7 +102,13 @@ async function saveSaleEdit(
   patch: Partial<CreateSaleInput>,
   syncDraftLots: ((lotRepo: ILotRepository) => Promise<void>) | undefined,
   modeSwitch: SaleModeSwitch | null,
+  expectedUpdatedAt: Date | undefined,
 ): Promise<Sale> {
+  // A write with no token takes no third argument: it is the write every other caller makes.
+  const write = (repo: Pick<ISaleRepository, "update">) =>
+    expectedUpdatedAt
+      ? repo.update(before.id, patch, { expectedUpdatedAt })
+      : repo.update(before.id, patch);
   if (deps.transactionRunner && deps.repoFactory) {
     const sink = deps.domainEventSink;
     return deps.transactionRunner.runInTransaction(async (tx) => {
@@ -110,7 +117,7 @@ async function saveSaleEdit(
       if (modeSwitch) await repos.sale.findByIdForUpdate(before.id);
       await assertModeSwitchAllowed(modeSwitch, repos.lot);
       await syncDraftLots?.(repos.lot);
-      const updated = await repos.sale.update(before.id, patch);
+      const updated = await write(repos.sale);
       const event = rescheduleEvent(actorUserId, before, updated);
       if (event && sink) await sink.withTx(tx).publish(event);
       return updated;
@@ -118,7 +125,7 @@ async function saveSaleEdit(
   }
   await assertModeSwitchAllowed(modeSwitch, deps.lotRepo);
   await syncDraftLots?.(deps.lotRepo);
-  const updated = await deps.saleRepo.update(before.id, patch);
+  const updated = await write(deps.saleRepo);
   const event = rescheduleEvent(actorUserId, before, updated);
   if (event && deps.domainEventSink) await deps.domainEventSink.publish(event);
   return updated;
@@ -128,10 +135,13 @@ export async function updateDraftSale(
   deps: SaleServiceDeps,
   userRole: string,
   saleId: string,
-  patch: UpdateSaleBody,
+  body: UpdateSaleBody,
   userStaffRoles?: StaffRoles | undefined,
   actorUserId?: string | undefined,
 ): Promise<Result<Sale, LotError | AuthzError>> {
+  // The form's token is not a sale field: it is split off before the edit is read as one.
+  const { expectedUpdatedAt: expectedToken, ...patch } = body;
+  const expectedUpdatedAt = expectedToken ? new Date(expectedToken) : undefined;
   const role = userRole as UserRole;
   const staff = userStaffRoles;
   if (!canManageCatalogue(role, staff)) {
@@ -145,6 +155,10 @@ export async function updateDraftSale(
   }
   const sale = await deps.saleRepo.findById(saleId);
   if (!sale) return err(new LotError("Sale not found", 404));
+  // Refused before any work; the repository's compare-and-set below settles a race after this read.
+  if (isStaleEdit(sale.updatedAt, expectedUpdatedAt)) {
+    return err(staleEditError("sale", sale.updatedAt));
+  }
 
   if (patch.heroPresentation !== undefined || patch.heroVideoUrl !== undefined) {
     const nextHero = applyHeroPresentationPatch(sale, patch);
@@ -220,7 +234,15 @@ export async function updateDraftSale(
     if (Object.keys(publishedPatch).length === 0) {
       return err(new LotError("Only draft sales can be edited"));
     }
-    const updated = await deps.saleRepo.update(saleId, publishedPatch);
+    let updated: Sale;
+    try {
+      updated = expectedUpdatedAt
+        ? await deps.saleRepo.update(saleId, publishedPatch, { expectedUpdatedAt })
+        : await deps.saleRepo.update(saleId, publishedPatch);
+    } catch (e) {
+      if (e instanceof LotError) return err(e);
+      throw e;
+    }
     if (patch.coverImages !== undefined) {
       await deps.imageCleanup?.enqueueRemovedMany(sale.coverImages, patch.coverImages);
     }
@@ -341,7 +363,15 @@ export async function updateDraftSale(
   }
   let updated: Sale;
   try {
-    updated = await saveSaleEdit(deps, actorUserId, sale, normalized, syncDraftLots, modeSwitch);
+    updated = await saveSaleEdit(
+      deps,
+      actorUserId,
+      sale,
+      normalized,
+      syncDraftLots,
+      modeSwitch,
+      expectedUpdatedAt,
+    );
   } catch (e) {
     if (e instanceof LotError) return err(e);
     throw e;

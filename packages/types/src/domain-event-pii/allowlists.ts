@@ -513,6 +513,12 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "clerk_user_id",
     "bidder_user_id",
   ]),
+  /** A staff change to a lot's bid ceiling: money, the reason staff wrote, and who changed it. */
+  "lot.bid_ceiling_changed": new Set(["saleId", "previous", "ceiling", "reason", "staffUserId"]),
+  /** A staff change to a sale's bid ceiling: money, the reason staff wrote, and who changed it. */
+  "sale.bid_ceiling_changed": new Set(["previous", "ceiling", "reason", "staffUserId"]),
+  /** A change to the platform default bid ceiling: which setting, money, the reason and who. */
+  "bidding_setting.changed": new Set(["key", "previous", "value", "reason", "staffUserId"]),
   /** an absentee maximum bid at the ceiling: the channel and money only. */
   "bid.amount_capped_at_ceiling": new Set(["channel", "ceiling"]),
   /** an invoice held back because the hammer is above the lot's ceiling: money and ids only. */
@@ -570,6 +576,8 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
   /** The reason is a staff-typed operational note; the person is the aggregate, not a field. */
   "bid.user_suspended": new Set(["reason", "bulk"]),
   "bid.user_unsuspended": new Set(["bulk"]),
+  /** What staff changed: the name before and after. The person is the aggregate, staff the actor. */
+  "bid.user_renamed_by_staff": new Set(["previousName", "name"]),
   "lax.staff_access.granted": new Set([
     "subjectId",
     "product",

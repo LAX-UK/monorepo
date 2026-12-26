@@ -130,10 +130,19 @@ export function attachLotLifecycleRoutes(r: LotHono, deps: LotRouteDeps): void {
     async (c) => {
       const role = (c.get("userRole") ?? "client") as UserRole;
       const { id } = c.req.valid("param");
-      const body = c.req.valid("json") as Partial<CreateLotInput>;
+      // The form's token is not a lot field: it is split off before the edit is read as one.
+      const { expectedUpdatedAt, ...body } = c.req.valid("json") as Partial<CreateLotInput> & {
+        expectedUpdatedAt?: string | undefined;
+      };
       return respondCatalogRouteOutcome(
         c,
-        await http().update({ role, lotId: id, body, staffRoles: c.get("userStaffRoles") }),
+        await http().update({
+          role,
+          lotId: id,
+          body,
+          staffRoles: c.get("userStaffRoles"),
+          ...(expectedUpdatedAt ? { expectedUpdatedAt: new Date(expectedUpdatedAt) } : {}),
+        }),
       );
     },
   );

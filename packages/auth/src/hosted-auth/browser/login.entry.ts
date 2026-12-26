@@ -92,18 +92,30 @@ async function sendMagicLink(button: HTMLButtonElement | null): Promise<void> {
   auth.hideStatus();
   auth.setBusy(button, true);
   try {
-    const { response, data } = await auth.postJson("/api/auth/sign-in/magic-link", {
-      email: inputValue("email").trim(),
-      callbackURL: auth.magicLinkCallbackUrl(),
-    });
+    // The issuer refuses a sign-in link without a valid check, so the check comes first and the
+    // request goes out once, with its token.
+    const usedToken = await auth.awaitTurnstileToken([button]);
+    let result: Awaited<ReturnType<typeof auth.postJson>>;
+    try {
+      result = await auth.postJson("/api/auth/sign-in/magic-link", {
+        email: inputValue("email").trim(),
+        callbackURL: auth.magicLinkCallbackUrl(),
+      });
+    } finally {
+      // A token works once, even when the request threw after the server got it: the next try, a
+      // resend, waits for a fresh one. It is cleared before the answer is handled, so a new check
+      // that answer asks for is not wiped.
+      if (usedToken) auth.clearTurnstileToken();
+    }
+    const { response, data } = result;
     if (await captcha.handle(data, [button])) return;
     if (!response.ok) {
       auth.reportFailure({ response, data }, "other", auth.GENERIC_NETWORK);
       return;
     }
     cooldownUntil = Date.now() + cooldownMs;
+    // The sent step already says it, once, and announces it.
     setStep("magic-link-sent");
-    auth.showSuccess(auth.GENERIC_MAGIC_LINK);
     const resend = asButton(document.getElementById("magic-link-resend"));
     if (resend) {
       auth.setBusy(resend, true);

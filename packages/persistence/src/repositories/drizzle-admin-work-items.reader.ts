@@ -25,7 +25,7 @@ import {
   PLATFORM_DEFAULT_BID_CEILING,
   UNAPPLIED_MONEY_HANDLED_ELSEWHERE,
   UNSOLD_LOT_END_STATUSES,
-  parseMoneyToMinorUnits,
+  hammerExceedsCeiling,
   storedDueAt,
   unappliedMoneyWorkItemWording,
 } from "@auction/domain";
@@ -275,8 +275,10 @@ export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
         ...row,
         hammerAboveCeiling:
           row.currentPrice != null &&
-          parseMoneyToMinorUnits(row.currentPrice) >
-            parseMoneyToMinorUnits(ceilings.get(row.lotId) ?? PLATFORM_DEFAULT_BID_CEILING),
+          hammerExceedsCeiling(
+            row.currentPrice,
+            ceilings.get(row.lotId) ?? PLATFORM_DEFAULT_BID_CEILING,
+          ),
       }),
       href: adminWorkItemHref("sold_lot_without_invoice", { subjectId: row.lotId }),
       saleId: null,

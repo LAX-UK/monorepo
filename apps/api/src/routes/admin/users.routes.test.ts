@@ -161,7 +161,7 @@ describe("admin users routes — suspending a LAX Admin-only account", () => {
           isSuspended: vi.fn().mockResolvedValue(false),
           reconcileAdminRequestCookie: vi.fn().mockResolvedValue(undefined),
         },
-        users: new AdminUserApplicationService(adminUsers, {} as never, {} as never),
+        users: new AdminUserApplicationService(adminUsers, {} as never, {} as never, {} as never),
         stepUp: stubStepUpGuard(true),
         idempotencyStore: new InMemoryIdempotencyStore(),
       },

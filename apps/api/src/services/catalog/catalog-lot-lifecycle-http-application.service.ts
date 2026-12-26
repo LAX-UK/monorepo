@@ -129,9 +129,14 @@ export class CatalogLotLifecycleHttpApplicationService
     lotId: string;
     body: Partial<CreateLotInput>;
     staffRoles: StaffRoles | undefined;
+    expectedUpdatedAt?: Date | undefined;
   }): Promise<CatalogRouteOutcome<PresentedLot>> {
     const staff = input.staffRoles;
-    const result = await this.lotService.update(input.role, input.lotId, input.body, staff);
+    const result = input.expectedUpdatedAt
+      ? await this.lotService.update(input.role, input.lotId, input.body, staff, {
+          expectedUpdatedAt: input.expectedUpdatedAt,
+        })
+      : await this.lotService.update(input.role, input.lotId, input.body, staff);
     if (result.isErr()) return catalogRouteFromResult(result);
     return { kind: "ok", data: await this.present(result.value) };
   }

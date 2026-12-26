@@ -1,5 +1,6 @@
 import { SaleroomDayGallery } from "@/components/sections/saleroom/saleroom-day-gallery";
 import type { DayGalleryVM } from "@/components/sections/saleroom/view-models";
+import { toDayMediaSlides } from "@/lib/media/day-media-slides";
 import { preloadArtworkViewer, returnedFocusTo } from "@/test/artwork-viewer-stub";
 import type { SaleDayMedia } from "@auction/types";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -44,7 +45,12 @@ function videoItem(index: number): SaleDayMedia {
 }
 
 function makeVm(items: SaleDayMedia[]): DayGalleryVM {
-  return { saleTitle: "Evening Sale", items };
+  // The page builds the slides on the server; the test does the same.
+  return {
+    saleTitle: "Evening Sale",
+    items,
+    slides: toDayMediaSlides(items, (i) => `Evening Sale, auction day photo ${i + 1}`),
+  };
 }
 
 function clickFirstButton(name: string | RegExp) {
@@ -132,6 +138,16 @@ describe("SaleroomDayGallery", () => {
     expect(screen.getByTestId("artwork-viewer")).toHaveAttribute("data-open", "false");
     expect(document.body.contains(thumbnail)).toBe(true);
     expect(document.activeElement).toBe(thumbnail);
+  });
+
+  it("names the pressed thumbnail as the control focus returns to", async () => {
+    returnedFocusTo.length = 0;
+    render(<SaleroomDayGallery vm={makeVm([imageItem(1), imageItem(2)])} />);
+    const thumbnail = screen.getAllByRole("button", { name: /Open photo 2 of 2/ })[0];
+    if (!thumbnail) throw new Error("Expected the second picture");
+    fireEvent.click(thumbnail);
+    await screen.findByTestId("artwork-viewer");
+    expect(returnedFocusTo).toEqual([thumbnail]);
   });
 
   it.each([

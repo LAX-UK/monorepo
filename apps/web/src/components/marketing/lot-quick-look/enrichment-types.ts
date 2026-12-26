@@ -3,6 +3,7 @@ import type { LotQuickLookVM } from "./types";
 export type LotQuickLookEnrichment = Partial<
   Pick<
     LotQuickLookVM,
+    | "artist"
     | "medium"
     | "images"
     | "estimateLabel"

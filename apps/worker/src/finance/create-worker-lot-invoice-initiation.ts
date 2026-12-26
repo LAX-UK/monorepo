@@ -120,11 +120,10 @@ export function createWorkerLotInvoiceInitiationService(input: {
     legalEntities,
     new DrizzleUserRepository(db),
     new InvoiceRecipients(new DrizzleLegalEntityNotificationRecipientRepository(db)),
-    noMoneyPathMetrics,
-    log.child({ component: "lot_invoice" }),
-    undefined,
     new DrizzleBidCeilingReader(db),
     new DrizzleInvoiceRefusalRecorder(db, "apps/worker"),
+    noMoneyPathMetrics,
+    log.child({ component: "lot_invoice" }),
   );
 }
 

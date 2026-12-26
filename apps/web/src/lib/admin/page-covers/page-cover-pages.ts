@@ -42,7 +42,7 @@ function page(key: PageCoverKey, label: string, title: string, path: string): Pa
 /** In the order the screen lists them. */
 export const PAGE_COVER_PAGES: readonly PageCoverPage[] = [
   page("sell", "Sell", SELL_HERO_TITLE, "/sell"),
-  page("about", "About", "About LAX Bid", "/about"),
+  page("about", "About", "About lax bid", "/about"),
   page("private_sales", "Private sales", "Private sales", "/sell/private-sales"),
 ];
 

@@ -79,7 +79,7 @@ export class PageCoverService {
       return err({
         status: 422,
         code: "lot_not_sold",
-        message: "Only a lot that has sold on LAX Bid can be credited.",
+        message: "Only a lot that has sold on lax bid can be credited.",
       });
     }
     const { id, title, lotNumber, saleName } = found;

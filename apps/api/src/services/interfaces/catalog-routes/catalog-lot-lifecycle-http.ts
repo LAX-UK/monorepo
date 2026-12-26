@@ -60,6 +60,8 @@ export interface ICatalogLotLifecycleHttpApplicationService {
     lotId: string;
     body: Partial<CreateLotInput>;
     staffRoles: StaffRoles | undefined;
+    /** The `updatedAt` the staff form loaded; absent for callers that are not a form. */
+    expectedUpdatedAt?: Date | undefined;
   }): Promise<CatalogRouteOutcome<PresentedLot>>;
 
   updateMarketingDetails(input: {

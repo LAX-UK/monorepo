@@ -26,6 +26,7 @@ import type { LaxAdminRolesService } from "../../staff/lax-admin-roles.service.j
 import type { StaffRolesAdminService } from "../../staff/staff-roles-admin.service.js";
 import type { IAdminDeliveriesService } from "../admin-deliveries-service.js";
 import type { IAtgAdminService } from "../atg-admin-service.js";
+import type { IBidCeilingSettingsService } from "../bid-ceiling-settings-service.js";
 import type { IBuyerAgentAuthorisationService } from "../buyer-agent-authorisation-service.js";
 import type { ICollectionDeskService } from "../collection-desk-service.js";
 import type { ICollectionSettingsAdminService } from "../collection-settings-service.js";
@@ -164,6 +165,8 @@ export type AdminIntegrationRouteServices = {
   >;
   /** Originals moving between LAX Bid and lax.art. */
   inventoryMoves: InventoryMoveServices;
+  /** The bid ceiling of a lot, a sale and the platform. */
+  bidCeilings: IBidCeilingSettingsService;
   /** A place's collection hours, rules and closures. */
   collectionSettings: ICollectionSettingsAdminService;
   /** A place's storage terms and its "Raise storage invoices" switch. */

@@ -12,7 +12,13 @@ import type {
 } from "../interfaces/index.js";
 import { mapLotRow } from "../lib/entity-row-mappers.js";
 import { mergeLotMarketingDetailsPatch } from "../lib/lot-marketing-details-merge.js";
-import { LOT_CHANGED_MESSAGE, LOT_STATUS_CHANGED_CODE, LotError } from "../lib/lot.error.js";
+import {
+  LOT_CHANGED_MESSAGE,
+  LOT_STATUS_CHANGED_CODE,
+  LotError,
+  staleEditError,
+} from "../lib/lot.error.js";
+import { sameInstantMs } from "../lib/same-instant.js";
 import {
   countActiveBiddersForSale,
   countLotsCreatedAtByDay,
@@ -341,7 +347,7 @@ export class DrizzleLotRepository implements ILotRepository {
   async update(
     id: string,
     input: Partial<CreateLotInput>,
-    options?: { onlyIfStatus?: Lot["status"] },
+    options?: { onlyIfStatus?: Lot["status"]; expectedUpdatedAt?: Date },
   ): Promise<Lot> {
     const patch: Partial<typeof lot.$inferInsert> = {
       updatedAt: new Date(),
@@ -411,11 +417,26 @@ export class DrizzleLotRepository implements ILotRepository {
         }
       }
 
-      const guard = options?.onlyIfStatus
-        ? and(eq(lot.id, id), eq(lot.status, options.onlyIfStatus))
-        : eq(lot.id, id);
+      const guard = and(
+        eq(lot.id, id),
+        options?.onlyIfStatus ? eq(lot.status, options.onlyIfStatus) : undefined,
+        // Compare and set: the write lands only on the version the editor loaded.
+        options?.expectedUpdatedAt
+          ? sameInstantMs(lot.updatedAt, options.expectedUpdatedAt)
+          : undefined,
+      );
       const [updated] = await tx.update(lot).set(patch).where(guard).returning();
       if (!updated) {
+        if (options?.expectedUpdatedAt) {
+          const [current] = await tx
+            .select({ updatedAt: lot.updatedAt })
+            .from(lot)
+            .where(eq(lot.id, id))
+            .limit(1);
+          if (current && current.updatedAt.getTime() !== options.expectedUpdatedAt.getTime()) {
+            throw staleEditError("lot", current.updatedAt);
+          }
+        }
         if (options?.onlyIfStatus) {
           throw new LotError(LOT_CHANGED_MESSAGE, 409, LOT_STATUS_CHANGED_CODE);
         }

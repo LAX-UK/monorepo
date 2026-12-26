@@ -103,7 +103,7 @@ describe("AtgSoldRegisterService", () => {
     expect(conflicts).toEqual([
       {
         registerId: "reg-1",
-        message: "Sold on ATG but now listed on lax.art",
+        message: "Sold on ATG but now listed on lax art",
         state: "lax_art",
         lotId: "lot-1",
         now: NOW,

@@ -12,6 +12,11 @@ export const bidUserSuspendedPayloadSchemaV1 = z
 
 export const bidUserUnsuspendedPayloadSchemaV1 = z.object({ bulk: z.boolean() }).strict();
 
+/** A staff rename of a person: the name before and after. The actor is the event's. */
+export const bidUserRenamedByStaffPayloadSchemaV1 = z
+  .object({ previousName: z.string().max(200), name: z.string().min(1).max(200) })
+  .strict();
+
 export const userRegisteredPayloadSchemaV1 = z.object({
   userId: z.string(),
   email: z.string(),

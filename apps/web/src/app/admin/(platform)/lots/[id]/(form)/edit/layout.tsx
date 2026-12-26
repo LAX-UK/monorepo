@@ -1,4 +1,5 @@
 import { AtgEditAlert } from "@/components/admin/atg/atg-edit-alert";
+import { LotBidCeilingField } from "@/components/admin/bid-ceiling/lot-bid-ceiling-field";
 import { LotDocumentsTabBoard } from "@/components/admin/lot-detail/lot-documents-tab-board";
 import { AdminLotForm } from "@/components/admin/lot-form";
 import { LotEditFormLayout } from "@/components/admin/lot-form/lot-edit-form-layout";
@@ -6,6 +7,7 @@ import { AdminLotMarketingForm } from "@/components/admin/lot-marketing-form";
 import { StaffBreadcrumbs } from "@/components/admin/staff/staff-breadcrumbs";
 import { CATALOG_FORM_IDS } from "@/lib/admin/catalog-form-ids";
 import { loadAdminLotEditPage } from "@/lib/admin/lots/load-lot-edit-page";
+import { getServerLotBidCeiling } from "@/lib/data/http/bid-ceiling.server";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
@@ -28,6 +30,8 @@ export default async function AdminEditLotLayout({ params, children }: Props) {
   }
 
   const { auction, canEditCore, isDraft } = page;
+  // Read only when the form that holds the field shows; a failed read leaves the field out.
+  const ceiling = canEditCore ? await getServerLotBidCeiling(id) : null;
 
   return (
     <Suspense fallback={<LotEditFormLayoutFallback />}>
@@ -64,6 +68,16 @@ export default async function AdminEditLotLayout({ params, children }: Props) {
                   htmlFormId={CATALOG_FORM_IDS.lot}
                   showArtistField={false}
                   lotEditSection="auction"
+                  loadedUpdatedAt={auction.updatedAt.toISOString()}
+                  bidCeiling={
+                    ceiling?.ok ? (
+                      <LotBidCeilingField
+                        lotId={id}
+                        view={ceiling.view}
+                        inSale={Boolean(auction.saleId)}
+                      />
+                    ) : null
+                  }
                 />
               ),
             }

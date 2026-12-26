@@ -54,6 +54,7 @@ export function createAdminPeopleServices(
       input.adminUserService,
       input.profileService,
       input.adminUserReader,
+      input.domainEventSink,
     ),
     laxAuctionsSummary: new LaxAuctionsSummaryQueryService(
       input.laxAuctionsRecordingFrom,

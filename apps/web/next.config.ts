@@ -59,6 +59,16 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Resized pictures vary by Accept (AVIF, WebP or JPEG at one URL). The App Platform edge
+        // ignores `Vary: Accept` and would replay the first format it cached to every browser, so
+        // keep shared caches that honour this header from storing them. Browsers ignore it, and
+        // `Cache-Control` and `Vary` stay as Next sends them. The lax.bid Cloudflare zone rule that
+        // caches /_next/image sets an explicit edge TTL, which takes precedence over this header,
+        // so the zone still caches one copy per Accept.
+        source: "/_next/image",
+        headers: [{ key: "CDN-Cache-Control", value: "no-store" }],
+      },
+      {
         source: "/sw.js",
         headers: [
           {

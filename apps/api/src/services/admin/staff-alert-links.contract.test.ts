@@ -170,6 +170,7 @@ describe("sale readiness links", () => {
           lotsDraft: 1,
           lotsMissingPhotos: 1,
           lotsMissingEstimates: 1,
+          lotsEstimateAboveCeiling: 0,
           pendingRegistrations: 1,
           pendingTelephoneBookings: 1,
           sessionStatus: null,

@@ -27,7 +27,7 @@ describe("ClientLaxAuctionsSection", () => {
   it("shows the first and last sign-in in the one date style, with the start day in the description", () => {
     renderSection(view());
     const section = screen.getByRole("region", { name: "LAX Auctions" });
-    expect(within(section).getByText(/Sign-ins through LAX Account, recorded from/)).toBeVisible();
+    expect(within(section).getByText(/Sign-ins through lax account, recorded from/)).toBeVisible();
     expect(within(section).getByText("Sun 11 Jan")).toBeInTheDocument();
     expect(within(section).getByText("First signed in")).toBeInTheDocument();
     expect(within(section).getByText("Wed 14 Jan, 04:53 GMT")).toBeInTheDocument();
