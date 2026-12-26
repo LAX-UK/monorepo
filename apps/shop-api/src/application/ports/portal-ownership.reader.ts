@@ -43,6 +43,8 @@ export type PortalPayoutRow = {
   grossPence: number;
   deductionsPence: number;
   refundedPence: number;
+  /** A refund on the sale is in progress or waiting for review, so the payout is held. */
+  refundUnderReview: boolean;
   netPence: number;
   status: string;
   payoutDueAt: string;
