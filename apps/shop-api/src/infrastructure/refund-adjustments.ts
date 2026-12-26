@@ -8,6 +8,7 @@ import {
   shopPayoutRefundAdjustment,
   shopRefund,
 } from "@auction/db/schema";
+import { resolveLaxAccountOrigin } from "@auction/lax-ecosystem";
 import { computePayoutDueAt } from "@auction/shop-domain";
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { HOLDING_REFUND_ADJUSTMENT_STATUSES } from "../domain/payout-holds.js";
@@ -24,6 +25,8 @@ import {
   purposeCountsAtSettlement,
   withoutArtistPart,
 } from "../domain/refund-split.js";
+import { createDrizzleShopNotificationPublisher } from "./drizzle-shop-notification.publisher.js";
+import { notifySellerPayoutReduced } from "./handlers/admin/notify-seller-payout-reduced.js";
 import { insertShopAdminAudit } from "./shop-admin-audit.js";
 
 /*
@@ -481,11 +484,13 @@ async function settlePayout(db: Database, payoutId: string): Promise<void> {
   // Fully refunded: apply every refund that has a proposed split. The artist's total can never
   // pass what the artist would have been paid, whatever order the refunds were proposed in.
   let remainingRoom = artistRoom - reviewedArtistPence;
+  let firstAppliedId: string | null = null;
   for (const { adjustment } of proposed) {
     const split = defaultSplitOf(adjustment);
     if (!split) continue;
     const artistPence = Math.min(split.artistPence, Math.max(0, remainingRoom));
     remainingRoom -= artistPence;
+    firstAppliedId ??= adjustment.id;
     await changeAdjustment(
       db,
       adjustment,
@@ -513,6 +518,28 @@ async function settlePayout(db: Database, payoutId: string): Promise<void> {
   // Nothing is left to wait for on a payout that is cancelled: a refund still on its way, or
   // one that failed, would otherwise stay open on it for good.
   if (cancelled.length > 0) {
+    // The seller hears of it once (D17). The first adjustment applied names this cancellation, so
+    // a replayed settlement queues the same email key and nothing is sent twice.
+    if (firstAppliedId) {
+      const [now] = await db
+        .select({ refundedPence: shopPayoutLedger.refundedPence })
+        .from(shopPayoutLedger)
+        .where(eq(shopPayoutLedger.id, payoutId))
+        .limit(1);
+      await notifySellerPayoutReduced(
+        db,
+        { session: db, notifications: createDrizzleShopNotificationPublisher() },
+        {
+          payoutId,
+          reviewKey: firstAppliedId,
+          artistPence: now?.refundedPence ?? 0,
+          accountOrigin: resolveLaxAccountOrigin(
+            process.env.LAX_ACCOUNT_PUBLIC_ORIGIN,
+            process.env.NODE_ENV,
+          ),
+        },
+      );
+    }
     // A to-review row with no split is open here too: nothing was proposed that could apply.
     await voidOpenAdjustments(db, [payoutId], "refunded_in_full", [
       "waiting_for_refund",

@@ -1,7 +1,9 @@
 import type { Database } from "@auction/db";
 import { describe, expect, it, vi } from "vitest";
-import type { ShopTransactionEffects } from "../../../application/ports/shop-unit-of-work.js";
-import { notifySellerPayoutReduced } from "./notify-seller-payout-reduced.js";
+import {
+  type PayoutReducedEffects,
+  notifySellerPayoutReduced,
+} from "./notify-seller-payout-reduced.js";
 
 /** A db whose select resolves to the given rows. */
 function fakeDb(rows: unknown[]): Database {
@@ -16,7 +18,7 @@ function effects() {
   const tx = {
     session: {},
     notifications: { queuePayoutReducedSeller },
-  } as unknown as ShopTransactionEffects;
+  } as unknown as PayoutReducedEffects;
   return { tx, queuePayoutReducedSeller };
 }
 
@@ -87,15 +89,20 @@ describe("notifySellerPayoutReduced", () => {
     expect(queuePayoutReducedSeller).not.toHaveBeenCalled();
   });
 
-  it("sends nothing to a seller without a sign-in, or about a payout already paid", async () => {
+  it("sends nothing to a seller without a sign-in", async () => {
     const { tx, queuePayoutReducedSeller } = effects();
     await notifySellerPayoutReduced(
       fakeDb([{ ...payout, sellerIdentitySubjectId: null }]),
       tx,
       input,
     );
-    await notifySellerPayoutReduced(fakeDb([{ ...payout, status: "paid" }]), tx, input);
     await notifySellerPayoutReduced(fakeDb([]), tx, input);
+    expect(queuePayoutReducedSeller).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing about a payout already paid: the amount owed back is recovered by hand (D12)", async () => {
+    const { tx, queuePayoutReducedSeller } = effects();
+    await notifySellerPayoutReduced(fakeDb([{ ...payout, status: "paid" }]), tx, input);
     expect(queuePayoutReducedSeller).not.toHaveBeenCalled();
   });
 });
