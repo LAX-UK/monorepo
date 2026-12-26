@@ -27,10 +27,10 @@ describe("chips", () => {
   it("has one chip per place with the words from the design", () => {
     expect(WHERE_IT_IS_KEYS.map((k) => WHERE_IT_IS_CHIPS[k].label)).toEqual([
       "Not offered",
-      "Draft on lax.art",
-      "On lax.art",
-      "Draft lot in LAX Bid",
-      "In a LAX Bid sale",
+      "Draft on lax art",
+      "On lax art",
+      "Draft lot in lax bid",
+      "In a lax bid sale",
       "In a private sale",
       "Withdrawn",
       "Sold",
@@ -82,11 +82,11 @@ describe("deriveWhereItIs", () => {
   it("says where it was sold", () => {
     expect(where("sold", shop)).toMatchObject({
       soldWhere: "lax_art",
-      soldWhereLabel: "On lax.art",
+      soldWhereLabel: "On lax art",
     });
     expect(where("sold", lot)).toMatchObject({
       soldWhere: "bid_sale",
-      soldWhereLabel: "In LAX Bid",
+      soldWhereLabel: "In lax bid",
     });
     expect(where("sold", deal)).toMatchObject({
       soldWhere: "private_sale",

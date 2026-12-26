@@ -88,7 +88,7 @@ describe("CrmZohoListingProducts against Zoho's answers", () => {
     expect(JSON.parse(String(init?.body))).toEqual({ select_query: productListingQuery(ids) });
     expect(productListingQuery(ids)).toContain("where id in ('1023341000017963001'");
     expect(states.get("1023341000017963001")).toEqual({
-      value: "In a LAX Bid sale — live now",
+      value: "In a lax bid sale — live now",
       detail: "Autumn Modern & Contemporary · Lot 12 · live now, ends 14 Nov 2026, 20:00",
       link: "https://lax.bid/lot/harbour-at-dusk/6f1c1d0e-0000-4000-8000-000000000001",
       // Zoho answers in the org user's offset; it is the same instant.
@@ -105,7 +105,7 @@ describe("CrmZohoListingProducts against Zoho's answers", () => {
   it("sends updates in one request and reads each record's answer in order", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(respond(207, fixture("products-update-207.json")));
     const results = await products().update([
-      { productId: "1023341000017963001", fields: { LAX_Listing: "On lax.art" } },
+      { productId: "1023341000017963001", fields: { LAX_Listing: "On lax art" } },
       { productId: "1023341000017963002", fields: { LAX_Listing_Link: "not a url" } },
     ]);
 
@@ -114,7 +114,7 @@ describe("CrmZohoListingProducts against Zoho's answers", () => {
     expect(init?.method).toBe("PUT");
     expect(JSON.parse(String(init?.body))).toEqual({
       data: [
-        { id: "1023341000017963001", LAX_Listing: "On lax.art" },
+        { id: "1023341000017963001", LAX_Listing: "On lax art" },
         { id: "1023341000017963002", LAX_Listing_Link: "not a url" },
       ],
       trigger: [],
@@ -131,7 +131,7 @@ describe("CrmZohoListingProducts against Zoho's answers", () => {
     for (const code of ["RECORD_NOT_FOUND", "ID_INVALID"]) {
       vi.mocked(fetch).mockResolvedValueOnce(respond(207, body(code)));
       expect(
-        await products().update([{ productId: "1", fields: { LAX_Listing: "On lax.art" } }]),
+        await products().update([{ productId: "1", fields: { LAX_Listing: "On lax art" } }]),
       ).toEqual([{ productId: "1", ok: false, code: "product_not_found", retryable: false }]);
     }
   });

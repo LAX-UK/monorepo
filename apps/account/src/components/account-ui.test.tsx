@@ -1,13 +1,7 @@
+import { ListCard } from "@auction/ui/lax";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import {
-  AccountPageHeader,
-  AccountSection,
-  BackLink,
-  ListCard,
-  ListCardRow,
-  SettingsGroup,
-} from "./account-ui";
+import { AccountPageHeader, AccountSection, BackLink, ListCardRow } from "./account-ui";
 
 describe("AccountPageHeader", () => {
   it("is the page's one h1, with the description under it and no back link by default", () => {
@@ -103,23 +97,5 @@ describe("ListCard", () => {
       </ListCard>,
     );
     expect(html).toContain("[overflow-wrap:anywhere]");
-  });
-});
-
-describe("SettingsGroup", () => {
-  it("renders the label as an h2 in sentence case and each row as a link", () => {
-    const html = renderToStaticMarkup(
-      <SettingsGroup
-        group={{
-          id: "sign-in",
-          label: "Signing in",
-          rows: [{ title: "Password", href: "/p" }],
-        }}
-      />,
-    );
-    expect(html).toContain("<h2");
-    expect(html).toContain("Signing in");
-    expect(html).not.toContain("uppercase");
-    expect(html).toContain('href="/p"');
   });
 });

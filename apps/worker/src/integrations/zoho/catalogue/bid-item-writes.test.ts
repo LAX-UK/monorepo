@@ -72,7 +72,7 @@ describe("LAX_Consignor and LAX_Estimate", () => {
     });
     // An original never sends them.
     const original = planListingUpdate({
-      wanted: { value: "Sold in LAX Bid", detail: null, link: null },
+      wanted: { value: "Sold in lax bid", detail: null, link: null },
       current: shown,
       observedAt: NOW,
     });

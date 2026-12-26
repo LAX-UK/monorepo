@@ -3,7 +3,8 @@ import { PORTFOLIO_ROUTES } from "@/server/domain/portfolio-routes";
 import { MarketingViewAllChevron } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import { ButtonLink } from "@auction/ui/lax";
-import { CARD, CARD_ROW_PADDING, CardHeader } from "./account-ui";
+import { CardHeader } from "@auction/ui/lax";
+import { CARD, CARD_ROW_PADDING } from "./account-ui";
 import { ProductText } from "./product-name";
 
 /** Where the keyboard ring lands: inside the row, so the card's rounded edge never clips it. */
