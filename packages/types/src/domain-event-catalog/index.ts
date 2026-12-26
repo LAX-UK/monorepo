@@ -64,6 +64,7 @@ export {
   userSessionRevokedPayloadSchemaV1,
   userProfileUpdatedPayloadSchemaV1,
   userRegisteredPayloadSchemaV1,
+  STAFF_EDIT_LONG_VALUE_MAX,
 } from "./payload-schemas.js";
 export { parseDomainEventPayload, type ParseDomainEventPayloadResult } from "./validate.js";
 export { DomainEventContractError } from "./domain-event-contract-error.js";

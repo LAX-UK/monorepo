@@ -1,3 +1,4 @@
+import { saleUpdatedByStaffPayloadSchemaV1 } from "@auction/types";
 import { describe, expect, it } from "vitest";
 import { diffStaffEditFields } from "./staff-edit-changes.js";
 
@@ -34,5 +35,19 @@ describe("diffStaffEditFields", () => {
     expect(
       diffStaffEditFields({ reservePrice: null }, { reservePrice: "100.00" }, ["reservePrice"]),
     ).toEqual({ reservePrice: { from: null, to: "100.00" } });
+  });
+
+  it("summarises a band list too long to record, so the record still fits the schema", () => {
+    const bands = (rate: string) =>
+      Array.from({ length: 200 }, (_, i) => ({ hammerThresholdMinor: i * 1000, rate }));
+    const changes = diffStaffEditFields(
+      { buyerPremiumTiers: bands("0.1500") },
+      { buyerPremiumTiers: bands("0.1000") },
+      ["buyerPremiumTiers"],
+    );
+    const entry = changes?.buyerPremiumTiers;
+    expect(entry?.to).toMatch(/^200 bands, digest [0-9a-f]{12}$/);
+    expect(entry?.from).not.toBe(entry?.to);
+    expect(saleUpdatedByStaffPayloadSchemaV1.safeParse({ changes }).success).toBe(true);
   });
 });

@@ -64,7 +64,7 @@ export const SALE_STAFF_EDIT_FIELDS = [
 const staffEditValueSchema = z.union([z.string().max(500), z.number(), z.boolean(), z.null()]);
 
 /** Fields whose recorded value is longer than a plain one, with the length they may reach. */
-const STAFF_EDIT_LONG_VALUE_MAX: Readonly<Record<string, number>> = {
+export const STAFF_EDIT_LONG_VALUE_MAX: Readonly<Record<string, number>> = {
   // The premium bands as one canonical JSON string.
   buyerPremiumTiers: 2000,
 };

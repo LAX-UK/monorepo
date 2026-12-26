@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { STAFF_EDIT_LONG_VALUE_MAX } from "@auction/types";
+
 /** One recorded value: dates as ISO strings, money as the strings the rows hold. */
 export type StaffEditValue = string | number | boolean | null;
 
@@ -8,7 +11,7 @@ export type StaffEditChanges = Record<string, { from: StaffEditValue; to: StaffE
  * threshold, keys in order, numbers and money as strings. The same bands in another order or
  * with numbers written another way give the same string, so only a real change is recorded.
  */
-function canonicalList(list: readonly unknown[]): string | null {
+function canonicalList(list: readonly unknown[], max: number): string | null {
   if (list.length === 0) return null;
   const rows = list.map((item) => {
     if (item === null || typeof item !== "object") return { value: String(item) };
@@ -21,12 +24,17 @@ function canonicalList(list: readonly unknown[]): string | null {
   });
   const order = (row: Record<string, string>) => Number(row.hammerThresholdMinor ?? 0) || 0;
   rows.sort((x, y) => order(x) - order(y));
-  return JSON.stringify(rows);
+  const canonical = JSON.stringify(rows);
+  if (canonical.length <= max) return canonical;
+  // Too long for the audit record, which must never block an edit: a short deterministic
+  // summary instead. The digest keeps two different long lists from reading as unchanged.
+  const digest = createHash("sha256").update(canonical).digest("hex").slice(0, 12);
+  return `${rows.length} bands, digest ${digest}`;
 }
 
-function recordable(value: unknown): StaffEditValue {
+function recordable(field: string, value: unknown): StaffEditValue {
   if (value === undefined || value === null) return null;
-  if (Array.isArray(value)) return canonicalList(value);
+  if (Array.isArray(value)) return canonicalList(value, STAFF_EDIT_LONG_VALUE_MAX[field] ?? 500);
   if (value instanceof Date) return value.toISOString();
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
     return value;
@@ -48,8 +56,8 @@ export function diffStaffEditFields(
   const a = after as Record<string, unknown>;
   const changes: StaffEditChanges = {};
   for (const field of fields) {
-    const from = recordable(b[field]);
-    const to = recordable(a[field]);
+    const from = recordable(field, b[field]);
+    const to = recordable(field, a[field]);
     if (from !== to) changes[field] = { from, to };
   }
   return Object.keys(changes).length > 0 ? changes : null;
