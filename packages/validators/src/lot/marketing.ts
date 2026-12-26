@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { expectedUpdatedAtSchema } from "../stale-edit.js";
 import { decimalString } from "./shared-fields.js";
 
 /** Every sale is held in pounds sterling, so a lot's estimate must be too. */
@@ -41,6 +42,8 @@ export const exhibitionEntrySchema = z.object({
 /** Catalog-copy patch on a lot. Artist attribution is `lot.artist_id` only;
  * marketing PATCH does not accept artist fields. */
 export const updateLotMarketingDetailsSchema = z.object({
+  /** The lot's `updatedAt` as the form loaded it; the save is refused with a 409 if it moved on. */
+  expectedUpdatedAt: expectedUpdatedAtSchema,
   estimate: lotEstimateSchema.nullable().optional(),
   conditionReport: conditionReportSchema.nullable().optional(),
   provenance: z.array(provenanceEntrySchema).max(50).nullable().optional(),
@@ -49,7 +52,11 @@ export const updateLotMarketingDetailsSchema = z.object({
   artistNote: z.string().max(5000).nullable().optional(),
 });
 
-export type UpdateLotMarketingDetailsInput = z.infer<typeof updateLotMarketingDetailsSchema>;
+/** The patch itself: the form's token is not a marketing field and never reaches the row. */
+export type UpdateLotMarketingDetailsInput = Omit<
+  z.infer<typeof updateLotMarketingDetailsSchema>,
+  "expectedUpdatedAt"
+>;
 
 export const CONDITION_REPORT_REQUEST_NOTE_MAX = 2000;
 

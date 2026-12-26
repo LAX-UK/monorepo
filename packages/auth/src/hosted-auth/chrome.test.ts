@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { selectHostedBrand } from "./brand.js";
-import { contextLine } from "./chrome.js";
+import { contextLine, oneAccountSection } from "./chrome.js";
 import { HOSTED_COPY } from "./copy.js";
 import { appendOidcAuthorizeParams, parseHostedAuthFlow } from "./flow-context.js";
 
@@ -66,5 +66,20 @@ describe("reauth_reason", () => {
     );
     expect(target.searchParams.get("reauth_reason")).toBe("add_sign_in_method");
     expect(target.searchParams.has("junk")).toBe(false);
+  });
+});
+
+describe("oneAccountSection", () => {
+  it("names every product when none is limited (test)", () => {
+    const html = oneAccountSection("?v=1");
+    expect(textOf(html)).toContain("across lax bid, lax shop and lax art.");
+    expect(html.match(/<li>/g)).toHaveLength(3);
+  });
+
+  it("names only lax bid where bid alone is offered (prod)", () => {
+    const html = oneAccountSection("?v=1", ["bid"]);
+    expect(textOf(html)).toContain("works on lax bid.");
+    expect(textOf(html)).not.toMatch(/lax shop|lax art/);
+    expect(html.match(/<li>/g)).toHaveLength(1);
   });
 });

@@ -30,6 +30,7 @@ import {
   presentProductionStatus,
   presentRefundStatus,
   refundFailureMessage,
+  refundReviewNotice,
   refundRowContext,
   replacedByNote,
   replacementRefundOptions,
@@ -50,6 +51,7 @@ import {
   Notice,
   PageHeader,
   Section,
+  StaffButtonLink,
   StatusBadge,
   Timeline,
   formatGbp,
@@ -65,6 +67,8 @@ export type OrderPermissions = {
   swapAcrossOwners: boolean;
   /** Erasing a guest buyer's personal data on request. */
   eraseGuest: boolean;
+  /** Reviewing a refund on an artist's payout (finance and administrators). */
+  reviewRefund: boolean;
 };
 
 /** Capability names as the session lists them; the API checks the same ones. */
@@ -75,6 +79,7 @@ export function orderPermissions(capabilities: readonly string[]): OrderPermissi
     production: capabilities.includes("production.write"),
     swapAcrossOwners: capabilities.includes("print_swap.cross_owner"),
     eraseGuest: capabilities.includes("lead.erase"),
+    reviewRefund: capabilities.includes("payout.mark_paid"),
   };
 }
 
@@ -104,6 +109,7 @@ export function OrderDetailView({
     detail.buyerName ?? detail.buyerEmail ?? (erased ? "Erased guest" : "Unknown buyer");
   const failed = failedRefunds(detail);
   const returnRows = orderReturnRows(detail);
+  const reviewNotice = refundReviewNotice(detail, { canReview: permissions.reviewRefund });
   const failedPence = failed.reduce((sum, refund) => sum + refund.amountPence, 0);
   const refundedPence = detail.refunds
     .filter((refund) => refund.status !== "failed" && refund.status !== "cancelled")
@@ -161,6 +167,24 @@ export function OrderDetailView({
             ? " Retry it from the Refunds list below, mark it as refunded outside lax if the customer was refunded another way, or close it as replaced if you refunded them again here."
             : ""}
         </Notice>
+      ) : null}
+
+      {reviewNotice ? (
+        <Notice
+          tone="info"
+          title={reviewNotice.title}
+          actions={reviewNotice.actions.map((action) => (
+            <StaffButtonLink
+              key={action.payoutId}
+              href={action.href}
+              Link={Link}
+              size="sm"
+              variant="secondary"
+            >
+              {action.label}
+            </StaffButtonLink>
+          ))}
+        />
       ) : null}
 
       {detail.heldOutOfSweep ? <HeldCheckoutNotice orderId={detail.orderId} /> : null}

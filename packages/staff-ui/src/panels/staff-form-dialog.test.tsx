@@ -51,4 +51,29 @@ describe("StaffFormDialog", () => {
     fireEvent.submit(screen.getByRole("form", { name: "Can't deliver Lot 42?" }));
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  it("says why the submit button is disabled when it is given a reason", () => {
+    const onSubmit = vi.fn();
+    render(
+      <StaffFormDialog
+        open
+        onOpenChange={vi.fn()}
+        title="Review"
+        submitLabel="Confirm and release"
+        pending={false}
+        submitDisabled
+        submitDisabledReason="Add up the three parts first"
+        onSubmit={onSubmit}
+      >
+        <input aria-label="Part" />
+      </StaffFormDialog>,
+    );
+    const submit = screen.getByRole("button", { name: /Confirm and release/ });
+    fireEvent.click(submit);
+    fireEvent.submit(screen.getByRole("form", { name: "Review" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(submit).toHaveAttribute("aria-disabled", "true");
+    fireEvent.focus(submit);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Add up the three parts first");
+  });
 });

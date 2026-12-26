@@ -169,6 +169,9 @@ export const SALE_DELIVERY_FILTERS = [
   { value: "hybrid", label: deliveryModeShortLabel("hybrid") },
 ] as const;
 
+/** The failed list's title; the kit's Try again button follows it. The detail goes to the log. */
+export const SALES_LOAD_ERROR_TITLE = "We couldn't load the sales.";
+
 /** Under the failed-list title when filters are set: Try again reloads with the same query. The detail goes to the log. */
 export const SALES_LOAD_ERROR_FILTERS_KEPT = "Your filters are kept.";
 

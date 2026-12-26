@@ -237,6 +237,7 @@ import { createRejectSaleAuthorityRequestHandler } from "./infrastructure/handle
 import { createRequestRefundHandler } from "./infrastructure/handlers/admin/request-refund.handler.js";
 import { createRetryCheckoutCleanupHandler } from "./infrastructure/handlers/admin/retry-checkout-cleanup.handler.js";
 import { createRetryRefundHandler } from "./infrastructure/handlers/admin/retry-refund.handler.js";
+import { createReviewPayoutRefundHandler } from "./infrastructure/handlers/admin/review-payout-refund.handler.js";
 import { createUpdateFramingTaskHandler } from "./infrastructure/handlers/admin/update-framing-task.handler.js";
 import { createUpdateFulfilmentHandler } from "./infrastructure/handlers/admin/update-fulfilment.handler.js";
 import { createSyncConnectAccountHandler } from "./infrastructure/handlers/webhooks/sync-connect-account.handler.js";
@@ -262,6 +263,10 @@ import {
   createDrizzlePrintFulfilmentUnitOfWork,
 } from "./infrastructure/print-fulfilment/drizzle-print-fulfilment.unit-of-work.js";
 import { createRedisFixedWindowCounter } from "./infrastructure/redis-fixed-window-counter.js";
+import {
+  type RefundReviewBackfillResult,
+  runRefundReviewBackfill,
+} from "./infrastructure/refund-review-backfill.js";
 import { createRegisterOriginalOffers } from "./infrastructure/register-original-offers.js";
 import { readShopCustomerContact } from "./infrastructure/resolve-shop-user-email.js";
 import { seedAcceptancePortalFixtures } from "./infrastructure/seed/acceptance-portal-seed.js";
@@ -347,6 +352,10 @@ export type ShopApiContainer = {
   seedCatalogue(): Promise<void>;
   seedAcceptancePortal(identitySubjectId: string, displayName?: string): Promise<void>;
   reportPhase2BackfillDryRun(): Promise<unknown[]>;
+  backfillRefundReview(input: {
+    apply: boolean;
+    operatorSubjectId: string;
+  }): Promise<RefundReviewBackfillResult>;
   queueFinanceOpsAlert(input: {
     idempotencyKey: string;
     action: string;
@@ -523,6 +532,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
   const markRefundReplaced = createMarkRefundReplacedHandler({ uow: shopUow });
   const advanceReturn = createAdvanceReturnHandler({ uow: shopUow });
   const markPayoutPaid = createMarkPayoutPaidHandler({ uow: shopUow });
+  const reviewPayoutRefund = createReviewPayoutRefundHandler({ uow: shopUow });
   const updateFulfilment = createUpdateFulfilmentHandler({
     uow: shopUow,
     storefrontUrl: env.SHOP_STOREFRONT_URL,
@@ -984,6 +994,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
         markRefundReplaced,
         advanceReturn,
         markPayoutPaid,
+        reviewPayoutRefund,
         saleFees,
         stockHolds,
         createStockHold,
@@ -1148,6 +1159,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
         detail: `${input.detail}\n\nOperator: ${input.operator}\nReason: ${input.reason}\nHost: ${input.host}`,
       });
     },
+    backfillRefundReview: (input) => runRefundReviewBackfill(db, input),
     async reportPhase2BackfillDryRun(): Promise<unknown[]> {
       const result = await db.execute(sql`
         SELECT o.id AS order_id, o.status, o.paid_at,

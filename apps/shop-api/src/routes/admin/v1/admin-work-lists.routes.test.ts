@@ -79,9 +79,15 @@ const LISTS = [
   {
     name: "payouts",
     role: "finance",
-    url: "/admin/v1/payouts?status=due&source=original_sale&q=Ada&sort=due_desc",
-    expected: { status: "due", source: "original_sale", q: "Ada", sort: "due_desc" },
-    bad: ["status=pending", "source=bank", "sort=amount_desc"],
+    url: "/admin/v1/payouts?status=due&hold=refund_review&source=original_sale&q=Ada&sort=due_desc",
+    expected: {
+      status: "due",
+      hold: "refund_review",
+      source: "original_sale",
+      q: "Ada",
+      sort: "due_desc",
+    },
+    bad: ["status=pending", "hold=disputed", "source=bank", "sort=amount_desc"],
     wire: (deps: Deps) => {
       const spy = vi.fn(async () => page);
       deps.admin.adminRead.payouts.listPayouts = spy;

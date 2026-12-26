@@ -132,6 +132,7 @@ export const EMAIL_TEMPLATE_LABELS: Readonly<Record<TemplateName, string>> = {
   "shop-refund-issued": "Shop refund",
   "shop-cancellation-confirmed": "Shop order cancelled",
   "shop-return-closed-seller": "Shop return received (seller)",
+  "shop-payout-reduced-seller": "Shop payout changed by a refund (seller)",
   "art-general-enquiry-alert": "lax art enquiry alert (staff)",
   "art-enquiry-received": "lax art enquiry received",
   "art-artist-application-received": "Artist application received",

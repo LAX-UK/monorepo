@@ -50,7 +50,7 @@ export function buildHostedSignUpHtml(view: HostedAuthView = hostedAuthViewFromS
       ${statusRegions()}
     </form>
     <div class="links links--stacked"><p class="links-secondary">${escapeHostedHtml(HOSTED_COPY.accountLinks.haveAccount)} ${accountSwitchAnchor("Sign in", "/login", view.flow)}</p></div>
-    ${oneAccountSection(`?v=${HOSTED_AUTH_ASSET_VERSION}`)}</div>`,
+    ${oneAccountSection(`?v=${HOSTED_AUTH_ASSET_VERSION}`, view.capabilities.offeredProducts)}</div>`,
     scriptSrc: "/hosted-sign-up.js",
     ...(productBack ? { productBack } : {}),
   });

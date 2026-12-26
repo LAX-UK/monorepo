@@ -571,6 +571,12 @@ function describeActivity(entry: AdminOrderDetail["activity"][number]): {
         tone: "neutral",
       };
     }
+    case "refund_reviewed":
+      // The API writes the sentence, so the timeline and the audit log can never word it apart.
+      return {
+        title: text(detail.summary) ?? "Refund reviewed",
+        tone: "success",
+      };
     case "retry_refund":
       return {
         title: `Refund of ${money(detail.amountPence) ?? "an amount"} sent again`,
@@ -678,4 +684,31 @@ export function buildOrderTimeline(detail: AdminOrderDetail): TimelineEvent[] {
     actor: detail.buyerName ?? detail.buyerEmail ?? "Customer",
   });
   return events.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/**
+ * The notice above Items while an artist's payout waits for finance to review a refund on this
+ * order, with a link to each payout's review. People who cannot review are told where it happens.
+ */
+export function refundReviewNotice(
+  detail: Pick<AdminOrderDetail, "payoutsToReview">,
+  options: { canReview: boolean },
+): { title: string; actions: { payoutId: string; label: string; href: string }[] } | null {
+  const payouts = detail.payoutsToReview ?? [];
+  if (payouts.length === 0) return null;
+  const many = payouts.length > 1;
+  const sentence = many
+    ? "The artists' payouts are on hold until the refunds are reviewed."
+    : "The artist's payout is on hold until the refund is reviewed.";
+  const where = many ? "Finance reviews them in Payouts." : "Finance reviews it in Payouts.";
+  return {
+    title: options.canReview ? sentence : `${sentence} ${where}`,
+    actions: options.canReview
+      ? payouts.map((payout) => ({
+          payoutId: payout.payoutId,
+          label: many ? `Review refund for ${payout.payeeName}` : "Review refund",
+          href: `/payouts?view=refund_review&payout=${encodeURIComponent(payout.payoutId)}&review=1`,
+        }))
+      : [],
+  };
 }

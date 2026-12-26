@@ -19,6 +19,7 @@ function mount() {
   const base = stubCatalogRouteServices();
   const lotUpdate = vi.fn();
   const saleUpdate = vi.fn();
+  const lotMarketing = vi.fn();
   const container = {
     userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
     admin: {
@@ -32,7 +33,11 @@ function mount() {
     saleStatusTransitionService: { setLotStatus: vi.fn() },
     mediaUrlResolver: { resolveMany: vi.fn().mockResolvedValue([]) },
     catalogRoutes: stubCatalogRouteServices({
-      lotLifecycleHttp: { ...base.lotLifecycleHttp, update: lotUpdate },
+      lotLifecycleHttp: {
+        ...base.lotLifecycleHttp,
+        update: lotUpdate,
+        updateMarketingDetails: lotMarketing,
+      },
       saleLifecycleHttp: { ...base.saleLifecycleHttp, updateDraft: saleUpdate },
     }),
     bidding: {
@@ -62,7 +67,7 @@ function mount() {
   const app = new Hono();
   app.route("/lots", createLotRoutes(container, authenticator, passThroughAccountOnboarding));
   app.route("/sales", createSaleRoutes(container, authenticator, passThroughAccountOnboarding));
-  return { app, lotUpdate, saleUpdate };
+  return { app, lotUpdate, saleUpdate, lotMarketing };
 }
 
 const patch = (app: Hono, url: string, body: unknown) =>
@@ -168,5 +173,49 @@ describe("PATCH /sales/:id with a version token", () => {
 
     expect(res.status).toBe(200);
     expect(saleUpdate.mock.calls[0]?.[0].patch).toEqual({ title: "Morning" });
+  });
+});
+
+describe("PUT /lots/:id/marketing-details with a version token", () => {
+  const put = (app: Hono, body: unknown) =>
+    app.request(`http://t/lots/${lotId}/marketing-details`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  it("passes the token on, apart from the copy's own fields, when it is sent", async () => {
+    const { app, lotMarketing } = mount();
+    lotMarketing.mockResolvedValue({ kind: "ok", data: { id: lotId, images: [] } });
+
+    const res = await put(app, { artistNote: "A note", expectedUpdatedAt: LOADED });
+
+    expect(res.status).toBe(200);
+    const call = lotMarketing.mock.calls[0]?.[0];
+    expect(call.body).toEqual({ artistNote: "A note" });
+    expect(call.expectedUpdatedAt).toEqual(new Date(LOADED));
+  });
+
+  it("answers 409 with the typed code and when the lot changed on a mismatch", async () => {
+    const { app, lotMarketing } = mount();
+    lotMarketing.mockResolvedValue(stale("lot"));
+
+    const res = await put(app, { artistNote: "A note", expectedUpdatedAt: LOADED });
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error: "This lot was updated by someone else.",
+      code: STALE_EDIT_CODE,
+      meta: { currentUpdatedAt: CHANGED },
+    });
+  });
+
+  it("takes no token for granted when none is sent", async () => {
+    const { app, lotMarketing } = mount();
+    lotMarketing.mockResolvedValue({ kind: "ok", data: { id: lotId, images: [] } });
+
+    await put(app, { artistNote: "A note" });
+
+    expect(lotMarketing.mock.calls[0]?.[0]).not.toHaveProperty("expectedUpdatedAt");
   });
 });

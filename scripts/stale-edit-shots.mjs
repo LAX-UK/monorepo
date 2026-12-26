@@ -32,8 +32,13 @@ function actionReply(result) {
 const browser = await chromium.launch({
   executablePath: process.env.LAX_SHOTS_CHROMIUM ?? "/opt/pw-browsers/chromium",
 });
-for (const record of ["lot", "sale"]) {
-  const noun = record;
+// Set LAX_SHOTS_RECORDS=catalog and LAX_SHOTS_PREFIX=before to photograph one form, and what the
+// build under test shows for the refusal ("before" builds do not know the notice).
+const records = (process.env.LAX_SHOTS_RECORDS ?? "lot,sale").split(",");
+const prefix = process.env.LAX_SHOTS_PREFIX ? `${process.env.LAX_SHOTS_PREFIX}-` : "";
+const waitFor = process.env.LAX_SHOTS_WAIT_TEXT;
+for (const record of records) {
+  const noun = record === "catalog" ? "lot" : record;
   for (const size of SIZES) {
     for (const scheme of ["light", "dark"]) {
       const ctx = await browser.newContext({
@@ -72,7 +77,9 @@ for (const record of ["lot", "sale"]) {
         .click({ timeout: 10_000 })
         .catch(() => {});
       await page.getByRole("button", { name: /^Save/ }).first().click();
-      const notice = page.getByRole("alert").filter({ hasText: `This ${noun} was updated` });
+      const notice = page
+        .getByRole("alert")
+        .filter({ hasText: waitFor ?? `This ${noun} was updated` });
       await notice.waitFor({ timeout: 20_000 }).catch(async (error) => {
         await page.screenshot({ path: path.join(out, `failed-${record}.png`), fullPage: true });
         throw error;
@@ -83,7 +90,7 @@ for (const record of ["lot", "sale"]) {
       );
       if (overflow) console.warn(`horizontal scroll: ${record} ${size.id} ${scheme}`);
       await page.screenshot({
-        path: path.join(out, `${record}-form-conflict-${size.id}-${scheme}.png`),
+        path: path.join(out, `${prefix}${record}-form-conflict-${size.id}-${scheme}.png`),
       });
       await ctx.close();
     }

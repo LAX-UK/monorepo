@@ -74,6 +74,7 @@ function ShopLikeHeader({ signedIn, overHero = false }: { signedIn: boolean; ove
     <MarketingHeader
       testId={`kit-header-${signedIn ? "in" : "out"}${overHero ? "-hero" : ""}`}
       overHero={overHero}
+      tooltipProvider
       containerClassName={cn(
         "mx-auto flex max-w-[var(--container-max,1440px)] flex-col",
         MARKETING_PAGE_GUTTER_X,

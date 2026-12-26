@@ -59,6 +59,14 @@ export type AdminFulfilmentOption = (typeof ADMIN_FULFILMENT_OPTIONS)[number];
 export const ADMIN_PAYOUT_STATUSES = ["pending_refund_period", "due", "paid", "cancelled"] as const;
 export type AdminPayoutStatus = (typeof ADMIN_PAYOUT_STATUSES)[number];
 
+/**
+ * Payouts viewed by what holds or follows them rather than by status: those with a refund waiting
+ * for finance's review, and paid ones the artist owes money back on. Their counts come back under
+ * the same keys, beside the per-status counts.
+ */
+export const ADMIN_PAYOUT_HOLD_VIEWS = ["refund_review", "owed_back"] as const;
+export type AdminPayoutHoldView = (typeof ADMIN_PAYOUT_HOLD_VIEWS)[number];
+
 export const ADMIN_PAYOUT_SOURCES = ["order_line", "third_party_sale", "original_sale"] as const;
 export type AdminPayoutSource = (typeof ADMIN_PAYOUT_SOURCES)[number];
 
@@ -134,6 +142,8 @@ export type AdminFulfilmentListQuery = Static<typeof AdminFulfilmentListQuerySch
 /** `q` matches the payee's name or the start of the payout reference. */
 export const AdminPayoutListQuerySchema = Type.Object({
   status: Type.Optional(literals(ADMIN_PAYOUT_STATUSES)),
+  /** A view that is not a status: `refund_review` or `owed_back`. Narrows the rows, not the counts. */
+  hold: Type.Optional(literals(ADMIN_PAYOUT_HOLD_VIEWS)),
   source: Type.Optional(literals(ADMIN_PAYOUT_SOURCES)),
   q: SearchSchema,
   sort: Type.Optional(literals(ADMIN_PAYOUT_SORTS)),

@@ -19,6 +19,8 @@ export type StaffFormDialogProps = {
    * disabled, and Enter in a field does not submit either.
    */
   submitDisabled?: boolean;
+  /** Why it cannot be submitted yet; the disabled submit button says so. Used with `submitDisabled`. */
+  submitDisabledReason?: string;
   onSubmit: () => void;
   tone?: "default" | "danger";
   size?: "sm" | "md";
@@ -44,6 +46,7 @@ export function StaffFormDialog({
   cancelLabel = "Cancel",
   pending,
   submitDisabled = false,
+  submitDisabledReason,
   onSubmit,
   tone = "default",
   size = "sm",
@@ -72,7 +75,9 @@ export function StaffFormDialog({
             form={formId}
             variant={tone === "danger" ? "danger" : "primary"}
             loading={pending}
-            disabled={submitDisabled}
+            {...(submitDisabled && submitDisabledReason
+              ? { disabledReason: submitDisabledReason }
+              : { disabled: submitDisabled })}
           >
             {submitLabel}
           </StaffButton>

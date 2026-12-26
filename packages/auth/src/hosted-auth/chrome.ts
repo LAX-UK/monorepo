@@ -17,6 +17,9 @@ import {
  * stylesheet, so a phone never downloads it). Keep the two in step.
  */
 
+/** Every product, in the order the promise names them: what a deployment offers when it says nothing. */
+export const HOSTED_ALL_PRODUCTS: readonly HostedNamedProduct[] = ["bid", "shop", "art"];
+
 const ACCOUNT_LOCKUP_HEIGHT = 40;
 const ACCOUNT_LOCKUP_WIDTH = hostedLockupWidth(ACCOUNT_LOCKUP_HEIGHT);
 const PRODUCT_MARK_HEIGHT = 28;
@@ -107,13 +110,28 @@ export function destinationLine(chip: HostedProductChip | null): string {
   return `<p class="destination">${escapeHostedHtml(HOSTED_COPY.continueTo)} ${productName(chip.product, chip.label)}</p>`;
 }
 
+/** "lax bid", "lax bid and lax shop" or "lax bid, lax shop and lax art" (names already marked up). */
+function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
 /**
  * The one-account promise lax account's landing used to make: one sign-in for lax bid, lax shop and
  * lax art, with their marks. The sentence names the products, so the marks are decoration.
  */
-export function oneAccountSection(assetSuffix: string): string {
-  const { bid, shop, art } = HOSTED_COPY.oneAccountProducts;
-  const marks = (Object.keys(HOSTED_PRODUCT_LOCKUPS) as HostedNamedProduct[])
+export function oneAccountSection(
+  assetSuffix: string,
+  offered: readonly HostedNamedProduct[] = HOSTED_ALL_PRODUCTS,
+): string {
+  const shown = (Object.keys(HOSTED_PRODUCT_LOCKUPS) as HostedNamedProduct[]).filter((product) =>
+    offered.includes(product),
+  );
+  const names = shown.map((product) =>
+    productName(product, HOSTED_COPY.oneAccountProducts[product]),
+  );
+  const lead = shown.length > 1 ? HOSTED_COPY.oneAccountLead : HOSTED_COPY.oneAccountLeadSingle;
+  const marks = shown
     .map((product) => {
       const lockup = HOSTED_PRODUCT_LOCKUPS[product];
       const base = `${HOSTED_LOCKUP_BASE_PATH}/`;
@@ -129,7 +147,7 @@ export function oneAccountSection(assetSuffix: string): string {
     .join("");
   return `<section class="one-account" aria-labelledby="one-account-title">
       <h2 id="one-account-title">${escapeHostedHtml(HOSTED_COPY.oneAccountTitle)}</h2>
-      <p>${escapeHostedHtml(HOSTED_COPY.oneAccountLead)} ${productName("bid", bid)}, ${productName("shop", shop)} and ${productName("art", art)}.</p>
+      <p>${escapeHostedHtml(lead)} ${joinNames(names)}.</p>
       <ul class="product-marks" aria-hidden="true">${marks}</ul>
     </section>`;
 }

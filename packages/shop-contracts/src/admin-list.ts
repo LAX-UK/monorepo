@@ -163,6 +163,8 @@ export const AdminPayoutListItemSchema = Type.Object({
   status: Type.String(),
   payoutDueAt: Type.String(),
   paidAt: Type.Union([Type.String(), Type.Null()]),
+  /** Refunds on the payout waiting for finance's review; optional for older shop-api. */
+  refundsToReview: Type.Optional(Type.Integer({ minimum: 0 })),
   /** Every reason the payout is held, in words staff read; optional for older shop-api. */
   holds: Type.Optional(Type.Array(Type.String())),
   /** The bank or transfer reference staff entered when paying; optional for older shop-api. */
@@ -332,6 +334,8 @@ export const AdminOverviewKpisSchema = Type.Object({
   failedRefundsCount: Type.Optional(Type.Integer()),
   activeHoldsCount: Type.Optional(Type.Integer()),
   pendingAuthorityRequestsCount: Type.Optional(Type.Integer()),
+  /** Payouts with a refund waiting for finance's review, for staff who can review it. */
+  refundsToReviewCount: Type.Optional(Type.Integer()),
   /**
    * Live open editions with 3 or fewer prints on sale, for staff who can add prints. Absent for
    * everyone else, and from an older shop-api.

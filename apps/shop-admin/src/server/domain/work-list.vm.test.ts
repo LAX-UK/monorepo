@@ -129,3 +129,38 @@ describe("pageSummary", () => {
     expect(pageSummary(50, { one: "payout", other: "payouts" })).toBe("50 payouts on this page");
   });
 });
+
+describe("the payouts views", () => {
+  const ids = payoutsList.views(payoutsList.parse({}), undefined).map((view) => view.label);
+
+  it("puts Needs refund review after Due and Owed back after Paid", () => {
+    expect(ids).toEqual([
+      "All",
+      "Due",
+      "Needs refund review",
+      "Waiting for refund period",
+      "Paid",
+      "Owed back",
+      "Cancelled",
+    ]);
+  });
+
+  it("asks the API for the hold, not a status, and counts them under their own keys", () => {
+    expect(payoutsList.apiQuery(payoutsList.parse({ view: "refund_review" }))).toEqual({
+      hold: "refund_review",
+    });
+    expect(payoutsList.apiQuery(payoutsList.parse({ view: "owed_back" }))).toEqual({
+      hold: "owed_back",
+    });
+    const counts = { due: 2, paid: 3, cancelled: 1, refund_review: 4, owed_back: 1 };
+    const byId = Object.fromEntries(
+      payoutsList.views(payoutsList.parse({}), counts).map((view) => [view.id, view.count]),
+    );
+    expect(byId).toMatchObject({ refund_review: 4, owed_back: 1, due: 2 });
+  });
+
+  it("adds up All from the statuses only, so a payout in a hold view is not counted twice", () => {
+    const counts = { due: 2, paid: 3, cancelled: 1, refund_review: 4, owed_back: 1 };
+    expect(payoutsList.views(payoutsList.parse({}), counts)[0]?.count).toBe(6);
+  });
+});

@@ -1,3 +1,8 @@
+import {
+  LOT_STAFF_EDIT_FIELDS,
+  SALE_STAFF_EDIT_FIELDS,
+} from "../domain-event-catalog/payload-schemas.js";
+
 /** Keys that are treated as non-PII references when no explicit exception path matches. */
 const SAFE_LEAF_KEY = /^[a-z][a-zA-Z0-9]*$/;
 
@@ -513,6 +518,13 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "clerk_user_id",
     "bidder_user_id",
   ]),
+  /** What staff changed on a lot or sale: each field's value before and after. Ids and numbers. */
+  "lot.updated_by_staff": new Set(
+    LOT_STAFF_EDIT_FIELDS.flatMap((f) => [`changes.${f}.from`, `changes.${f}.to`]),
+  ),
+  "sale.updated_by_staff": new Set(
+    SALE_STAFF_EDIT_FIELDS.flatMap((f) => [`changes.${f}.from`, `changes.${f}.to`]),
+  ),
   /** A staff change to a lot's bid ceiling: money, the reason staff wrote, and who changed it. */
   "lot.bid_ceiling_changed": new Set(["saleId", "previous", "ceiling", "reason", "staffUserId"]),
   /** A staff change to a sale's bid ceiling: money, the reason staff wrote, and who changed it. */

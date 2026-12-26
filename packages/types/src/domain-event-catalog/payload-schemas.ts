@@ -17,6 +17,81 @@ export const bidUserRenamedByStaffPayloadSchemaV1 = z
   .object({ previousName: z.string().max(200), name: z.string().min(1).max(200) })
   .strict();
 
+/** Lot fields whose staff edits are recorded. Ids and numbers; nothing that names a person. */
+export const LOT_STAFF_EDIT_FIELDS = [
+  "title",
+  "auctionType",
+  "startingPrice",
+  "reservePrice",
+  "buyNowPrice",
+  "buyerPremiumRate",
+  "minBidIncrement",
+  "autoBidEnabled",
+  "autoBidStepMin",
+  "autoBidStepMax",
+  "dutchDecrementAmount",
+  "dutchDecrementIntervalMs",
+  "startTime",
+  "endTime",
+  "saleId",
+  "lotNumber",
+  "sellerId",
+  "sellerLegalEntityId",
+  "artistId",
+  "estimateLow",
+  "estimateHigh",
+  "estimateCurrency",
+] as const;
+
+/** Sale fields whose staff edits are recorded. */
+export const SALE_STAFF_EDIT_FIELDS = [
+  "title",
+  "deliveryMode",
+  "allowOnlineBidsBeforeGoLive",
+  "isTest",
+  "timeZone",
+  "startTime",
+  "endTime",
+  "previewStartTime",
+  "buyerPremiumRate",
+  "buyerPremiumTiers",
+  "venueId",
+  "streamUrl",
+  "heroPresentation",
+] as const;
+
+/** A recorded value: money and dates as strings, never a float. */
+const staffEditValueSchema = z.union([z.string().max(500), z.number(), z.boolean(), z.null()]);
+
+/** Fields whose recorded value is longer than a plain one, with the length they may reach. */
+export const STAFF_EDIT_LONG_VALUE_MAX: Readonly<Record<string, number>> = {
+  // The premium bands as one canonical JSON string.
+  buyerPremiumTiers: 2000,
+};
+
+function staffEditChangeSchema(field: string) {
+  const max = STAFF_EDIT_LONG_VALUE_MAX[field];
+  const value = max
+    ? z.union([z.string().max(max), z.number(), z.boolean(), z.null()])
+    : staffEditValueSchema;
+  return z.object({ from: value, to: value }).strict();
+}
+
+function staffEditChangesSchema(fields: readonly string[]) {
+  const shape: Record<string, z.ZodOptional<ReturnType<typeof staffEditChangeSchema>>> = {};
+  for (const field of fields) shape[field] = staffEditChangeSchema(field).optional();
+  return z
+    .object({ changes: z.object(shape).strict() })
+    .strict()
+    .refine((p) => Object.keys(p.changes).length > 0, "At least one change");
+}
+
+/** A staff edit of a lot: each field that changed, with its value before and after. */
+export const lotUpdatedByStaffPayloadSchemaV1 = staffEditChangesSchema(LOT_STAFF_EDIT_FIELDS);
+
+/** A staff edit of a sale: each field that changed, with its value before and after. */
+export const saleUpdatedByStaffPayloadSchemaV1 = staffEditChangesSchema(SALE_STAFF_EDIT_FIELDS);
+
 export const userRegisteredPayloadSchemaV1 = z.object({
   userId: z.string(),
   email: z.string(),

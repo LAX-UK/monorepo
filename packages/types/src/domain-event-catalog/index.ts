@@ -44,6 +44,10 @@ export {
   bidLotWonPayloadSchemaV1,
   bidOutbidPayloadSchemaV1,
   looseDomainEventPayloadV1,
+  LOT_STAFF_EDIT_FIELDS,
+  SALE_STAFF_EDIT_FIELDS,
+  lotUpdatedByStaffPayloadSchemaV1,
+  saleUpdatedByStaffPayloadSchemaV1,
   sourceOfFundsRequiredPayloadSchemaV1,
   sourceOfFundsReviewedPayloadSchemaV1,
   userDeletionCancelledPayloadSchemaV1,
@@ -60,6 +64,7 @@ export {
   userSessionRevokedPayloadSchemaV1,
   userProfileUpdatedPayloadSchemaV1,
   userRegisteredPayloadSchemaV1,
+  STAFF_EDIT_LONG_VALUE_MAX,
 } from "./payload-schemas.js";
 export { parseDomainEventPayload, type ParseDomainEventPayloadResult } from "./validate.js";
 export { DomainEventContractError } from "./domain-event-contract-error.js";

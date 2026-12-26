@@ -13,7 +13,9 @@ import {
   type LotEditSectionId,
   useLotEditSectionDirty,
 } from "@/components/admin/lot-form/lot-edit-form-context";
+import { StaleEditNotice } from "@/components/admin/stale-edit-notice";
 import { useGuardedNavigation } from "@/components/admin/use-guarded-navigation";
+import { useStaleEdit } from "@/components/admin/use-stale-edit";
 import { DocumentUploadField } from "@/components/forms/document-upload-field";
 import { adminUpdateLotMarketingDetailsResultAction } from "@/lib/actions/admin";
 import {
@@ -35,10 +37,10 @@ import {
   StaffButton,
 } from "@auction/staff-ui";
 import type { ArtistProfile, LotMarketingDetails } from "@auction/types";
-import { updateLotMarketingDetailsSchema } from "@auction/validators";
+import { isStaleEditCode, updateLotMarketingDetailsSchema } from "@auction/validators";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useController, useFieldArray, useForm } from "react-hook-form";
 import { ArtistAttributionPanel } from "./artist-attribution-panel";
 
@@ -57,6 +59,8 @@ type Props = {
   /** DOM id on the root `<form>` for external submit triggers. */
   htmlFormId?: string;
   lotEditSection?: LotEditSectionId;
+  /** The lot's `updatedAt` as the page loaded it, sent with a save so a change by someone else is not overwritten. */
+  loadedUpdatedAt?: string | undefined;
 };
 
 /**
@@ -71,6 +75,7 @@ export function AdminLotMarketingForm({
   artistId,
   htmlFormId,
   lotEditSection,
+  loadedUpdatedAt,
 }: Props) {
   const [pending, startTransition] = useTransition();
   const [failedAttempts, setFailedAttempts] = useState(0);
@@ -84,6 +89,15 @@ export function AdminLotMarketingForm({
     reValidateMode: "onChange",
     shouldFocusError: false,
   });
+  const defaultValues = marketingDetailsToFormValues(marketingDetails);
+  const defaultValuesRef = useRef(defaultValues);
+  defaultValuesRef.current = defaultValues;
+  const staleEdit = useStaleEdit(
+    loadedUpdatedAt,
+    // The person's edited fields keep what they typed; the rest take the reloaded record.
+    () => form.reset(defaultValuesRef.current, { keepDirtyValues: true }),
+    { defaults: defaultValues, current: () => form.getValues() },
+  );
   useLotEditSectionDirty(
     "catalog",
     Boolean(lotEditSection === "catalog" && form.formState.isDirty),
@@ -105,7 +119,16 @@ export function AdminLotMarketingForm({
         return;
       }
       startTransition(async () => {
-        const result = await adminUpdateLotMarketingDetailsResultAction(lotId, valid.data);
+        const expectedUpdatedAt = staleEdit.expectedUpdatedAt();
+        const result = await adminUpdateLotMarketingDetailsResultAction(
+          lotId,
+          expectedUpdatedAt ? { ...valid.data, expectedUpdatedAt } : valid.data,
+        );
+        if (!result.ok && isStaleEditCode(result.errorCode)) {
+          const at = result.meta?.currentUpdatedAt;
+          staleEdit.markStale({ currentUpdatedAt: typeof at === "string" ? at : undefined });
+          return;
+        }
         if (result.ok) {
           form.reset(marketingDetailsToFormValues(valid.data as LotMarketingDetails));
           notify.success("Catalogue copy saved");
@@ -129,6 +152,7 @@ export function AdminLotMarketingForm({
         lotId={lotId}
         artists={artists}
         artistId={artistId}
+        loadedUpdatedAt={loadedUpdatedAt}
         onSaved={() => router.refresh()}
       />
       <form
@@ -142,6 +166,13 @@ export function AdminLotMarketingForm({
           errors={staffFormSummaryErrors(form.formState.errors, LOT_MARKETING_FORM_ID, FIELD_ORDER)}
           focusKey={failedAttempts}
         />
+        {staleEdit.stale ? (
+          <StaleEditNotice
+            record="lot"
+            currentUpdatedAt={staleEdit.stale.currentUpdatedAt}
+            onReload={staleEdit.reload}
+          />
+        ) : null}
         {failure ? (
           <Notice tone="danger" alert title="The catalogue copy was not saved">
             {failure}

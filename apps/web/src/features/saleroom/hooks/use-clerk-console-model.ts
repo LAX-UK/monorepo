@@ -35,6 +35,7 @@ type Input = {
   session: StaffSaleroomSessionVM;
   activityLog: SaleroomActivityEntry[];
   liveBid: ClerkLotLiveBidState;
+  offline?: boolean;
 };
 
 export function useClerkConsoleModel(input: Input): ClerkConsoleModel {
@@ -54,6 +55,7 @@ export function useClerkConsoleModel(input: Input): ClerkConsoleModel {
     session,
     activityLog,
     liveBid,
+    offline = false,
   } = input;
 
   const sessionStatus = session.status;
@@ -108,6 +110,7 @@ export function useClerkConsoleModel(input: Input): ClerkConsoleModel {
     selfServiceConflict,
     ...(error != null ? { error } : {}),
     loadWarnings,
+    offline,
   });
 
   const showActionBar = sessionLive && (policy.advanceInDock || policy.hammerInDock);

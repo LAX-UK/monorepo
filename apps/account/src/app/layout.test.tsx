@@ -48,8 +48,9 @@ describe("Account root layout", () => {
 
   it("describes Account without naming products, so it needs no runtime configuration", () => {
     expect(metadata.description).toBe(
-      "One lax account for every lax product. Manage your details, password and two-step verification.",
+      "Manage your lax account: your details, password and two-step verification.",
     );
+    expect(metadata.description).not.toMatch(/lax (bid|shop|art)/);
   });
 
   it("links favicons that ship in public/, so the head links do not 404", () => {

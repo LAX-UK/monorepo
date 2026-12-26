@@ -12,6 +12,7 @@ import {
 } from "@/features/saleroom/hooks/use-clerk-bid-entry";
 import { clerkBidCheckView } from "@/features/saleroom/lib/clerk-bid-check";
 import { clerkBidRefusalNotice } from "@/features/saleroom/lib/clerk-bid-refusal";
+import { useClerkOffline } from "@/features/saleroom/lib/clerk-offline";
 import { formatSaleroomMoney } from "@/features/saleroom/lib/format-saleroom-money";
 import type { ClerkLotLiveBidState } from "@/hooks/use-clerk-lot-live-price";
 import { staffRunwayLotStatus } from "@/lib/admin/staff-kit-status";
@@ -137,7 +138,8 @@ export function LotOnBlockPanel({
 
   const isPaused = sessionStatus === "paused";
   const blockStatus = staffRunwayLotStatus("on_block");
-  const biddingDisabled = isPaused || bidEntry.pending;
+  const offline = useClerkOffline();
+  const biddingDisabled = isPaused || offline || bidEntry.pending;
 
   useEffect(() => {
     if (currentLotId) {
@@ -193,7 +195,7 @@ export function LotOnBlockPanel({
     if (e.key === "Enter") {
       e.preventDefault();
       // Enter is the Place button: it does nothing the button would not do.
-      if (!bidEntry.canPlacePaddleBid || isPaused) return;
+      if (!bidEntry.canPlacePaddleBid || isPaused || offline) return;
       bidEntry.placePaddleBid();
     }
   };
@@ -320,7 +322,7 @@ export function LotOnBlockPanel({
             <StaffButton
               variant={enteringPaddleBid ? "primary" : "secondary"}
               size="lg"
-              disabled={!bidEntry.canPlacePaddleBid || isPaused}
+              disabled={!bidEntry.canPlacePaddleBid || isPaused || offline}
               loading={bidEntry.pending}
               onClick={bidEntry.placePaddleBid}
             >
@@ -404,7 +406,7 @@ export function LotOnBlockPanel({
               <StaffButton
                 variant="secondary"
                 size="lg"
-                disabled={!bidEntry.canPlaceTelephoneBid || isPaused}
+                disabled={!bidEntry.canPlaceTelephoneBid || isPaused || offline}
                 loading={bidEntry.pending}
                 onClick={bidEntry.placeTelephoneBid}
               >

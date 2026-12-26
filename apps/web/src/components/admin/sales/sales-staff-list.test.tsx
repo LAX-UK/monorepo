@@ -172,7 +172,8 @@ describe("SalesStaffList", () => {
   describe("when the sales could not be loaded", () => {
     it("keeps the title and the retry, and adds nothing when no filter is set", () => {
       renderList({ rows: [], loadFailed: true, filtered: false });
-      expect(screen.getByText("Sales could not load")).toBeInTheDocument();
+      expect(screen.getByText("We couldn't load the sales.")).toBeInTheDocument();
+      expect(screen.queryByText("Sales could not load")).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
       expect(screen.queryByText(/filters are kept/)).not.toBeInTheDocument();
       expect(screen.queryByText(/Failed to load/)).not.toBeInTheDocument();

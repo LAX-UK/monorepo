@@ -26,6 +26,7 @@ import { mountHostedAuthAssets } from "./mount-hosted-auth-assets.js";
 import { mountHostedAuthPages } from "./mount-hosted-auth-pages.js";
 import type { OidcRouteMountOptions } from "./mount-oidc-routes.js";
 import { mountOidcRoutes } from "./mount-oidc-routes.js";
+import { offeredHostedProducts } from "./offered-hosted-products.js";
 
 type Counter = { inc(labels: Record<string, string>): void };
 
@@ -82,6 +83,7 @@ export function createAuthApp(options: CreateAuthAppOptions): Hono {
     passkeysEnabled: options.oidc.env.PASSKEYS_ENABLED,
     emailFirst: options.oidc.env.HOSTED_AUTH_EMAIL_FIRST,
     requireEmailVerification: options.oidc.env.REQUIRE_EMAIL_VERIFICATION,
+    offeredProducts: offeredHostedProducts(options.oidc.env.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS),
   };
   app.use("*", createLoginStatusMiddleware());
   app.use("*", createBrowserErrorPageMiddleware(hostedCapabilities));

@@ -8,15 +8,27 @@ type Props = {
   backLabel: string;
   prevHref: string | null;
   nextHref: string | null;
-  /** "4 / 8": the lot's place in the sale. */
+  /** "4 / 8": the lot's place in the sale, which is not its lot number. */
   positionLabel: string | null;
+  /** The lot's own number in the catalogue, when it has one. */
+  lotNumber?: number | string | null;
 };
 
-/** "4 / 8" reads as "Lot 4 of 8". */
+/** "4 / 8" reads as "4 of 8": a position, never a lot number. */
 export function lotPositionText(label: string | null): string | null {
   if (!label) return null;
   const match = /^(\d+)\s*\/\s*(\d+)$/.exec(label.trim());
-  return match ? `Lot ${match[1]} of ${match[2]}` : label;
+  return match ? `${match[1]} of ${match[2]}` : label;
+}
+
+/** "Lot 79 · 12 of 151": the lot's real number, then where it sits in the sale. */
+export function lotWayfindingText(
+  lotNumber: number | string | null | undefined,
+  positionLabel: string | null,
+): string | null {
+  const number = lotNumber == null || lotNumber === "" ? null : `Lot ${lotNumber}`;
+  const parts = [number, lotPositionText(positionLabel)].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 function Step({
@@ -53,8 +65,15 @@ function Step({
  * Where this lot sits: a way back to the sale or search it came from, and the previous and next
  * lot of the sale. Quiet text, so the work is the first thing on the page.
  */
-export function LotWayfinding({ backHref, backLabel, prevHref, nextHref, positionLabel }: Props) {
-  const position = lotPositionText(positionLabel);
+export function LotWayfinding({
+  backHref,
+  backLabel,
+  prevHref,
+  nextHref,
+  positionLabel,
+  lotNumber,
+}: Props) {
+  const position = lotWayfindingText(lotNumber, positionLabel);
   return (
     <div className="flex min-h-9 items-center justify-between gap-4 pt-4 pb-4 md:pt-5">
       <Link

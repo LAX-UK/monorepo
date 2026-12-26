@@ -68,7 +68,7 @@ describe("buildWatchedLots", () => {
     expect(rows.map((row) => [row.standing.label, row.figure.label, row.moment])).toEqual([
       ["Winning", "current bid", "closes today 15:00"],
       ["Not bidding", "estimate", "opens 20 Nov"],
-      ["Sold", "sold for", "closed 30 Oct"],
+      ["Sold", "hammer price", "closed 30 Oct"],
     ]);
     expect(rows[1]?.figure.value).toBe("£2,000.00 – £3,000.00");
   });
@@ -94,8 +94,43 @@ describe("buildWatchedLots", () => {
     });
     expect(rows.map((row) => [row.standing.label, row.figure.value, row.figure.label])).toEqual([
       ["Ended", "–", "ended"],
-      ["Sold", "£2,600.00", "sold for"],
+      ["Sold", "£2,600.00", "hammer price"],
     ]);
+  });
+
+  it("shows a sold lot at the buyer's price, hammer plus the sale's premium", () => {
+    const soldLot = lot("sold-premium", {
+      status: "ended",
+      winnerId: "someone",
+      currentPrice: "1000",
+      endTime: new Date("2026-10-30T18:00:00Z"),
+    });
+    const [row] = buildWatchedLots({
+      rows: [watched(soldLot)],
+      bids: [],
+      userId: "me",
+      premiumBySaleId: { "sale-3": { buyerPremiumRate: "0.25", buyerPremiumTiers: null } },
+      now: NOW,
+    });
+    expect(row?.figure).toEqual({ value: "£1,250.00", label: "sold for" });
+  });
+
+  it("takes the server's total for a sold lot when the lot carries it", () => {
+    const soldLot = lot("sold-total", {
+      status: "ended",
+      winnerId: "someone",
+      currentPrice: "1000",
+      checkoutPricing: { totalMajor: "1320" },
+      endTime: new Date("2026-10-30T18:00:00Z"),
+    } as Partial<Lot>);
+    const [row] = buildWatchedLots({ rows: [watched(soldLot)], bids: [], userId: "me", now: NOW });
+    expect(row?.figure).toEqual({ value: "£1,320.00", label: "sold for" });
+  });
+
+  it("says closing, never a past close time, for an open lot past its planned close", () => {
+    const overrun = lot("overrun", { endTime: new Date("2026-11-02T09:00:00Z") });
+    const [row] = buildWatchedLots({ rows: [watched(overrun)], bids: [], userId: "me", now: NOW });
+    expect(row?.moment).toBe("closing");
   });
 
   it("puts open lots first, soonest to close, and ended ones last", () => {

@@ -5,6 +5,8 @@ import { browserClockSync } from "@/lib/time/browser-clock-sync.client";
 const RTT_EMA_ALPHA = 0.3;
 const DEFAULT_PROBE_MS = 5000;
 const ACK_TIMEOUT_MS = 2000;
+/** Samples further apart than this many probe intervals start the average again. */
+const STALE_SAMPLE_INTERVALS = 3;
 
 let singleton: RealtimeHealthPort | null = null;
 
@@ -42,6 +44,12 @@ function createSocketHealthAdapterImpl(): RealtimeHealthPort {
   /** Client clock ahead of server by this many ms (estimate from last probe). */
   let clientAheadMs = 0;
   let rttEmaMs: number | null = null;
+  /**
+   * Counts connections. A probe belongs to the connection it was sent on: when the socket drops
+   * and comes back (a sign-in reconnects it with the new session) a late answer, or a missing
+   * one, says nothing about the new connection.
+   */
+  let connectionEpoch = 0;
   let activeLotId: string | null = null;
 
   let probeIntervalId: ReturnType<typeof setInterval> | null = null;
@@ -69,24 +77,41 @@ function createSocketHealthAdapterImpl(): RealtimeHealthPort {
     setState({ lastBidPropagationMs: corrected });
   }
 
+  /** A new connection measures from scratch: nothing smoothed on the old one carries over. */
+  function startConnection() {
+    connectionEpoch += 1;
+    rttEmaMs = null;
+    clientAheadMs = 0;
+    status = { ...status, rttMs: null, lastSampleAt: null };
+  }
+
   function runProbe() {
     if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
     if (!socket.connected) return;
 
     const clientSentAt = Date.now();
     const t0 = performance.now();
+    const epoch = connectionEpoch;
 
     socket
       .timeout(ACK_TIMEOUT_MS)
       .emit("latencyProbe", { clientNow: clientSentAt }, (err: unknown, ack: unknown) => {
         const t1 = performance.now();
+        if (epoch !== connectionEpoch) return;
         if (err) {
           setState({ state: "offline", lastSampleAt: Date.now() });
           return;
         }
         const rttMs = t1 - t0;
+        // An average is only worth keeping while it is recent: after a long gap between samples
+        // (a hidden tab sends none) the old figure describes a connection that is gone.
+        const stale =
+          status.lastSampleAt != null &&
+          Date.now() - status.lastSampleAt > STALE_SAMPLE_INTERVALS * parseProbeIntervalMs();
         rttEmaMs =
-          rttEmaMs == null ? rttMs : RTT_EMA_ALPHA * rttMs + (1 - RTT_EMA_ALPHA) * rttEmaMs;
+          rttEmaMs == null || stale
+            ? rttMs
+            : RTT_EMA_ALPHA * rttMs + (1 - RTT_EMA_ALPHA) * rttEmaMs;
 
         const ackObj = ack as { ok?: boolean; serverNow?: number } | null;
         const serverNow =
@@ -124,13 +149,15 @@ function createSocketHealthAdapterImpl(): RealtimeHealthPort {
   }
 
   socket.on("connect", () => {
+    startConnection();
     setState({ state: "online" });
     startProbes();
   });
 
   socket.on("disconnect", () => {
     stopProbes();
-    setState({ state: "offline", rttMs: null });
+    startConnection();
+    setState({ state: "offline" });
   });
 
   socket.io?.on("reconnect_attempt", () => {

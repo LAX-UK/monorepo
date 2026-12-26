@@ -38,7 +38,7 @@ function phoneAndSignUp(view: HostedAuthView): string {
   }
   const signUp = `<p class="links-secondary">${escapeHostedHtml(HOSTED_COPY.accountLinks.noAccount)} ${accountSwitchAnchor("Create account", "/sign-up", view.flow)}</p>`;
   return `<div class="links links--stacked" data-login-chrome="footer">${signUp}</div>
-    ${oneAccountSection(`?v=${HOSTED_AUTH_ASSET_VERSION}`)}`;
+    ${oneAccountSection(`?v=${HOSTED_AUTH_ASSET_VERSION}`, view.capabilities.offeredProducts)}`;
 }
 
 function magicLinkInsteadButton(view: HostedAuthView): string {

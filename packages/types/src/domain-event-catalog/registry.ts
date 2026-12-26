@@ -39,6 +39,8 @@ import {
   bidUserSuspendedPayloadSchemaV1,
   bidUserUnsuspendedPayloadSchemaV1,
   looseDomainEventPayloadV1,
+  lotUpdatedByStaffPayloadSchemaV1,
+  saleUpdatedByStaffPayloadSchemaV1,
   sourceOfFundsRequiredPayloadSchemaV1,
   sourceOfFundsReviewedPayloadSchemaV1,
   subjectDataExportRequestedPayloadSchemaV1,
@@ -230,6 +232,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "lot.detached_from_sale",
   "lot.ended",
   "lot.bid_ceiling_changed",
+  "lot.updated_by_staff",
   "lot.estimate_changed",
   "lot.published",
   "lot.reawarded",
@@ -353,6 +356,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "sale.soft_deleted",
   "sale.test_flag_changed",
   "sale.unpublished",
+  "sale.updated_by_staff",
   "sale_registration.decided",
   "sale_registration.bid_limit_changed",
   "sale_registration.paddle_assigned",
@@ -736,6 +740,20 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   },
   /** Audit trail only: staff changed a lot's bid ceiling, with the reason they gave. */
   "lot.bid_ceiling_changed": { producers: ["apps/api"], consumers: [], piiClassification: "none" },
+  /** Audit trail only: staff edited a lot; each changed field with its value before and after. */
+  "lot.updated_by_staff": {
+    schema: lotUpdatedByStaffPayloadSchemaV1,
+    producers: ["apps/api"],
+    consumers: [],
+    piiClassification: "none",
+  },
+  /** Audit trail only: staff edited a sale; each changed field with its value before and after. */
+  "sale.updated_by_staff": {
+    schema: saleUpdatedByStaffPayloadSchemaV1,
+    producers: ["apps/api"],
+    consumers: [],
+    piiClassification: "none",
+  },
   /** Audit trail only: staff changed a sale's bid ceiling, with the reason they gave. */
   "sale.bid_ceiling_changed": { producers: ["apps/api"], consumers: [], piiClassification: "none" },
   /** Audit trail only: an administrator changed the platform default bid ceiling. */

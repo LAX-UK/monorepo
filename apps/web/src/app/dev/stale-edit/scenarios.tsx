@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminLotForm } from "@/components/admin/lot-form";
+import { AdminLotMarketingForm } from "@/components/admin/lot-marketing-form";
 import { AdminSaleForm } from "@/components/admin/sale-form";
 import { emptyAdminLotFormValues } from "@/lib/forms/schemas/admin-lot-defaults";
 import { emptyAdminSaleFormValues } from "@/lib/forms/schemas/admin-sale-defaults";
@@ -39,10 +40,22 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-export function StaleEditScenarios({ only }: { only?: "lot" | "sale" }) {
+export function StaleEditScenarios({ only }: { only?: "lot" | "sale" | "catalog" }) {
   return (
     <StaffTooltipProvider>
-      {only !== "lot" ? (
+      {only === "catalog" ? (
+        <Frame title="Edit catalogue copy">
+          <AdminLotMarketingForm
+            lotId="lot-1"
+            marketingDetails={{ estimate: { low: "1000.00", high: "1500.00", currency: "GBP" } }}
+            artists={[]}
+            artistId={null}
+            htmlFormId="stale-catalog-form"
+            loadedUpdatedAt={LOADED_UPDATED_AT}
+          />
+        </Frame>
+      ) : null}
+      {only === undefined || only === "sale" ? (
         <Frame title="Edit sale">
           <AdminSaleForm
             saleId="sale-1"
@@ -54,7 +67,7 @@ export function StaleEditScenarios({ only }: { only?: "lot" | "sale" }) {
           />
         </Frame>
       ) : null}
-      {only !== "sale" ? (
+      {only === undefined || only === "lot" ? (
         <Frame title="Edit lot">
           <AdminLotForm
             mode="edit"

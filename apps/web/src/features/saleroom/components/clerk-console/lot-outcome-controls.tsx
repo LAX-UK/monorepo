@@ -7,6 +7,7 @@ import {
   clerkHammer,
   clerkNoSale,
 } from "@/features/saleroom/lib/clerk-commands.client";
+import { useClerkOffline } from "@/features/saleroom/lib/clerk-offline";
 import {
   ClerkRoomRecheckContext,
   settleUnknownOutcome,
@@ -47,6 +48,7 @@ function OutcomeHold({
   run: () => Promise<ActionResult<unknown>>;
 }) {
   const router = useRouter();
+  const offline = useClerkOffline();
   const [pending, startTransition] = useTransition();
   // The console's recheck: refetch the page and read the session again from the API.
   const recheck = useContext(ClerkRoomRecheckContext) ?? (async () => router.refresh());
@@ -54,7 +56,7 @@ function OutcomeHold({
     <HoldButton
       variant={variant}
       size="lg"
-      disabled={disabled}
+      disabled={disabled || offline}
       loading={pending}
       holdHint={hint}
       onHoldComplete={() =>

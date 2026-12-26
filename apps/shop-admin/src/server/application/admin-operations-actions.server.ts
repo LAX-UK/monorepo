@@ -2,11 +2,15 @@
 
 import type {
   AdminGalleryRefund,
+  AdminPayoutRefundReview,
   AdminRefundPurpose,
   AdminRefundReason,
+  RefundReviewBody,
+  RefundReviewResult,
 } from "@auction/shop-contracts";
 import type { ShopReturnDisposition } from "@auction/shop-domain";
 import { forwardAdminJsonMutation } from "./forward-admin-mutation";
+import { fetchAdminJson } from "./load-admin-data";
 
 export async function createProductionTask(input: {
   orderLineId: string;
@@ -210,6 +214,30 @@ export async function markPayoutPaid(input: {
     bffPath: "payouts/mark-paid",
     method: "POST",
     jsonBody: { payoutId: input.payoutId, paidReference: input.paidReference },
+    ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+  });
+}
+
+/** What the refund review shows for one payout: its figures and version, and every refund on it. */
+export async function loadPayoutRefundReview(payoutId: string) {
+  return fetchAdminJson<AdminPayoutRefundReview>(
+    `payouts/${encodeURIComponent(payoutId)}/refund-review`,
+  );
+}
+
+/**
+ * Finance's review of the refunds waiting on a payout. Money moves, so the API asks for a recent
+ * sign-in; it refuses with a conflict when the payout or a refund changed since it was loaded.
+ */
+export async function reviewPayoutRefund(input: {
+  payoutId: string;
+  body: RefundReviewBody;
+  idempotencyKey?: string;
+}) {
+  return forwardAdminJsonMutation<RefundReviewResult>({
+    bffPath: `payouts/${encodeURIComponent(input.payoutId)}/refund-review`,
+    method: "POST",
+    jsonBody: input.body,
     ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
   });
 }

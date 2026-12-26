@@ -459,16 +459,34 @@ export class DrizzleLotRepository implements ILotRepository {
     return mapLotWithCategories(this.db, row);
   }
 
-  async updateMarketingDetails(id: string, patch: UpdateLotMarketingDetailsInput): Promise<Lot> {
+  async updateMarketingDetails(
+    id: string,
+    patch: UpdateLotMarketingDetailsInput,
+    options?: { expectedUpdatedAt?: Date },
+  ): Promise<Lot> {
     const current = await this.findById(id);
     if (!current) throw new Error("Lot not found");
     const next = mergeLotMarketingDetailsPatch(current.marketingDetails, patch);
+    const expected = options?.expectedUpdatedAt;
     const [row] = await this.db
       .update(lot)
       .set({ marketingDetails: next, updatedAt: new Date() })
-      .where(eq(lot.id, id))
+      // Compare and set: the write lands only on the version the editor loaded.
+      .where(and(eq(lot.id, id), expected ? sameInstantMs(lot.updatedAt, expected) : undefined))
       .returning();
-    if (!row) throw new Error("Lot update failed");
+    if (!row) {
+      if (expected) {
+        const [now] = await this.db
+          .select({ updatedAt: lot.updatedAt })
+          .from(lot)
+          .where(eq(lot.id, id))
+          .limit(1);
+        if (now && now.updatedAt.getTime() !== expected.getTime()) {
+          throw staleEditError("lot", now.updatedAt);
+        }
+      }
+      throw new Error("Lot update failed");
+    }
     return mapLotWithCategories(this.db, row);
   }
 

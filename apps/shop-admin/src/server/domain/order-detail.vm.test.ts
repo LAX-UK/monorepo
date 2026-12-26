@@ -24,6 +24,7 @@ import {
   productionCandidateLines,
   refundFailureMessage,
   refundPurposeMissing,
+  refundReviewNotice,
   refundRowContext,
   refundSuccessMessage,
   refundTargetOptions,
@@ -836,6 +837,28 @@ describe("refunding delivery", () => {
   });
 });
 
+describe("refund review on the timeline", () => {
+  it("shows the sentence the API recorded", () => {
+    const summary =
+      "Refund reviewed: £60.00 off Mira Hale's payout, £12.00 paid by LAX with a change: Damaged in transit";
+    const timeline = buildOrderTimeline({
+      ...order({}),
+      activity: [
+        {
+          auditId: "r1",
+          action: "refund_reviewed",
+          targetType: "shop_order",
+          actorSubjectId: "s",
+          actorName: "R. Patel",
+          createdAt: "2026-10-16T10:00:00Z",
+          detail: { summary },
+        },
+      ],
+    });
+    expect(timeline.find((event) => event.id === "r1")?.title).toBe(summary);
+  });
+});
+
 describe("refundPurposeMissing", () => {
   const base = { target: "", amountPence: 3_000, reason: "damaged_in_transit" as const };
 
@@ -860,5 +883,45 @@ describe("refundPurposeMissing", () => {
   it("says nothing while the amount is missing or invalid", () => {
     expect(refundPurposeMissing({ ...base, amountPence: null, remainingPence: 9_200 })).toBe(false);
     expect(refundPurposeMissing({ ...base, amountPence: 0, remainingPence: 9_200 })).toBe(false);
+  });
+});
+
+describe("the refund review notice", () => {
+  const MIRA = { payoutId: "11111111-1111-4111-8111-111111111111", payeeName: "Mira Hale" };
+  const THEO = { payoutId: "22222222-2222-4222-8222-222222222222", payeeName: "Theo Marsh" };
+
+  it("says nothing when no payout waits for review", () => {
+    expect(refundReviewNotice({}, { canReview: true })).toBeNull();
+    expect(refundReviewNotice({ payoutsToReview: [] }, { canReview: true })).toBeNull();
+  });
+
+  it("tells a reviewer, and links to the payout with its dialog", () => {
+    expect(refundReviewNotice({ payoutsToReview: [MIRA] }, { canReview: true })).toEqual({
+      title: "The artist's payout is on hold until the refund is reviewed.",
+      actions: [
+        {
+          payoutId: MIRA.payoutId,
+          label: "Review refund",
+          href: `/payouts?view=refund_review&payout=${MIRA.payoutId}&review=1`,
+        },
+      ],
+    });
+  });
+
+  it("tells everyone else where finance reviews it, with no action", () => {
+    expect(refundReviewNotice({ payoutsToReview: [MIRA] }, { canReview: false })).toEqual({
+      title:
+        "The artist's payout is on hold until the refund is reviewed. Finance reviews it in Payouts.",
+      actions: [],
+    });
+  });
+
+  it("names the payee on each action when several payouts wait", () => {
+    const notice = refundReviewNotice({ payoutsToReview: [MIRA, THEO] }, { canReview: true });
+    expect(notice?.title).toBe("The artists' payouts are on hold until the refunds are reviewed.");
+    expect(notice?.actions.map((action) => action.label)).toEqual([
+      "Review refund for Mira Hale",
+      "Review refund for Theo Marsh",
+    ]);
   });
 });

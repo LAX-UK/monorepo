@@ -498,7 +498,12 @@ export function createMinimalShopApiTestDeps(
           readOrderDailyTotals: async () => ({ paid: new Map(), placed: new Map() }),
         },
         fulfilment: { listFulfilment: async () => ({ items: [], nextCursor: null, counts: {} }) },
-        payouts: { listPayouts: async () => ({ items: [], nextCursor: null, counts: {} }) },
+        payouts: {
+          listPayouts: async () => ({ items: [], nextCursor: null, counts: {} }),
+          getPayoutRefundReview: async () => {
+            throw new Error("not implemented in test deps");
+          },
+        },
         sales: {
           listStockHolds: async () => ({ items: [], nextCursor: null, counts: {} }),
           listThirdPartySales: async () => ({ items: [], nextCursor: null, counts: {} }),
@@ -833,6 +838,15 @@ export function createMinimalShopApiTestDeps(
       markRefundReplaced: async () => ({
         refundId: "00000000-0000-4000-8000-000000000012",
         status: "cancelled" as const,
+      }),
+      reviewPayoutRefund: async () => ({
+        payoutId: "00000000-0000-4000-8000-000000000016",
+        status: "due",
+        refundedPence: 0,
+        netPence: 0,
+        cancelled: false,
+        owedBack: false,
+        held: false,
       }),
       advanceReturn: async () => ({
         returnId: "00000000-0000-4000-8000-000000000013",

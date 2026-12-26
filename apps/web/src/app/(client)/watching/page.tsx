@@ -6,7 +6,7 @@ import { getServerDataContainer } from "@/lib/data/container.server";
 import { getServerAccountAlerts } from "@/lib/data/http/alerts.server";
 import { getServerMySavedSearches } from "@/lib/data/http/saved-searches.server";
 import { getServerWatchlistReminders } from "@/lib/data/http/watchlist-reminders.server";
-import { resolveSaleTitles } from "@/lib/data/sale-titles.server";
+import { resolveSalePremiumTerms, resolveSaleTitles } from "@/lib/data/sale-titles.server";
 import { getLotMediaTreatments } from "@/lib/departments/lot-media-treatments.server";
 import { alertAccessOf, engineAlertStateOf } from "@/lib/notifications/engine-alert-state";
 import { artistPath } from "@/lib/seo/url";
@@ -35,12 +35,14 @@ async function loadLots() {
     settle(getServerWatchlistReminders),
   ]);
   if (!rows) return null;
+  const saleIds = rows.map((row) => row.lot?.saleId);
   const lots = buildWatchedLots({
     rows,
     // Bids only add the person's standing; the list works without them.
     bids: bids ?? [],
     userId: user?.id,
-    saleTitleById: await resolveSaleTitles(rows.map((row) => row.lot?.saleId)),
+    saleTitleById: await resolveSaleTitles(saleIds),
+    premiumBySaleId: await resolveSalePremiumTerms(saleIds),
     treatments: await getLotMediaTreatments(),
   });
   return withReminders(lots, reminders ?? []);

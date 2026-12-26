@@ -12,6 +12,7 @@ import {
   type ClerkLivePhase,
   clerkPhaseHasLotsToOffer,
 } from "@/features/saleroom/lib/clerk-live-phase";
+import { useClerkOffline } from "@/features/saleroom/lib/clerk-offline";
 import { resolveClerkSessionControls } from "@/features/saleroom/lib/clerk-session-controls";
 import type { ActionResult } from "@/lib/forms/form-result";
 import type { PublicSaleroomSessionStatus } from "@/lib/saleroom/public-session-status";
@@ -49,6 +50,7 @@ export function ClerkSessionToolbar({
   confirmFromServer,
 }: Props) {
   const confirm = useStaffConfirm();
+  const offline = useClerkOffline();
   const [confirming, setConfirming] = useState(false);
   const { canGoLive, canPause, canResume, canClose } = resolveClerkSessionControls({
     status: sessionStatus,
@@ -137,7 +139,7 @@ export function ClerkSessionToolbar({
           <StaffButton
             variant="primary"
             size="lg"
-            disabled={!canClose}
+            disabled={!canClose || offline}
             onClick={() =>
               confirm.ask({
                 title: "Close the saleroom session?",

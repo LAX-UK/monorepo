@@ -9,12 +9,24 @@ export type ClerkAlertContext = {
   selfServiceConflict: boolean;
   error?: string | null;
   loadWarnings?: string[];
+  /** The console cannot hear the room: its live feed or the browser is offline. */
+  offline?: boolean;
 };
 
 const VISIBLE_ALERT_LIMIT = 2;
 
 export function buildClerkConsoleAlertDefinitions(ctx: ClerkAlertContext): ClerkAlertDefinition[] {
   const alerts: ClerkAlertDefinition[] = [];
+
+  if (ctx.offline) {
+    alerts.push({
+      key: "offline",
+      title: "Offline: this screen has lost its live connection",
+      body: "Bids, lot changes and session controls are paused until it reconnects, so nothing is sent on a price you cannot see. They come back on their own.",
+      variant: "default",
+      priority: -1,
+    });
+  }
 
   if (ctx.error) {
     alerts.push({

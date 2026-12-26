@@ -29,14 +29,18 @@ vi.mock("@/lib/ui/notify", () => ({
   },
 }));
 
+const stale = { expectedUpdatedAt: () => "2026-12-01T10:00:00.000Z", markStale: vi.fn() };
+
 function useSubmitHarness({
   saleId,
   values,
   onValidationFailure,
+  withToken = false,
 }: {
   saleId: string | null;
   values: AdminSaleFormValues;
   onValidationFailure: () => void;
+  withToken?: boolean;
 }) {
   const form = useForm<AdminSaleFormValues>({ defaultValues: values });
   const wizardGoToRef = useRef<(index: number) => void>(() => {});
@@ -50,16 +54,23 @@ function useSubmitHarness({
     setStepNotice: vi.fn(),
     setShowFirstSaveNudge: vi.fn(),
     onValidationFailure,
+    ...(withToken ? { staleEdit: stale } : {}),
   });
   // Read during render, as the form does, so the hook sees each change to the errors.
   const errors = form.formState.errors;
   return { form, submit, errors };
 }
 
-function renderSubmit(saleId: string | null, overrides: Partial<AdminSaleFormValues> = {}) {
+function renderSubmit(
+  saleId: string | null,
+  overrides: Partial<AdminSaleFormValues> = {},
+  withToken = false,
+) {
   const onValidationFailure = vi.fn();
   const values = { ...emptyAdminSaleFormValues(), ...overrides };
-  const hook = renderHook(() => useSubmitHarness({ saleId, values, onValidationFailure }));
+  const hook = renderHook(() =>
+    useSubmitHarness({ saleId, values, onValidationFailure, withToken }),
+  );
   return { ...hook, onValidationFailure };
 }
 
@@ -120,6 +131,61 @@ describe("useSaleSetupSubmit", () => {
 
     expect(notifyError).not.toHaveBeenCalled();
     expect(result.current.errors.root?.message).toContain("The sale is locked.");
+  });
+
+  describe("saving over a change someone else made", () => {
+    const valid = {
+      title: "Evening sale",
+      startTime: "2030-06-02T10:00",
+      endTime: "2030-06-08T18:00",
+    };
+
+    it("sends the loaded version with the save of an existing sale", async () => {
+      updateAction.mockResolvedValue({ ok: true });
+      const { result } = renderSubmit("sale-1", valid, true);
+
+      await act(async () => {
+        await result.current.submit.persistSale();
+      });
+
+      expect(updateAction).toHaveBeenCalledWith(
+        "sale-1",
+        expect.objectContaining({ expectedUpdatedAt: "2026-12-01T10:00:00.000Z" }),
+      );
+    });
+
+    it("sends no version where the page loaded none", async () => {
+      updateAction.mockResolvedValue({ ok: true });
+      const { result } = renderSubmit("sale-1", valid);
+
+      await act(async () => {
+        await result.current.submit.persistSale();
+      });
+
+      expect(updateAction.mock.calls[0]?.[1]).not.toHaveProperty("expectedUpdatedAt");
+    });
+
+    it("hands a stale_version refusal to the notice, with when, instead of a failed-save error", async () => {
+      updateAction.mockResolvedValue({
+        ok: false,
+        error: "This sale was updated by someone else.",
+        status: 409,
+        errorCode: "stale_version",
+        meta: { code: "stale_version", currentUpdatedAt: "2026-12-01T10:05:00.000Z" },
+      });
+      stale.markStale.mockReset();
+      const { result } = renderSubmit("sale-1", valid, true);
+
+      await act(async () => {
+        expect(await result.current.submit.persistSale()).toBeNull();
+      });
+
+      expect(stale.markStale).toHaveBeenCalledWith({
+        currentUpdatedAt: "2026-12-01T10:05:00.000Z",
+      });
+      expect(result.current.errors.root).toBeUndefined();
+      expect(notifyError).not.toHaveBeenCalled();
+    });
   });
 
   it("hands a refused publish back to the dialog instead of toasting it", async () => {
