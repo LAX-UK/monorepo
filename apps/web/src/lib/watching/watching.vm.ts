@@ -1,12 +1,16 @@
 import { type MyBidStatus, latestBidPerLot, myBidStatus } from "@/lib/bid/my-bid-status";
 import type { BidWithLot, WatchlistWithLotRow } from "@/lib/data/dto/dashboard-dtos";
 import { formatEstimateRange, formatMoney, lotChargeCurrency } from "@/lib/format-currency";
+import { lotSoldForWithPremium } from "@/lib/lot-card/lot-card-line";
+import { SERVER_CLOSE_OPTIONS, classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
 import { lotPath } from "@/lib/seo/url";
 import { matchesEveryWord, searchParam } from "@/lib/workspace/list-search";
 import { LONDON_TIME_ZONE, formatMoment } from "@auction/datetime";
 import {
+  type BuyerPremiumSaleTerms,
   type DepartmentDisplayStyle,
   type LotMediaTreatmentIndex,
+  lotLifecycleCopy,
   lotMediaTreatment,
 } from "@auction/domain";
 import type { Lot, LotStatus } from "@auction/types";
@@ -94,9 +98,20 @@ function standingOf(lot: Lot, bid: MyBidStatus | null): WatchedLotStanding {
   return (bid ? BID_STANDING[bid] : undefined) ?? "not-bidding";
 }
 
-function figureFor(lot: Lot, standing: WatchedLotStanding): { value: string; label: string } {
+function figureFor(
+  lot: Lot,
+  standing: WatchedLotStanding,
+  premiumSale: BuyerPremiumSaleTerms | null,
+): { value: string; label: string } {
   const money = (amount: string) => formatMoney(amount, lotChargeCurrency(lot));
-  if (standing === "sold") return { value: money(lot.currentPrice), label: "sold for" };
+  if (standing === "sold") {
+    // What the buyer paid, as the lot card and the lot page print it. Without the sale's premium
+    // there is nothing safe to add, so the figure is named for what it is: the hammer.
+    const soldFor = lotSoldForWithPremium(lot, premiumSale);
+    return soldFor === null
+      ? { value: money(lot.currentPrice), label: "hammer price" }
+      : { value: money(soldFor), label: "sold for" };
+  }
   if (standing === "closed") return { value: "–", label: "not sold" };
   if (standing === "ended") return { value: "–", label: "ended" };
   const opened = lot.status === "active";
@@ -110,8 +125,13 @@ function figureFor(lot: Lot, standing: WatchedLotStanding): { value: string; lab
 function momentFor(lot: Lot, now: Date): string {
   if (ENDED.has(lot.status))
     return `closed ${formatMoment(lot.endTime, LONDON_TIME_ZONE, now, { time: false, inSentence: true })}`;
-  if (lot.status === "active")
+  if (lot.status === "active") {
+    // A lot still open past its planned close (a sale running over, lots closing one by one) is
+    // closing, by the lot page's own classification: a past close is never told as a date.
+    const lifecycle = classifyLotLifecycle(lot, null, now.getTime(), SERVER_CLOSE_OPTIONS);
+    if (lifecycle.kind === "closing") return lotLifecycleCopy("closing").badge.label.toLowerCase();
     return `closes ${formatMoment(lot.endTime, LONDON_TIME_ZONE, now, { inSentence: true })}`;
+  }
   return `opens ${formatMoment(lot.startTime, LONDON_TIME_ZONE, now, { time: false, inSentence: true })}`;
 }
 
@@ -121,6 +141,8 @@ export function buildWatchedLots(input: {
   bids: readonly BidWithLot[];
   userId: string | undefined;
   saleTitleById?: Readonly<Record<string, string>>;
+  /** Each sale's buyer's premium, so a sold lot shows the buyer's price like every other surface. */
+  premiumBySaleId?: Readonly<Record<string, BuyerPremiumSaleTerms>>;
   /** How each department shows its lots; left out, every lot is a wall work. */
   treatments?: LotMediaTreatmentIndex;
   now?: Date;
@@ -143,7 +165,11 @@ export function buildWatchedLots(input: {
         saleTitle: lot.saleId ? (input.saleTitleById?.[lot.saleId] ?? null) : null,
         moment: momentFor(lot, now),
         standing: STANDING[standing],
-        figure: figureFor(lot, standing),
+        figure: figureFor(
+          lot,
+          standing,
+          lot.saleId ? (input.premiumBySaleId?.[lot.saleId] ?? null) : null,
+        ),
         ended: ENDED.has(lot.status),
         closesAt: lot.endTime.getTime(),
         watchedAt: row.createdAt.getTime(),
