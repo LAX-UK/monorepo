@@ -19,6 +19,7 @@ const names = [
   "shop-refund-issued",
   "shop-cancellation-confirmed",
   "shop-return-closed-seller",
+  "shop-payout-reduced-seller",
   "art-general-enquiry-alert",
   "art-enquiry-received",
   "art-artist-application-received",
@@ -203,6 +204,23 @@ type ShopTemplateVars = {
     stockOutcome: "back_on_sale" | "in_stock_not_on_sale" | "written_off";
     payout: "none" | "withheld" | "recovered";
   };
+  /**
+   * To the seller when a refund review lowers their payout (including to nothing). Carries
+   * nothing about the buyer or the reason for the refund.
+   */
+  "shop-payout-reduced-seller": {
+    artworkTitle: string;
+    /** "Edition 3", "Proof 1" or "Open edition". */
+    editionLabel: string;
+    /** What the buyer was refunded for this print, the part that came off the payout. */
+    refundedPence: number;
+    /** The payout after the review; 0 when nothing will be paid. */
+    payoutNowPence: number;
+    /** "Fri 18 Dec", the day it can be paid; null while that is not known. */
+    payableOn: string | null;
+    /** The payout in lax account. */
+    payoutUrl: string;
+  };
   "art-general-enquiry-alert": {
     topicLabel: string;
     buyerEmail: string;
@@ -280,6 +298,7 @@ export const shopTemplates = {
     "shop-refund-issued": "snapshot",
     "shop-cancellation-confirmed": "snapshot",
     "shop-return-closed-seller": "snapshot",
+    "shop-payout-reduced-seller": "snapshot",
     "art-general-enquiry-alert": "snapshot",
     "art-enquiry-received": "snapshot",
     "art-artist-application-received": "snapshot",

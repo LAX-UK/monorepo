@@ -31,6 +31,7 @@ import { PORTAL_ME_LIST_LIMIT } from "../domain/portal-me-list-limit.js";
 import { ShopApiError, notFound } from "../errors/shop-api-error.js";
 import { isPgUniqueViolation } from "../lib/pg-errors.js";
 import { printLabelOf, printLabelSelection } from "./edition-runs/print-label.js";
+import { payoutHasRefundToReview } from "./payout-refund-guard.js";
 import {
   type PortalPartyScope,
   portalPartyRows,
@@ -322,6 +323,8 @@ export function createDrizzlePortalOwnershipRepository(
           grossPence: shopPayoutLedger.grossPence,
           deductionsPence: shopPayoutLedger.deductionsPence,
           refundedPence: shopPayoutLedger.refundedPence,
+          refundUnderReview: sql<boolean>`${payoutHasRefundToReview(db)}`,
+          blockedReason: shopPayoutLedger.blockedReason,
           netPence: shopPayoutLedger.netPence,
           status: shopPayoutLedger.status,
           payoutDueAt: shopPayoutLedger.payoutDueAt,
@@ -336,6 +339,8 @@ export function createDrizzlePortalOwnershipRepository(
         grossPence: row.grossPence,
         deductionsPence: row.deductionsPence,
         refundedPence: row.refundedPence,
+        refundUnderReview: row.refundUnderReview,
+        cancelledByRefund: row.status === "cancelled" && row.blockedReason === "refund",
         netPence: row.netPence,
         status: row.status,
         payoutDueAt: row.payoutDueAt.toISOString(),

@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
 import {
+  emailOutbox,
   shopAdminAudit,
   shopEdition,
   shopFulfilment,
@@ -10,6 +11,7 @@ import {
   shopPayoutLedger,
   shopPayoutRefundAdjustment,
   shopRefund,
+  shopUserProfile,
 } from "@auction/db/schema";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type pg from "pg";
@@ -879,6 +881,40 @@ describe.skipIf(!hasShopIntegrationDb)(
           netPence: 0,
         });
         expect(await world.heldForRefund()).toBe(false);
+      });
+
+      it("an item refunded in full emails the seller once that no payout will be made", async () => {
+        const world = await createRefundWorld(db, "life-full-email");
+        const [seller] = await db
+          .select({ subject: shopParty.identitySubjectId })
+          .from(shopParty)
+          .where(eq(shopParty.id, world.ownerPartyId));
+        await db.insert(shopUserProfile).values({
+          identitySubjectId: requireDefined(seller?.subject, "seller subject"),
+          email: "artist@example.test",
+          name: "Artist",
+        });
+        const refundId = await request(world, { amountPence: ITEM_PENCE });
+        await stripe(world, refundId, "succeeded");
+        expect((await world.payout()).status).toBe("cancelled");
+
+        const adjustment = requireDefined(await world.adjustmentFor(refundId), "adjustment");
+        const key = `payout-reduced-seller:${adjustment.id}`;
+        const sent = () =>
+          db
+            .select({ template: emailOutbox.template, vars: emailOutbox.vars })
+            .from(emailOutbox)
+            .where(eq(emailOutbox.idempotencyKey, key));
+        const [email, ...rest] = await sent();
+        expect(rest).toEqual([]);
+        expect(email).toMatchObject({
+          template: "shop-payout-reduced-seller",
+          vars: { refundedPence: ITEM_PENCE, payoutNowPence: 0, payableOn: null },
+        });
+
+        // The same refund settling again changes nothing and sends nothing more.
+        await stripe(world, refundId, "succeeded");
+        expect(await sent()).toHaveLength(1);
       });
 
       it("refunding the whole order applies each item's adjustment and cancels the payouts", async () => {

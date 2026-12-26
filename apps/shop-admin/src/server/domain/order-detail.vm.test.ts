@@ -836,6 +836,28 @@ describe("refunding delivery", () => {
   });
 });
 
+describe("refund review on the timeline", () => {
+  it("shows the sentence the API recorded", () => {
+    const summary =
+      "Refund reviewed: £60.00 off Mira Hale's payout, £12.00 paid by LAX with a change: Damaged in transit";
+    const timeline = buildOrderTimeline({
+      ...order({}),
+      activity: [
+        {
+          auditId: "r1",
+          action: "refund_reviewed",
+          targetType: "shop_order",
+          actorSubjectId: "s",
+          actorName: "R. Patel",
+          createdAt: "2026-10-16T10:00:00Z",
+          detail: { summary },
+        },
+      ],
+    });
+    expect(timeline.find((event) => event.id === "r1")?.title).toBe(summary);
+  });
+});
+
 describe("refundPurposeMissing", () => {
   const base = { target: "", amountPence: 3_000, reason: "damaged_in_transit" as const };
 

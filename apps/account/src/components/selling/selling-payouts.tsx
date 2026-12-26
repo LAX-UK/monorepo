@@ -42,6 +42,7 @@ export function SellingPayoutsList({ list }: { list: PayoutsListVm }) {
                   />
                   <span className="text-xs text-on-surface-variant">
                     Sale price {formatPence(row.grossPence)} · lax fees {formatPence(row.feesPence)}
+                    {row.refundedPence > 0 ? ` · refunded ${formatPence(row.refundedPence)}` : ""}
                   </span>
                 </div>
                 <span

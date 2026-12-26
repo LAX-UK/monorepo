@@ -8,6 +8,7 @@ import {
   type StatusBadgeShape,
   type StatusBadgeTone,
 } from "@auction/ui/lax/status-badge";
+import { Children } from "react";
 /** Account never draws the pulsing live dot, so the `live` tone is not offered. */
 export type SellingStatusTone = Exclude<StatusBadgeTone, "live">;
 
@@ -103,7 +104,12 @@ export function SellingStats({
   return (
     <dl
       aria-label={label}
-      className={cn(CARD, CARD_PADDING, "grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4")}
+      className={cn(
+        CARD,
+        CARD_PADDING,
+        "grid grid-cols-2 gap-x-6 gap-y-5",
+        Children.toArray(children).length > 4 ? "md:grid-cols-5" : "md:grid-cols-4",
+      )}
     >
       {children}
     </dl>

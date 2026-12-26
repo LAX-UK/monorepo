@@ -383,6 +383,25 @@ export function createDrizzleShopNotificationPublisher(): ShopNotificationPublis
       });
     },
 
+    async queuePayoutReducedSeller(tx, input) {
+      const db = asDb(tx);
+      const to = await resolveShopUserEmail(db, input.sellerIdentitySubjectId);
+      if (!to) return;
+      await insertShopEmailOutbox(db, {
+        idempotencyKey: input.idempotencyKey,
+        to,
+        template: "shop-payout-reduced-seller",
+        vars: {
+          artworkTitle: input.artworkTitle,
+          editionLabel: input.editionLabel,
+          refundedPence: input.refundedPence,
+          payoutNowPence: input.payoutNowPence,
+          payableOn: input.payableOn,
+          payoutUrl: input.payoutUrl,
+        },
+      });
+    },
+
     async queueReleaseAlertConfirmation(tx, input) {
       await insertShopEmailOutbox(asDb(tx), {
         idempotencyKey: input.idempotencyKey,

@@ -36,6 +36,8 @@ export const SHOP_API_ERROR_CODES = {
   SAVED_VIEW_DUPLICATE: "shop.saved_view_duplicate",
   SAVED_VIEW_LIMIT: "shop.saved_view_limit",
   SAVED_VIEW_ORDER_CHANGED: "shop.saved_view_order_changed",
+  /** A refund review was made on figures that have since changed; nothing was saved. */
+  FIGURES_CHANGED: "shop.figures_changed",
 } as const;
 
 export type ShopApiErrorCode = (typeof SHOP_API_ERROR_CODES)[keyof typeof SHOP_API_ERROR_CODES];

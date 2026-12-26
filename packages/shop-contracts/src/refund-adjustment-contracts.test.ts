@@ -44,6 +44,17 @@ describe("refunded fields on payouts", () => {
     ).toBe(true);
   });
 
+  it("accepts a flag that a refund is under review on a seller's payout", () => {
+    expect(Value.Check(PortalPayoutSchema, { ...payout, refundUnderReview: true })).toBe(true);
+    expect(Value.Check(PortalPayoutSchema, { ...payout, refundUnderReview: "yes" })).toBe(false);
+  });
+
+  it("accepts a flag that a refund cancelled a seller's payout, but does not require one", () => {
+    expect(Value.Check(PortalPayoutSchema, { ...payout, cancelledByRefund: true })).toBe(true);
+    expect(Value.Check(PortalPayoutSchema, { ...payout, cancelledByRefund: "yes" })).toBe(false);
+    expect(Value.Check(PortalPayoutSchema, payout)).toBe(true);
+  });
+
   it("accepts a refunded amount on a sale statement but does not require one", () => {
     const sale = {
       saleId: payout.payoutId,

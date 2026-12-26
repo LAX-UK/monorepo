@@ -175,6 +175,7 @@ const CSV_HEADER = [
   "Where it sold",
   "Sale price (GBP)",
   "lax fees (GBP)",
+  "Refunded (GBP)",
   "Net to you (GBP)",
   "Payout",
 ];
@@ -199,6 +200,7 @@ export function salesStatementCsv(rows: readonly SaleRowVm[]): string {
         row.channel,
         pounds(row.salePricePence),
         pounds(row.feesPence),
+        pounds(row.refundedPence),
         pounds(row.netPence),
         row.payout.label,
       ]
