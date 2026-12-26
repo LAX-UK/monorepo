@@ -1,7 +1,8 @@
 import type { CollectionVm } from "@/server/domain/collection.vm";
 import type { WorksByProductVm } from "@/server/domain/works-by-product.vm";
 import { cn } from "@auction/ui";
-import { CARD, CARD_ROW_PADDING, CardHeader, FIGURE_LARGE, FIGURE_MEDIUM } from "./account-ui";
+import { CardHeader } from "@auction/ui/lax";
+import { CARD, CARD_ROW_PADDING, FIGURE_LARGE, FIGURE_MEDIUM } from "./account-ui";
 import { WorksByProduct } from "./works-by-product";
 
 function MoneyLine({

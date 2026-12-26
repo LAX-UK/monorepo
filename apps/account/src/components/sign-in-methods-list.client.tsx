@@ -13,10 +13,11 @@ import type {
 } from "@/server/domain/account-sign-in-methods.vm";
 import type { SignInMethodKind } from "@auction/identity-contracts/account";
 import { Button, FieldError } from "@auction/ui/lax";
+import { ListCard } from "@auction/ui/lax";
 import { Notice, NoticeLive } from "@auction/ui/lax/notice-live";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useState } from "react";
-import { ListCard, ListCardRow } from "./account-ui";
+import { ListCardRow } from "./account-ui";
 import { PasskeysGroup } from "./passkey-rows.client";
 import { ProductText } from "./product-name";
 import { SIGN_IN_METHOD_ROW as ROW, SignInMethodRowText as RowText } from "./sign-in-method-row";

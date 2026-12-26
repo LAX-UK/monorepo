@@ -54,6 +54,18 @@
       "types": "./dist/lax/record-row.d.ts",
       "default": "./dist/lax/record-row.js"
     },
+    "./lax/card-header": {
+      "types": "./dist/lax/card-header.d.ts",
+      "default": "./dist/lax/card-header.js"
+    },
+    "./lax/list-card": {
+      "types": "./dist/lax/list-card.d.ts",
+      "default": "./dist/lax/list-card.js"
+    },
+    "./lax/settings-group": {
+      "types": "./dist/lax/settings-group.d.ts",
+      "default": "./dist/lax/settings-group.js"
+    },
     "./lax/surface": {
       "types": "./dist/lax/surface.d.ts",
       "default": "./dist/lax/surface.js"

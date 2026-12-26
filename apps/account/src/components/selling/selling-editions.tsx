@@ -1,4 +1,4 @@
-import { AccountSection, CARD, EMPTY_STATE, ListCard } from "@/components/account-ui";
+import { AccountSection, CARD, EMPTY_STATE } from "@/components/account-ui";
 import { ProductName } from "@/components/product-name";
 import type {
   EditionRowVm,
@@ -6,6 +6,7 @@ import type {
   RequestHistoryVm,
 } from "@/server/domain/selling/selling-editions.vm";
 import { cn } from "@auction/ui";
+import { ListCard } from "@auction/ui/lax";
 import { EmptyState } from "@auction/ui/lax/empty-state";
 import { SaleRequestDialog } from "./sale-request-dialog.client";
 import { SellingStat, SellingStats, SellingStatus } from "./selling-parts";

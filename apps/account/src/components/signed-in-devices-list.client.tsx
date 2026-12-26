@@ -20,11 +20,11 @@ import {
 } from "@/server/domain/account-sessions.vm";
 import { cn } from "@auction/ui";
 import { Button, FieldError } from "@auction/ui/lax";
+import { ListCard } from "@auction/ui/lax";
 import { Notice, NoticeLive } from "@auction/ui/lax/notice-live";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { useRouter } from "next/navigation";
 import { type Ref, useEffect, useRef, useState } from "react";
-import { ListCard } from "./account-ui";
 import { DeviceKindIcon } from "./device-kind-icon";
 import { ProductText } from "./product-name";
 import { StepUpDialog } from "./step-up-dialog.client";

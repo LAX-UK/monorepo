@@ -1,5 +1,6 @@
 import type { AttentionRowVm } from "@/server/domain/portfolio-attention.vm";
-import { AccountSection, ListCard, ListCardRow } from "./account-ui";
+import { ListCard } from "@auction/ui/lax";
+import { AccountSection, ListCardRow } from "./account-ui";
 
 /** Whole-row links to the next step for each work that needs one. Hidden when nothing does. */
 export function PortfolioAttention({ rows }: { rows: AttentionRowVm[] }) {

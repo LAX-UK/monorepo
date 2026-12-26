@@ -1,4 +1,3 @@
-import type { SettingsGroupVm } from "@/server/domain/account-settings.vm";
 import { MarketingCarouselPreviousIcon, MarketingViewAllChevron } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import type { ReactNode } from "react";
@@ -19,46 +18,12 @@ export const SECTION_TITLE = "font-headline text-xl font-semibold text-on-surfac
 export const CARD_TITLE = "font-headline text-lax-18 font-semibold text-on-surface";
 /** Rows of a list card: 64px, whether a row holds two lines of text or a 44px button. */
 export const LIST_ROW = "flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 sm:px-6";
-/** The home cards' title: a clear step below the 20px section title. */
-const CARD_HEADER_TITLE = "font-headline text-base font-semibold text-on-surface";
 /** Figure scale under the page title: 28px summary counts, 20px card totals, 14px in tables. */
 export const FIGURE_LARGE = "font-headline text-lax-28 font-semibold tabular-nums text-on-surface";
 export const FIGURE_MEDIUM = "font-headline text-xl font-semibold tabular-nums text-on-surface";
 export const FIGURE_TABLE = "font-headline text-sm font-semibold tabular-nums text-on-surface";
 /** Rows of a card keep the card's 16px side padding on a phone and 20px from `sm`. */
 export const CARD_ROW_PADDING = "px-4 sm:px-5";
-
-/**
- * A card's header: the title at 16px/600 on the left and at most one text link on the right.
- * The card supplies the border; the header sits 16px from the top and 20px from the sides.
- */
-export function CardHeader({
-  id,
-  title,
-  linkHref,
-  linkLabel,
-}: {
-  id: string;
-  title: string;
-  linkHref?: string;
-  linkLabel?: string;
-}) {
-  return (
-    <div className={cn("flex items-center justify-between gap-4 pt-4 pb-3", CARD_ROW_PADDING)}>
-      <h2 id={id} className={CARD_HEADER_TITLE}>
-        {title}
-      </h2>
-      {linkHref && linkLabel ? (
-        <a
-          href={linkHref}
-          className="-my-2 inline-flex items-center rounded-sm py-2 text-sm font-medium text-on-surface underline underline-offset-[3px]"
-        >
-          {linkLabel}
-        </a>
-      ) : null}
-    </div>
-  );
-}
 
 /** "Back to <where>" above a page that sits below another page. */
 export function BackLink({ href, label }: { href: string; label: string }) {
@@ -147,15 +112,6 @@ export function AccountSection({
   );
 }
 
-/** A card of rows separated by hairlines. */
-export function ListCard({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <ul className={cn(CARD, "divide-y divide-border-hairline overflow-hidden", className)}>
-      {children}
-    </ul>
-  );
-}
-
 /**
  * One row of a `ListCard`: a title and optional subtitle on the left, a value and trailing
  * content on the right, and a whole-row link when `href` is given.
@@ -203,25 +159,5 @@ export function ListCardRow({
         <div className={row}>{body}</div>
       )}
     </li>
-  );
-}
-
-export function SettingsGroup({ group }: { group: SettingsGroupVm }) {
-  return (
-    <AccountSection id={`group-${group.id}`} title={group.label}>
-      <ListCard>
-        {group.rows.map((row) => (
-          <ListCardRow
-            key={row.href}
-            title={row.title}
-            {...(row.subtitle ? { subtitle: row.subtitle } : {})}
-            href={row.href}
-          />
-        ))}
-      </ListCard>
-      {group.footer ? (
-        <p className="text-xs text-on-surface-variant">{withProductNames(group.footer)}</p>
-      ) : null}
-    </AccountSection>
   );
 }

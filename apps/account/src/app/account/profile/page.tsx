@@ -1,5 +1,5 @@
 import { AccountShell } from "@/components/account-shell";
-import { AccountPageHeader, AccountSection, ListCard, ListCardRow } from "@/components/account-ui";
+import { AccountPageHeader, AccountSection, ListCardRow } from "@/components/account-ui";
 import { AccountUnavailable } from "@/components/account-unavailable";
 import { AddressBook } from "@/components/address-book.client";
 import { EmailChangeEditor } from "@/components/email-change-editor.client";
@@ -19,6 +19,7 @@ import {
   sharedByProducts,
 } from "@/server/domain/offered-products";
 import { ACCOUNT_NAME_MAX_LENGTH } from "@auction/identity-contracts";
+import { ListCard } from "@auction/ui/lax";
 import { Notice, TextLink } from "@auction/ui/lax";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import type { Metadata } from "next";
