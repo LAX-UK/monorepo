@@ -1,5 +1,7 @@
+import type { Database } from "@auction/db";
 import type { IBidRepository, ILotRepository } from "@auction/persistence/interfaces";
 import type { IWatchlistRepository } from "@auction/persistence/interfaces";
+import type { IRepositoryFactory, ITransactionRunner } from "@auction/persistence/interfaces";
 import type { Lot } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import { LotError } from "../../lib/errors.js";
@@ -126,6 +128,44 @@ describe("recording a staff edit of a lot", () => {
         eventType: "lot.updated_by_staff",
         actorUserId: ACTOR,
         payload: { changes: { estimateLow: { from: "1000", to: "1500" } } },
+      }),
+    );
+  });
+});
+
+describe("a change that lands between the read and the lock", () => {
+  it("is not attributed to the actor: only their own change is recorded", async () => {
+    const read = lot();
+    // Another editor raised the reserve before this one took the row lock.
+    const locked = lot({ reservePrice: "600.00" });
+    const update = vi.fn(async (_id: string, patch: Partial<Lot>) => ({ ...locked, ...patch }));
+    const publish = vi.fn().mockResolvedValue(undefined);
+    const sink: IDomainEventSink = { publish, withTx: () => sink };
+    const lotRepo = {
+      findById: vi.fn().mockResolvedValue(read),
+      findByIdForUpdate: vi.fn().mockResolvedValue(locked),
+      update,
+    } as unknown as ILotRepository;
+    const svc = new LotService({
+      lotRepo,
+      bids: {} as IBidRepository,
+      watchlist: {} as IWatchlistRepository,
+      jobScheduler: null,
+      lotNotifications: null,
+      domainEventSink: sink,
+      transactionRunner: {
+        runInTransaction: <T>(fn: (tx: Database) => Promise<T>) => fn({} as Database),
+      } as unknown as ITransactionRunner,
+      repoFactory: {
+        forTransaction: () => ({ lot: lotRepo, bid: {}, sale: {} }),
+      } as unknown as IRepositoryFactory,
+    });
+
+    await edit(svc, { title: "After", reservePrice: "600.00" });
+
+    expect(publish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: { changes: { title: { from: "Before", to: "After" } } },
       }),
     );
   });

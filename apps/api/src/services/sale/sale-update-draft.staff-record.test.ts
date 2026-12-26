@@ -34,15 +34,24 @@ function sale(over: Partial<Sale> = {}): Sale {
   } as Sale;
 }
 
-function setup(stored: Sale) {
+function setup(stored: Sale, locked?: Sale) {
   const update = vi.fn(async (_id: string, patch: Partial<Sale>) => ({ ...stored, ...patch }));
   const publish = vi.fn().mockResolvedValue(undefined);
   const sink: IDomainEventSink = { publish, withTx: () => sink };
+  const saleRepo = {
+    findById: vi.fn().mockResolvedValue(stored),
+    findByIdForUpdate: vi.fn().mockResolvedValue(locked ?? stored),
+    update,
+  } as unknown as ISaleRepository;
+  const lotRepo = { findBySaleId: vi.fn().mockResolvedValue([]) } as unknown as ILotRepository;
   const deps = {
-    saleRepo: {
-      findById: vi.fn().mockResolvedValue(stored),
-      update,
-    } as unknown as ISaleRepository,
+    saleRepo,
+    ...(locked
+      ? {
+          transactionRunner: { runInTransaction: (fn: (tx: unknown) => unknown) => fn({}) },
+          repoFactory: { forTransaction: () => ({ sale: saleRepo, lot: lotRepo }) },
+        }
+      : {}),
     lotRepo: { findBySaleId: vi.fn().mockResolvedValue([]) } as unknown as ILotRepository,
     domainEventSink: sink,
     resolvePlatformCatalogLegalEntityId: async () => "le-1",
@@ -117,5 +126,55 @@ describe("recording a staff edit of a sale", () => {
     const anonymous = setup(sale());
     await anonymous.run({ title: "Morning" }, null);
     expect(anonymous.staffEdits()).toEqual([]);
+  });
+});
+
+describe("recording a change of premium bands", () => {
+  const bands = [
+    { hammerThresholdMinor: 0, rate: "0.25" },
+    { hammerThresholdMinor: 100000, rate: "0.2" },
+  ];
+
+  it("records the bands as one stable string, sorted, from and to", async () => {
+    const { run, staffEdits } = setup(sale({ buyerPremiumTiers: bands }));
+
+    await run({
+      buyerPremiumTiers: [
+        { hammerThresholdMinor: 100000, rate: "0.15" },
+        { hammerThresholdMinor: 0, rate: "0.25" },
+      ],
+    });
+
+    expect(staffEdits()[0]?.[0].payload).toEqual({
+      changes: {
+        buyerPremiumTiers: {
+          from: '[{"hammerThresholdMinor":"0","rate":"0.25"},{"hammerThresholdMinor":"100000","rate":"0.2"}]',
+          to: '[{"hammerThresholdMinor":"0","rate":"0.25"},{"hammerThresholdMinor":"100000","rate":"0.15"}]',
+        },
+      },
+    });
+  });
+
+  it("records nothing when the same bands come back in another order", async () => {
+    const { run, staffEdits } = setup(sale({ buyerPremiumTiers: bands }));
+
+    await run({ buyerPremiumTiers: [...bands].reverse() });
+
+    expect(staffEdits()).toEqual([]);
+  });
+});
+
+describe("a change that lands between the read and the lock", () => {
+  it("is not attributed to the actor: only their own change is recorded", async () => {
+    const read = sale({ title: "Evening" });
+    // Another editor renamed the sale before this one took the lock.
+    const locked = sale({ title: "Late evening" });
+    const { run, staffEdits } = setup(read, locked);
+
+    await run({ title: "Late evening", buyerPremiumRate: "0.2" });
+
+    expect(staffEdits()[0]?.[0].payload).toEqual({
+      changes: { buyerPremiumRate: { from: "0.25", to: "0.2" } },
+    });
   });
 });

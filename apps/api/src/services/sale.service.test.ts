@@ -33,10 +33,15 @@ async function testResolvePlatformCatalogLegalEntityId(): Promise<string | null>
 
 function testRepoFactory(lotRepo: ILotRepository, saleRepo: ISaleRepository): IRepositoryFactory {
   const conn = { lot: lotRepo, bid: {} as never };
+  // An edit locks the sale row; a stub without the lock reads it as is.
+  const lockable = {
+    ...saleRepo,
+    findByIdForUpdate: saleRepo.findByIdForUpdate ?? ((id: string) => saleRepo.findById(id)),
+  } as ISaleRepository;
   return {
     root: conn,
     forConnection: () => conn,
-    forTransaction: () => ({ ...conn, sale: saleRepo, itemSubmission: {} as never }),
+    forTransaction: () => ({ ...conn, sale: lockable, itemSubmission: {} as never }),
     runInTransaction: async <T>(fn: (r: typeof conn, tx: Database) => Promise<T>) =>
       fn(conn, {} as Database),
   } as unknown as IRepositoryFactory;

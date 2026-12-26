@@ -263,8 +263,10 @@ async function saveValidatedEdit(
         : patch;
       const row = await repos.lot.update(before.id, finalPatch, guard);
       if (saleChanged) await recordSaleChange(tx, row);
-      // Same transaction as the update: the record exists exactly when the edit does.
-      const event = lotEditEvent(actorUserId, before, row);
+      // Same transaction as the update: the record exists exactly when the edit does. The diff is
+      // against the row as locked, so a change committed between the read and the lock is not
+      // attributed to this actor.
+      const event = lotEditEvent(actorUserId, locked, row);
       if (event && deps.domainEventSink) await deps.domainEventSink.withTx(tx).publish(event);
       return row;
     });
