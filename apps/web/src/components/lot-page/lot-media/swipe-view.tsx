@@ -1,6 +1,7 @@
 "use client";
 
 import { MediaImage } from "@/components/ui/media-image";
+import { scrollBehavior } from "@auction/marketing-ui/motion/index";
 import { cn } from "@auction/ui/lib/utils";
 import { useEffect, useRef } from "react";
 import {
@@ -12,12 +13,6 @@ import {
   STUDIO_GROUND,
   ViewerButton,
 } from "./lot-media-parts";
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 /**
  * Showcase: a wide gallery of 3:2 pictures that fill the frame, edge to edge on a phone. Swipe
@@ -42,7 +37,7 @@ export function SwipeView({
     settledIndex.current = index;
     el.scrollTo({
       left: index * el.clientWidth,
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
+      behavior: scrollBehavior(),
     });
   }, [index]);
 

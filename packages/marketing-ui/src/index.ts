@@ -103,6 +103,7 @@ export {
   useSmoothScroll,
   CountUpInView,
   type CountUpInViewProps,
+  scrollBehavior,
   type ScrollTarget,
   type ScrollToOptions,
   type SmoothScrollEngine,

@@ -23,6 +23,7 @@ import type { MyArtistApplication } from "@auction/shop-contracts";
 import type { ArtistApplicationStep } from "@auction/shop-domain";
 import { WizardNav, WizardProgress } from "@auction/ui";
 
+import { scrollBehavior } from "@auction/marketing-ui/motion/index";
 import { Button } from "@auction/ui/lax/button";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -78,7 +79,7 @@ export function ArtistApplicationForm({
     }
     const heading = document.getElementById(HEADING_ID);
     heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    heading?.scrollIntoView?.({ block: "start", behavior: scrollBehavior() });
   }, [stepIndex]);
 
   // Unsent changes are protected when the tab closes.
