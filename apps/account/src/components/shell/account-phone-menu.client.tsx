@@ -29,11 +29,31 @@ export function AccountPhoneMenu({
   const pathname = usePathname() ?? "";
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  // Where focus goes back to on close: the header button, or what asked for the menu (the tab
+  // bar's More, which stays inert until the menu has gone, so focus waits for it).
+  const returnRef = useRef<HTMLElement | null>(null);
+  const tabOpener = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    const show = () => setOpen(true);
+    const show = () => {
+      tabOpener.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      returnRef.current = null;
+      setOpen(true);
+    };
     window.addEventListener(OPEN_ACCOUNT_MENU_EVENT, show);
     return () => window.removeEventListener(OPEN_ACCOUNT_MENU_EVENT, show);
   }, []);
+  useEffect(() => {
+    const target = tabOpener.current;
+    if (open || !target) return;
+    tabOpener.current = null;
+    let frames = 0;
+    const focusWhenReady = () => {
+      if (target.isConnected && !target.closest("[inert]")) target.focus({ preventScroll: true });
+      else if (frames++ < 10) requestAnimationFrame(focusWhenReady);
+    };
+    requestAnimationFrame(focusWhenReady);
+  }, [open]);
   const active = activeAccountNavId(pathname, items);
   return (
     <>
@@ -43,7 +63,11 @@ export function AccountPhoneMenu({
         className="lg:hidden"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((was) => !was)}
+        onClick={() => {
+          tabOpener.current = null;
+          returnRef.current = buttonRef.current;
+          setOpen((was) => !was);
+        }}
       >
         {open ? <MarketingCloseIcon /> : <MarketingMenuIcon />}
       </MarketingChromeIconButton>
@@ -65,7 +89,7 @@ export function AccountPhoneMenu({
         helpLinks={items
           .filter((item) => item.id === "help")
           .map((item) => ({ label: item.label, href: item.href }))}
-        returnFocusRef={buttonRef}
+        returnFocusRef={returnRef}
         themeSlot={
           <>
             <span className="font-label text-sm font-semibold text-on-surface-variant">Theme</span>

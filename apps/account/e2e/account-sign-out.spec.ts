@@ -50,11 +50,8 @@ test.describe("Account sign-out @journey", () => {
         (req) => new URL(req.url()).pathname.endsWith("/oauth2/authorize"),
         { timeout: 45_000 },
       );
-      await page.getByRole("button", { name: /^Account menu for / }).click();
-      await page
-        .locator('form[action="/api/auth/logout"]')
-        .getByRole("button", { name: "Sign out" })
-        .click();
+      await page.getByRole("button", { name: /^Account menu, / }).click();
+      await page.getByRole("menuitem", { name: "Sign out" }).click();
       const url = new URL((await authorize).url());
       expect(url.searchParams.get("client_id")).toBe("lax-account-web");
     });

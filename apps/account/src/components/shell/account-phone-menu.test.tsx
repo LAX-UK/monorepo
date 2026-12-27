@@ -119,6 +119,21 @@ describe("AccountPhoneMenu", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("gives focus back to what asked for the menu once it closes", async () => {
+    render(
+      <>
+        <button type="button">More</button>
+        <AccountPhoneMenu items={buildAccountNav({ support })} products={[]} />
+      </>,
+    );
+    const more = screen.getByRole("button", { name: "More" });
+    more.focus();
+    act(() => openAccountMenu());
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(more));
+  });
+
   it("opens when the tab bar's More tab asks for it", () => {
     renderMenu();
     expect(screen.queryByRole("dialog")).toBeNull();
