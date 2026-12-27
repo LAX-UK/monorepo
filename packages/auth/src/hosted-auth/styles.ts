@@ -141,11 +141,17 @@ body {
   padding: 0.5rem 1rem;
   background: var(--color-cta-bg);
   color: var(--color-cta-on);
+  text-decoration: none;
 }
 
 .skip-link:focus {
   left: 1rem;
   top: 1rem;
+}
+
+/* The skip link moves focus to <main tabindex="-1">: no ring round the whole page. */
+.auth-main:focus {
+  outline: none;
 }
 
 .sr-only {

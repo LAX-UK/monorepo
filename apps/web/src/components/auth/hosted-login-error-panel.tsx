@@ -4,6 +4,7 @@ import { AuthLayout } from "@/components/auth/auth-layout";
 import { isSafeNextPath } from "@/lib/auth/safe-next-path";
 import { SIGN_IN_KEPT_PARAM } from "@/lib/auth/sign-in-kept-param";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import { TextLink } from "@auction/ui/lax/text-link";
 import Link from "next/link";
 
@@ -69,7 +70,7 @@ export function HostedLoginErrorPanel({
   const backHref = backQuery ? `/login?${backQuery}` : "/login";
 
   return (
-    <main id="main-content">
+    <main id={MAIN_ID} tabIndex={-1}>
       <AuthLayout chrome="task" title={copy.title} description={copy.description}>
         <div className="flex flex-col gap-4">
           {restored || errorCode === "reauth_subject_mismatch" ? (

@@ -4,6 +4,7 @@ import { requireAuthenticatedUser } from "@/lib/auth/guards.server";
 import { resolveOrgModuleEnabledFromRequest } from "@/lib/legal-entity/org-module-host.server";
 import { resolveOrgOnboardingLoginNext } from "@/lib/legal-entity/org-onboarding-request-path.server";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -28,7 +29,7 @@ export default async function OrganisationOnboardingLayout({ children }: { child
   });
 
   return (
-    <main id="main-content" className="min-h-screen bg-surface">
+    <main id={MAIN_ID} tabIndex={-1} className="min-h-screen bg-surface">
       <div className="border-b border-border-hairline bg-surface-container-low/40 py-4 lg:py-6">
         <div className="container mx-auto max-w-6xl px-4">
           <h1 className="text-2xl font-semibold text-on-surface lg:text-3xl">Submit to lax</h1>

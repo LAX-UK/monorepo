@@ -47,6 +47,7 @@ import "./release-alerts.css";
 import "./edition-page.css";
 import "./state.css";
 import "./elements.css";
+import { SkipLink } from "@auction/ui/lax/skip-link";
 
 export const generateMetadata = (): Metadata => ({
   metadataBase: loadShopStorefrontBaseUrl(),
@@ -93,9 +94,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <CatalogueImageProvider viewer="shop" origins={loadShopCatalogueImageOrigins()}>
           <ShopSmoothScroll>
-            <a href="#main-content" className="shop-skip-link">
-              Skip to content
-            </a>
+            <SkipLink />
             <MarketingOfflineBanner probePath="/health/live" />
             <div className="overflow-x-clip">
               <ShopHeader />

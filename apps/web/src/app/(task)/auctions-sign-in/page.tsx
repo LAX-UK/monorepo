@@ -17,6 +17,7 @@ import { requireAuthenticatedUser } from "@/lib/auth/guards.server";
 import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
 import { resolvePhoneDefaultCountry } from "@/lib/phone/resolve-phone-default-country";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -86,7 +87,7 @@ export default async function AuctionsSignInPage({
   const names = suggestedNames(user);
   const defaultCountry = user.mobileCountry ?? (await resolvePhoneDefaultCountry(null));
   return (
-    <main id="main-content">
+    <main id={MAIN_ID} tabIndex={-1}>
       <AuthLayout
         chrome="task"
         title="Complete your details"

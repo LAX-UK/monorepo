@@ -10,6 +10,7 @@ import {
   SheetTrigger,
 } from "../components/ui/sheet.js";
 import { SidebarInset, SidebarTrigger } from "../components/ui/sidebar.js";
+import { MAIN_ID, SkipLink } from "../lax/skip-link.js";
 import { cn } from "../lib/utils.js";
 import { resolveActiveNavHref } from "./admin-nav-match.js";
 
@@ -128,12 +129,7 @@ export function AdminShell({
   const nav = { productName, navGroups, pathname, account, Link: linkComponent };
   return (
     <div className="min-h-screen bg-surface text-on-surface">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-on-primary"
-      >
-        Skip to main content
-      </a>
+      <SkipLink />
       <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-outline-variant bg-surface-container-low lg:block">
         <ShellNav {...nav} />
       </aside>
@@ -154,7 +150,7 @@ export function AdminShell({
           <span className="font-headline text-base font-semibold lg:hidden">{productName}</span>
           {header ? <div className="min-w-0 flex-1">{header}</div> : null}
         </header>
-        <main id="main-content" tabIndex={-1} className="flex-1 p-4 outline-none md:p-6 lg:p-8">
+        <main id={MAIN_ID} tabIndex={-1} className="flex-1 p-4 outline-none md:p-6 lg:p-8">
           {children}
         </main>
       </SidebarInset>

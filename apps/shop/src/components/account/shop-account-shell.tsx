@@ -7,6 +7,7 @@ import { MarketingArrowUpRightIcon } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Notice, type NoticeTone } from "@auction/ui/lax/notice";
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -43,7 +44,8 @@ export function ShopAccountShell({
 
   return (
     <main
-      id="main-content"
+      id={MAIN_ID}
+      tabIndex={-1}
       className={cn(MARKETING_CATALOG_PT, "bg-page-bg pb-[var(--page-bottom-padding,3rem)]")}
     >
       <div className={cn(MARKETING_PAGE_SHELL, "shop-page py-8 lg:py-12")}>

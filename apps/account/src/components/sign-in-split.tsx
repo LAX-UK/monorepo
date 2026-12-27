@@ -1,6 +1,7 @@
 import type { SupportLinksVm } from "@/server/domain/account-links";
 import signInGallery from "@auction/branding/images/signin-gallery.webp";
 import { LaxLockup } from "@auction/marketing-ui";
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import type { CSSProperties, ReactNode } from "react";
 import { AccountFooter } from "./shell/account-frame";
 import { AccountThemeToggle } from "./shell/account-theme-toggle.client";
@@ -40,7 +41,8 @@ export function SignInSplit({
           <AccountThemeToggle />
         </header>
         <main
-          id="main"
+          id={MAIN_ID}
+          tabIndex={-1}
           className="flex flex-1 flex-col justify-center px-4 py-12 md:px-10 lg:px-16"
         >
           <div className="flex w-full max-w-md flex-col gap-8">{children}</div>

@@ -14,6 +14,7 @@ import {
 import type * as React from "react";
 import { ERROR_STATE_COPY, errorPageDescription, homePageLinkLabel } from "./error-copy.js";
 import { GLOBAL_ERROR_PAGE_COLORS } from "./global-error-page-colors.js";
+import { MAIN_ID } from "./skip-link.js";
 
 export type GlobalErrorPageProps = {
   /** The product that failed. It names the sentence and the way home ("Go to the LAX Bid home page"). */
@@ -164,7 +165,7 @@ export function GlobalErrorPage({
         <style>{STYLESHEETS[scheme ?? "device"]}</style>
       </head>
       <body data-lax-global-error="" style={bodyStyle}>
-        <main id="main-content" style={{ maxWidth: "36rem", margin: "0 auto" }}>
+        <main id={MAIN_ID} tabIndex={-1} style={{ maxWidth: "36rem", margin: "0 auto" }}>
           <svg
             data-ge-mark=""
             viewBox={LAX_MARK.viewBox}

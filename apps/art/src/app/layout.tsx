@@ -24,6 +24,7 @@ import Link from "next/link";
 import { montserrat, outfit } from "./fonts";
 import "./base.css";
 import "./footer.css";
+import { MAIN_ID, SkipLink } from "@auction/ui/lax/skip-link";
 
 const SITE_DESCRIPTION = "London Art Exchange — gallery originals and enquiry-led sales.";
 
@@ -70,9 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <CatalogueImageProvider viewer="art" origins={loadArtCatalogueImageOrigins()}>
           <ArtViewerChromeProvider guest={artGuestViewerState()}>
             <ArtSmoothScroll>
-              <a href="#main-content" className="art-skip-link">
-                Skip to content
-              </a>
+              <SkipLink />
               <MarketingOfflineBanner probePath="/health/live" />
               <ArtViewerHeader
                 productLinks={chrome.productLinks}
@@ -80,7 +79,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 headerNav={chrome.headerNav}
               />
               <main
-                id="main-content"
+                id={MAIN_ID}
                 tabIndex={-1}
                 className="min-h-[calc(100dvh-var(--header-height))] pb-12 pt-[calc(var(--header-height)+env(safe-area-inset-top,0px))] outline-none"
               >

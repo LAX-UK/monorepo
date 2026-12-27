@@ -59,6 +59,7 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { montserrat, outfit } from "./fonts";
 import "./globals.css";
+import { SkipLink } from "@auction/ui/lax/skip-link";
 
 export const metadata: Metadata = {
   ...rootMetadataBase(),
@@ -146,9 +147,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               {rootJsonLd}
             </script>
           ) : null}
-          <a href="#main-content" className="skip-link">
-            Skip to main content
-          </a>
+          <SkipLink />
           <AnalyticsBootstrap nonce={nonce} gtmAllowed={gtmAllowed(consentSnapshot)} />
           <Suspense fallback={null}>
             <AnalyticsPageView />

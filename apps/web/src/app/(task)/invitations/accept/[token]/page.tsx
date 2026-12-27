@@ -7,6 +7,7 @@ import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import { laxStaffPlatform, laxStaffRoleOption } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Notice } from "@auction/ui/lax/notice";
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(
@@ -32,7 +33,7 @@ export default async function AcceptStaffInvitationPage({
 
   if (!preview.ok) {
     return (
-      <main id="main-content">
+      <main id={MAIN_ID} tabIndex={-1}>
         <AuthLayout chrome="task" title="Invitation unavailable">
           <Notice tone="warning" title={UNAVAILABLE_COPY[preview.reason]} />
         </AuthLayout>
@@ -46,7 +47,7 @@ export default async function AcceptStaffInvitationPage({
     session != null && session.email.trim().toLowerCase() !== invitedEmail.trim().toLowerCase();
 
   return (
-    <main id="main-content">
+    <main id={MAIN_ID} tabIndex={-1}>
       <AuthLayout
         chrome="task"
         title="You've been given access"

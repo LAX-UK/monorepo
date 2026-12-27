@@ -12,6 +12,7 @@ import {
 import { MARKETING_PAGE_GUTTER_X } from "@auction/branding";
 import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
 import { Skeleton } from "@auction/ui/lax/skeleton";
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import type { ReactNode } from "react";
 
 /** The page's parts, 32px apart, as `main` lays them out. */
@@ -182,7 +183,8 @@ function AccountFrameSkeleton({ width, children }: { width: PageWidth; children:
           </div>
         </div>
         <main
-          id="main"
+          id={MAIN_ID}
+          tabIndex={-1}
           className={`flex w-full min-w-0 flex-1 flex-col ${ACCOUNT_PAGE_GAP} ${ACCOUNT_BODY_PADDING_Y} ${PAGE_WIDTH[width]}`}
         >
           {children}

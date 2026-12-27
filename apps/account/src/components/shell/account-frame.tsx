@@ -15,6 +15,7 @@ import {
 } from "@auction/marketing-ui";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import type { ReactNode } from "react";
 import { AccountAvatarMenu } from "./account-avatar-menu.client";
 import { AccountBottomTabBar } from "./account-bottom-tab-bar.client";
@@ -104,7 +105,8 @@ export function AccountFrame({
           </aside>
         ) : null}
         <main
-          id="main"
+          id={MAIN_ID}
+          tabIndex={-1}
           className={`flex w-full min-w-0 flex-1 flex-col ${ACCOUNT_PAGE_GAP} ${ACCOUNT_BODY_PADDING_Y} ${
             showMenu ? PAGE_WIDTH[width] : PAGE_WIDTH.centred
           }`}

@@ -2,6 +2,7 @@ import { MARKETING_CATALOG_PT, MARKETING_PAGE_SHELL } from "@auction/branding";
 import { cn } from "@auction/ui";
 import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
 import { Skeleton } from "@auction/ui/lax/skeleton";
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 
 const ROWS = ["a", "b", "c", "d"] as const;
 
@@ -13,7 +14,8 @@ function Bar({ className }: { className: string }) {
 export function ShopAccountLoading({ variant }: { variant: "list" | "detail" }) {
   return (
     <main
-      id="main-content"
+      id={MAIN_ID}
+      tabIndex={-1}
       className={cn(MARKETING_CATALOG_PT, "bg-page-bg pb-[var(--page-bottom-padding,3rem)]")}
     >
       <div className={cn(MARKETING_PAGE_SHELL, "shop-page py-8 lg:py-12")}>

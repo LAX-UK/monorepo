@@ -1,4 +1,5 @@
 import { BidLogo } from "@/components/layout/bid-logo";
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -22,7 +23,8 @@ export function BuyerOnboardingShell({
 }: Props) {
   return (
     <main
-      id="main-content"
+      id={MAIN_ID}
+      tabIndex={-1}
       className="min-h-screen bg-surface px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-4 font-body text-on-surface sm:px-8 sm:py-5"
     >
       <div

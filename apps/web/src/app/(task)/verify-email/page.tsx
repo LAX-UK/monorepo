@@ -20,6 +20,7 @@ import {
 } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Notice } from "@auction/ui/lax/notice";
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -81,7 +82,7 @@ export default async function VerifyEmailPage({
 
   if (error) {
     return (
-      <main id="main-content">
+      <main id={MAIN_ID} tabIndex={-1}>
         <AuthLayout
           chrome="task"
           title="Verification link expired"
@@ -113,7 +114,7 @@ export default async function VerifyEmailPage({
 
   if (!verified) {
     return (
-      <main id="main-content">
+      <main id={MAIN_ID} tabIndex={-1}>
         <AuthLayout
           chrome="task"
           title="Verify your email"
@@ -143,7 +144,7 @@ export default async function VerifyEmailPage({
   }
 
   return (
-    <main id="main-content">
+    <main id={MAIN_ID} tabIndex={-1}>
       <AuthLayout
         chrome="task"
         title="Email verified"

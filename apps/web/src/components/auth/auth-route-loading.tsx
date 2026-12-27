@@ -1,8 +1,10 @@
 /** Route-level loading skeleton for auth pages under the `(task)` shell. */
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 export function AuthRouteLoading() {
   return (
     <main
-      id="main-content"
+      id={MAIN_ID}
+      tabIndex={-1}
       className="min-h-[calc(100vh-3.5rem)] bg-page-bg pb-16 pt-8 dark:bg-background sm:pt-12"
     >
       <div className="mx-auto flex w-full max-w-[var(--auth-column,528px)] flex-col items-center gap-8 px-6">

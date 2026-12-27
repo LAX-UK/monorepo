@@ -6,6 +6,7 @@ import { readOnboardingInviteTokenFromStore } from "@/lib/bff/onboarding-invite-
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { resolvePhoneDefaultCountry } from "@/lib/phone/resolve-phone-default-country";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -52,7 +53,7 @@ export default async function AccountOnboardingPage({
   const phoneDefaultCountry = await resolvePhoneDefaultCountry(null);
 
   return (
-    <main id="main-content">
+    <main id={MAIN_ID} tabIndex={-1}>
       <AuthLayout
         chrome="task"
         title="Finish setting up your account"

@@ -14,6 +14,7 @@ import { loadNavActivity } from "@/lib/marketing/nav-activity.server";
 import { MarketingBottomBarSpace } from "@auction/marketing-ui/marketing-bottom-tab-bar";
 import { LaxDensityProvider } from "@auction/ui/lax/density";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import type { ReactNode } from "react";
 
 type BidSiteChromeProps = {
@@ -70,7 +71,13 @@ export async function BidSiteChrome({
                       laxProductLinks={laxProductLinks}
                       familyLinks={familyLinks}
                     />
-                    {mainLandmark ? <main id="main-content">{children}</main> : children}
+                    {mainLandmark ? (
+                      <main id={MAIN_ID} tabIndex={-1}>
+                        {children}
+                      </main>
+                    ) : (
+                      children
+                    )}
                   </>,
                 )}
               </MarketingHeaderTitleProvider>

@@ -17,6 +17,7 @@ import type { SearchPage } from "@/lib/workspace/workspace-search-model";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import { LaxDensityProvider } from "@auction/ui/lax/density";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
+import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import { TooltipProvider } from "@auction/ui/lax/tooltip";
 import type { LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -116,7 +117,7 @@ function WorkspaceFrame({
           />
         </aside>
         <main
-          id="main-content"
+          id={MAIN_ID}
           ref={mainRef}
           // The main area scrolls on its own, so it must be reachable with Tab (WCAG 2.1.1).
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be keyboard reachable
