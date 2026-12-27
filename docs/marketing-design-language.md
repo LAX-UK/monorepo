@@ -23,7 +23,7 @@ Canonical brand primitives live in [`packages/branding/src/brand-identity.ts`](.
 | Obsidian Nocturne | `#000000` | `--color-brand-obsidian` | `--color-ink`, `--color-brand-900`, `--color-cta-bg`, `--color-primary` |
 | Midnight Blue | `#091F5B` | `--color-brand-midnight` | `--color-link`, `--color-secondary`, `--color-ring` |
 | Light Gray | `#B8B9C0` | `--color-brand-light-gray` | `--color-brand-200`, borders, muted chrome |
-| Light Cream | `#F2F1DF` | `--color-brand-light-cream` | `--color-paper`, `--color-hero-cream`, `--color-cta-on` |
+| Light Cream | `#F2F1DF` | `--color-brand-light-cream` | `--color-paper-cream`, `--color-hero-cream`, `--color-cta-on` |
 
 **Page shell:** `--color-page-bg` and `--color-background` use `#ffffff` — neutral white, not cream. Reserve light cream for hero bands, email paper, and CTA label colour only.
 

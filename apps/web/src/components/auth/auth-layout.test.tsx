@@ -2,8 +2,8 @@ import { AuthLayout } from "@/components/auth/auth-layout";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/components/layout/lax-logo", () => ({
-  LaxLogo: () => <div data-testid="auth-logo" />,
+vi.mock("@/components/layout/bid-logo", () => ({
+  BidLogo: () => <div data-testid="auth-logo" />,
 }));
 
 describe("AuthLayout", () => {

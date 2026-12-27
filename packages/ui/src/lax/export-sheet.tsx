@@ -8,7 +8,7 @@ import { FieldRow } from "./field-row.js";
 import { Field } from "./field.js";
 import { TextInput } from "./input.js";
 import { PresetCards, type PresetOption } from "./preset-cards.js";
-import { SegmentedControl } from "./tabs.js";
+import { SegmentedControl } from "./tab-nav.js";
 
 export type ExportScope = "view" | "all";
 

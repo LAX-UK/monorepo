@@ -1,4 +1,4 @@
-import type { TabNavItem } from "@auction/ui/lax/tabs";
+import type { TabNavItem } from "@auction/ui/lax/tab-nav";
 import {
   consignmentDocumentsHref,
   consignmentHistoryHref,

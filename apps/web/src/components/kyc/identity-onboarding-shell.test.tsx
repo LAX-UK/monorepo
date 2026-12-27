@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/components/kyc/identity-onboarding-tracking", () => ({
   IdentityOnboardingViewTracker: () => null,
 }));
-vi.mock("@/components/layout/lax-logo", () => ({ LaxLogo: () => null }));
+vi.mock("@/components/layout/bid-logo", () => ({ BidLogo: () => null }));
 
 describe("IdentityOnboardingShell progress", () => {
   it("shows the step line, what is next and the 24px gap below it", () => {

@@ -8,7 +8,7 @@ import {
 } from "@/lib/marketing/saleroom-catalog-status";
 import type { SaleroomStatusCounts } from "@/lib/marketing/saleroom-status-counts";
 import { FilterChipLink } from "@auction/ui/lax/filter-chip";
-import { SegmentedLinks } from "@auction/ui/lax/tabs";
+import { SegmentedLinks } from "@auction/ui/lax/tab-nav";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";

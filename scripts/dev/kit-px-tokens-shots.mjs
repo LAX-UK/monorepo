@@ -23,7 +23,7 @@ const entry = `
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { Dialog } from ${JSON.stringify(path.join(ROOT, "packages/ui/src/lax/dialog.tsx"))};
-import { Tabs } from ${JSON.stringify(path.join(ROOT, "packages/ui/src/lax/tab-panels.tsx"))};
+import { Tabs } from ${JSON.stringify(path.join(ROOT, "packages/ui/src/lax/tabs.tsx"))};
 import { PresetCards } from ${JSON.stringify(path.join(ROOT, "packages/ui/src/lax/preset-cards.tsx"))};
 const which = new URLSearchParams(location.search).get("c");
 const tabs = [

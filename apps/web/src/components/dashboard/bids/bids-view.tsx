@@ -26,7 +26,7 @@ import { CLIENT_ROUTES } from "@/lib/navigation/client-routes";
 import { RecordList } from "@auction/ui/components/record-row";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { ListToolbar, ShowingCount, SortMenu } from "@auction/ui/lax/list-toolbar";
-import type { TabNavItem } from "@auction/ui/lax/tabs";
+import type { TabNavItem } from "@auction/ui/lax/tab-nav";
 import Link from "next/link";
 import { type ReactNode, useMemo, useState } from "react";
 import { BidRow } from "./bid-row";

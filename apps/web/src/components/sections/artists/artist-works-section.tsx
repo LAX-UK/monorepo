@@ -13,7 +13,7 @@ import {
   artistWorksPageOf,
   artistWorksTabItems,
 } from "@/lib/artists/artist-works";
-import { TabNav } from "@auction/ui/lax/tabs";
+import { TabNav } from "@auction/ui/lax/tab-nav";
 import Link from "next/link";
 
 type Props = {

@@ -642,7 +642,7 @@ List toolbar.
 | A client list's controls | `ListToolbar` and its parts |
 
 #### `TabNav`, `OverflowTabs`, `SecondaryTabNav`
-- **Import:** `@auction/ui/lax` or `@auction/ui/lax/tabs`
+- **Import:** `@auction/ui/lax` or `@auction/ui/lax/tab-nav`
 - **Item (`TabNavItem`):** `id`, `label`, `href`, `count`, `countTone`, `countLabel`, `currentKind` (`page` · `true` for in-page sections), `onClick`.
 - **A11y:** real links; the current one has `aria-current`. Sentence case, ink underline under the current tab.
 - **Motion:** the underline moves at once.

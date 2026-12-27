@@ -803,6 +803,10 @@
       "types": "./dist/lax/tab-panels.d.ts",
       "default": "./dist/lax/tab-panels.js"
     },
+    "./lax/tab-nav": {
+      "types": "./dist/lax/tab-nav.d.ts",
+      "default": "./dist/lax/tab-nav.js"
+    },
     "./lax/tabs": {
       "types": "./dist/lax/tabs.d.ts",
       "default": "./dist/lax/tabs.js"

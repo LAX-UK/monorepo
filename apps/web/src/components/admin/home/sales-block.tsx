@@ -4,7 +4,7 @@ import type { HomeSalesData } from "@/lib/admin/home/home-sales-data";
 import { type HomeUrlState, buildHomeHref } from "@/lib/admin/home/home-url-state";
 import { ProgressList, ProgressListRow, Skeleton, StaffButtonLink } from "@auction/staff-ui";
 import type { LinkComponent } from "@auction/ui/lax/link";
-import { SegmentedLinks } from "@auction/ui/lax/tabs";
+import { SegmentedLinks } from "@auction/ui/lax/tab-nav";
 import type * as React from "react";
 import { HomePageLink, HomeStateLink } from "./home-link";
 import { HomeRetry } from "./home-retry";

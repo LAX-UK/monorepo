@@ -1,4 +1,4 @@
-import { LaxLogo } from "@/components/layout/lax-logo";
+import { BidLogo } from "@/components/layout/bid-logo";
 import { Surface } from "@auction/ui/components/surface";
 import { DisplayHeading } from "@auction/ui/components/typography";
 import Link from "next/link";
@@ -49,7 +49,7 @@ export function AuthLayout({
           isTask ? "gap-8 pt-8 sm:pt-12" : "gap-12 pt-16 md:pt-20"
         }`}
       >
-        <LaxLogo variant="auth" className="shrink-0" />
+        <BidLogo variant="auth" className="shrink-0" />
         <div className="flex flex-col items-center gap-3 text-center">
           <DisplayHeading as="h1" size="section" className="font-semibold tracking-tight">
             {title}

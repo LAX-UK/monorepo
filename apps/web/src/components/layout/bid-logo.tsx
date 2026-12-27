@@ -3,9 +3,9 @@ import { cn } from "@auction/ui/lib/utils";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
-type LaxLogoSurfaceTone = "on-light" | "on-dark";
+type BidLogoSurfaceTone = "on-light" | "on-dark";
 
-type LaxLogoProps = {
+type BidLogoProps = {
   /** "header" = compact nav bar; "footer" = larger mark; "auth" = centered sign-in/up */
   variant?: "header" | "footer" | "auth";
   className?: string;
@@ -19,7 +19,7 @@ type LaxLogoProps = {
   /** Hide the tagline subline when using the typeset wordmark. */
   hideTagline?: boolean;
   /** Surface behind the logo — `on-dark` selects the light-fill asset (hero header). */
-  surfaceTone?: LaxLogoSurfaceTone;
+  surfaceTone?: BidLogoSurfaceTone;
   children?: ReactNode;
 };
 
@@ -65,7 +65,7 @@ function LogoImage({
   );
 }
 
-export function LaxLogo({
+export function BidLogo({
   variant = "header",
   className = "",
   imageSrc,
@@ -75,7 +75,7 @@ export function LaxLogo({
   hideTagline = false,
   surfaceTone = "on-light",
   children,
-}: LaxLogoProps) {
+}: BidLogoProps) {
   const titleSize =
     variant === "footer"
       ? "text-4xl md:text-5xl"

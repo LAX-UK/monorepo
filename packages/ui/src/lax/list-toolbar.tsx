@@ -10,7 +10,7 @@ import { TextInput } from "./input.js";
 import type { LinkComponent } from "./link.js";
 import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "./menu.js";
 import { SortButton } from "./sort-button.js";
-import { TabNav, type TabNavItem } from "./tabs.js";
+import { TabNav, type TabNavItem } from "./tab-nav.js";
 
 /* ------------------------------------------------------------------------------------------------
  * The list toolbar: tabs with counts, search, Filter with a count and a sheet, Sort, the applied

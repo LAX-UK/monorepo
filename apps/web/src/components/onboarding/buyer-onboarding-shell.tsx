@@ -1,4 +1,4 @@
-import { LaxLogo } from "@/components/layout/lax-logo";
+import { BidLogo } from "@/components/layout/bid-logo";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -30,7 +30,7 @@ export function BuyerOnboardingShell({
           width === "identity" ? "max-w-[855px]" : "max-w-[1000px]"
         }`}
       >
-        <LaxLogo
+        <BidLogo
           variant="auth"
           className="h-14 justify-center [&_.lax-logo-img]:max-h-14 sm:h-16 sm:[&_.lax-logo-img]:max-h-16"
         />

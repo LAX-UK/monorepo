@@ -14,7 +14,7 @@ import {
   SortMenu,
 } from "@auction/ui/lax/list-toolbar";
 import { type PaletteGroup, SearchPalette } from "@auction/ui/lax/search-palette";
-import type { TabNavItem } from "@auction/ui/lax/tabs";
+import type { TabNavItem } from "@auction/ui/lax/tab-nav";
 import { Download, FileText, Gavel, Image as ImageIcon, Search } from "lucide-react";
 import { useState } from "react";
 import { SheetSection } from "./sheet-frame";
