@@ -15,7 +15,7 @@
 }
 
 .outbid-shake {
-  animation: outbid-shake var(--motion-duration-md, 320ms) var(--motion-ease-standard);
+  animation: outbid-shake var(--lax-motion-settle) var(--lax-ease-out);
 }
 
 /* SOLD stamp (F3c) — overlay on lots that just closed. Slight rotation + scale
@@ -36,7 +36,7 @@
 }
 
 .sold-stamp-in {
-  animation: sold-stamp-in var(--motion-duration-lg, 520ms) var(--motion-ease-emphasize) both;
+  animation: sold-stamp-in var(--lax-motion-reveal) var(--lax-ease-emphasize) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -67,7 +67,7 @@
 }
 
 .animate-artwork-bid-flash {
-  animation: artwork-bid-flash var(--motion-duration-md) var(--motion-ease-decelerate);
+  animation: artwork-bid-flash var(--lax-motion-settle) var(--lax-ease-decelerate);
 }
 
 @keyframes artwork-slide-up-fade {
@@ -82,7 +82,7 @@
 }
 
 .animate-artwork-slide-up-fade {
-  animation: artwork-slide-up-fade var(--motion-duration-md) var(--motion-ease-decelerate) forwards;
+  animation: artwork-slide-up-fade var(--lax-motion-settle) var(--lax-ease-decelerate) forwards;
   opacity: 0;
 }
 

@@ -200,7 +200,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .shop-home-browse__icon {
-    transition: transform var(--motion-duration-sm) ease;
+    transition: transform var(--lax-motion-enter) ease;
   }
 
   .shop-home-browse__row:hover .shop-home-browse__icon {

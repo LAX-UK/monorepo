@@ -363,7 +363,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .shop-buy-bar {
-    animation: shop-buy-bar-in var(--motion-duration-sm) var(--motion-ease-decelerate);
+    animation: shop-buy-bar-in var(--lax-motion-enter) var(--lax-ease-decelerate);
   }
 }
 

@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 
 /**
  * The motion tokens (docs/design/motion.md, MO1) are defined once in lax-system.css, with the
- * staff durations under the staff kit scope. Bid, Shop and lax.art keep their older `--motion-*`
- * names as aliases of them. These checks keep the copies from drifting and prove that every alias
- * still resolves to the value it had before the tokens existed.
+ * staff durations under the staff kit scope. The older `--motion-duration-*` and `--motion-ease-*`
+ * aliases in Bid, Shop and lax.art are retired: these checks keep the copies from drifting and
+ * keep the old names from coming back.
  */
 const read = (file: string) => readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf8");
 const system = read("../public/lax-system.css");
@@ -17,11 +17,6 @@ const systemRoot = system.slice(
   system.indexOf("\n}\n", system.indexOf("[data-lax-scheme],\n:root {")),
 );
 const staffTheme = read("../../staff-ui/src/theme.css");
-const PRODUCTS = {
-  Bid: read("../../../apps/web/src/app/globals.css"),
-  Shop: read("../../../apps/shop/src/app/base.css"),
-  "lax.art": read("../../../apps/art/src/app/base.css"),
-} as const;
 
 /** Every `--name: value;` declaration whose name starts with `prefix`, comments removed. */
 function declarations(source: string, prefix: string): Map<string, string> {
@@ -72,52 +67,6 @@ const STAFF = {
   "--lax-motion-highlight": "2000ms",
 } as const;
 
-/** What each product's `--motion-*` token computed to before the aliases (must not change). */
-const BEFORE: Record<keyof typeof PRODUCTS, Record<string, string>> = {
-  Bid: {
-    "--motion-duration-fast": "150ms",
-    "--motion-duration-xs": "120ms",
-    "--motion-duration-sm": "200ms",
-    "--motion-duration-md": "320ms",
-    "--motion-duration-lg": "520ms",
-    "--motion-duration-xl": "900ms",
-    "--motion-duration-2xl": "1600ms",
-    "--motion-duration-pulse": "1600ms",
-    "--motion-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
-    "--motion-ease-emphasize": "cubic-bezier(0.16, 1, 0.3, 1)",
-    "--motion-ease-decelerate": "cubic-bezier(0, 0, 0, 1)",
-    "--motion-ease-accelerate": "cubic-bezier(0.3, 0, 1, 1)",
-  },
-  Shop: {
-    "--motion-duration-fast": "150ms",
-    "--motion-duration-sm": "200ms",
-    "--motion-duration-md": "320ms",
-    "--motion-duration-lg": "520ms",
-    "--motion-duration-xl": "900ms",
-    "--motion-ease-emphasize": "cubic-bezier(0.16, 1, 0.3, 1)",
-    "--motion-ease-decelerate": "cubic-bezier(0, 0, 0, 1)",
-  },
-  "lax.art": {
-    "--motion-duration-fast": "150ms",
-    "--motion-duration-sm": "200ms",
-    "--motion-duration-md": "320ms",
-    "--motion-duration-lg": "520ms",
-    "--motion-duration-xl": "900ms",
-    "--motion-ease-emphasize": "cubic-bezier(0.16, 1, 0.3, 1)",
-    "--motion-ease-decelerate": "cubic-bezier(0, 0, 0, 1)",
-  },
-};
-
-/** Resolves `var(--x)` chains against the public layer, the way the browser does at :root. */
-function resolve(value: string, scope: ReadonlyMap<string, string>, depth = 0): string {
-  if (depth > 5) throw new Error(`alias chain too deep: ${value}`);
-  const ref = /^var\((--[\w-]+)\)$/.exec(value);
-  if (!ref) return value;
-  const target = scope.get(ref[1] as string);
-  if (target === undefined) throw new Error(`${value} points at a token that is not defined`);
-  return resolve(target, scope, depth + 1);
-}
-
 describe("LAX motion tokens", () => {
   const tokens = declarations(systemRoot, "--lax-(?:motion|ease)");
 
@@ -134,29 +83,6 @@ describe("LAX motion tokens", () => {
       expect(Number.parseInt(value, 10)).toBeLessThanOrEqual(
         Number.parseInt(PUBLIC[name as keyof typeof PUBLIC], 10),
       );
-    }
-  });
-});
-
-describe.each(Object.entries(PRODUCTS))("%s --motion-* tokens", (product, css) => {
-  const own = declarations(css, "--motion-");
-  const before = BEFORE[product as keyof typeof PRODUCTS];
-  const scope = new Map([...declarations(systemRoot, "--lax-"), ...own]);
-
-  it("declares the same names as before", () => {
-    expect([...own.keys()].sort()).toEqual(Object.keys(before).sort());
-  });
-
-  it.each(Object.entries(before))("%s still resolves to %s", (name, expected) => {
-    expect(resolve(own.get(name) as string, scope)).toBe(expected);
-  });
-
-  it("aliases every value that has a shared token instead of copying it", () => {
-    const shared = new Set(Object.values(PUBLIC));
-    for (const [name, value] of own) {
-      if (shared.has(value as (typeof PUBLIC)[keyof typeof PUBLIC])) {
-        throw new Error(`${product} ${name} copies ${value}; alias the --lax-* token instead`);
-      }
     }
   });
 });
@@ -221,6 +147,26 @@ describe("declared once", () => {
         if (/(?<![\w-])--lax-(?:motion|ease)-[\w-]*\s*:/.test(text)) offenders.push(path);
       }
     }
+    expect(offenders).toEqual([]);
+  });
+
+  it("has no --motion-duration-* or --motion-ease-* alias left, declared or read", () => {
+    const OLD_ALIAS = /--motion-(?:duration|ease)-/;
+    const SOURCE = /\.(?:css|tsx?)$/;
+    const offenders: string[] = [];
+    function walk(dir: string) {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (SKIP.has(entry.name)) continue;
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (SOURCE.test(entry.name) && !entry.name.endsWith("lax-motion.test.ts")) {
+          if (OLD_ALIAS.test(readFileSync(full, "utf8"))) {
+            offenders.push(relative(root, full).split(sep).join("/"));
+          }
+        }
+      }
+    }
+    for (const top of ["apps", "packages"]) walk(join(root, top));
     expect(offenders).toEqual([]);
   });
 });

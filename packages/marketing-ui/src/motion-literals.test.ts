@@ -77,7 +77,7 @@ describe("marketing kit hover and press timings", () => {
       for (const match of stripComments(readFileSync(file, "utf8")).matchAll(LITERAL_TRANSITION)) {
         const line = match[0].replace(/\s+/g, " ");
         // The reduced-motion override is a legitimate literal, and so is the fallback of a token
-        // reference such as `var(--motion-duration-sm, 200ms)`.
+        // reference such as `var(--lax-motion-enter, 200ms)`.
         if (/0\.01ms/.test(line)) continue;
         if (!/\b\d+(?:\.\d+)?m?s\b/.test(line.replace(/var\([^)]*\)/g, ""))) continue;
         offenders.push(`${relative(SRC, file).split(sep).join("/")}: ${line}`);

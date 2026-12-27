@@ -156,7 +156,7 @@ export function Countdown({
     <span
       className={cn(rootClass, className)}
       data-urgency={urgency}
-      style={legacy ? { transitionDuration: "var(--motion-duration-lg, 520ms)" } : undefined}
+      style={legacy ? { transitionDuration: "var(--lax-motion-reveal)" } : undefined}
     >
       {announce ? (
         <span className="sr-only" aria-live="polite" aria-atomic="true">

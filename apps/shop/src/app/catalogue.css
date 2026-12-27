@@ -376,7 +376,7 @@
 }
 
 .shop-catalogue-main__results {
-  transition: opacity var(--motion-duration-sm) ease;
+  transition: opacity var(--lax-motion-enter) ease;
 }
 
 /* While the next list loads, the current one steps back; nothing moves. */

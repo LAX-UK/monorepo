@@ -189,7 +189,7 @@ html.dark {
 }
 
 .live-dot-pulse {
-  animation: pulse-dot var(--motion-duration-pulse) var(--motion-ease-standard) infinite;
+  animation: pulse-dot var(--lax-motion-pulse) var(--lax-ease-out) infinite;
 }
 
 .fade-up,
@@ -197,7 +197,7 @@ html.dark {
 .fade-up-d2,
 .fade-up-d3,
 .fade-up-d4 {
-  animation: fade-up var(--motion-duration-lg, 520ms) var(--motion-ease-emphasize) both;
+  animation: fade-up var(--lax-motion-reveal) var(--lax-ease-emphasize) both;
   animation-delay: var(--reveal-delay, 0ms);
 }
 
@@ -218,14 +218,14 @@ html.dark {
 }
 
 .wipe-in {
-  animation: wipe-in var(--motion-duration-xl) var(--motion-duration-md)
-    var(--motion-ease-emphasize) both;
+  animation: wipe-in var(--lax-motion-reveal-slow) var(--lax-motion-settle)
+    var(--lax-ease-emphasize) both;
 }
 
 .zoom-bg {
-  animation: zoom-bg var(--motion-duration-2xl) var(--motion-ease-emphasize) both;
+  animation: zoom-bg var(--lax-motion-pulse) var(--lax-ease-emphasize) both;
 }
 
 .tick-in {
-  animation: tick var(--motion-duration-md, 320ms) var(--motion-ease-decelerate) both;
+  animation: tick var(--lax-motion-settle) var(--lax-ease-decelerate) both;
 }

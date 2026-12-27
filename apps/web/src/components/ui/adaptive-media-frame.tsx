@@ -86,7 +86,7 @@ export function AdaptiveMediaFrame({
           ref={containerRefOnRoot ? containerRef : undefined}
           className={cn(
             "relative w-full min-w-0",
-            "motion-safe:transition-opacity motion-safe:duration-[var(--motion-duration-xs,120ms)] motion-reduce:transition-none",
+            "motion-safe:transition-opacity motion-safe:duration-[var(--lax-motion-fade)] motion-reduce:transition-none",
             className,
           )}
           data-overlay-resolved={resolved ? "true" : "false"}

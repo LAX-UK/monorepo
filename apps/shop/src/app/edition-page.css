@@ -47,7 +47,7 @@
   width: 1.25rem;
   height: 1.25rem;
   color: var(--color-on-surface-variant);
-  transition: transform var(--motion-duration-sm) ease;
+  transition: transform var(--lax-motion-enter) ease;
 }
 
 .shop-disclosure[open] .shop-disclosure__icon {

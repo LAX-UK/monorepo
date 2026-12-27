@@ -65,7 +65,7 @@
 }
 
 .screen {
-  animation: dashboard-fade-in var(--motion-duration-sm) var(--motion-ease-decelerate) both;
+  animation: dashboard-fade-in var(--lax-motion-enter) var(--lax-ease-decelerate) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -86,8 +86,8 @@
 /* Dashboard UX v3 motion grammar */
 .lift-row {
   transition-property: transform, box-shadow;
-  transition-duration: var(--motion-duration-sm, 200ms);
-  transition-timing-function: var(--motion-ease-standard, ease);
+  transition-duration: var(--lax-motion-enter);
+  transition-timing-function: var(--lax-ease-out);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -102,12 +102,12 @@
 }
 
 .section-enter {
-  animation: section-enter var(--motion-duration-sm, 220ms) var(--motion-ease-decelerate) both;
+  animation: section-enter var(--lax-motion-enter) var(--lax-ease-decelerate) both;
 }
 
 /* Lot quick look — staggered meta reveal after panel open */
 .quick-look-stagger > * {
-  animation: section-enter var(--motion-duration-sm, 220ms) var(--motion-ease-decelerate) both;
+  animation: section-enter var(--lax-motion-enter) var(--lax-ease-decelerate) both;
 }
 .quick-look-stagger > *:nth-child(2) {
   animation-delay: 60ms;
@@ -126,12 +126,10 @@
 }
 
 .quick-look-deck-enter-from-right {
-  animation: quick-look-deck-slide var(--motion-duration-sm, 220ms) var(--motion-ease-decelerate)
-    both;
+  animation: quick-look-deck-slide var(--lax-motion-enter) var(--lax-ease-decelerate) both;
 }
 .quick-look-deck-enter-from-left {
-  animation: quick-look-deck-slide-left var(--motion-duration-sm, 220ms)
-    var(--motion-ease-decelerate) both;
+  animation: quick-look-deck-slide-left var(--lax-motion-enter) var(--lax-ease-decelerate) both;
 }
 
 @keyframes quick-look-deck-slide {
