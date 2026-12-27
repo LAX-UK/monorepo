@@ -231,7 +231,7 @@ const ROUTE_ERROR_MODULES = [
   /[\\/]apps[\\/]web[\\/]src[\\/]components[\\/]app[\\/]app-route-error\.tsx$/,
   /[\\/]apps[\\/]web[\\/]src[\\/]lib[\\/](?:auth[\\/]session-lookup-error|observability[\\/]use-report-route-error)\.ts$/,
   /[\\/]packages[\\/]ui[\\/]dist[\\/]lax[\\/](?:route-error-state|error-copy|button-link|empty-state)\.js$/,
-  /[\\/]packages[\\/]ui[\\/]dist[\\/](?:lib[\\/]use-report-once|components[\\/]ui[\\/]lax-illustration)\.js$/,
+  /[\\/]packages[\\/]ui[\\/]dist[\\/](?:lib[\\/]use-report-once|lax[\\/]illustration)\.js$/,
   /[\\/]packages[\\/]branding[\\/]dist[\\/]product-names\.js$/,
 ];
 

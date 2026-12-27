@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { ScrollRow } from "../components/ui/scroll-row.js";
 import { cn } from "../lib/utils.js";
+import { ScrollRow } from "./scroll-row.js";
 
 export type TabPanelItem = {
   id: string;

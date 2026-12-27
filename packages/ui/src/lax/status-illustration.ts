@@ -1,4 +1,4 @@
-import type { LaxIllustrationName } from "../components/ui/lax-illustration.js";
+import type { LaxIllustrationName } from "./illustration.js";
 
 /**
  * The drawing names the Shop and lax.art status wrappers accept: every LAX drawing, plus the

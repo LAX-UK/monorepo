@@ -1,6 +1,6 @@
 import type { DotStatusPillTone } from "../components/ui/dot-status-pill.js";
-import { type StatusPresentation, defineStatusMap } from "../components/ui/status-badge.js";
 import { dotToneToBadgeTone } from "../lib/status-presentation-bridge.js";
+import { type StatusPresentation, defineStatusMap } from "./status-badge.js";
 
 /**
  * The older dot pill's eleven tones as kit status presentations, so a page that drew a

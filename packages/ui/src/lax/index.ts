@@ -151,13 +151,13 @@ export {
   defineStatusMap,
   humanizeStatus,
   statusBadgeVariants,
-} from "../components/ui/status-badge.js";
+} from "./status-badge.js";
 export type {
   StatusBadgeProps,
   StatusBadgeShape,
   StatusBadgeTone,
   StatusPresentation,
-} from "../components/ui/status-badge.js";
+} from "./status-badge.js";
 export { Dialog, DialogClose } from "./dialog.js";
 export type { DialogPlacement, DialogProps } from "./dialog.js";
 export { Drawer, DrawerDescription, DrawerTitle } from "./drawer.js";

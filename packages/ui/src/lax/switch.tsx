@@ -2,8 +2,8 @@
 
 import { Lock } from "lucide-react";
 import * as React from "react";
-import { Switch as SwitchRoot } from "../components/ui/switch.js";
 import { cn } from "../lib/utils.js";
+import { Switch as SwitchRoot } from "./switch-primitive.js";
 import { ReasonTooltip } from "./tooltip.js";
 
 type SwitchRootProps = React.ComponentPropsWithoutRef<typeof SwitchRoot>;

@@ -712,7 +712,7 @@ The kit has no image component. What exists:
 - **A11y:** exposed with its accessible name unless `decorative`.
 
 #### `LaxIllustration`
-- **Import:** `@auction/ui/lax` or `@auction/ui/lax/illustration` (`LAX_ILLUSTRATION_NAMES` and the types `LaxIllustrationName`, `LaxIllustrationProps`, `LaxIllustrationSize` too). The older path `@auction/ui/components/lax-illustration` still works.
+- **Import:** `@auction/ui/lax` or `@auction/ui/lax/illustration` (`LAX_ILLUSTRATION_NAMES` and the types `LaxIllustrationName`, `LaxIllustrationProps`, `LaxIllustrationSize` too). The drawings live in `packages/ui/src/lax/illustration.tsx`; the older path `@auction/ui/components/lax-illustration` is a deprecated re-export of it and still works.
 - **Use for:** a drawing in a state the kit does not already draw (`EmptyState` takes `illustration` for the usual cases).
 - **Props:** `name` (`frame` · `easel` · `plinth` · `gavel` · `parcel` · `ledger` · `search` · `lock` · `ticket` · `askew`), `size` (`page` · `panel` default · `compact`), `className`, and any other SVG props.
 - **A11y:** decorative and hidden from assistive tech; the state's title carries the meaning.
