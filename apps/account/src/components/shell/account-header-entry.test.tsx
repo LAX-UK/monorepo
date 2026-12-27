@@ -18,14 +18,14 @@ describe("AccountHeaderEntry signed in", () => {
     const button = screen.getByRole("button", { name: "Account menu, Ada Lovelace" });
     expect(button.querySelector('[data-slot="lax-avatar"]')?.textContent).toBe("AL");
     expect(button.textContent).toContain("Ada");
+    expect(screen.getByText("Ada").className).toContain("max-md:hidden");
   });
 
-  it("opens the shared menu: who, lax account, then Sign out as a post", () => {
+  it("opens the shared menu: who, then Sign out as a post, with no row back to lax account", () => {
     render(<AccountHeaderEntry viewer={viewer} />);
     open("Account menu, Ada Lovelace");
     expect(screen.getByText("ada@example.com")).not.toBeNull();
-    const account = screen.getByRole("menuitem", { name: "lax account" });
-    expect(account.getAttribute("href")).toBe("/account");
+    expect(screen.queryByRole("menuitem", { name: "lax account" })).toBeNull();
     expect(screen.getByRole("menuitem", { name: "Sign out" })).not.toBeNull();
     expect(document.querySelector('form[action="/api/auth/logout"][method="post"]')).not.toBeNull();
   });

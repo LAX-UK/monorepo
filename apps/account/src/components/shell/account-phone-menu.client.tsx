@@ -15,8 +15,8 @@ import { OPEN_ACCOUNT_MENU_EVENT } from "./account-menu-events";
 import { AccountThemeToggle } from "./account-theme-toggle.client";
 
 /**
- * The phone menu, the kit's one drawer: the lax top bar row, the seven destinations and the theme
- * toggle. The header button opens it, and so does the tab bar's More tab. Sign out stays in the
+ * The phone menu, the kit's one drawer: the lax top bar row, the destinations, Help (as in the other phone menus) and
+ * the theme toggle. The header button opens it, and so does the tab bar's More tab. Sign out stays in the
  * account menu, which the header keeps on every screen size.
  */
 export function AccountPhoneMenu({
@@ -53,14 +53,18 @@ export function AccountPhoneMenu({
         resetKey={pathname}
         lockup={<AccountHomeLink onNavigate={() => setOpen(false)} />}
         familyLinks={products}
-        sections={items.map((item) => ({
-          id: item.id,
-          label: item.label,
-          items: [],
-          linkHref: item.href,
-        }))}
+        sections={items
+          .filter((item) => item.id !== "help")
+          .map((item) => ({
+            id: item.id,
+            label: item.label,
+            items: [],
+            linkHref: item.href,
+          }))}
         isSectionActive={(section) => section.id === active}
-        helpLinks={[]}
+        helpLinks={items
+          .filter((item) => item.id === "help")
+          .map((item) => ({ label: item.label, href: item.href }))}
         returnFocusRef={buttonRef}
         themeSlot={
           <>

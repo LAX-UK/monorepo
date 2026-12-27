@@ -84,8 +84,11 @@ describe("AccountPhoneMenu", () => {
       "Security",
       "Email alerts",
       "Privacy",
-      "Help",
     ]);
+    // Help sits in the kit's help block, as in the other products' phone menus.
+    expect(
+      [...menu.querySelectorAll('nav[aria-label="Help"] a')].map((link) => link.textContent),
+    ).toEqual(["Help"]);
     expect(menu.querySelector('nav[aria-label="Main"] [aria-current="page"]')?.textContent).toBe(
       "Portfolio",
     );

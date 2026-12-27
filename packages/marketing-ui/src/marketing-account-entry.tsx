@@ -50,6 +50,11 @@ export type MarketingAccountEntryProps = {
    * accounts, …"). Every other signed-in button is named "Account menu, {name}".
    */
   triggerLabel?: string;
+  /**
+   * Signed in: below 768px the button shows the avatar alone (still named "Account menu, {name}"),
+   * for a header that has little room on a phone.
+   */
+  avatarOnlyOnPhone?: boolean;
   /** Shows a dot on the entry while something needs the person. */
   attention?: boolean;
   /** Renders the Sign in and Create account links, e.g. a plain anchor for auth-start routes. */
@@ -82,6 +87,7 @@ export function MarketingAccountEntry({
   signInLabel = "Sign in",
   createAccountLabel = "Create account",
   attention = false,
+  avatarOnlyOnPhone = false,
   renderAuthLink,
   headerTone = "on-light",
   open,
@@ -120,6 +126,7 @@ export function MarketingAccountEntry({
       className={cn(
         MARKETING_HEADER_CHROME,
         "relative inline-flex min-h-11 items-center gap-2 rounded-sm px-1 font-label text-sm font-medium",
+        avatarOnlyOnPhone && "max-md:min-w-11 max-md:justify-center",
         text,
         FOCUS_RING,
         className,
@@ -129,10 +136,15 @@ export function MarketingAccountEntry({
         <>
           <LaxAvatar person={viewer} size="md" tone={headerTone} />
           {/* Truncates only when the product caps the trigger's width (lax.art's account slot). */}
-          <span data-testid="account-entry-name" className="min-w-0 truncate">
+          <span
+            data-testid="account-entry-name"
+            className={cn("min-w-0 truncate", avatarOnlyOnPhone && "max-md:hidden")}
+          >
             {cutAccountEntryName(accountTriggerName(viewer.displayName, viewer.email))}
           </span>
-          <MarketingChevronDownIcon className="size-4 shrink-0" />
+          <MarketingChevronDownIcon
+            className={cn("size-4 shrink-0", avatarOnlyOnPhone && "max-md:hidden")}
+          />
         </>
       )}
       {dot}

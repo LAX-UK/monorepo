@@ -33,8 +33,11 @@ export type MarketingAccountMenu = {
   items?: readonly MarketingAccountMenuLink[];
   /** The LAX product directory; the current product is left out. */
   productLinks?: readonly MarketingAccountMenuProductLink[];
-  /** Where LAX Account opens (profile, security, addresses for every product). */
-  laxAccountHref: string;
+  /**
+   * Where LAX Account opens (profile, security, addresses for every product). `null` in LAX
+   * Account itself, where the row would link to the page the person is already in.
+   */
+  laxAccountHref: string | null;
   /** Sign out posts a form here. */
   logoutHref: string;
   /** Called when a row is chosen, e.g. to close a surrounding drawer. */
@@ -114,10 +117,12 @@ export function MarketingAccountMenuRows({
           </>
         ) : null}
         {items.length > 0 || otherProducts.length > 0 ? <DropdownMenuSeparator /> : null}
-        <MenuLink
-          link={{ href: laxAccountHref, label: LAX_ACCOUNT_MENU_LABEL, external: true }}
-          onNavigate={onNavigate}
-        />
+        {laxAccountHref ? (
+          <MenuLink
+            link={{ href: laxAccountHref, label: LAX_ACCOUNT_MENU_LABEL, external: true }}
+            onNavigate={onNavigate}
+          />
+        ) : null}
         <DropdownMenuItem
           className={ROW}
           onSelect={(event) => {
