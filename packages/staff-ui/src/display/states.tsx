@@ -95,6 +95,7 @@ export function AccessDeniedState({
   page,
   openedBy,
   actions,
+  reason,
   contact = "an admin on your team",
   className,
   headingLevel,
@@ -105,6 +106,8 @@ export function AccessDeniedState({
   openedBy?: string | readonly string[];
   /** A way on, e.g. back to the person's own overview. The same prop as `LAX.AccessDeniedState`. */
   actions?: React.ReactNode;
+  /** The missing permission in plain words, one sentence: "Opening artworks needs catalogue access." */
+  reason?: string;
   contact?: string;
   className?: string;
   headingLevel?: "h1" | "h2" | "h3";
@@ -120,7 +123,7 @@ export function AccessDeniedState({
     <StateFrame
       illustration="lock"
       title={`You don’t have access to ${name}`}
-      description={`${who}Ask ${contact} if you need it.`}
+      description={`${reason ? `${reason} ` : ""}${who}Ask ${contact} if you need it.`}
       {...(way ? { action: way } : {})}
       {...(className ? { className } : {})}
       {...(headingLevel ? { headingLevel } : {})}

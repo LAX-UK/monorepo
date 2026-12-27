@@ -15,6 +15,15 @@ describe("AccessDeniedState", () => {
     ).toBeInTheDocument();
   });
 
+  it("puts the missing permission first, then who to ask", () => {
+    render(<AccessDeniedState page="Artworks" reason="Opening artworks needs catalogue access." />);
+    expect(
+      screen.getByText(
+        "Opening artworks needs catalogue access. Ask an admin on your team if you need it.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("lists several roles in plain English", () => {
     render(
       <AccessDeniedState page="Lots" openedBy={["Cataloguer", "Sales manager", "Operations"]} />,
