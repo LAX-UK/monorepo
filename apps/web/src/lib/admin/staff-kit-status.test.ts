@@ -71,7 +71,7 @@ describe("identity statuses", () => {
 describe("staffStatus", () => {
   it("tells a draft lot from a scheduled one", () => {
     expect(staffStatus("lot", "draft")).toEqual({ label: "Draft", tone: "neutral" });
-    expect(staffStatus("lot", "scheduled")).toEqual({ label: "Scheduled", tone: "info" });
+    expect(staffStatus("lot", "scheduled")).toEqual({ label: "Upcoming", tone: "info" });
   });
 
   it("shows a live lot and a live sale as happening now", () => {

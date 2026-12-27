@@ -327,4 +327,11 @@ describe("SalesStaffList", () => {
       expect(target).not.toContain("q=");
     });
   });
+
+  it("names a test sale on its facts line on a phone, and as a badge in the table", () => {
+    renderList({ rows: [{ ...sale("t1", "Spring Prints"), isTest: true }] });
+    const phoneRow = screen.getAllByRole("listitem")[0] as HTMLElement;
+    expect(within(phoneRow).getByText(/Test sale/)).toBeInTheDocument();
+    expect(screen.getAllByText("Test").length).toBeGreaterThan(0);
+  });
 });

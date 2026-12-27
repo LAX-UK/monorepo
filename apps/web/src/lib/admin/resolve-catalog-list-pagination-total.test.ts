@@ -5,7 +5,16 @@ import {
 } from "./resolve-catalog-list-pagination-total";
 
 describe("resolveLotsListPaginationTotal", () => {
-  const lensCounts = { all: 120, live: 40, draft: 30, ending: 8, attention: 5 };
+  const lensCounts = {
+    all: 120,
+    draft: 30,
+    upcoming: 12,
+    live: 40,
+    ended: 36,
+    withdrawn: 2,
+    ending: 8,
+    attention: 5,
+  };
 
   it("returns lens count when only the lens is active", () => {
     expect(
@@ -25,6 +34,38 @@ describe("resolveLotsListPaginationTotal", () => {
         hasFiltersBeyondLens: true,
       }),
     ).toBeUndefined();
+  });
+});
+
+describe("resolveLotsListPaginationTotal without a summary", () => {
+  it("gives no total, so a failed summary never reads as zero lots", () => {
+    expect(
+      resolveLotsListPaginationTotal({
+        activeLens: "live",
+        lensCounts: null,
+        hasFiltersBeyondLens: false,
+      }),
+    ).toBeUndefined();
+  });
+
+  it("gives the count of a lifecycle tab", () => {
+    const lensCounts = {
+      all: 120,
+      draft: 30,
+      upcoming: 12,
+      live: 40,
+      ended: 36,
+      withdrawn: 2,
+      ending: 8,
+      attention: 5,
+    };
+    expect(
+      resolveLotsListPaginationTotal({
+        activeLens: "ended",
+        lensCounts,
+        hasFiltersBeyondLens: false,
+      }),
+    ).toBe(36);
   });
 });
 

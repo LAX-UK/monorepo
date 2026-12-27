@@ -14,7 +14,10 @@ describe("AdminLotsListSummaryService", () => {
         .mockResolvedValueOnce(100) // lens all
         .mockResolvedValueOnce(12) // lens live
         .mockResolvedValueOnce(5) // lens draft
-        .mockResolvedValueOnce(3), // lens ending
+        .mockResolvedValueOnce(3) // lens ending
+        .mockResolvedValueOnce(7) // lens upcoming
+        .mockResolvedValueOnce(8) // lens ended
+        .mockResolvedValueOnce(0), // lens withdrawn
       sumEndedHammer: vi.fn().mockResolvedValue({ total: "125000.00", count: 8 }),
     };
     const reviewTaskReader = {
@@ -33,8 +36,11 @@ describe("AdminLotsListSummaryService", () => {
     expect(summary.totalHammerValue).toBe("125000.00");
     expect(summary.lensCounts).toEqual({
       all: 100,
-      live: 12,
       draft: 5,
+      upcoming: 7,
+      live: 12,
+      ended: 8,
+      withdrawn: 0,
       ending: 3,
       attention: 3,
     });
@@ -58,7 +64,7 @@ describe("AdminLotsListSummaryService", () => {
       .map(([filter]) => filter)
       .filter(
         (filter) =>
-          ["active", "draft", "ended"].includes(filter.status) &&
+          ["active", "draft", "ended", "scheduled", "cancelled"].includes(filter.status) &&
           filter.endingWithinHours === undefined,
       );
     expect(statusCalls.length).toBeGreaterThan(0);

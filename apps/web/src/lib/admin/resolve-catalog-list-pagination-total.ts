@@ -6,10 +6,13 @@ import type { AdminSalesLensCounts } from "@/lib/data/http/admin-sales-summary.s
 /** When list filters match a lens only, expose lens totals for pagination range labels. */
 export function resolveLotsListPaginationTotal(input: {
   activeLens: LotLensId;
-  lensCounts: AdminLotsLensCounts;
+  /** Null when the summary could not be read. */
+  lensCounts: AdminLotsLensCounts | null;
   hasFiltersBeyondLens: boolean;
 }): number | undefined {
-  if (input.hasFiltersBeyondLens || input.activeLens === "withdrawals") return undefined;
+  if (input.hasFiltersBeyondLens || input.activeLens === "withdrawals" || !input.lensCounts) {
+    return undefined;
+  }
   return input.lensCounts[input.activeLens];
 }
 

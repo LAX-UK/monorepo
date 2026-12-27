@@ -12,7 +12,7 @@ const LOT_SORT_LABELS: Record<string, string> = {
 
 const LOT_STATUS_LABELS: Record<string, string> = {
   draft: "Draft",
-  scheduled: "Scheduled",
+  scheduled: "Upcoming",
   active: "Live",
   ended: "Ended",
   cancelled: "Withdrawn",

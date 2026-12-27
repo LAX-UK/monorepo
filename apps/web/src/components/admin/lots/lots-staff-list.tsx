@@ -11,12 +11,14 @@ import { StaffBulkOperations } from "@/components/admin/staff/staff-bulk-operati
 import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
 import { ExportButton } from "@/components/exports/export-button";
 import { getLotBulkOperations } from "@/lib/admin/bulk-ops/lots";
+import type { LotLensId } from "@/lib/admin/catalog/lots-lenses";
 import { listQueryOf } from "@/lib/admin/list-record";
 import {
   LOTS_DEFAULT_SORT,
   LOT_STATUS_FILTERS,
   type LotsListSearch,
   type LotsStaffRow,
+  lotsEmptyCopy,
   lotsListHref,
   lotsSortHref,
   lotsSortState,
@@ -65,7 +67,7 @@ export type LotsStaffListProps = {
   rows: LotsStaffRow[];
   search: LotsListSearch;
   views: StaffDataView[];
-  activeLens: string;
+  activeLens: LotLensId;
   attention: AttentionStripItem[];
   metrics: Metric[];
   /** What the metrics cover: "All lots · hammer trend over the last 30 days". */
@@ -126,6 +128,7 @@ export function featureOnHomeTarget(row: LotsStaffRow): FeatureOnHomeTarget {
 export function LotsStaffList(props: LotsStaffListProps) {
   const { rows, search, filtered } = props;
   const { pending, navigate, Link: ListLink } = useStaffListNavigation();
+  const emptyCopy = lotsEmptyCopy(props.activeLens);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const listQuery = useMemo(() => listQueryOf(search, ["lot"]), [search]);
   const recordHref = useCallback(
@@ -408,12 +411,9 @@ export function LotsStaffList(props: LotsStaffListProps) {
             : null
         }
         empty={{
-          title: props.activeLens === "withdrawals" ? "No withdrawal requests" : "No lots yet",
-          description:
-            props.activeLens === "withdrawals"
-              ? "When a seller asks to withdraw a lot, the lot appears here for a decision."
-              : "Create the first draft lot, then add its photos and assign a seller.",
-          ...(props.canManageCatalog && props.activeLens !== "withdrawals"
+          title: emptyCopy.title,
+          description: emptyCopy.description,
+          ...(props.canManageCatalog && emptyCopy.offersNewLot
             ? {
                 action: (
                   <StaffButton asChild size="sm" variant="primary">

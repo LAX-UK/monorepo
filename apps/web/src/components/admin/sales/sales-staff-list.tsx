@@ -183,6 +183,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
         mobile: "detail",
         cell: (row) => (
           <span className={STACKED_TEXT}>
+            {row.isTest ? <span>Test sale · </span> : null}
             <SaleSegments segments={row.line.facts} />
           </span>
         ),
@@ -209,7 +210,12 @@ export function SalesStaffList(props: SalesStaffListProps) {
         cell: (row) => (
           <span className="inline-flex flex-wrap items-center gap-1.5">
             <StaffStatusBadge status={row.status} />
-            {row.isTest ? <StatusBadge tone="neutral">Test</StatusBadge> : null}
+            {/* On a phone the badge column is narrow, so a test sale says so on its facts line. */}
+            {row.isTest ? (
+              <StatusBadge tone="neutral" className="max-md:hidden">
+                Test
+              </StatusBadge>
+            ) : null}
           </span>
         ),
       },
