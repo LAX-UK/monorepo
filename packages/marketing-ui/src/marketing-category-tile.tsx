@@ -45,7 +45,7 @@ export function MarketingCategoryTile({
         <div className="flex flex-col gap-1 px-5 pb-4">
           <Heading
             className={cn(
-              "m-0 font-body text-lg font-semibold leading-[1.625rem] transition-colors duration-[var(--motion-duration-md,320ms)] group-hover:text-link group-focus-within:text-link",
+              "m-0 font-body text-lg font-semibold leading-[1.625rem] transition-colors duration-[var(--lax-motion-settle)] group-hover:text-link group-focus-within:text-link",
               active ? "text-link" : "text-on-surface",
             )}
           >

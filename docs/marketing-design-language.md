@@ -59,7 +59,7 @@ Load fonts in `apps/web/src/app/layout.tsx` via `next/font/google`. Components M
 - **Display type:** `--text-display-lg`, `--text-display-md`, `--text-display-sm`, `--text-title-section`.
 - **Micro type (labels / chips / eyebrows):** `--text-label-1`, `--text-label-2`, `--text-label-3` (maps to Tailwind utilities in `globals.css`).
 - **Focus:** `FOCUS_RING` = `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring` (midnight brand; from `apps/web/src/lib/marketing/chrome.ts`).
-- **Motion:** `--motion-duration-md`, `--motion-duration-sm`; always pair with `motion-reduce:transition-none` where transitions exist.
+- **Motion:** `--lax-motion-settle`, `--lax-motion-enter`; always pair with `motion-reduce:transition-none` where transitions exist.
 
 ## Aspect ratio matrix (locked)
 
