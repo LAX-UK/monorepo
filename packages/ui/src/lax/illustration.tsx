@@ -186,10 +186,6 @@ const SIZE_CLASS: Record<LaxIllustrationSize, string> = {
   compact: "w-20",
 };
 
-/** Fade up once on first paint; still for anyone who prefers reduced motion. */
-const MOTION_CSS =
-  "@media (prefers-reduced-motion:no-preference){.lax-illustration{animation:lax-illustration-in var(--lax-motion-media) var(--lax-ease-decelerate) both}}@keyframes lax-illustration-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}";
-
 export type LaxIllustrationProps = {
   name: LaxIllustrationName;
   size?: LaxIllustrationSize;
@@ -222,7 +218,6 @@ export function LaxIllustration({
       )}
       {...props}
     >
-      <style>{MOTION_CSS}</style>
       {HATCHED.has(name) ? (
         // The drawing strokes by default; the hatch is fill only, so the tile edges stay unstroked.
         <defs stroke="none">

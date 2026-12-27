@@ -1,0 +1,6 @@
+/* The progress ring's arc eases to its new length on the reveal timing. The class on the arc
+   (`motion-safe:transition-[stroke-dashoffset]`) turns the transition on and off; the length lives
+   here, so the component names no number. */
+[data-slot="progress-ring-arc"] {
+  transition-duration: var(--lax-motion-reveal);
+}

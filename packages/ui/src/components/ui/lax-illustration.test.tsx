@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { EmptyState } from "./empty-state.js";
@@ -62,11 +64,14 @@ describe("LaxIllustration", () => {
     expect(pattern?.parentElement).toHaveAttribute("stroke", "none");
   });
 
-  it("only animates when the person has not asked for reduced motion", () => {
+  it("only animates when the person has not asked for reduced motion, from the kit stylesheet", () => {
     const { container } = render(<LaxIllustration name="frame" />);
-    expect(container.querySelector("style")?.textContent).toContain(
-      "prefers-reduced-motion:no-preference",
+    expect(container.querySelector("style")).toBeNull();
+    const css = readFileSync(join(import.meta.dirname, "../../lax/illustration.css"), "utf8");
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.lax-illustration/,
     );
+    expect(css).toContain("var(--lax-motion-media) var(--lax-ease-decelerate)");
   });
 });
 
