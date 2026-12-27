@@ -1,5 +1,6 @@
 import { homeGreeting } from "@/lib/admin/home/home-greeting";
 import { getHomeModel } from "@/lib/admin/home/home-model.server";
+import type { RefreshHomeBlock } from "@/lib/admin/home/home-refresh-result";
 import { type HomeSearchParams, parseHomeUrlState } from "@/lib/admin/home/home-url-state";
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
 import { ADMIN_HOME_ACCESS } from "@/lib/navigation/staff-nav-access";
@@ -18,7 +19,14 @@ export const HOME_DESCRIPTION = "The house at a glance, then the work waiting on
  * block, in what order, with which action, is the model's decision (permissions, never role
  * names); the URL's period and departments are read in one place, `parseHomeUrlState`.
  */
-export async function HomeScreen({ searchParams }: { searchParams: HomeSearchParams }) {
+export async function HomeScreen({
+  searchParams,
+  refresh,
+}: {
+  searchParams: HomeSearchParams;
+  /** Draws one block again, so the blocks keep themselves fresh (H25). */
+  refresh: RefreshHomeBlock;
+}) {
   const now = new Date();
   const user = await requireAdminCapability(ADMIN_HOME_ACCESS, "/admin");
   const model = getHomeModel(
@@ -43,7 +51,7 @@ export async function HomeScreen({ searchParams }: { searchParams: HomeSearchPar
             }
           : {})}
       />
-      <HomeBlocks model={model} now={now} />
+      <HomeBlocks model={model} now={now} refresh={refresh} />
     </div>
   );
 }

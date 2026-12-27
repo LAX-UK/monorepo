@@ -1,25 +1,24 @@
 import { HOME_UNAVAILABLE } from "@/lib/admin/home/home-load";
-import type {
-  HomeAssignedBlock,
-  HomeBlock,
-  HomeLiveStripBlock,
-  HomeModel,
-} from "@/lib/admin/home/home-model";
+import type { HomeBlock, HomeLiveStripBlock, HomeModel } from "@/lib/admin/home/home-model";
+import { HOME_REFRESH_EVERY_MS } from "@/lib/admin/home/home-refresh-plan";
+import type { RefreshHomeBlock } from "@/lib/admin/home/home-refresh-result";
 import { buildHomeHref } from "@/lib/admin/home/home-url-state";
 import { redirectIfSessionExpired } from "@/lib/admin/redirect-if-session-expired.server";
 import type * as React from "react";
 import { Suspense } from "react";
-import { Assigned, AssignedSection, AssignedSkeleton } from "./assigned";
+import { Assigned, AssignedSkeleton } from "./assigned";
 import { HomeBlockBoundary } from "./home-block-boundary";
-import { HomeChartsRow, HomeChartsRowSkeleton, HomeChartsRowView } from "./home-charts-row";
-import { HomeKpiBand, HomeKpiBandSkeleton, HomeKpiBandView } from "./home-kpi-band";
+import { homeBlockSection } from "./home-block-section";
+import { HomeChartsRowSkeleton, HomeChartsRowView } from "./home-charts-row";
+import { HomeKpiBandSkeleton, HomeKpiBandView } from "./home-kpi-band";
 import { HomePageLink, HomeStateLink } from "./home-link";
+import { HomeRefreshZone } from "./home-refresh-zone";
 import { HomeRetry } from "./home-retry";
-import { LiveStrip, LiveStripSection, LiveStripSkeleton } from "./live-strip";
-import { NeedsYou, NeedsYouSection, NeedsYouSkeleton } from "./needs-you";
+import { LiveStrip, LiveStripSkeleton } from "./live-strip";
+import { NeedsYou, NeedsYouSkeleton } from "./needs-you";
 import { NeedsYouRowLayout } from "./needs-you-row";
-import { SalesBlock, SalesBlockSection, SalesBlockSkeleton } from "./sales-block";
-import { Today, TodaySection, TodaySkeleton } from "./today";
+import { SalesBlock, SalesBlockSkeleton } from "./sales-block";
+import { Today, TodaySkeleton } from "./today";
 
 /**
  * The blocks of Home, composed from the model: each one in its own boundary and its own Suspense,
@@ -118,7 +117,8 @@ export function BlockFailed({
   }
 }
 
-function Slot({
+/** A block in its own boundary and Suspense: the page streams it, and a refresh draws it again. */
+export function HomeBlockFrame({
   block,
   skeleton,
   now,
@@ -159,136 +159,98 @@ export async function LiveStripGate({ block }: { block: HomeLiveStripBlock }) {
   );
 }
 
-export function HomeBlocks({ model, now }: { model: HomeModel; now: Date }) {
+export function HomeBlocks({
+  model,
+  now,
+  refresh,
+}: {
+  model: HomeModel;
+  now: Date;
+  /** Draws one block again; each block keeps itself fresh with it (H25). */
+  refresh: RefreshHomeBlock;
+}) {
   const { state } = model;
   const assigned = model.blocks.find((block) => block.id === "assigned");
   const hasNeedsYou = model.blocks.some((block) => block.id === "needsYou");
-  const nodes: React.ReactNode[] = [];
-  const slot = {
-    now,
-    departmentFilter: model.departmentFilter,
-    resetKey: now.getTime(),
-  } as const;
+  const frame = { now, departmentFilter: model.departmentFilter, resetKey: now.getTime() } as const;
 
-  const assignedSlot = (block: HomeAssignedBlock) => (
-    <Slot block={block} skeleton={<AssignedSkeleton />} {...slot}>
-      <Streamed load={block.load} render={() => <AssignedSection block={block} now={now} />} />
-    </Slot>
+  /** The block as streamed: its own read, its own skeleton, kept fresh on its own timer. */
+  const slot = (block: HomeBlock, skeleton: React.ReactNode) => (
+    <HomeRefreshZone
+      key={block.id}
+      blockId={block.id}
+      state={block.state}
+      everyMs={HOME_REFRESH_EVERY_MS[block.id]}
+      nowMs={now.getTime()}
+      refresh={refresh}
+    >
+      <HomeBlockFrame block={block} skeleton={skeleton} {...frame}>
+        <Streamed
+          load={block.load}
+          render={() => homeBlockSection(block, { now, departmentFilter: model.departmentFilter })}
+        />
+      </HomeBlockFrame>
+    </HomeRefreshZone>
   );
 
+  const nodes: React.ReactNode[] = [];
   for (const block of model.blocks) {
     switch (block.id) {
       case "liveStrip":
         nodes.push(
-          <Slot
-            key={block.id}
-            block={block}
-            skeleton={
-              <Suspense fallback={null}>
-                <LiveStripGate block={block} />
-              </Suspense>
-            }
-            {...slot}
-          >
-            <Streamed
-              load={block.load}
-              render={() => <LiveStripSection block={block} now={now} />}
-            />
-          </Slot>,
+          slot(
+            block,
+            <Suspense fallback={null}>
+              <LiveStripGate block={block} />
+            </Suspense>,
+          ),
         );
         break;
       case "kpiBand":
         nodes.push(
-          <Slot
-            key={block.id}
-            block={block}
-            skeleton={<HomeKpiBandSkeleton block={block} state={state} StateLink={HomeStateLink} />}
-            {...slot}
-          >
-            <Streamed
-              load={block.load}
-              render={() => (
-                <HomeKpiBand
-                  block={block}
-                  state={state}
-                  now={now}
-                  Link={HomePageLink}
-                  StateLink={HomeStateLink}
-                />
-              )}
-            />
-          </Slot>,
+          slot(
+            block,
+            <HomeKpiBandSkeleton block={block} state={state} StateLink={HomeStateLink} />,
+          ),
         );
         break;
       case "chartsRow":
         nodes.push(
-          <Slot
-            key={block.id}
-            block={block}
-            skeleton={
-              <HomeChartsRowSkeleton
-                block={block}
-                state={state}
-                departmentFilter={model.departmentFilter}
-                Link={HomePageLink}
-                StateLink={HomeStateLink}
-              />
-            }
-            {...slot}
-          >
-            <Streamed
-              load={block.load}
-              render={() => (
-                <HomeChartsRow
-                  block={block}
-                  state={state}
-                  departmentFilter={model.departmentFilter}
-                  now={now}
-                  Link={HomePageLink}
-                  StateLink={HomeStateLink}
-                />
-              )}
-            />
-          </Slot>,
+          slot(
+            block,
+            <HomeChartsRowSkeleton
+              block={block}
+              state={state}
+              departmentFilter={model.departmentFilter}
+              Link={HomePageLink}
+              StateLink={HomeStateLink}
+            />,
+          ),
         );
         break;
       case "needsYou":
         nodes.push(
           <NeedsYouRowLayout key={block.id}>
-            <Slot block={block} skeleton={<NeedsYouSkeleton scope={block.scope} />} {...slot}>
-              <Streamed load={block.load} render={() => <NeedsYouSection block={block} />} />
-            </Slot>
-            {assigned?.id === "assigned" ? assignedSlot(assigned) : null}
+            {slot(block, <NeedsYouSkeleton scope={block.scope} />)}
+            {assigned?.id === "assigned" ? slot(assigned, <AssignedSkeleton />) : null}
           </NeedsYouRowLayout>,
         );
         break;
       case "assigned":
         // Beside Needs you when the role has it; on its own when it does not.
         if (!hasNeedsYou) {
-          nodes.push(<NeedsYouRowLayout key={block.id}>{assignedSlot(block)}</NeedsYouRowLayout>);
+          nodes.push(
+            <NeedsYouRowLayout key={block.id}>
+              {slot(block, <AssignedSkeleton />)}
+            </NeedsYouRowLayout>,
+          );
         }
         break;
       case "today":
-        nodes.push(
-          <Slot key={block.id} block={block} skeleton={<TodaySkeleton />} {...slot}>
-            <Streamed load={block.load} render={() => <TodaySection block={block} now={now} />} />
-          </Slot>,
-        );
+        nodes.push(slot(block, <TodaySkeleton />));
         break;
       case "sales":
-        nodes.push(
-          <Slot
-            key={block.id}
-            block={block}
-            skeleton={<SalesBlockSkeleton block={block} now={now} />}
-            {...slot}
-          >
-            <Streamed
-              load={block.load}
-              render={() => <SalesBlockSection block={block} now={now} />}
-            />
-          </Slot>,
-        );
+        nodes.push(slot(block, <SalesBlockSkeleton block={block} now={now} />));
         break;
       default:
         assertNever(block);

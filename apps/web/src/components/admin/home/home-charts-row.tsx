@@ -9,7 +9,8 @@ import type { LinkComponent } from "@auction/ui/lax/link";
 import type { HomeMetricsDto } from "@auction/validators";
 import { buildHomeChart, homeChartFrame, homeChartHead } from "./home-chart-cards";
 import type { ChartBuildContext } from "./home-chart-shared";
-import { type HomeFreshness, staleSince } from "./home-freshness";
+import type { HomeFreshness } from "./home-freshness";
+import { HomeFreshnessCaption } from "./home-freshness-caption";
 import { HomeRetry } from "./home-retry";
 
 /**
@@ -119,7 +120,6 @@ export function HomeChartsRowView({
   const filterOn = filterOnFor(block.charts);
   const retry = <HomeRetry href={buildHomeHref(state)} StateLink={StateLink} />;
   const metrics = load.status === "ready" ? load.data : null;
-  const updated = metrics ? (freshness.updated ?? staleSince(metrics.generatedAt, now)) : undefined;
 
   return (
     <ChartsFrame block={block} busy={freshness.busy}>
@@ -149,15 +149,22 @@ export function HomeChartsRowView({
           <ChartCard
             key={entry.id}
             title={built.title}
-            caption={built.caption}
+            caption={
+              <HomeFreshnessCaption
+                caption={built.caption}
+                generatedAt={metrics.generatedAt}
+                now={now}
+                updated={freshness.updated}
+                refreshFailed={freshness.refreshFailed}
+                retry={retry}
+              />
+            }
             {...(built.legend ? { legend: built.legend } : {})}
             {...(built.emptyText ? { emptyText: built.emptyText } : {})}
             {...(built.emptyDetail ? { emptyDetail: built.emptyDetail } : {})}
             state={built.empty ? "empty" : "ready"}
             {...(wide ? { className: WIDE } : {})}
             busy={freshness.busy ?? false}
-            {...(updated ? { updated } : {})}
-            {...(freshness.refreshFailed ? { refreshFailed: freshness.refreshFailed, retry } : {})}
             Link={StateLink}
             {...frame}
           >

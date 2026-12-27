@@ -11,6 +11,7 @@ vi.mock("@/components/admin/home/home-screen", () => ({
     <p>{`home:${JSON.stringify(props.searchParams)}`}</p>
   ),
 }));
+vi.mock("./actions", () => ({ refreshHomeBlock: async () => ({ status: "gone" }) }));
 vi.mock("@/components/admin/personal-dashboard/personal-dashboard-screen", () => {
   throw new Error("Home must not render the personal dashboard: that is Works.");
 });
