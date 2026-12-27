@@ -5,6 +5,7 @@ import { useStepUp } from "@/components/use-step-up.client";
 import { focusForResume } from "@/lib/focus-for-resume";
 import { deleteDataExportCopyAction } from "@/server/application/data-export-actions.server";
 import { DATA_EXPORT_FILE_ROUTE, DATA_EXPORT_ROUTE } from "@/server/domain/data-export-routes";
+import { Input } from "@auction/ui/components/input";
 import { Button, Notice } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
@@ -63,8 +64,8 @@ export function DataExportReadyActions({
           className="contents"
           onSubmit={() => setDownloading(true)}
         >
-          <input type="hidden" name="id" value={exportId} />
-          {resume ? <input type="hidden" name="resumed" value="1" /> : null}
+          <Input type="hidden" name="id" value={exportId} />
+          {resume ? <Input type="hidden" name="resumed" value="1" /> : null}
           <Button
             ref={downloadRef}
             type="submit"

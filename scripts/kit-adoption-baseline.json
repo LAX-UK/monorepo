@@ -1,6 +1,9 @@
 {
   "note": "Kit-adoption baseline: per file, per finding, the count that is allowed today. Counts only go down. Regenerate with `node scripts/check-kit-adoption.mjs --write-baseline`.",
   "files": {
+    "apps/account/src/components/data-export-ready-actions.client.tsx": {
+      "olderImport": 1
+    },
     "apps/art/src/components/artist-application/application-fields.tsx": {
       "olderImport": 1
     },

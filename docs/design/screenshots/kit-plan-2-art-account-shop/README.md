@@ -17,4 +17,4 @@ What changes on screen:
   note, in a live region, instead of inline after "Turn on".
 - lax shop "added to your basket": the kit side panel (still not blocking the page) instead of the
   small card under the header.
-- lax account: no visible change (hidden form fields and a fallback number only).
+- lax account: no visible change (a fallback number only).
