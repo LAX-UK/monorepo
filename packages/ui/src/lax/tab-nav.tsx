@@ -2,13 +2,13 @@
 
 import { ChevronDown } from "lucide-react";
 import * as React from "react";
-import { FOCUS_RING_ROOM, ScrollRow } from "../components/ui/scroll-row.js";
-import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
 import type { LinkComponent } from "./link.js";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "./menu.js";
+import { FOCUS_RING_ROOM, ScrollRow } from "./scroll-row.js";
 import { ESTIMATED_MORE_WIDTH, fitViewTabs } from "./tabs-fit.js";
+import { ToggleGroup, ToggleGroupItem } from "./toggle-group-primitives.js";
 
 import { Count, type CountTone } from "./count-badge.js";
 export { Count, type CountTone };

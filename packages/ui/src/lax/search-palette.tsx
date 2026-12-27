@@ -3,9 +3,9 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ArrowLeft, CornerDownLeft, LoaderCircle, Lock, Search } from "lucide-react";
 import * as React from "react";
-import { LaxIllustration } from "../components/ui/lax-illustration.js";
 import { cn } from "../lib/utils.js";
 import { useLayerAttributes } from "./density.js";
+import { LaxIllustration } from "./illustration.js";
 import { Kbd, ShortcutKeys } from "./kbd.js";
 import { useReturnFocus } from "./return-focus.js";
 import { Scrim } from "./scrim.js";

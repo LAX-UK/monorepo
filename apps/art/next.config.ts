@@ -86,7 +86,7 @@ const nextConfig: NextConfig = {
  */
 const EMPTY_STATE_MODULES = [
   /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]lax[\\/]empty-state\.(?:js|tsx)$/,
-  /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]components[\\/]ui[\\/]lax-illustration\.(?:js|tsx?)$/,
+  /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]lax[\\/]illustration\.(?:js|tsx?)$/,
   /[\\/]packages[\\/]marketing-ui[\\/](?:dist|src)[\\/]marketing-status-state\.(?:js|tsx)$/,
   // What they import that every page already loads with its frame: `cn` and the focus ring.
   /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]lib[\\/]utils\.(?:js|ts)$/,
