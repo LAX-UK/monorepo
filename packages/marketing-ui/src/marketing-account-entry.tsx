@@ -8,7 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@auction/ui/components/dropdown-menu";
+} from "@auction/ui/lax/menu-primitives";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { accountMenuLabel, accountTriggerName } from "./account-display-name.js";

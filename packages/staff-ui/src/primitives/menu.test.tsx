@@ -6,7 +6,7 @@ const rootProps = vi.hoisted(() => [] as Array<{ modal?: boolean }>);
 
 // Radix menus position and trap focus slowly in jsdom; the contract under test is the mode the
 // kit opens them in, so the root records its props and the rest render in place.
-vi.mock("@auction/ui/components/dropdown-menu", async () => {
+vi.mock("@auction/ui/lax/menu-primitives", async () => {
   const stubs = (await import("../test/radix-stubs.js")).dropdownMenu;
   return {
     ...stubs,

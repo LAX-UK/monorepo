@@ -110,7 +110,7 @@ export {
   TooltipTrigger,
   TooltipContent,
   TooltipProvider,
-} from "./components/ui/tooltip.js";
+} from "./lax/tooltip-primitives.js";
 export {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -127,7 +127,7 @@ export {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuRadioGroup,
-} from "./components/ui/dropdown-menu.js";
+} from "./lax/menu-primitives.js";
 export {
   Sheet,
   SheetPortal,

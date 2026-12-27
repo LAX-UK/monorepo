@@ -1,9 +1,9 @@
 "use client";
 
 import type * as React from "react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../lax/tooltip-primitives.js";
 import { cn } from "../../lib/utils.js";
 import { LiveDot } from "./live-dot.js";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip.js";
 
 export type LiveTickerProps = {
   /** Short label (truncated with tooltip if long) */

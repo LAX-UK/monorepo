@@ -1,5 +1,5 @@
-import { TooltipProvider } from "@auction/ui/components/tooltip";
 import { PlainLink } from "@auction/ui/lax";
+import { TooltipProvider } from "@auction/ui/lax/tooltip-primitives";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PrimaryCell } from "../data/cells.js";

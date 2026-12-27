@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@auction/ui/components/tooltip", () =>
+vi.mock("@auction/ui/lax/tooltip-primitives", () =>
   import("../test/radix-stubs.js").then((m) => m.tooltip),
 );
 

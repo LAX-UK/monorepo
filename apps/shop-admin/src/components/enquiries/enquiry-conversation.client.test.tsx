@@ -19,10 +19,10 @@ vi.mock("sonner", () => ({ toast, Toaster: () => null }));
 vi.mock("@auction/ui/components/popover", async () =>
   (await import("@/test/radix-stubs")).popoverStub(),
 );
-vi.mock("@auction/ui/components/tooltip", async () =>
+vi.mock("@auction/ui/lax/tooltip-primitives", async () =>
   (await import("@/test/radix-stubs")).tooltipStub(),
 );
-vi.mock("@auction/ui/components/dropdown-menu", async () =>
+vi.mock("@auction/ui/lax/menu-primitives", async () =>
   (await import("@/test/radix-stubs")).dropdownMenuStub(),
 );
 

@@ -1,4 +1,4 @@
-import { DropdownMenuItem } from "@auction/ui/components/dropdown-menu";
+import { DropdownMenuItem } from "@auction/ui/lax/menu-primitives";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { cutAccountEntryName } from "./account-entry-name.js";

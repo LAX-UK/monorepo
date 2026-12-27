@@ -7,7 +7,7 @@ vi.mock("@auction/ui/components/sheet", () =>
 vi.mock("@auction/ui/components/popover", () =>
   import("../test/radix-stubs.js").then((m) => m.popover),
 );
-vi.mock("@auction/ui/components/tooltip", () =>
+vi.mock("@auction/ui/lax/tooltip-primitives", () =>
   import("../test/radix-stubs.js").then((m) => m.tooltip),
 );
 

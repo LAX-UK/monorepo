@@ -8,7 +8,7 @@ import { INLINE_ACTION_MENU_TOKENS, InlineActionMenu } from "./inline-action-men
  * real Radix menu in jsdom is slow, so the primitive is replaced by a thin stand-in that hands
  * each item a cancellable select event, and the tests check that the menu leaves it uncancelled.
  */
-vi.mock("./dropdown-menu.js", () => ({
+vi.mock("../../lax/menu-primitives.js", () => ({
   DropdownMenu: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   DropdownMenuContent: ({ children }: { children: React.ReactNode }) => (

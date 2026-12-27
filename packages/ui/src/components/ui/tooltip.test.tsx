@@ -45,8 +45,8 @@ describe("Tooltip (components/ui)", () => {
     render(<Example className="max-w-xs px-1" />);
     act(() => screen.getByRole("button").focus());
     const content = document.querySelector('[data-lax-motion="tip"]');
-    expect(content).toHaveClass("max-w-xs", "px-1", "rounded-md");
-    expect(content).not.toHaveClass("px-3");
+    expect(content).toHaveClass("max-w-xs", "px-1", "rounded-lax-badge");
+    expect(content).not.toHaveClass("px-2");
   });
 
   it("is portalled out of the trigger's container", () => {

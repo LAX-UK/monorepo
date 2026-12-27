@@ -1,7 +1,7 @@
 "use client";
 
-import { Tooltip, TooltipContent, TooltipTrigger } from "@auction/ui/components/tooltip";
 import type { LinkComponent } from "@auction/ui/lax";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@auction/ui/lax/tooltip-primitives";
 import { Cog } from "lucide-react";
 import type * as React from "react";
 import { StaffPicture } from "../display/staff-picture.js";

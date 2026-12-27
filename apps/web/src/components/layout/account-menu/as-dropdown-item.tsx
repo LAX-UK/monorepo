@@ -1,5 +1,5 @@
 import type { WrapItem } from "@/components/layout/account-switcher/account-switcher-list";
-import { DropdownMenuItem } from "@auction/ui/components/dropdown-menu";
+import { DropdownMenuItem } from "@auction/ui/lax/menu-primitives";
 
 const ITEM_CLASS = "block cursor-pointer rounded-md p-0 focus:bg-transparent";
 

@@ -1,5 +1,5 @@
-import { TooltipProvider } from "@auction/ui/components/tooltip";
 import { PlainLink } from "@auction/ui/lax";
+import { TooltipProvider } from "@auction/ui/lax/tooltip-primitives";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { listRecordPager } from "../data/list-record.js";

@@ -33,7 +33,7 @@ vi.mock("@auction/ui/components/popover", async () => {
       React.useContext(Context).open ? <div>{children}</div> : null,
   };
 });
-vi.mock("@auction/ui/components/tooltip", () => ({
+vi.mock("@auction/ui/lax/tooltip-primitives", () => ({
   TooltipProvider: ({ children }: { children: React.ReactNode }) => children,
   Tooltip: ({ children }: { children: React.ReactNode }) => children,
   TooltipTrigger: ({ children }: { children: React.ReactNode }) => children,

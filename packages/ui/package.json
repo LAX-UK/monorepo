@@ -679,6 +679,10 @@
       "types": "./dist/lax/list-toolbar.d.ts",
       "default": "./dist/lax/list-toolbar.js"
     },
+    "./lax/menu-primitives": {
+      "types": "./dist/lax/menu-primitives.d.ts",
+      "default": "./dist/lax/menu-primitives.js"
+    },
     "./lax/menu": {
       "types": "./dist/lax/menu.d.ts",
       "default": "./dist/lax/menu.js"
@@ -822,6 +826,10 @@
     "./lax/token-input": {
       "types": "./dist/lax/token-input.d.ts",
       "default": "./dist/lax/token-input.js"
+    },
+    "./lax/tooltip-primitives": {
+      "types": "./dist/lax/tooltip-primitives.d.ts",
+      "default": "./dist/lax/tooltip-primitives.js"
     },
     "./lax/tooltip": {
       "types": "./dist/lax/tooltip.d.ts",

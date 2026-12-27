@@ -1,7 +1,6 @@
 "use client";
 
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@auction/ui/components/sheet";
-import { TooltipProvider } from "@auction/ui/components/tooltip";
 import {
   Kbd,
   LaxDensityProvider,
@@ -9,6 +8,7 @@ import {
   laxDensityAttributes,
   useReturnFocus,
 } from "@auction/ui/lax";
+import { TooltipProvider } from "@auction/ui/lax/tooltip-primitives";
 import { Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import * as React from "react";
 import { confirmDiscardChanges } from "../forms/unsaved-changes.js";
