@@ -246,7 +246,7 @@ const ROUTE_ERROR_MODULES = [
  */
 const KIT_PRIMITIVE_MODULES = [
   /[\\/]packages[\\/]ui[\\/]dist[\\/]lax[\\/](?:button|button-variants|density|styles|tooltip)\.js$/,
-  /[\\/]packages[\\/]ui[\\/]dist[\\/](?:components[\\/]ui[\\/]tooltip|lib[\\/]utils)\.js$/,
+  /[\\/]packages[\\/]ui[\\/]dist[\\/](?:lax[\\/]tooltip-primitives|lib[\\/]utils)\.js$/,
 ];
 
 /**
