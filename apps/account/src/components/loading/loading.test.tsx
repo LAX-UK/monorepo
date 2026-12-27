@@ -105,9 +105,9 @@ describe("AccountPageLoading", () => {
 
   it("has the skip link's target, and one busy status inside it", () => {
     const html = render();
-    expect(count(html, '<main id="main"')).toBe(1);
+    expect(count(html, '<main id="main-content"')).toBe(1);
     expect(count(html, 'role="status"')).toBe(1);
-    expect(html.indexOf('<main id="main"')).toBeLessThan(html.indexOf('role="status"'));
+    expect(html.indexOf('<main id="main-content"')).toBeLessThan(html.indexOf('role="status"'));
   });
 
   it("hides the chrome from assistive technology and adds no landmark", () => {
@@ -168,12 +168,12 @@ describe("parts", () => {
     const html = renderToStaticMarkup(<RecordCardSkeleton lines={2} />);
     expect(html).not.toContain("h-11");
     // inside the page (the frame has 44px bars of its own), only the way back is 44px
-    const main = renderToStaticMarkup(<WorkLoading />).split('<main id="main"')[1] ?? "";
+    const main = renderToStaticMarkup(<WorkLoading />).split('<main id="main-content"')[1] ?? "";
     expect(count(main, "h-11")).toBe(1);
   });
 
   it("leaves the control off the sales rows, which are only read", () => {
-    const main = renderToStaticMarkup(<SellingSalesLoading />).split('<main id="main"')[1] ?? "";
+    const main = renderToStaticMarkup(<SellingSalesLoading />).split('<main id="main-content"')[1] ?? "";
     expect(main).not.toContain("h-11");
     expect(
       renderToStaticMarkup(<SellingStatsListLoading label="Loading" control={false} />),
