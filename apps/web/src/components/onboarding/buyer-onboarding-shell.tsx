@@ -1,5 +1,5 @@
 import { BidClientLockup } from "@/components/layout/bid-client-lockup";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";

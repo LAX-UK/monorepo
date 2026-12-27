@@ -1,7 +1,7 @@
 "use client";
 
 import { ShopRouteErrorState } from "@/components/shop-route-error-state";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 
 type CatalogueRouteErrorProps = {
   error: Error & { digest?: string };

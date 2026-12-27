@@ -4,7 +4,7 @@ import { AuthLayout } from "@/components/auth/auth-layout";
 import { isSafeNextPath } from "@/lib/auth/safe-next-path";
 import { SIGN_IN_KEPT_PARAM } from "@/lib/auth/sign-in-kept-param";
 import { ButtonLink } from "@auction/ui/lax/button-link";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import { TextLink } from "@auction/ui/lax/text-link";
 import Link from "next/link";
 

@@ -1,6 +1,6 @@
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import { cn } from "@auction/ui";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { ReactNode } from "react";
 
 export type AccountAreaProps = {

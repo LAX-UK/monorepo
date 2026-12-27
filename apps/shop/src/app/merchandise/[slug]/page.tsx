@@ -1,7 +1,7 @@
 import { MerchandiseVariantPicker } from "@/components/merchandise/merchandise-variant-picker.client";
 import { fetchPublicMerchandiseProduct } from "@/lib/shop-api.server";
 import { isShopMerchandiseEnabled } from "@/lib/shop-runtime-flags";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";

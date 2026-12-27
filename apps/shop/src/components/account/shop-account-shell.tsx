@@ -6,8 +6,8 @@ import { MARKETING_CATALOG_PT, MARKETING_PAGE_SHELL } from "@auction/branding";
 import { MarketingArrowUpRightIcon } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import { Notice, type NoticeTone } from "@auction/ui/lax/notice";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import Link from "next/link";
 import type { ReactNode } from "react";
 

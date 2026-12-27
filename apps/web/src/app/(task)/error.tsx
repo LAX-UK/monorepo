@@ -1,7 +1,7 @@
 "use client";
 
 import { AppRouteError } from "@/components/app/app-route-error";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 
 export default function TaskError({
   error,

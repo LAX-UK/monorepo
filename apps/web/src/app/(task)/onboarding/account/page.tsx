@@ -7,7 +7,7 @@ import { readOnboardingInviteTokenFromStore } from "@/lib/bff/onboarding-invite-
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { resolvePhoneDefaultCountry } from "@/lib/phone/resolve-phone-default-country";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";

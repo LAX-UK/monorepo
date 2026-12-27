@@ -17,7 +17,7 @@ import { requireAuthenticatedUser } from "@/lib/auth/guards.server";
 import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
 import { resolvePhoneDefaultCountry } from "@/lib/phone/resolve-phone-default-country";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 

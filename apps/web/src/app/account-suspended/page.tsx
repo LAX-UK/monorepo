@@ -5,7 +5,7 @@ import { LogoutButton } from "@/components/layout/logout-button";
 import { SuspendedNotice } from "@/components/marketing/suspended-notice";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import { ButtonLink } from "@auction/ui/lax/button-link";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { Metadata } from "next";
 import Link from "next/link";
 

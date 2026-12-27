@@ -7,7 +7,7 @@ import { isSafeNextPath } from "@/lib/auth/safe-next-path";
 import { getServerHasPassword } from "@/lib/data/http/password-status.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 

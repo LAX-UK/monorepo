@@ -10,9 +10,9 @@ import {
   type PageWidth,
 } from "@/components/shell/page-layout";
 import { MARKETING_PAGE_GUTTER_X } from "@auction/branding";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
 import { Skeleton } from "@auction/ui/lax/skeleton";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import type { ReactNode } from "react";
 
 /** The page's parts, 32px apart, as `main` lays them out. */

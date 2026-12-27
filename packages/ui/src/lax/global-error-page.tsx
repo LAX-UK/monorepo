@@ -14,7 +14,7 @@ import {
 import type * as React from "react";
 import { ERROR_STATE_COPY, errorPageDescription, homePageLinkLabel } from "./error-copy.js";
 import { GLOBAL_ERROR_PAGE_COLORS } from "./global-error-page-colors.js";
-import { MAIN_ID } from "./skip-link.js";
+import { MAIN_ID } from "./main-id.js";
 
 export type GlobalErrorPageProps = {
   /** The product that failed. It names the sentence and the way home ("Go to the LAX Bid home page"). */

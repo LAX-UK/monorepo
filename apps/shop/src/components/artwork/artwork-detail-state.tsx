@@ -1,7 +1,7 @@
 import { LAX_PRODUCT_NAMES } from "@auction/branding";
 import type { LaxIllustrationName } from "@auction/ui/components/lax-illustration";
 import { EmptyState } from "@auction/ui/lax/empty-state";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import Link from "next/link";
 import type { ReactNode } from "react";
 

@@ -6,7 +6,7 @@ import {
   BACK_TO_AUCTIONS_LABEL,
 } from "@/lib/auth/auctions-sign-in-notices";
 import { ButtonLink } from "@auction/ui/lax/button-link";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import Link from "next/link";
 
 type NoticeAction = { href: string; label: string };

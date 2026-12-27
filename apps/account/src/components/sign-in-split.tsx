@@ -1,7 +1,7 @@
 import type { SupportLinksVm } from "@/server/domain/account-links";
 import signInGallery from "@auction/branding/images/signin-gallery.webp";
 import { MarketingThemeToggle } from "@auction/marketing-ui/theme/marketing-theme-toggle";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { CSSProperties, ReactNode } from "react";
 import { AccountFooter } from "./shell/account-frame";
 import { AccountHomeLink } from "./shell/account-home-link";

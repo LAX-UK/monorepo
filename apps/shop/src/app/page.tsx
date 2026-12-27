@@ -1,7 +1,7 @@
 import { ShopHomePage } from "@/components/shop-home-page";
 import { MARKETING_CATALOG_PT } from "@auction/branding";
 import { cn } from "@auction/ui";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {

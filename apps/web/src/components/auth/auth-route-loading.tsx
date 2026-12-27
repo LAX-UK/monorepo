@@ -1,5 +1,5 @@
 /** Route-level loading skeleton for auth pages under the `(task)` shell. */
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 export function AuthRouteLoading() {
   return (
     <main

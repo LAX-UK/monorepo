@@ -6,8 +6,8 @@ import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import { laxStaffPlatform, laxStaffRoleOption } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import { Notice } from "@auction/ui/lax/notice";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(

@@ -19,8 +19,8 @@ import {
   staffRoleDefaultDestination,
 } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import { Notice } from "@auction/ui/lax/notice";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";

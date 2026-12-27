@@ -14,7 +14,7 @@ import { loadNavActivity } from "@/lib/marketing/nav-activity.server";
 import { MarketingBottomBarSpace } from "@auction/marketing-ui/marketing-bottom-tab-bar";
 import { LaxDensityProvider } from "@auction/ui/lax/density";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { ReactNode } from "react";
 
 type BidSiteChromeProps = {

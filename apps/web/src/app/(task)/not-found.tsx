@@ -1,5 +1,5 @@
 import { PageNotFound } from "@/components/not-found/page-not-found";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 
 /** The 404 under the focused task pages: the family not-found page, with Sign in first. */
 export default function TaskNotFound() {

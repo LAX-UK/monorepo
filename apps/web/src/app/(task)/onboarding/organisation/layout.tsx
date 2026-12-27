@@ -4,7 +4,7 @@ import { requireAuthenticatedUser } from "@/lib/auth/guards.server";
 import { resolveOrgModuleEnabledFromRequest } from "@/lib/legal-entity/org-module-host.server";
 import { resolveOrgOnboardingLoginNext } from "@/lib/legal-entity/org-onboarding-request-path.server";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";

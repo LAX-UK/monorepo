@@ -1,8 +1,8 @@
 import { MARKETING_CATALOG_PT, MARKETING_PAGE_SHELL } from "@auction/branding";
 import { cn } from "@auction/ui";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
 import { Skeleton } from "@auction/ui/lax/skeleton";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
 
 const ROWS = ["a", "b", "c", "d"] as const;
 

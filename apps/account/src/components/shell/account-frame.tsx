@@ -16,7 +16,7 @@ import {
 } from "@auction/marketing-ui";
 import { MarketingThemeToggle } from "@auction/marketing-ui/theme/marketing-theme-toggle";
 import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { ReactNode } from "react";
 import { AccountBottomTabBar } from "./account-bottom-tab-bar.client";
 import { AccountHeaderEntry } from "./account-header-entry.client";

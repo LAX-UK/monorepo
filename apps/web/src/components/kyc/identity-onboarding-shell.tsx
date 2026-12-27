@@ -6,7 +6,7 @@ import {
   type IdentityOnboardingStep,
 } from "@/lib/kyc/identity-onboarding";
 import { DisplayHeading, LabelCaps } from "@auction/ui/components/typography";
-import { MAIN_ID } from "@auction/ui/lax/skip-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import { StepperProgress } from "@auction/ui/lax/stepper";
 import type { ReactNode } from "react";
 

@@ -90,6 +90,10 @@
       "types": "./dist/lax/date-input.d.ts",
       "default": "./dist/lax/date-input.js"
     },
+    "./lax/main-id": {
+      "types": "./dist/lax/main-id.d.ts",
+      "default": "./dist/lax/main-id.js"
+    },
     "./lax/skip-link": {
       "types": "./dist/lax/skip-link.d.ts",
       "default": "./dist/lax/skip-link.js"
