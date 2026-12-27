@@ -4,6 +4,7 @@ import { worksRedirectFor } from "@/lib/navigation/works-redirect";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { refreshHomeBlock } from "./actions";
 
 // The masthead date and every figure are taken per request, so the page is never cached.
 export const dynamic = "force-dynamic";
@@ -20,5 +21,5 @@ export default async function AdminHomePage({
   // A server-side 307, so the address bar and the page agree before anything renders.
   if (moved) redirect(moved);
 
-  return <HomeScreen searchParams={query} />;
+  return <HomeScreen searchParams={query} refresh={refreshHomeBlock} />;
 }

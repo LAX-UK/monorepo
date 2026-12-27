@@ -19,6 +19,8 @@ import { AdminSessionExpiredError } from "@/lib/data/http/admin-session-expired"
 import { HomeBlockBoundary } from "./home-block-boundary";
 import { BlockFailed, HomeBlocks, LiveStripGate } from "./home-blocks";
 
+const noRefresh = async () => ({ status: "gone" as const });
+
 const role = (id: string): HomeKitRole => {
   const found = HOME_KIT_ROLES.find((entry) => entry.id === id);
   if (!found) throw new Error(`No kit role ${id}`);
@@ -36,7 +38,11 @@ const modelFor = (id: string, mode: "ready" | "empty" = "ready") => {
 
 /** The slots HomeBlocks draws, in order: the keys are the model's block ids. */
 const slotKeys = (id: string): string[] => {
-  const tree = HomeBlocks({ model: modelFor(id), now: HOME_FIXTURE_NOW }) as React.ReactElement<{
+  const tree = HomeBlocks({
+    model: modelFor(id),
+    now: HOME_FIXTURE_NOW,
+    refresh: noRefresh,
+  }) as React.ReactElement<{
     children: React.ReactElement[];
   }>;
   return tree.props.children.map((node) => String(node.key));
@@ -196,14 +202,21 @@ describe("an ended session inside a block", () => {
         throw new AdminSessionExpiredError();
       },
     });
-    const tree = HomeBlocks({ model, now: HOME_FIXTURE_NOW }) as React.ReactElement<{
+    const tree = HomeBlocks({
+      model,
+      now: HOME_FIXTURE_NOW,
+      refresh: noRefresh,
+    }) as React.ReactElement<{
       children: React.ReactElement[];
     }>;
-    // Each slot's child is the block's Streamed element; run it the way React would.
-    const slot = tree.props.children.find((node) => node.key === "sales") as React.ReactElement<{
-      children: React.ReactElement<object, (props: object) => Promise<React.ReactNode>>;
+    // Each slot is a refresh zone around the block's frame, whose child is the block's Streamed
+    // element; run it the way React would.
+    const zone = tree.props.children.find((node) => node.key === "sales") as React.ReactElement<{
+      children: React.ReactElement<{
+        children: React.ReactElement<object, (props: object) => Promise<React.ReactNode>>;
+      }>;
     }>;
-    const streamed = slot.props.children;
+    const streamed = zone.props.children.props.children;
     await expect(streamed.type(streamed.props)).rejects.toMatchObject({
       digest: expect.stringContaining("NEXT_REDIRECT"),
     });

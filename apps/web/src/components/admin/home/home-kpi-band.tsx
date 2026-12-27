@@ -20,7 +20,8 @@ import {
   plainValue,
   tickLabel,
 } from "./home-format";
-import { type HomeFreshness, HomeFreshnessCaption, staleSince } from "./home-freshness";
+import type { HomeFreshness } from "./home-freshness";
+import { HomeFreshnessCaption } from "./home-freshness-caption";
 import { homeKpiHref } from "./home-links";
 import { HomePeriodSwitch } from "./home-period-switch";
 import { HomeRetry } from "./home-retry";
@@ -235,7 +236,6 @@ export function HomeKpiBandView({
   const caption = empty
     ? "Figures appear after the first sale closes."
     : bandCaption(state, block.periodSwitch, metrics.sales);
-  const updated = freshness.updated ?? staleSince(metrics.generatedAt, now);
 
   return (
     <BandFrame
@@ -246,7 +246,9 @@ export function HomeKpiBandView({
       caption={
         <HomeFreshnessCaption
           caption={caption}
-          updated={updated}
+          generatedAt={metrics.generatedAt}
+          now={now}
+          updated={freshness.updated}
           refreshFailed={freshness.refreshFailed}
           retry={<HomeRetry href={retryHref} StateLink={StateLink} />}
         />
