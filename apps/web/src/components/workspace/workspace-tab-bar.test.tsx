@@ -24,10 +24,10 @@ const account = {
 };
 
 const familyLinks = [
-  { id: "art", label: "lax art", href: "https://lax.art", current: false },
-  { id: "shop", label: "lax shop", href: "https://lax.shop", current: false },
-  { id: "bid", label: "lax bid", href: "https://lax.bid", current: true },
-  { id: "account", label: "lax account", href: "https://lax.account", current: false },
+  { id: "art", label: "lax art", href: "https://art.example.test", current: false },
+  { id: "shop", label: "lax shop", href: "https://shop.example.test", current: false },
+  { id: "bid", label: "lax bid", href: "https://bid.example.test", current: true },
+  { id: "account", label: "lax account", href: "https://account.example.test", current: false },
 ] as const;
 
 function renderBar() {
