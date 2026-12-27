@@ -1,8 +1,12 @@
 import {
+  HOSTED_THEME_HINT_STORAGE_KEY,
   HOSTED_THEME_STORAGE_KEY,
   type HostedTheme,
+  SHARED_THEME_KEY,
+  chooseHostedTheme,
+  cookieValue,
   otherTheme,
-  resolveHostedTheme,
+  themeHintFromSearch,
   themeToggleState,
 } from "./theme.js";
 
@@ -10,12 +14,38 @@ import {
  * Loaded without `defer` in the head, so the theme class is set before the first paint. The toggle
  * is wired once the document has parsed. Storage can be blocked; the system setting then applies.
  */
-function readSaved(): string | null {
+function readLocal(key: string): string | null {
   try {
-    return localStorage.getItem(HOSTED_THEME_STORAGE_KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
+}
+
+function readTabHint(): string | null {
+  try {
+    return sessionStorage.getItem(HOSTED_THEME_HINT_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function keepTabHint(theme: HostedTheme): void {
+  try {
+    sessionStorage.setItem(HOSTED_THEME_HINT_STORAGE_KEY, theme);
+  } catch {
+    /* The hint still applies to this page view. */
+  }
+}
+
+/** The product's hint on this address wins, and is kept so the next sign-in step agrees. */
+function readHint(): string | null {
+  const fromAddress = themeHintFromSearch(window.location.search);
+  if (fromAddress) {
+    keepTabHint(fromAddress);
+    return fromAddress;
+  }
+  return readTabHint();
 }
 
 function apply(theme: HostedTheme): void {
@@ -28,7 +58,14 @@ function current(): HostedTheme {
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
 
-apply(resolveHostedTheme(readSaved(), window.matchMedia("(prefers-color-scheme: dark)").matches));
+apply(
+  chooseHostedTheme({
+    hint: readHint(),
+    saved: readLocal(HOSTED_THEME_STORAGE_KEY),
+    shared: cookieValue(document.cookie, SHARED_THEME_KEY) ?? readLocal(SHARED_THEME_KEY),
+    systemPrefersDark: window.matchMedia("(prefers-color-scheme: dark)").matches,
+  }),
+);
 
 function bindToggles(): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]")) {
@@ -46,6 +83,7 @@ function bindToggles(): void {
     button.addEventListener("click", () => {
       const next = otherTheme(current());
       apply(next);
+      keepTabHint(next);
       try {
         localStorage.setItem(HOSTED_THEME_STORAGE_KEY, next);
       } catch {

@@ -14,6 +14,7 @@ import { getBffRedis } from "@/lib/bff/redis.server";
 import { readBidSessionId, setBidSessionCookie } from "@/lib/bff/session-cookie.server";
 import { BidBffSessionStore } from "@/lib/bff/session-store.server";
 import { bidVisitorSignIn } from "@/lib/bff/visitor-sign-in-limit.server";
+import { THEME_COOKIE_NAME } from "@/lib/preferences/theme-cookie";
 import type { OidcAuthorizePrompt } from "@auction/identity-rp";
 import { type NextRequest, NextResponse } from "next/server";
 
@@ -77,7 +78,11 @@ export async function startBidAuthorization(
     storedIntent ? { ...pendingSession, entryIntent: storedIntent } : pendingSession,
   );
   const response = NextResponse.redirect(
-    buildAuthorizationUrl({ ...proof, ...authorizeParams }),
+    buildAuthorizationUrl({
+      ...proof,
+      ...authorizeParams,
+      theme: input.request.cookies.get(THEME_COOKIE_NAME)?.value ?? null,
+    }),
     302,
   );
   setBidSessionCookie(response, sessionId, "login");

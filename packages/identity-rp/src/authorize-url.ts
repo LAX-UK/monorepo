@@ -1,3 +1,4 @@
+import { HOSTED_THEME_PARAM, parseHostedThemeHint } from "@auction/identity-contracts";
 import type { OidcAuthorizePrompt } from "./authorize-prompt.js";
 
 export function buildAuthorizeUrl(input: {
@@ -23,6 +24,11 @@ export function buildAuthorizeUrl(input: {
    * `ACCOUNT_STEP_UP_REASONS`), so the hosted page can say so. It changes wording only.
    */
   reauthReason?: string;
+  /**
+   * The theme the visitor chose on this product ("light" or "dark"), so hosted sign-in opens in
+   * it. Anything else is left off the request.
+   */
+  theme?: string | null;
 }): string {
   const url = new URL(input.authorizationEndpoint);
   url.searchParams.set("response_type", "code");
@@ -36,6 +42,8 @@ export function buildAuthorizeUrl(input: {
   if (input.loginHint) url.searchParams.set("login_hint", input.loginHint);
   if (input.hostedContext) url.searchParams.set("hosted_context", input.hostedContext);
   if (input.reauthReason) url.searchParams.set("reauth_reason", input.reauthReason);
+  const theme = parseHostedThemeHint(input.theme);
+  if (theme) url.searchParams.set(HOSTED_THEME_PARAM, theme);
   url.searchParams.set("state", input.state);
   url.searchParams.set("nonce", input.nonce);
   url.searchParams.set("code_challenge", input.codeChallenge);

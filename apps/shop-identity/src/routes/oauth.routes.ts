@@ -51,6 +51,8 @@ type OAuthRoutesDeps = Pick<
 
 const SHOP_SILENT_COOKIE_PREFIX = cookieName("shop_sso");
 const SHOP_RETURN_TO_COOKIE = cookieName("shop_return_to");
+/** The visitor's theme choice on the storefront (the one shared LAX preference cookie). */
+const LAX_THEME_COOKIE = cookieName("lax_theme");
 
 function oauthStateCorrelationHash(state: string): string {
   return createHash("sha256").update(state).digest("hex").slice(0, 16);
@@ -219,6 +221,8 @@ export function registerOAuthRoutes(app: Hono, deps: OAuthRoutesDeps): void {
         ...(options?.prompt ? { prompt: options.prompt } : {}),
         // The email the shopper already gave (guest checkout), so sign-in starts prefilled.
         ...(isInteractiveLogin && loginHint ? { loginHint } : {}),
+        // So hosted sign-in opens in the theme chosen here. Only light or dark is passed on.
+        theme: getCookie(c, LAX_THEME_COOKIE) ?? null,
       }),
       302,
     );
