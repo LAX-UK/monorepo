@@ -1,15 +1,19 @@
+import { instantToWallClock } from "@auction/datetime";
 import type { AdminUserMatchFilter } from "@auction/persistence/interfaces";
 import { adminUserListQuerySchema } from "@auction/validators";
 import { describe, expect, it, vi } from "vitest";
 import { mapAdminUserListQuery } from "../../lib/admin-user-list-query.js";
+import { mapExportClientsFilters } from "../../lib/map-export-clients-filters.js";
 import { LaxAuctionsSummaryQueryService } from "./lax-auctions-summary-query.service.js";
 
+const londonDay = (d: Date) => instantToWallClock(d, "Europe/London").day;
 const RECORDING_FROM = new Date("2027-01-11T09:00:00.000Z");
 
 function service(now: string, recordingFrom: Date | null = RECORDING_FROM) {
   const count = vi.fn(async (filter: AdminUserMatchFilter) => {
     // A distinct number per question, so a mix-up between the four counts shows.
-    const month = filter.createdFrom?.getUTCDate() === 1 || filter.laxFirstFrom?.getUTCDate() === 1;
+    const from = filter.createdFrom ?? filter.laxFirstFrom;
+    const month = from !== undefined && londonDay(from).endsWith("-01");
     if (filter.laxAuctions === "joined") return month ? 23 : 4;
     return month ? 31 : 6;
   });
@@ -137,6 +141,72 @@ describe("LaxAuctionsSummaryQueryService", () => {
             f.laxAuctions === laxAuctions && f[field]?.getTime() === listFilter[field]?.getTime(),
         );
       expect(counted).toEqual({ role: "client", laxAuctions, [field]: listFilter[field] });
+    });
+  });
+
+  describe("exact instants at London midnight", () => {
+    const countedFrom = async (now: string) => {
+      const { count, service: summary } = service(now);
+      await summary.getSummary();
+      return count.mock.calls.map(([f]) => f);
+    };
+
+    it("BST: Monday 00:30 counts from Sunday 23:00Z, month from 30 Jun 23:00Z", async () => {
+      // Mon 12 Jul 2027 00:30 BST.
+      const filters = await countedFrom("2027-07-11T23:30:00Z");
+      const starts = filters.map((f) => (f.createdFrom ?? f.laxFirstFrom)?.toISOString()).sort();
+      expect(starts).toEqual([
+        "2027-06-30T23:00:00.000Z",
+        "2027-06-30T23:00:00.000Z",
+        "2027-07-11T23:00:00.000Z",
+        "2027-07-11T23:00:00.000Z",
+      ]);
+    });
+
+    it("GMT: counts from 00:00Z", async () => {
+      const filters = await countedFrom("2027-02-24T19:12:00Z");
+      const starts = filters.map((f) => (f.createdFrom ?? f.laxFirstFrom)?.toISOString()).sort();
+      expect(starts).toEqual([
+        "2027-02-01T00:00:00.000Z",
+        "2027-02-01T00:00:00.000Z",
+        "2027-02-22T00:00:00.000Z",
+        "2027-02-22T00:00:00.000Z",
+      ]);
+    });
+
+    it("the week after the March clock change starts at 23:00Z the evening before", async () => {
+      // Mon 29 Mar 2027 00:30 BST.
+      const filters = await countedFrom("2027-03-28T23:30:00Z");
+      const starts = new Set(filters.map((f) => (f.createdFrom ?? f.laxFirstFrom)?.toISOString()));
+      expect(starts).toEqual(new Set(["2027-03-28T23:00:00.000Z", "2027-03-01T00:00:00.000Z"]));
+    });
+
+    it("the week after the October clock change starts at 00:00Z", async () => {
+      // Mon 1 Nov 2027 00:30 GMT.
+      const filters = await countedFrom("2027-11-01T00:30:00Z");
+      const starts = new Set(filters.map((f) => (f.createdFrom ?? f.laxFirstFrom)?.toISOString()));
+      expect(starts).toEqual(new Set(["2027-11-01T00:00:00.000Z"]));
+    });
+
+    it("the list mapper and the export mapper read a date to the same instants as the count", async () => {
+      for (const now of ["2027-07-11T23:30:00Z", "2027-02-24T19:12:00Z", "2027-03-28T23:30:00Z"]) {
+        const { service: summary, count } = service(now);
+        const result = await summary.getSummary();
+        if (!result.recordingStarted) throw new Error("recording not started");
+        for (const date of [result.weekStart, result.monthStart]) {
+          const list = mapAdminUserListQuery(
+            adminUserListQuerySchema.parse({ role: "client", createdFrom: date, createdTo: date }),
+          );
+          const exported = mapExportClientsFilters(
+            { createdFrom: date, createdTo: date },
+            { limit: 10, offset: 0 },
+          );
+          expect(exported.createdFrom).toEqual(list.createdFrom);
+          expect(exported.createdToExclusive).toEqual(list.createdToExclusive);
+          const counted = count.mock.calls.map(([f]) => f.createdFrom?.getTime());
+          expect(counted).toContain(list.createdFrom?.getTime());
+        }
+      }
     });
   });
 });

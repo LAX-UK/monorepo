@@ -1,7 +1,7 @@
 import {
   LONDON_TIME_ZONE,
   dayKey,
-  isoDateStart,
+  londonDayStart,
   startOfMonth,
   startOfWeek,
 } from "@auction/datetime";
@@ -58,18 +58,18 @@ export class LaxAuctionsSummaryQueryService {
 
     const weekStart = dayKey(startOfWeek(now, LONDON_TIME_ZONE), LONDON_TIME_ZONE);
     const monthStart = dayKey(startOfMonth(now, LONDON_TIME_ZONE), LONDON_TIME_ZONE);
-    // The same date strings the links carry, read the way the list reads them (isoDateStart).
+    // The same date strings the links carry, read the way the list reads them (londonDayStart: London midnight of that day).
     // The Clients list always sends role "client", so the counts do too: a joined-via account
     // later given a staff role is in neither the count nor the list a link opens.
     const joined = (from: string): AdminUserMatchFilter => ({
       role: "client",
       laxAuctions: "joined",
-      createdFrom: isoDateStart(from),
+      createdFrom: londonDayStart(from),
     });
     const existing = (from: string): AdminUserMatchFilter => ({
       role: "client",
       laxAuctions: "existing",
-      laxFirstFrom: isoDateStart(from),
+      laxFirstFrom: londonDayStart(from),
     });
 
     const [joinedWeek, joinedMonth, existingWeek, existingMonth] = await Promise.all([

@@ -1,4 +1,4 @@
-import { isoDateEndExclusive, isoDateStart } from "@auction/datetime";
+import { londonDayEndExclusive, londonDayStart } from "@auction/datetime";
 import type { ExportClientsFilters } from "@auction/validators";
 import type { AdminUserListFilter } from "./ports/admin-user.js";
 
@@ -27,12 +27,12 @@ export function mapExportClientsFilters(
   if (raw.deletionRequestedOnly) filter.deletionRequestedOnly = true;
   if (raw.hasMobile !== undefined) filter.hasMobile = raw.hasMobile;
 
-  if (raw.createdFrom) filter.createdFrom = isoDateStart(raw.createdFrom);
-  if (raw.createdTo) filter.createdToExclusive = isoDateEndExclusive(raw.createdTo);
-  if (raw.kycVerifiedFrom) filter.kycVerifiedFrom = isoDateStart(raw.kycVerifiedFrom);
-  if (raw.kycVerifiedTo) filter.kycVerifiedToExclusive = isoDateEndExclusive(raw.kycVerifiedTo);
+  if (raw.createdFrom) filter.createdFrom = londonDayStart(raw.createdFrom);
+  if (raw.createdTo) filter.createdToExclusive = londonDayEndExclusive(raw.createdTo);
+  if (raw.kycVerifiedFrom) filter.kycVerifiedFrom = londonDayStart(raw.kycVerifiedFrom);
+  if (raw.kycVerifiedTo) filter.kycVerifiedToExclusive = londonDayEndExclusive(raw.kycVerifiedTo);
   if (raw.laxAuctions) filter.laxAuctions = raw.laxAuctions;
-  if (raw.laxFirstFrom) filter.laxFirstFrom = isoDateStart(raw.laxFirstFrom);
-  if (raw.laxFirstTo) filter.laxFirstToExclusive = isoDateEndExclusive(raw.laxFirstTo);
+  if (raw.laxFirstFrom) filter.laxFirstFrom = londonDayStart(raw.laxFirstFrom);
+  if (raw.laxFirstTo) filter.laxFirstToExclusive = londonDayEndExclusive(raw.laxFirstTo);
   return filter;
 }

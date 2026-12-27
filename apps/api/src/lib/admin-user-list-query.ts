@@ -1,4 +1,4 @@
-import { isoDateEndExclusive, isoDateStart } from "@auction/datetime";
+import { londonDayEndExclusive, londonDayStart } from "@auction/datetime";
 import type { adminUserListQuerySchema } from "@auction/validators";
 import type { z } from "zod";
 
@@ -47,12 +47,12 @@ export function mapAdminUserListQuery(q: AdminUserListQuery): AdminUserListFilte
   const hasMobile = triStateToBool(q.hasMobile);
   if (hasMobile !== undefined) filter.hasMobile = hasMobile;
 
-  if (q.createdFrom) filter.createdFrom = isoDateStart(q.createdFrom);
-  if (q.createdTo) filter.createdToExclusive = isoDateEndExclusive(q.createdTo);
-  if (q.kycVerifiedFrom) filter.kycVerifiedFrom = isoDateStart(q.kycVerifiedFrom);
-  if (q.kycVerifiedTo) filter.kycVerifiedToExclusive = isoDateEndExclusive(q.kycVerifiedTo);
+  if (q.createdFrom) filter.createdFrom = londonDayStart(q.createdFrom);
+  if (q.createdTo) filter.createdToExclusive = londonDayEndExclusive(q.createdTo);
+  if (q.kycVerifiedFrom) filter.kycVerifiedFrom = londonDayStart(q.kycVerifiedFrom);
+  if (q.kycVerifiedTo) filter.kycVerifiedToExclusive = londonDayEndExclusive(q.kycVerifiedTo);
   if (q.laxAuctions) filter.laxAuctions = q.laxAuctions;
-  if (q.laxFirstFrom) filter.laxFirstFrom = isoDateStart(q.laxFirstFrom);
-  if (q.laxFirstTo) filter.laxFirstToExclusive = isoDateEndExclusive(q.laxFirstTo);
+  if (q.laxFirstFrom) filter.laxFirstFrom = londonDayStart(q.laxFirstFrom);
+  if (q.laxFirstTo) filter.laxFirstToExclusive = londonDayEndExclusive(q.laxFirstTo);
   return filter;
 }
