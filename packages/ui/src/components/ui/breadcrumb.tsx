@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * @deprecated There is no lax breadcrumb yet. In the staff tools use `StaffBreadcrumbs` from
+ * `@auction/staff-ui` (packages/staff-ui/src/shell/breadcrumbs.tsx), which collapses long trails on
+ * a phone. This composable trail stays for lax.art and lax shop, which pass their own link
+ * component, until a lax one replaces it; do not use it in new staff screens.
+ */
 import { Slot } from "@radix-ui/react-slot";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
 import * as React from "react";
