@@ -348,6 +348,18 @@ describe("LiveSaleBanner", () => {
     expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
+  it("shows the caller's own status line in place of the worded one", () => {
+    render(
+      <LiveSaleBanner
+        Link={PlainLink}
+        now={NOW}
+        sales={[sale({ status: <span>Counting 41s</span> })]}
+      />,
+    );
+    expect(screen.getByText("Counting 41s")).toBeInTheDocument();
+    expect(screen.queryByText(/First lot closes in/)).toBeNull();
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(
       <LiveSaleBanner

@@ -32,6 +32,11 @@ export type LiveSale = {
   hammer?: string;
   /** When lots start to close, already formatted: "18:00 GMT". Shown before the first lot closes. */
   closesFrom?: string;
+  /**
+   * The status line, when the caller keeps it up to date itself (a ticking countdown). Without
+   * it the banner words the status from `now`.
+   */
+  status?: React.ReactNode;
   /** The sale's own page: "View sale", in every variant. */
   href?: string;
   /** The sale's console: "Open console", shown only when the banner's `canOpenConsole` is set. */
@@ -308,7 +313,9 @@ export function LiveSaleBanner({
                   </Heading>
                 </div>
                 <p className="text-staff-xs text-staff-muted">{sale.department}</p>
-                <p className="text-staff-sm text-staff-fg">{liveSaleStatus(sale, now)}</p>
+                <p className="text-staff-sm text-staff-fg">
+                  {sale.status ?? liveSaleStatus(sale, now)}
+                </p>
               </div>
             </div>
             <p className="text-staff-sm tabular-nums text-staff-fg md:text-right">
