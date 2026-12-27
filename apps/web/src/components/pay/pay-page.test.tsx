@@ -74,10 +74,7 @@ describe("the Pay page, ready to pay", () => {
   it("links the Conditions instead of asking for a checkbox", () => {
     draw(ready());
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.getByRole("link", { name: "Conditions of Business" })).toHaveAttribute(
-      "href",
-      "/terms",
-    );
+    expect(screen.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
   });
 
   it("sends only the lots and the total that were shown, then goes to the payment page", async () => {

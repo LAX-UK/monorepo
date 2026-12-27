@@ -210,6 +210,10 @@
       "types": "./dist/legal/legal-document.d.ts",
       "default": "./dist/legal/legal-document.js"
     },
+    "./legal/legal-document-names": {
+      "types": "./dist/legal/legal-document-names.d.ts",
+      "default": "./dist/legal/legal-document-names.js"
+    },
     "./legal/legal-hub": {
       "types": "./dist/legal/legal-hub.d.ts",
       "default": "./dist/legal/legal-hub.js"

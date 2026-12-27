@@ -1,3 +1,4 @@
+import { BID_DOCUMENT_NAMES } from "@/lib/legal/bid-document-names";
 import { FOOTER_LEGAL } from "@auction/marketing-ui/footer-legal-column";
 
 export type PolicyRoute = {
@@ -25,22 +26,22 @@ export const policyRoutes: readonly PolicyRoute[] = [
   {
     href: "/terms",
     label: "Terms",
-    sidebarLabel: "Conditions of business",
-    footerLabel: "Conditions of business",
+    sidebarLabel: BID_DOCUMENT_NAMES.terms,
+    footerLabel: BID_DOCUMENT_NAMES.terms,
     legal: true,
   },
   {
     href: "/privacy",
     label: "Privacy",
-    sidebarLabel: "Privacy notice",
-    footerLabel: "Privacy notice",
+    sidebarLabel: BID_DOCUMENT_NAMES.privacy,
+    footerLabel: BID_DOCUMENT_NAMES.privacy,
     legal: true,
   },
   {
     href: "/cookies",
     label: "Cookies",
-    sidebarLabel: "Cookie policy",
-    footerLabel: "Cookie policy",
+    sidebarLabel: BID_DOCUMENT_NAMES.cookies,
+    footerLabel: BID_DOCUMENT_NAMES.cookies,
     legal: true,
   },
   {

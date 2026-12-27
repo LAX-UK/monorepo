@@ -1,8 +1,5 @@
 import { formatMoney } from "@/lib/format-currency";
-import {
-  BUYER_PREMIUM_CONDITIONS_HREF,
-  CONDITIONS_OF_BUSINESS_LABEL,
-} from "@/lib/lot/buyer-premium-copy";
+import { BUYER_PREMIUM_CONDITIONS_HREF, TERMS_LINK_LABEL } from "@/lib/lot/buyer-premium-copy";
 import { lotShowsBidAction } from "@/lib/lot/lot-bid-action";
 import { lotDetailsReserveLine } from "@/lib/lot/reserve-presentation";
 import { lotAuctionTypeLabel } from "@/lib/presenters/lot-auction-type-presentation";
@@ -92,7 +89,7 @@ export function LotDetailsInline({
           href={BUYER_PREMIUM_CONDITIONS_HREF}
           className="text-center text-base font-semibold leading-6 tracking-[0.8px] text-on-surface underline"
         >
-          {CONDITIONS_OF_BUSINESS_LABEL}
+          {TERMS_LINK_LABEL}
         </Link>
         <Link
           href="/faq"

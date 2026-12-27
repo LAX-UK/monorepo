@@ -2,6 +2,7 @@
 
 import { useReadOnlyView } from "@/components/layout/view-as-client/read-only-boundary";
 import { acceptConsignmentAgreementAction } from "@/lib/actions/consignment-agreement";
+import { BID_DOCUMENT_NAMES } from "@/lib/legal/bid-document-names";
 import type { ConditionsSection } from "@/lib/legal/conditions-of-business-part-c";
 import { consignmentAgreementViewModel } from "@/lib/seller/consignment-agreement-view";
 import { notify } from "@/lib/ui/notify";
@@ -175,7 +176,7 @@ export function ConsignmentAgreementPanel({
           <p className="font-body text-xs text-lax-muted">
             Part C of the{" "}
             <Link href="/terms#sellers" className="text-link underline underline-offset-4">
-              Conditions of Business
+              {BID_DOCUMENT_NAMES.terms}
             </Link>
             .
           </p>

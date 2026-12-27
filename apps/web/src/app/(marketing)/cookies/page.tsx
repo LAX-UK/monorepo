@@ -1,6 +1,7 @@
 import { LegalH2, LegalPage, LegalUL } from "@/components/marketing/legal-page";
 import { PolicyHubLayout } from "@/components/marketing/policy-hub-layout";
 import { SITE_NAME } from "@/lib/brand";
+import { BID_DOCUMENT_TITLES } from "@/lib/legal/bid-document-names";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { policyHubPageJsonLd } from "@/lib/seo/jsonld";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
@@ -8,7 +9,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = metadataForStatic({
-  title: "Cookie policy",
+  title: BID_DOCUMENT_TITLES.cookies,
   description: `How ${SITE_NAME} uses cookies, Google Tag Manager, Google Analytics, Meta and Google Ads with consent controls.`,
   path: "/cookies",
 });
@@ -27,13 +28,13 @@ export default function CookiesPage() {
       <script type="application/ld+json" suppressHydrationWarning>
         {policyHubPageJsonLd({
           path: "/cookies",
-          breadcrumbName: "Cookie policy",
-          pageName: "Cookie policy",
+          breadcrumbName: BID_DOCUMENT_TITLES.cookies,
+          pageName: BID_DOCUMENT_TITLES.cookies,
           description: `How ${SITE_NAME} uses cookies, Google Tag Manager, and Google Analytics with consent controls.`,
         })}
       </script>
       <LegalPage
-        title="Cookie policy"
+        title={BID_DOCUMENT_TITLES.cookies}
         toc={[...toc]}
         lastUpdated="22 December 2026"
         kicker={null}
