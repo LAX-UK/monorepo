@@ -1,4 +1,3 @@
-import { formatExactCount } from "@auction/ui/lax/count";
 import type { ZodErrorMap } from "zod";
 
 /**
@@ -11,7 +10,7 @@ import type { ZodErrorMap } from "zod";
  * reaches a person.
  */
 
-const formatLimit = (limit: number) => formatExactCount(limit);
+const formatLimit = (limit: number) => limit.toLocaleString("en-GB");
 
 export const errorCopy = {
   /** An empty required field: "Enter your first name". */

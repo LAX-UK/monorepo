@@ -376,6 +376,9 @@
     },
     "apps/web/src/lib/ui/overlay-tone-classes.ts": {
       "pxRadius": 1
+    },
+    "apps/web/src/lib/forms/error-copy.ts": {
+      "localFormat": 1
     }
   }
 }
