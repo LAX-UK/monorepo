@@ -1,11 +1,27 @@
 import { HOME_FORBIDDEN, HOME_UNAVAILABLE, homeReady } from "@/lib/admin/home/home-load";
 import type { HomeLiveStripData } from "@/lib/admin/home/home-sales-data";
+import { createClockSource, createClockStore, replaceDefaultClockStore } from "@auction/ui/clock";
 import { PlainLink } from "@auction/ui/lax/link";
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HOME_FIXTURE_NOW } from "./home-metrics-fixtures";
 import { homeSalesFixture } from "./home-summary-fixtures";
 import { LiveStrip, LiveStripSkeleton, toLiveSale } from "./live-strip";
+
+// The strip counts from the shared clock, so the tests hold it at the fixture's time.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  vi.setSystemTime(HOME_FIXTURE_NOW);
+  replaceDefaultClockStore(
+    createClockStore({
+      source: createClockSource({ wallNow: () => Date.now(), monotonicNow: () => Date.now() }),
+    }),
+  );
+});
+afterEach(() => {
+  replaceDefaultClockStore(null);
+  vi.useRealTimers();
+});
 
 const operator = homeSalesFixture({ live: "both", operator: true });
 const finance = homeSalesFixture({ live: "both", money: true, operator: true });

@@ -32,6 +32,11 @@ export type LiveSale = {
   hammer?: string;
   /** When lots start to close, already formatted: "18:00 GMT". Shown before the first lot closes. */
   closesFrom?: string;
+  /**
+   * The status line, when the caller keeps it up to date itself (a ticking countdown). Without
+   * it the banner words the status from `now`.
+   */
+  status?: React.ReactNode;
   /** The sale's own page: "View sale", in every variant. */
   href?: string;
   /** The sale's console: "Open console", shown only when the banner's `canOpenConsole` is set. */
@@ -62,13 +67,17 @@ export function formatLiveCountdown(ms: number): string | null {
 
 const HOUR_MS = 3_600_000;
 
+/** "Lot 17 of 180 · closing now": the status of a sale whose lots are closing. */
+export function liveLotStatus(lot: { number: number; of: number }): string {
+  return `Lot ${formatCount(lot.number)} of ${formatCount(lot.of)} · closing now`;
+}
+
 /**
  * Where a sale is, in words: "First lot closes in 3h 28m · 18:00 GMT" before the first lot (and
  * "First lot closes in 42m 18s", with no time, in the final hour), then "Lot 17 of 180 · closing now".
  */
 export function liveSaleStatus(sale: LiveSale, now: Date): string {
-  if (sale.lot)
-    return `Lot ${formatCount(sale.lot.number)} of ${formatCount(sale.lot.of)} · closing now`;
+  if (sale.lot) return liveLotStatus(sale.lot);
   if (sale.firstLotClosesAt) {
     const msLeft = Date.parse(sale.firstLotClosesAt) - now.getTime();
     const left = formatLiveCountdown(msLeft);
@@ -308,7 +317,9 @@ export function LiveSaleBanner({
                   </Heading>
                 </div>
                 <p className="text-staff-xs text-staff-muted">{sale.department}</p>
-                <p className="text-staff-sm text-staff-fg">{liveSaleStatus(sale, now)}</p>
+                <p className="text-staff-sm text-staff-fg">
+                  {sale.status ?? liveSaleStatus(sale, now)}
+                </p>
               </div>
             </div>
             <p className="text-staff-sm tabular-nums text-staff-fg md:text-right">
