@@ -27,6 +27,12 @@
 @import "./form-errors.css";
 @import "./display-scheme.css";
 
+/* The page's <main> takes focus from the skip link (tabindex="-1"): focus lands there without a
+   ring round the whole page. */
+main[tabindex="-1"]:focus {
+  outline: none;
+}
+
 @theme {
   /* Breakpoints: the same widths as Tailwind's own sm, md, lg and xl, pinned so every LAX product
      reads one scale. They must stay literals: a media query cannot read a custom property. The

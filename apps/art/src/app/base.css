@@ -243,21 +243,6 @@ body {
   border: 0;
 }
 
-.art-skip-link {
-  position: absolute;
-  left: -9999px;
-  top: 0;
-  z-index: 100;
-  padding: 0.5rem 1rem;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.art-skip-link:focus {
-  left: 1rem;
-  top: 1rem;
-}
-
 html {
   color-scheme: light;
 }

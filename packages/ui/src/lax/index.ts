@@ -30,6 +30,7 @@ export {
   tooltipClass,
 } from "./styles.js";
 export { Kbd, ShortcutKeys } from "./kbd.js";
+export { MAIN_ID, SkipLink } from "./skip-link.js";
 export { shortcutKeyCaps } from "./shortcut-key-caps.js";
 export { KeyboardShortcutsDialog } from "./shortcuts-dialog.js";
 export type {

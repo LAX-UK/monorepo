@@ -2,6 +2,7 @@ import { ActivateAccountButton } from "@/components/auth/activate-account-button
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { buildBidIssuerHostedUrl } from "@/lib/bff/redirect-to-hosted-auth.server";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -22,7 +23,7 @@ export default async function ActivateAccountPage({
   }
 
   return (
-    <main id="main-content">
+    <main id={MAIN_ID} tabIndex={-1}>
       <AuthLayout
         chrome="task"
         title="Continue to sign in"

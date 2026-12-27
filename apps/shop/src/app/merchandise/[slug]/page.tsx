@@ -1,6 +1,7 @@
 import { MerchandiseVariantPicker } from "@/components/merchandise/merchandise-variant-picker.client";
 import { fetchPublicMerchandiseProduct } from "@/lib/shop-api.server";
 import { isShopMerchandiseEnabled } from "@/lib/shop-runtime-flags";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ export default async function ShopMerchandiseProductPage({ params }: Props) {
   }
 
   return (
-    <main id="main-content">
+    <main id={MAIN_ID} tabIndex={-1}>
       <h1>{product.title}</h1>
       {product.description ? <p>{product.description}</p> : null}
       <MerchandiseVariantPicker product={product} />
