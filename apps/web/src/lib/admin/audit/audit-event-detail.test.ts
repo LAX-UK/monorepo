@@ -56,6 +56,19 @@ describe("buildAuditEventDetail", () => {
     expect(byLabel["Nested · Note"]).toBe("x");
   });
 
+  it.each([
+    [2500, "GBP", "£25.00"],
+    [123456789, "GBP", "£1,234,567.89"],
+    [2500, "eur", "€25.00"],
+    [-2000, "GBP", "-£20.00"],
+    [2500, undefined, "£25.00"],
+    [2500, "pounds", "£25.00"],
+    [2500, "ZZZ", "ZZZ\u00a025.00"],
+  ])("formats %s %s as %s", (amountCents, currency, expected) => {
+    const result = detail({ amountCents, currency });
+    expect(result.facts.find((f) => f.label === "Amount")?.value.text).toBe(expected);
+  });
+
   it("marks redacted values as hidden instead of printing the placeholder", () => {
     const result = detail({ note: "[REDACTED]", reason: "ok" });
     expect(result.facts.find((f) => f.label === "Note")?.value).toEqual({
