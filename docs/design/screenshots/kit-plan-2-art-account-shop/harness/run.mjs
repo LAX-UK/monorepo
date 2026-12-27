@@ -45,7 +45,9 @@ async function bundle(app) {
         setup(b) {
           b.onResolve({ filter: /^server-only$/ }, () => ({ path: "server-only", namespace: "e" }));
           b.onLoad({ filter: /.*/, namespace: "e" }, () => ({ contents: "" }));
-          b.onResolve({ filter: /^next\/(link|image|navigation)$/ }, (a) => ({ path: map[a.path] }));
+          b.onResolve({ filter: /^next\/(link|image|navigation)$/ }, (a) => ({
+            path: map[a.path],
+          }));
         },
       },
     ],
@@ -61,9 +63,12 @@ async function styles(app) {
   let css = "";
   for (const file of files) {
     css += (
-      await postcss([tailwind({ base: join(src, "apps", app) })]).process(readFileSync(file, "utf8"), {
-        from: file,
-      })
+      await postcss([tailwind({ base: join(src, "apps", app) })]).process(
+        readFileSync(file, "utf8"),
+        {
+          from: file,
+        },
+      )
     ).css;
   }
   return css;
@@ -82,12 +87,18 @@ for (const app of ["art", "shop"]) {
       `<!doctype html><html lang="en" class="${theme === "dark" ? "dark" : ""}" data-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body><div id="root"></div><script>${js.replaceAll("</script>", "<\\/script>")}</script></body></html>`,
     );
     for (const width of [1440, 375]) {
-      const ctx = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: theme });
+      const ctx = await browser.newContext({
+        viewport: { width, height: 800 },
+        colorScheme: theme,
+      });
       const tab = await ctx.newPage();
       tab.on("pageerror", (e) => console.log(app, "pageerror", e.message));
       await tab.goto(pathToFileURL(join(work, `${app}.html`)).href);
       await tab.waitForTimeout(800);
-      await tab.screenshot({ path: join(out, `${app}-${mode}-${width}-${theme}.png`), fullPage: app === "art" });
+      await tab.screenshot({
+        path: join(out, `${app}-${mode}-${width}-${theme}.png`),
+        fullPage: app === "art",
+      });
       await ctx.close();
     }
   }
