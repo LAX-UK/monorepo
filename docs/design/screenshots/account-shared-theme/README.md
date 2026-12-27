@@ -1,0 +1,1 @@
+lax account header theme toggle (sample signed-in person): before (origin/main) and after, 1440 and 375, light and dark. Files are `<before|after>-<width>-<scheme>-<header|phone-menu-open>.png`. Below lg the toggle sits in the phone menu.

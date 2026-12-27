@@ -13,6 +13,7 @@ import {
   MarketingBottomBarSpace,
   MarketingFooter,
 } from "@auction/marketing-ui";
+import { MarketingThemeToggle } from "@auction/marketing-ui/theme/marketing-theme-toggle";
 import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import type { ReactNode } from "react";
 import { AccountBottomTabBar } from "./account-bottom-tab-bar.client";
@@ -20,7 +21,6 @@ import { AccountHeaderEntry } from "./account-header-entry.client";
 import { AccountHomeLink } from "./account-home-link";
 import { AccountNav } from "./account-nav.client";
 import { AccountPhoneMenu } from "./account-phone-menu.client";
-import { AccountThemeToggle } from "./account-theme-toggle.client";
 import type { AccountViewer } from "./account-viewer";
 import { BackToProductLink } from "./back-to-product-link";
 import {
@@ -75,7 +75,7 @@ export function AccountFrame({
             <div className="ml-auto flex items-center gap-1 sm:gap-2">
               {/* With a menu, the toggle moves into the phone menu below lg, as in the other headers. */}
               <div className={showMenu ? "hidden lg:block" : undefined}>
-                <AccountThemeToggle />
+                <MarketingThemeToggle />
               </div>
               <AccountHeaderEntry viewer={viewer} />
               {showMenu ? <AccountPhoneMenu items={nav} products={products} /> : null}
