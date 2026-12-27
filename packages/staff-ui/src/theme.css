@@ -432,7 +432,7 @@
 }
 
 [data-staff-returned] {
-  animation: staff-row-returned var(--lax-motion-highlight) ease-out;
+  animation: staff-row-returned var(--lax-motion-highlight) var(--lax-ease-out);
 }
 
 /* The sidebar's collapse (staff-shell.tsx). Its width switches at once and never animates (TCM-22:
