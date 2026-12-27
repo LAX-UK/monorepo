@@ -5,39 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 import { AccountFrame } from "./account-frame";
 import { PAGE_WIDTH } from "./page-layout";
 
-// Radix's popover and dialog run positioning and focus-trap loops that stall the test runner when
-// they mount. These stand-ins render the content as if open, so the tests read what each one holds.
-vi.mock("@auction/ui/components/popover", () => ({
-  Popover: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  PopoverTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
-  PopoverContent: ({ children }: { children: ReactNode }) => (
-    <div data-testid="avatar-menu">{children}</div>
-  ),
-}));
-vi.mock("@auction/ui/lax/drawer", () => ({
-  Drawer: ({
-    trigger,
-    header,
-    children,
-    footer,
-  }: {
-    trigger: ReactNode;
-    header: ReactNode;
-    children: ReactNode;
-    footer: ReactNode;
-  }) => (
-    <div>
-      {trigger}
-      <div data-testid="menu-sheet">
-        {header}
-        {children}
-        {footer}
-      </div>
-    </div>
-  ),
-  DrawerTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
-  DrawerDescription: ({ children }: { children: ReactNode }) => <p>{children}</p>,
-}));
 vi.mock("next/navigation", () => ({ usePathname: () => "/account/portfolio/money" }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: { href: string; children: ReactNode }) => (
@@ -64,7 +31,6 @@ const viewer = {
   displayName: "Ada Lovelace",
   name: "Ada Lovelace",
   email: "ada@example.com",
-  initials: "AL",
 };
 
 function render(signedIn: boolean) {
@@ -91,13 +57,21 @@ describe("AccountFrame signed in", () => {
     expect(html).toMatch(/aria-current="true"[^>]*>lax account</);
   });
 
-  it("wears the Account Centre lockup, a theme toggle and the avatar menu", () => {
-    expect(html).toContain('aria-label="LAX Account"');
+  it("wears the lockup as a named, focusable link, a theme toggle and the account menu", () => {
+    const home = html.match(/<a[^>]*aria-label="lax account home"[^>]*>/)?.[0] ?? "";
+    expect(home).toContain('href="/"');
+    expect(home).toContain("focus-visible:");
     expect(html).toContain("Switch to dark theme");
-    expect(html).toContain('aria-label="Account menu for Ada Lovelace"');
-    expect(html).toContain("ada@example.com");
-    expect(html).toContain('action="/api/auth/logout"');
-    expect(html).toContain("Sign out");
+    expect(html).toContain('aria-label="Account menu, Ada Lovelace"');
+    expect(html).not.toContain("Account menu for");
+  });
+
+  it("draws the compact lockup below lg and the full one from lg", () => {
+    const header = html.slice(0, html.indexOf("<main"));
+    expect(header).toMatch(/class="[^"]*lg:hidden[^"]*"/);
+    expect(header.match(/<svg/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(header).toContain("h-8 w-auto text-logo-ink lg:hidden");
+    expect(header).toContain("hidden h-10 w-auto text-logo-ink lg:block");
   });
 
   it("draws one phone tab bar: Home, Portfolio, Money and More, hidden from 768px", () => {
@@ -121,26 +95,24 @@ describe("AccountFrame signed in", () => {
     ]) {
       expect(html).toContain(label);
     }
-    // The path is the Money page, so Money alone is current (in the rail, the sheet and the
-    // phone tab bar).
-    expect(html.split('href="/account/portfolio/money" aria-current="page"')).toHaveLength(4);
+    // The path is the Money page, so Money alone is current (in the rail and the phone tab bar).
+    expect(html.split('href="/account/portfolio/money" aria-current="page"')).toHaveLength(3);
     expect(html).not.toContain('href="/account/portfolio" aria-current');
   });
 
-  it("groups the menu under Your collection and Your account, as plain labels, in the rail and the sheet", () => {
+  it("groups the menu under Your collection and Your account, as plain labels, in the rail", () => {
     for (const label of ["Your collection", "Your account"]) {
-      expect(html.split(`>${label}</p>`)).toHaveLength(3);
+      expect(html.split(`>${label}</p>`)).toHaveLength(2);
       expect(html).not.toMatch(new RegExp(`<a[^>]*>[^<]*${label}`));
     }
     expect(html.indexOf("Your collection")).toBeLessThan(html.indexOf("Your account"));
   });
 
-  it("offers the same menu in a sheet opened from the header, with the other products", () => {
-    expect(html).toContain('aria-label="Open menu"');
-    const sheet = html.slice(html.indexOf('data-testid="menu-sheet"'));
-    expect(sheet).toContain("Personal details");
-    expect(sheet).toContain("lax bid");
-    expect(sheet).toContain("Sign out");
+  it("offers the phone menu from a header button that closes at lg", () => {
+    const button = html.match(/<button[^>]*aria-label="Open menu"[^>]*>/)?.[0] ?? "";
+    expect(button).toContain("lg:hidden");
+    expect(button).toContain('aria-haspopup="dialog"');
+    expect(button).toContain('aria-expanded="false"');
   });
 
   it("wears the shared footer: the lockup, the other products, help, legal and who provides it", () => {
@@ -168,18 +140,13 @@ describe("AccountFrame signed in", () => {
 describe("AccountFrame signed out", () => {
   const html = render(false);
 
-  it("has no menu, avatar or sheet, and offers Sign in", () => {
+  it("has no menu or phone menu button, and keeps the theme toggle on every screen size", () => {
     expect(html).not.toContain('<nav aria-label="Account"');
-    expect(html).not.toContain("Account menu for");
     expect(html).not.toContain('aria-label="Open menu"');
-    expect(html).toContain("Sign in");
-  });
-
-  it("draws Sign in as the kit's primary button link", () => {
-    const link =
-      html.match(/<a[^>]*href="\/api\/auth\/login\?returnTo=\/account"[^>]*>/)?.[0] ?? "";
-    expect(link).toContain("bg-lax-ink");
-    expect(link).toContain("rounded-lax-control");
+    expect(html).toContain('aria-label="Account menu"');
+    expect(html).not.toContain("Account menu,");
+    expect(html).toContain("Switch to dark theme");
+    expect(html).not.toContain('class="hidden lg:block"');
   });
 });
 

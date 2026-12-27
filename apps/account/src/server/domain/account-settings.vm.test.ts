@@ -6,7 +6,6 @@ const groupsFor = (links: Parameters<typeof buildPrivacyGroups>[0], subtitle?: s
   buildPrivacyGroups(links, "lax bid, lax shop and lax art", subtitle);
 import {
   ACCOUNT_ROUTES,
-  accountInitials,
   buildHelpGroups,
   buildLaunchGroups,
   buildTwoStepRow,
@@ -79,18 +78,6 @@ describe("buildLaunchGroups", () => {
       subtitle: "Staff access",
       href: "https://lax.bid/admin",
     });
-  });
-});
-
-describe("accountInitials", () => {
-  it("uses the first and last name initials", () => {
-    expect(accountInitials({ name: "shima ali mohamed", email: null })).toBe("SM");
-    expect(accountInitials({ name: "Cher", email: null })).toBe("C");
-  });
-
-  it("falls back to the email, then to nothing", () => {
-    expect(accountInitials({ name: null, email: "ada@example.com" })).toBe("A");
-    expect(accountInitials({ name: null, email: null })).toBeNull();
   });
 });
 
