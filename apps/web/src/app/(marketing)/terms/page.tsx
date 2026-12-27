@@ -9,6 +9,7 @@ import {
   SITE_UK_VAT_RATE,
   legalEntityFor,
 } from "@/lib/brand";
+import { BID_DOCUMENT_TITLES } from "@/lib/legal/bid-document-names";
 import {
   CONDITIONS_OF_BUSINESS_PART_C,
   type ConditionsSection as TermsSection,
@@ -22,7 +23,7 @@ import type { Metadata } from "next";
 const OPERATOR = legalEntityFor("bid");
 
 export const metadata: Metadata = metadataForStatic({
-  title: "Conditions of business",
+  title: BID_DOCUMENT_TITLES.terms,
   description: `Conditions of Business governing auctions, private sales, bidding, and consignments on ${SITE_SEO_NAME}.`,
   path: "/terms",
 });
@@ -360,13 +361,13 @@ export default function TermsPage() {
       <script type="application/ld+json" suppressHydrationWarning>
         {policyHubPageJsonLd({
           path: "/terms",
-          breadcrumbName: "Conditions of business",
-          pageName: "Conditions of business",
+          breadcrumbName: BID_DOCUMENT_TITLES.terms,
+          pageName: BID_DOCUMENT_TITLES.terms,
           description: `Conditions of Business governing auctions, private sales, bidding, and consignments on ${SITE_SEO_NAME}.`,
         })}
       </script>
       <LegalPage
-        title="Conditions of business"
+        title={BID_DOCUMENT_TITLES.terms}
         toc={[...toc]}
         lastUpdated={formatLegalDocumentDate(
           LEGAL_DOCUMENT_SETS["london-auction-xchange"].terms.effectiveOn,

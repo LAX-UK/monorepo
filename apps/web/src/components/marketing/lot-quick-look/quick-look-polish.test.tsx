@@ -448,7 +448,7 @@ describe("back label", () => {
 });
 
 describe("header row and premium line", () => {
-  it("puts the eyebrow, Back and View lot on one row, and words the conditions link in sentence case", () => {
+  it("puts the eyebrow, Back and View lot on one row, and words the terms link as the shared name", () => {
     const onClose = vi.fn();
     render(
       <QuickLookMetaPanel
@@ -474,12 +474,9 @@ describe("header row and premium line", () => {
     expect(row?.contains(screen.getByRole("link", { name: "View lot" }))).toBe(true);
     fireEvent.click(back);
     expect(onClose).toHaveBeenCalled();
-    expect(screen.getByRole("link", { name: "Conditions of business" })).toHaveAttribute(
-      "href",
-      "/terms",
-    );
+    expect(screen.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
     const premium = screen.getByText(/Buyer's premium: 25% on the hammer\./);
-    expect(within(premium).getByText("Conditions of business")).toBeInTheDocument();
+    expect(within(premium).getByText("Terms")).toBeInTheDocument();
     expect(within(premium).queryByText("Conditions of Sale")).toBeNull();
   });
 });
