@@ -1,4 +1,4 @@
-import { slugifyRecordKey } from "@auction/types";
+import { formatMoneyAmount, slugifyRecordKey } from "@auction/types";
 import type { CatalogLot } from "./catalog-lot.js";
 import { API_BASE, WEB_ORIGIN } from "./config.js";
 
@@ -40,12 +40,10 @@ export function lotHref(lot: Pick<ApiLot, "id" | "title">): string {
 export function formatGbp(amount: string, opts?: { decimals?: number }): string {
   const value = Number(amount);
   if (!Number.isFinite(value)) return amount;
-  return new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
+  return formatMoneyAmount(value, {
     minimumFractionDigits: opts?.decimals ?? 0,
     maximumFractionDigits: opts?.decimals ?? 0,
-  }).format(value);
+  });
 }
 
 function formatEstimate(lot: ApiLot): string {

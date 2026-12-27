@@ -1,3 +1,4 @@
+import { formatMoneyPence } from "@auction/types";
 import { maskEmail, maskName, maskPhone, scrubText } from "./scrub.js";
 
 /** One line of the masked payload as staff see it. */
@@ -66,11 +67,9 @@ export function payloadLabel(key: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-const POUNDS = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
-
 /** Amounts are carried in pence; the platform sells in pounds. */
 const isPence = (key: string) => /pence$/i.test(key.split(".").pop() ?? key);
-const formatPounds = (pence: number) => POUNDS.format(pence / 100);
+const formatPounds = (pence: number) => formatMoneyPence(pence);
 
 function shortText(value: string): string {
   const clean = scrubText(value);

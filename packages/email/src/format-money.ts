@@ -1,3 +1,5 @@
+import { formatMoneyAmount, formatMoneyPence } from "@auction/types";
+
 /** Platform settlement currency; matches the API's payment currency. */
 export const EMAIL_DEFAULT_CURRENCY = "GBP";
 
@@ -16,10 +18,9 @@ export function formatMoneyMajor(
   const value = Number.parseFloat(amount);
   if (!Number.isFinite(value)) return null;
   const code = currency?.trim().toUpperCase();
-  return new Intl.NumberFormat("en-GB", {
-    style: "currency",
+  return formatMoneyAmount(value, {
     currency: code && ISO_CURRENCY.test(code) ? code : EMAIL_DEFAULT_CURRENCY,
-  }).format(value);
+  });
 }
 
 /**
@@ -36,15 +37,12 @@ export function formatMoneyMajorWhole(
   if (!Number.isFinite(value)) return null;
   if (!Number.isInteger(value)) return formatMoneyMajor(amount, currency);
   const code = currency?.trim().toUpperCase();
-  return new Intl.NumberFormat("en-GB", {
-    style: "currency",
+  return formatMoneyAmount(value, {
     currency: code && ISO_CURRENCY.test(code) ? code : EMAIL_DEFAULT_CURRENCY,
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(value);
+  });
 }
-
-const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
 
 /**
  * Formats integer pence for display in an email, to the penny with thousands separators:
@@ -52,5 +50,5 @@ const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" 
  * cancellation never reads "£1250.00".
  */
 export function formatGbpPence(pence: number): string {
-  return GBP.format(pence / 100);
+  return formatMoneyPence(pence);
 }

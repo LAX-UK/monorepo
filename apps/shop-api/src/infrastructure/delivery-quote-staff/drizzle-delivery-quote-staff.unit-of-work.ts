@@ -1,6 +1,7 @@
 import { formatDate } from "@auction/datetime";
 import type { Database } from "@auction/db";
 import { isGuestOrderSubject } from "@auction/shop-domain";
+import { formatMoneyPence } from "@auction/types";
 import { countryNameOf } from "../../application/country-name.js";
 import type {
   DeliveryQuoteOrderReleaser,
@@ -18,8 +19,7 @@ import {
 } from "../guest-checkout/guest-order-link-token.js";
 import { createDrizzleDeliveryQuoteStaffStore } from "./drizzle-delivery-quote-staff.store.js";
 
-const pounds = (pence: number) =>
-  new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
+const pounds = (pence: number) => formatMoneyPence(pence);
 
 /**
  * The buyer's emails for a quote: the price and how to pay, or why the gallery cannot deliver.

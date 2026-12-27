@@ -2,6 +2,7 @@ import { clientLabel, formatDocumentFileName } from "@auction/artwork-register-c
 import type { LegalEntity } from "@auction/branding";
 import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import { formatDate } from "@auction/datetime";
+import { formatMoneyPence } from "@auction/types";
 import PDFDocument from "pdfkit";
 import { orderRecordVat } from "./order-vat.js";
 import type { OrderRecord } from "./ports/commerce.ports.js";
@@ -37,8 +38,7 @@ export type OrderInvoiceModel = {
   notes: string[];
 };
 
-const money = (pence: number) =>
-  new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
+const money = (pence: number) => formatMoneyPence(pence);
 
 const day = (date: Date) => formatDate(date, "Europe/London", { month: "short", engineSept: true });
 

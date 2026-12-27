@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { Database } from "@auction/db";
 import { emailOutbox } from "@auction/db/schema";
+import { formatMoneyPence } from "@auction/types";
 import type { EnquirySender } from "../application/enquiry-sender.js";
 import type {
   ShopNotificationPublisher,
@@ -47,7 +48,7 @@ async function enquirySenderVars(db: Database, sender: EnquirySender) {
 }
 
 function formatPence(pence: number): string {
-  return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
+  return formatMoneyPence(pence);
 }
 
 type ReceiptLine = { artworkTitle: string; editionDetail: string | null; unitPricePence: number };
