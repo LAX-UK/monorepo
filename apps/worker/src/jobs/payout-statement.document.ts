@@ -9,6 +9,7 @@ import {
   payoutLineNoteVisible,
   ratePercentLabel,
 } from "@auction/domain";
+import { formatMoneyPence } from "@auction/types";
 import type {
   PayoutStatementLineRow,
   PayoutStatementPayoutRow,
@@ -49,9 +50,7 @@ export function soldPhrase(line: Pick<PayoutStatementLineRow, "soldAfterAuction"
 }
 
 function money(pence: number, currency: string): string {
-  const formatted = new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(
-    Math.abs(pence) / 100,
-  );
+  const formatted = formatMoneyPence(Math.abs(pence), { currency });
   return pence < 0 ? `${MINUS}${formatted}` : formatted;
 }
 

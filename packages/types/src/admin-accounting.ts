@@ -1,3 +1,4 @@
+import { formatMoneyPence } from "./money-display.js";
 /**
  * Finance › Accounting: the documents LAX sends to the books (Zoho Books), as staff see them. This
  * is the contract between the API and the Bid admin screen. The tabs follow the accounting
@@ -490,8 +491,6 @@ export function accountingProblemText(reason: string): string {
 /** What a person is told about a document whose totals Books worked out differently. */
 const TOTALS_MUST_MATCH = "The totals must match before it can be issued.";
 
-const POUNDS = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
-
 /**
  * A totals difference, with Books' own figure: "Books worked out £1,500.01. The totals must match
  * before it can be issued." `booksPence` is Books' figure for the field that differs (ours plus
@@ -501,7 +500,7 @@ export function accountingTotalsMismatchText(
   field: "netPence" | "vatPence" | "grossPence",
   booksPence: number,
 ): string {
-  const amount = POUNDS.format(booksPence / 100);
+  const amount = formatMoneyPence(booksPence);
   const figure =
     field === "grossPence" ? amount : `${amount} ${field === "netPence" ? "net" : "VAT"}`;
   return `Books worked out ${figure}. ${TOTALS_MUST_MATCH}`;

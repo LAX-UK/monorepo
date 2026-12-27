@@ -29,7 +29,11 @@ import {
   storedDueAt,
   unappliedMoneyWorkItemWording,
 } from "@auction/domain";
-import { INVOICE_PAYMENT_DUE_DAYS, type UnsoldLotChoiceKind } from "@auction/types";
+import {
+  INVOICE_PAYMENT_DUE_DAYS,
+  type UnsoldLotChoiceKind,
+  formatMoneyAmount,
+} from "@auction/types";
 import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type {
@@ -47,12 +51,10 @@ import { DrizzleUnappliedMoneyReader } from "./drizzle-unapplied-money.reader.js
 import { soldLotMissingPaymentCondition } from "./lot/lot-lifecycle-queries.js";
 import { lotWorkItemTitle, sentenceCase } from "./work-item-labels.js";
 
-const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
-
 /** A payment amount stored as a decimal string, shown as pounds ("83750.00" -> "£83,750.00"). */
 export function formatWorkItemAmount(amount: string | number): string {
   const n = typeof amount === "number" ? amount : Number.parseFloat(amount);
-  return Number.isFinite(n) ? GBP.format(n) : String(amount);
+  return Number.isFinite(n) ? formatMoneyAmount(n) : String(amount);
 }
 
 const REVIEW_TASK_KINDS = [

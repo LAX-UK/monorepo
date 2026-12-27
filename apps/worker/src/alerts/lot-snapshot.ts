@@ -1,16 +1,15 @@
 import type { MatchSnapshot } from "@auction/alerts";
 import type { ArtistAlertCriteria } from "@auction/domain";
 import type { AlertableLot } from "@auction/persistence/interfaces";
-import { artistPath, lotPath } from "@auction/types";
+import { artistPath, formatMoneyAmount, lotPath } from "@auction/types";
 
 function money(amount: string, currency = "GBP"): string {
   const value = Number(amount);
   if (!Number.isFinite(value)) return amount;
-  return new Intl.NumberFormat("en-GB", {
-    style: "currency",
+  return formatMoneyAmount(value, {
     currency,
     maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
-  }).format(value);
+  });
 }
 
 /** "Estimate £2,000 to £3,000", or the start price when the lot has no estimate. */
