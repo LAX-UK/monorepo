@@ -8,11 +8,11 @@ import {
   MarketingMenuIcon,
   MarketingPhoneMenu,
 } from "@auction/marketing-ui";
+import { MarketingThemeToggle } from "@auction/marketing-ui/theme/marketing-theme-toggle";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AccountHomeLink } from "./account-home-link";
 import { OPEN_ACCOUNT_MENU_EVENT } from "./account-menu-events";
-import { AccountThemeToggle } from "./account-theme-toggle.client";
 
 /**
  * The phone menu, the kit's one drawer: the lax top bar row, the destinations, Help (as in the other phone menus) and
@@ -93,7 +93,7 @@ export function AccountPhoneMenu({
         themeSlot={
           <>
             <span className="font-label text-sm font-semibold text-on-surface-variant">Theme</span>
-            <AccountThemeToggle />
+            <MarketingThemeToggle />
           </>
         }
       />
