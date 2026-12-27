@@ -67,13 +67,17 @@ export function formatLiveCountdown(ms: number): string | null {
 
 const HOUR_MS = 3_600_000;
 
+/** "Lot 17 of 180 · closing now": the status of a sale whose lots are closing. */
+export function liveLotStatus(lot: { number: number; of: number }): string {
+  return `Lot ${formatCount(lot.number)} of ${formatCount(lot.of)} · closing now`;
+}
+
 /**
  * Where a sale is, in words: "First lot closes in 3h 28m · 18:00 GMT" before the first lot (and
  * "First lot closes in 42m 18s", with no time, in the final hour), then "Lot 17 of 180 · closing now".
  */
 export function liveSaleStatus(sale: LiveSale, now: Date): string {
-  if (sale.lot)
-    return `Lot ${formatCount(sale.lot.number)} of ${formatCount(sale.lot.of)} · closing now`;
+  if (sale.lot) return liveLotStatus(sale.lot);
   if (sale.firstLotClosesAt) {
     const msLeft = Date.parse(sale.firstLotClosesAt) - now.getTime();
     const left = formatLiveCountdown(msLeft);

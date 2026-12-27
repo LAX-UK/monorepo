@@ -1,5 +1,5 @@
 import { countdownDisplay, formatCountdownUnits } from "@auction/domain";
-import { formatCount } from "@auction/ui/lax/helpers";
+import { liveLotStatus } from "@auction/staff-ui";
 
 const HOUR_MS = 3_600_000;
 
@@ -32,8 +32,7 @@ export type LiveStatus = {
  */
 export function liveStatus(input: LiveStatusInput, nowMs: number): LiveStatus {
   if (input.lot) {
-    const text = `Lot ${formatCount(input.lot.number)} of ${formatCount(input.lot.of)} · closing now`;
-    return { text, announce: true };
+    return { text: liveLotStatus(input.lot), announce: true };
   }
   if (!input.firstLotClosesAt) return { text: "Live now", announce: false };
   const msLeft = Date.parse(input.firstLotClosesAt) - nowMs;

@@ -179,6 +179,7 @@ export {
   busiestFirst,
   formatLiveCountdown,
   liveSaleFigures,
+  liveLotStatus,
   liveSaleStatus,
 } from "./display/live-sale-banner.js";
 export { HomePieceError } from "./display/home-piece-states.js";
