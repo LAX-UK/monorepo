@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { searchChipLabel } from "../data/search-chip.js";
 import type { DataColumn } from "../data/types.js";
 
-vi.mock("@auction/ui/components/dropdown-menu", () =>
+vi.mock("@auction/ui/lax/menu-primitives", () =>
   import("../test/radix-stubs.js").then((m) => m.dropdownMenu),
 );
-vi.mock("@auction/ui/components/tooltip", () =>
+vi.mock("@auction/ui/lax/tooltip-primitives", () =>
   import("../test/radix-stubs.js").then((m) => m.tooltip),
 );
 vi.mock("@auction/ui/components/sheet", () =>

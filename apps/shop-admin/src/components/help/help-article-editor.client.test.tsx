@@ -22,7 +22,7 @@ vi.mock("next/navigation", () => ({
 }));
 const toast = Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn() });
 vi.mock("sonner", () => ({ toast, Toaster: () => null }));
-vi.mock("@auction/ui/components/dropdown-menu", async () =>
+vi.mock("@auction/ui/lax/menu-primitives", async () =>
   (await import("@/test/radix-stubs")).dropdownMenuStub(),
 );
 

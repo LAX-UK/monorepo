@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@auction/ui/components/dropdown-menu", async () =>
+vi.mock("@auction/ui/lax/menu-primitives", async () =>
   import("../test/radix-stubs.js").then((m) => m.dropdownMenu),
 );
 

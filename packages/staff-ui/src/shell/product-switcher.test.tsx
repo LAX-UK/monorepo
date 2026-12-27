@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 // Radix menus position and trap focus in jsdom. These stand-ins render the trigger and the open
 // list so the switcher's own decision, which tools to list, is what is tested.
-vi.mock("@auction/ui/components/dropdown-menu", () => {
+vi.mock("@auction/ui/lax/menu-primitives", () => {
   const Pass = ({ children }: { children?: React.ReactNode }) => <>{children}</>;
   return {
     DropdownMenu: Pass,
@@ -27,7 +27,7 @@ vi.mock("@auction/ui/components/dropdown-menu", () => {
     DropdownMenuSeparator: () => null,
   };
 });
-vi.mock("@auction/ui/components/tooltip", () => ({
+vi.mock("@auction/ui/lax/tooltip-primitives", () => ({
   Tooltip: ({ children }: { children: React.ReactNode }) => children,
   TooltipTrigger: ({ children }: { children: React.ReactNode }) => children,
   TooltipContent: () => null,

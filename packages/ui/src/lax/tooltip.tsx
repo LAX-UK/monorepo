@@ -1,15 +1,15 @@
 "use client";
 
 import type * as React from "react";
+import { cn } from "../lib/utils.js";
+import { useLayerAttributes } from "./density.js";
+import { tooltipClass } from "./styles.js";
 import {
   TooltipContent,
   Tooltip as TooltipRoot,
   TooltipProvider as TooltipRootProvider,
   TooltipTrigger,
-} from "../components/ui/tooltip.js";
-import { cn } from "../lib/utils.js";
-import { useLayerAttributes } from "./density.js";
-import { tooltipClass } from "./styles.js";
+} from "./tooltip-primitives.js";
 
 /**
  * The tooltip context a shell provides once. Pages always render inside a shell; tests and

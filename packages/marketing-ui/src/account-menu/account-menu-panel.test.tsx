@@ -3,7 +3,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@auction/ui/components/dropdown-menu";
+} from "@auction/ui/lax/menu-primitives";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AccountMenuPanel, type AccountMenuPanelProps } from "./account-menu-panel.js";

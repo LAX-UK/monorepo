@@ -1,6 +1,6 @@
 "use client";
 
-import { TooltipProvider } from "@auction/ui/components/tooltip";
+import { TooltipProvider } from "@auction/ui/lax/tooltip-primitives";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import * as React from "react";
 import { Skeleton } from "../display/states.js";

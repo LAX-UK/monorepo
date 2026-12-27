@@ -5,7 +5,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "@auction/ui/components/dropdown-menu";
+} from "@auction/ui/lax/menu-primitives";
 import Link from "next/link";
 import { useRef } from "react";
 

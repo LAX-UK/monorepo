@@ -2,10 +2,10 @@ import { act, fireEvent, render, renderHook, screen } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DataColumn } from "./types.js";
 
-vi.mock("@auction/ui/components/dropdown-menu", () =>
+vi.mock("@auction/ui/lax/menu-primitives", () =>
   import("../test/radix-stubs.js").then((m) => m.dropdownMenu),
 );
-vi.mock("@auction/ui/components/tooltip", () =>
+vi.mock("@auction/ui/lax/tooltip-primitives", () =>
   import("../test/radix-stubs.js").then((m) => m.tooltip),
 );
 

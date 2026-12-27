@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@auction/ui";
-import { TooltipProvider } from "@auction/ui/components/tooltip";
+import { TooltipProvider } from "@auction/ui/lax/tooltip-primitives";
 import {
   type Dispatch,
   type ReactNode,

@@ -5,7 +5,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "@auction/ui/components/dropdown-menu";
+} from "@auction/ui/lax/menu-primitives";
 import { Fragment, type ReactNode, isValidElement, useRef } from "react";
 import {
   type AccountMenuEntry,
