@@ -8,12 +8,15 @@ import {
   WITHDRAWN,
 } from "./bank-refunds.fixtures";
 import {
+  BANK_REFUND_COPY,
   activeBankRefundStatus,
   approveFacts,
+  approveFailureMessage,
   bankRefundStatus,
   bankRefundTabs,
   bankRefundTimeline,
   destinationLabel,
+  isFinalRefusal,
   ownRequestNotice,
 } from "./bank-refunds.vm";
 
@@ -124,5 +127,21 @@ describe("bankRefundTimeline", () => {
       detail: "A different member of staff must approve it.",
       tone: "danger",
     });
+  });
+});
+
+describe("approve failures", () => {
+  it("treats a refusal from the record as final, and a rate limit or lost answer as passing", () => {
+    expect(isFinalRefusal(403)).toBe(true);
+    expect(isFinalRefusal(409)).toBe(true);
+    expect(isFinalRefusal(429)).toBe(false);
+    expect(isFinalRefusal(408)).toBe(false);
+    expect(isFinalRefusal(500)).toBe(false);
+    expect(isFinalRefusal(undefined)).toBe(false);
+  });
+
+  it("names the wait on a 429 and keeps the API's own sentence otherwise", () => {
+    expect(approveFailureMessage({ error: "x", status: 429 })).toBe(BANK_REFUND_COPY.rateLimited);
+    expect(approveFailureMessage({ error: "No.", status: 403 })).toBe("No.");
   });
 });
