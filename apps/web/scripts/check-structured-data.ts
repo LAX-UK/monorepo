@@ -18,11 +18,11 @@ async function get(path: string): Promise<string> {
   return res.text();
 }
 
-/** First sitemap path under `/<segment>/`, so a sale and a lot page can be sampled. */
+/** First sitemap path shaped `/<segment>/<slug>/<id>`, so a sale and a lot page can be sampled. */
 function firstPath(xml: string, segment: string): string | null {
   for (const [, loc = ""] of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) {
     const { pathname } = new URL(loc);
-    if (new RegExp(`^/${segment}/[^/]+/?$`).test(pathname)) return pathname;
+    if (new RegExp(`^/${segment}/[^/]+/[^/]+/?$`).test(pathname)) return pathname;
   }
   return null;
 }
@@ -40,7 +40,7 @@ const sitemap = await get("/sitemap.xml");
 const pages: [string, string | null][] = [
   ["home", "/"],
   ["sale", firstPath(sitemap, "sales")],
-  ["lot", firstPath(sitemap, "lots")],
+  ["lot", firstPath(sitemap, "lot")],
 ];
 for (const [label, path] of pages) {
   if (!path) {
