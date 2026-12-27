@@ -5,6 +5,7 @@ import { AccountNotice } from "@/components/layout/account-switcher/account-noti
 import { NotificationSwitchToast } from "@/components/layout/account-switcher/notification-switch-toast";
 import { RecordSwitchToast } from "@/components/layout/account-switcher/record-switch-toast";
 import { BidClientLockup } from "@/components/layout/bid-client-lockup";
+import { BidCompactFooter } from "@/components/layout/bid-compact-footer";
 import { BidSiteChrome } from "@/components/layout/bid-site-chrome";
 import { CommandPaletteLazy } from "@/components/layout/command-palette-lazy";
 import { ReadOnlyBoundary } from "@/components/layout/view-as-client/read-only-boundary";
@@ -209,6 +210,7 @@ export default async function ClientAreaLayout({ children }: { children: ReactNo
           contextBanner={banner}
           topSlot={<WelcomeBackToast />}
           lockup={<BidClientLockup href="/home" size="bar" />}
+          footer={<BidCompactFooter />}
         >
           {page}
         </ClientShell>

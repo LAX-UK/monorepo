@@ -34,6 +34,8 @@ type Props = {
   topSlot?: ReactNode;
   /** The lax bid lockup, drawn by the server so its artwork stays out of the page script. */
   lockup: ReactNode;
+  /** The compact footer, drawn by the server. */
+  footer?: ReactNode;
   acting?: ActingContext;
   children: ReactNode;
 };
@@ -53,6 +55,7 @@ export function ClientShell({
   contextBanner,
   topSlot,
   lockup,
+  footer,
   acting = { kind: "self" },
   children,
 }: Props) {
@@ -83,6 +86,7 @@ export function ClientShell({
             banner={contextBanner}
             topSlot={topSlot}
             lockup={lockup}
+            footer={footer}
             accountSheetFromAvatar
           >
             {children}
