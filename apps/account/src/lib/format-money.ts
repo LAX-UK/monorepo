@@ -1,5 +1,6 @@
 import { formatMoney } from "@auction/ui/lib/money-format";
 import { toDecimalAmount } from "@auction/ui/lib/money-parse";
+import { formatDecimal } from "@auction/ui/lib/number";
 
 /**
  * Formats integer minor units (pence, cents) in their own currency, with a true minus sign for a
@@ -13,7 +14,7 @@ export function formatMinorUnits(amount: number, currency: string): string {
   } catch {
     return Number.isSafeInteger(amount)
       ? `${toDecimalAmount(amount)} ${currency}`
-      : `${(amount / 100).toFixed(2)} ${currency}`;
+      : `${formatDecimal(amount / 100)} ${currency}`;
   }
 }
 

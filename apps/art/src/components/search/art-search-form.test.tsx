@@ -27,7 +27,7 @@ describe("ArtSearchForm", () => {
     });
     const label = host.querySelector("label") as HTMLLabelElement;
     expect(label.htmlFor).toBe("art-search-query");
-    expect(label.className).toContain("sr-only");
+    expect(label.parentElement?.className).toContain("sr-only");
     expect(label.textContent).toBe("Search artists, artworks, exhibitions and stories");
     expect(host.querySelector("#art-search-query")?.getAttribute("name")).toBe("q");
   });
