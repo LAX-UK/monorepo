@@ -1,12 +1,14 @@
 import {
   ACCOUNT_STEP_UP_REASON_PARAM,
   type AccountStepUpReason,
+  HOSTED_THEME_PARAM,
   type HostedContext,
   REGISTERED_OIDC_CLIENTS,
   REGISTERED_OIDC_CLIENT_IDS,
   type RegisteredOidcClientId,
   parseAccountStepUpReason,
   parseHostedContext,
+  parseHostedThemeHint,
 } from "@auction/identity-contracts";
 
 export { type HostedContext, parseHostedContext };
@@ -45,6 +47,13 @@ export function appendOidcAuthorizeParams(
     const value = source.get(key);
     if (value) target.searchParams.set(key, value);
   }
+  carryThemeHint(target.searchParams, source);
+}
+
+/** The product's theme hint travels on with the request, only as "light" or "dark". */
+function carryThemeHint(target: URLSearchParams, source: URLSearchParams): void {
+  const theme = parseHostedThemeHint(source.get(HOSTED_THEME_PARAM));
+  if (theme) target.set(HOSTED_THEME_PARAM, theme);
 }
 
 export type HostedAuthProduct = "shop" | "art" | "bid" | "shop-admin" | "account" | "unknown";
@@ -157,6 +166,7 @@ export function parseHostedAuthFlow(
       const value = searchParams.get(key);
       if (value) continuation.set(key, value);
     }
+    carryThemeHint(continuation, searchParams);
   }
 
   const continuationQuery = continuation.toString();

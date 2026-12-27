@@ -63,6 +63,18 @@ describe("parseHostedAuthFlow", () => {
     ).toBeNull();
   });
 
+  it("keeps the product's light or dark hint on the resume request, and drops anything else", () => {
+    for (const theme of ["light", "dark"]) {
+      const flow = parseHostedAuthFlow(new URLSearchParams({ ...shopAuthorize, theme }));
+      const resume = new URL(flow.authorizeResumePath ?? "", "http://issuer.test");
+      expect(resume.searchParams.get("theme")).toBe(theme);
+    }
+    for (const theme of ["system", "DARK", "<script>", "dark;x", ""]) {
+      const flow = parseHostedAuthFlow(new URLSearchParams({ ...shopAuthorize, theme }));
+      expect(flow.continuationQuery).not.toContain("theme");
+    }
+  });
+
   it("drops untrusted callbackURL and returnTo values", () => {
     const flow = parseHostedAuthFlow(
       new URLSearchParams({

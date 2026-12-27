@@ -22,6 +22,24 @@ describe("buildAuthorizeUrl", () => {
     expect(url.searchParams.get("prompt")).toBe("login");
   });
 
+  it("sends the visitor's theme only when it is light or dark", () => {
+    const base = {
+      authorizationEndpoint: "https://auth.example/authorize",
+      clientId: "lax-bid-web",
+      redirectUri: "https://test.lax.bid/api/auth/callback/lax-bid-web",
+      scopes: ["openid"],
+      state: "s",
+      nonce: "n",
+      codeChallenge: "c",
+    };
+    for (const theme of ["light", "dark"]) {
+      expect(new URL(buildAuthorizeUrl({ ...base, theme })).searchParams.get("theme")).toBe(theme);
+    }
+    for (const theme of ["system", "Dark", "https://evil.example", "", null, undefined]) {
+      expect(new URL(buildAuthorizeUrl({ ...base, theme })).searchParams.has("theme")).toBe(false);
+    }
+  });
+
   it("serializes prompt=create and max_age", () => {
     const href = buildAuthorizeUrl({
       authorizationEndpoint: "https://auth.example/authorize",

@@ -170,6 +170,7 @@ export { LaxMark, type LaxMarkKind, type LaxMarkProps } from "./lax-mark.js";
 export { LaxLogo, type LaxLogoProps } from "./lax-logo.js";
 export { MarketingHero, type MarketingHeroProps } from "./marketing-hero.js";
 export { MarketingViewAllLink } from "./marketing-view-all-link.js";
+export { MarketingPageBody, type MarketingPageBodyProps } from "./marketing-page-body.js";
 export { MarketingPageShell, type MarketingPageShellProps } from "./marketing-page-shell.js";
 export {
   MarketingCatalogHubShell,
