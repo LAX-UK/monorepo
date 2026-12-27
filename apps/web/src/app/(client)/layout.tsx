@@ -208,7 +208,7 @@ export default async function ClientAreaLayout({ children }: { children: ReactNo
           acting={acting}
           contextBanner={banner}
           topSlot={<WelcomeBackToast />}
-          lockup={<BidClientLockup href="/home" />}
+          lockup={<BidClientLockup href="/home" size="bar" />}
         >
           {page}
         </ClientShell>

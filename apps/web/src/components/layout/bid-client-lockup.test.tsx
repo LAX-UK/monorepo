@@ -26,4 +26,13 @@ describe("BidClientLockup", () => {
     rerender(<BidClientLockup href="/home" />);
     expect(screen.getByRole("link", { name: "lax bid home" })).toHaveAttribute("href", "/home");
   });
+
+  it("draws the full lockup at 28px for the workspace bar, and 40px otherwise", () => {
+    const { container, rerender } = render(<BidClientLockup />);
+    const full = () => container.querySelectorAll("svg")[2]?.getAttribute("class") ?? "";
+    expect(full()).toContain("h-10");
+    rerender(<BidClientLockup href="/home" size="bar" />);
+    expect(full()).toContain("h-7");
+    expect(full()).not.toContain("h-10");
+  });
 });

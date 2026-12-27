@@ -23,7 +23,7 @@ function renderBar(phoneTitle = NO_TITLE, scrolledTitle: string | null = null) {
     <WorkspaceTopBar
       user={USER}
       familyLinks={[]}
-      lockup={<BidClientLockup href="/home" />}
+      lockup={<BidClientLockup href="/home" size="bar" />}
       search={null}
       phoneTitle={phoneTitle}
       scrolledTitle={scrolledTitle}

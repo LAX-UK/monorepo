@@ -15,7 +15,18 @@ import Link from "next/link";
  * stays out of the page script. It is its own component, not a prop on the public one, so the public header's script (on the
  * Home, Sale and Lot routes) does not carry these pages' options.
  */
-export function BidClientLockup({ href = "/" }: { href?: string }) {
+export function BidClientLockup({
+  href = "/",
+  size = "header",
+}: {
+  href?: string;
+  /**
+   * "header" (the default) draws the full lockup at 40px from 1024px, as in the 72px public header.
+   * "bar" draws it at 28px (`LOCKUP_HEIGHTS.phoneMark`, the named size that fits) for the 48px
+   * workspace top bar, which leaves 10px clear above and below.
+   */
+  size?: "header" | "bar";
+}) {
   return (
     <Link
       href={href}
@@ -26,7 +37,10 @@ export function BidClientLockup({ href = "/" }: { href?: string }) {
       {/* h-7 is LOCKUP_HEIGHTS.phoneMark (28px) and h-10 is LOCKUP_HEIGHTS.desktopBid (40px). */}
       <LaxMark mark="bid" className="block h-7 w-auto min-[400px]:hidden" />
       <LaxLockup kind="bid-compact" className="hidden h-7 w-auto min-[400px]:block lg:hidden" />
-      <LaxLockup kind="bid" className="hidden h-10 w-auto lg:block" />
+      <LaxLockup
+        kind="bid"
+        className={cn("hidden", size === "bar" ? "h-7" : "h-10", "w-auto lg:block")}
+      />
     </Link>
   );
 }
