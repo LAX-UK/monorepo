@@ -30,7 +30,7 @@ export const accountOnboardingBodySchema = z
       .transform((s) => s.trim()),
     persona: signupPersonaSchema,
     acceptTerms: z.boolean().refine((v) => v === true, {
-      message: "You must accept the Conditions of Business",
+      message: "You must accept the Conditions of business",
     }),
     inviteToken: z.string().min(16).max(512).optional(),
     phone: phoneInputSchema.optional(),
@@ -85,7 +85,7 @@ export const accountOnboardingClientFormSchema = z.object({
     .transform((s) => s.trim()),
   persona: signupPersonaSchema,
   acceptTerms: z.boolean().refine((v) => v === true, {
-    message: "You must accept the Conditions of Business",
+    message: "You must accept the Conditions of business",
   }),
   // Checked on the field, not the object: an object-level refinement only runs once every
   // other field is valid, so a bad number would stay out of the form's error summary.

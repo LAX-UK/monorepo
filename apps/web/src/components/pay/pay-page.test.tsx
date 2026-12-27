@@ -74,7 +74,7 @@ describe("the Pay page, ready to pay", () => {
   it("links the Conditions instead of asking for a checkbox", () => {
     draw(ready());
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.getByRole("link", { name: "Conditions of Business" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Conditions of business" })).toHaveAttribute(
       "href",
       "/terms",
     );

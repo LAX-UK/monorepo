@@ -705,7 +705,7 @@ describe("LotQuickLookDialog browser history", () => {
   it.each([
     ["View lot", /^view lot$/i, "/lot/alpha"],
     ["Bid", /^bid$/i, "/lot/alpha#lot-bid-entry"],
-    ["Conditions of business", /conditions of business/i, null],
+    ["Terms", /^terms$/i, null],
   ])(
     "%s replaces the quick look's entry, so Back from the next page returns to the list",
     async (_name, linkName, expectedHref) => {

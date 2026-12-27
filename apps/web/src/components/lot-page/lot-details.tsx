@@ -1,10 +1,7 @@
 import { LOT_TEXT_LINK } from "@/components/lot-page/lot-text-link";
 import { AddSaleToCalendarButton } from "@/components/sections/saleroom/sale-visit-actions";
 import type { LotDetailsView } from "@/lib/lot-page/lot-details";
-import {
-  BUYER_PREMIUM_CONDITIONS_HREF,
-  CONDITIONS_OF_BUSINESS_LABEL,
-} from "@/lib/lot/buyer-premium-copy";
+import { BUYER_PREMIUM_CONDITIONS_HREF, TERMS_LINK_LABEL } from "@/lib/lot/buyer-premium-copy";
 import { LOT_STORAGE_COPY } from "@/lib/lot/storage-copy";
 import { FactList } from "@auction/ui/lax/fact-list";
 import { MapPin } from "lucide-react";
@@ -131,7 +128,7 @@ export function LotDetails({ details, premiumTerms, storageTerms }: Props) {
               </p>
               <div className="flex flex-wrap gap-x-4 gap-y-2">
                 <Link href={BUYER_PREMIUM_CONDITIONS_HREF} className={LOT_TEXT_LINK}>
-                  {CONDITIONS_OF_BUSINESS_LABEL}
+                  {TERMS_LINK_LABEL}
                 </Link>
                 <Link href="/faq" className={LOT_TEXT_LINK}>
                   How bidding works

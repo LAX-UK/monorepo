@@ -9,7 +9,7 @@ import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marke
 import { LaxDensityProvider, Toaster, laxDensityAttributes } from "@auction/ui/lax";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { THEME_INIT_SNIPPET } from "../lib/theme";
+import { ACCOUNT_THEME_INIT_SNIPPET } from "../lib/theme";
 import { montserrat, outfit } from "./fonts";
 import "./globals.css";
 import { SkipLink } from "@auction/ui/lax/skip-link";
@@ -36,7 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: trusted static theme bootstrap, no user input
-          dangerouslySetInnerHTML={{ __html: THEME_INIT_SNIPPET }}
+          dangerouslySetInnerHTML={{ __html: ACCOUNT_THEME_INIT_SNIPPET }}
         />
       </head>
       <body className="min-h-screen bg-page-bg font-body text-on-surface antialiased">

@@ -22,7 +22,7 @@ export function DesktopAccountFace({ view, user, onDark = false, open = false }:
   const quiet = onDark ? "text-current" : "text-lax-muted";
   return (
     <>
-      <AccountButtonMark view={view} user={user} />
+      <AccountButtonMark view={view} user={user} tone={onDark ? "on-dark" : "on-light"} />
       <span className="hidden min-w-0 max-w-[14rem] text-left leading-tight lg:block">
         <span className="block truncate text-lax-14 font-semibold">{view.title}</span>
         <span className={cn("block truncate text-lax-12 font-normal", quiet)}>{view.caption}</span>

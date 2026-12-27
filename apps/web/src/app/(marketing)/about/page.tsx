@@ -9,6 +9,7 @@ import {
   SITE_NAME,
 } from "@/lib/brand";
 import { bidProductCopyHrefs } from "@/lib/ecosystem/product-copy-hrefs";
+import { BID_DOCUMENT_NAMES } from "@/lib/legal/bid-document-names";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { loadPageCover } from "@/lib/page-covers/load-page-cover.server";
 import { policyHubPageJsonLd } from "@/lib/seo/jsonld";
@@ -139,7 +140,7 @@ export default async function AboutPage() {
           and additional documentation may be requested where appropriate. By registering, users
           confirm their acceptance of the{" "}
           <Link href="/terms" className={MARKETING_PROSE_LINK}>
-            Conditions of Business
+            {BID_DOCUMENT_NAMES.terms}
           </Link>{" "}
           and agree to comply with all applicable conditions governing bidding and purchase.
         </p>

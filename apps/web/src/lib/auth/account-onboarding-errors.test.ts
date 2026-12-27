@@ -19,11 +19,11 @@ describe("accountOnboardingFieldErrors", () => {
       accountOnboardingFieldErrors({
         firstName: { type: "too_small", message: "First name is required" },
         lastName: { type: "too_small", message: "" },
-        acceptTerms: { type: "custom", message: "You must accept the Conditions of Business" },
+        acceptTerms: { type: "custom", message: "You must accept the Conditions of business" },
       } as never),
     ).toEqual({
       firstName: "First name is required",
-      acceptTerms: "You must accept the Conditions of Business",
+      acceptTerms: "You must accept the Conditions of business",
     });
   });
 });
