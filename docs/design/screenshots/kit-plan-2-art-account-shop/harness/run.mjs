@@ -1,4 +1,4 @@
-// Draws the real lax art search, Help search, sort and price components, and the real lax shop
+// Draws the real lax art search, sort and price components, and the real lax shop
 // BasketAddedPanel (open, sample props), light and dark at 1440 and 375, with next/* stubbed.
 // From the repo root, after `pnpm install` and a build of the workspace packages:
 //   SRC=<repo root holding the code to draw> node <this file> before|after

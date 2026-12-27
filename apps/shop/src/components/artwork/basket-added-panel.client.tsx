@@ -40,7 +40,11 @@ export function BasketAddedPanel({
       onOpenChange={onOpenChange}
       modal={false}
       title="Added to your basket"
-      description={`${item.title} by ${item.artistName}, ${item.priceLabel}.`}
+      description={
+        <span className="sr-only">
+          {item.title} by {item.artistName}, {item.priceLabel}.
+        </span>
+      }
       bodyLabel="Item added to your basket"
       closeLabel="Close"
       contentProps={{

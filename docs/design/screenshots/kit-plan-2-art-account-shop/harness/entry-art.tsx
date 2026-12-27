@@ -1,5 +1,4 @@
 import { ArtworkCatalogueFilterBody } from "@/components/catalogue/artwork-catalogue-filter-body";
-import { ArtHelpSearchBand } from "@/components/help/art-help-search-band";
 import { ArtSearchForm } from "@/components/search/art-search-form";
 import { ArtSearchSort } from "@/components/search/art-search-sort.client";
 import { EMPTY_ARTWORK_CATALOGUE_DRAFT } from "@/lib/catalogue/artwork-catalogue-draft";
@@ -15,9 +14,6 @@ function Harness() {
       </section>
       <section data-shot="search-box-empty">
         <ArtSearchForm defaultValue="" />
-      </section>
-      <section data-shot="help-search">
-        <ArtHelpSearchBand query="print sizes" titleAs="p" />
       </section>
       <section data-shot="sort">
         <ArtSearchSort state={state} />
