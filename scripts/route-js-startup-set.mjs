@@ -1,7 +1,7 @@
 /**
  * The JavaScript a browser downloads to start a page route.
  *
- * Next writes one `app-build-manifest.json` entry per route file (`/layout`, `/error`, `/page` ...).
+ * Next 15 wrote one `app-build-manifest.json` entry per route file (route-js-app-manifest.mjs rebuilds the same shape for every version) (`/layout`, `/error`, `/page` ...).
  * A page is rendered inside every ancestor layout and error, loading and not-found boundary, and
  * those client components ship with it, so the start-up set is the root main files, the page's own
  * entry and the entries of all of its ancestors. Reading the page entry alone leaves the layouts

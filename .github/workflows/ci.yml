@@ -1555,6 +1555,8 @@ jobs:
           curl --fail --silent --show-error --cacert "$FIXTURE_CERT_DIR/cert.pem" -o /dev/null \
             https://test.lax.bid:8443/demo/home-lighthouse/fixture-a.jpg
       - name: Build Bid
+        env:
+          HOME_LIGHTHOUSE_FIXTURES: "1"
         run: >-
           pnpm turbo run build --concurrency=2
           --filter=@auction/api

@@ -41,7 +41,7 @@ export function revalidateAdminLotDetail(
   revalidateCatalogueCache();
   // A staff edit (title, images, estimate, close time) has no domain event: drop the public page
   // and the sale catalogue that shows the lot's card.
-  for (const tag of publicTagsForAdminLotEdit(lotId, saleIds)) revalidateTag(tag);
+  for (const tag of publicTagsForAdminLotEdit(lotId, saleIds)) revalidateTag(tag, { expire: 0 });
   revalidatePath("/admin/lots");
   revalidatePath(`/admin/lots/${lotId}`);
   revalidatePath(`/admin/lots/${lotId}/images`);

@@ -5,30 +5,16 @@ import path from "node:path";
 import { after, before, test } from "node:test";
 import { main, parseArgs } from "./check-route-js-budget.mjs";
 
-// A build in the shape Next 15 writes: `app-build-manifest.json` keys every route by its `/page`
-// (or `/layout`, `/global-error`) entry, `build-manifest.json` lists the root main files, and the
-// chunks are real files whose gzip size is what the script measures.
-const APP_MANIFEST = {
-  pages: {
-    "/_not-found/page": ["static/chunks/webpack-aaa.js", "static/chunks/main-app-bbb.js"],
-    "/global-error": ["static/chunks/webpack-aaa.js", "static/chunks/main-app-bbb.js"],
-    "/layout": [
-      "static/chunks/webpack-aaa.js",
-      "static/chunks/app/layout-fff.js",
-      "static/css/app/layout.css",
-    ],
-    "/(marketing)/page": [
-      "static/chunks/webpack-aaa.js",
-      "static/chunks/main-app-bbb.js",
-      "static/chunks/app/(marketing)/page-ccc.js",
-      "static/css/app/(marketing)/page.css",
-    ],
-    "/admin/staff/page": ["static/chunks/app/admin/staff/page-ddd.js"],
-  },
-};
+// A build in the shape both Next 15 and Next 16 write: every entry is one file under
+// `static/chunks/app/`, ending with the ids of the chunks it needs, `build-manifest.json` lists the
+// root main files, and the chunks are real files whose gzip size is what the script measures.
+// There is deliberately no `app-build-manifest.json`: Next 16 does not write one.
 const BUILD_MANIFEST = {
-  polyfillFiles: ["static/chunks/polyfills-eee.js"],
-  rootMainFiles: ["static/chunks/webpack-aaa.js", "static/chunks/main-app-bbb.js"],
+  polyfillFiles: ["static/chunks/polyfills-eeeeeeeeeeeeeeee.js"],
+  rootMainFiles: [
+    "static/chunks/webpack-aaaaaaaaaaaaaaaa.js",
+    "static/chunks/main-app-bbbbbbbbbbbbbbbb.js",
+  ],
   pages: { "/_app": [], "/_error": [] },
   lowPriorityFiles: [],
 };
@@ -42,6 +28,12 @@ const chunk = (bytes) => {
     out += seed.toString(36);
   }
   return out.slice(0, bytes);
+};
+
+// An entry file as webpack writes it: its code, then the ids of the chunks it needs to start.
+const entry = (bytes, ...ids) => {
+  const tail = `},e=>{e.O(0,[${ids.join(",")}],()=>e(e.s=1)),_N_E=e.O()}]);`;
+  return chunk(bytes - tail.length) + tail;
 };
 
 let root;
@@ -85,17 +77,24 @@ before(() => {
   baselinePath = path.join(root, "route-js-baseline.json");
   const next = path.join(root, "apps/built/.next");
   mkdirSync(path.join(next, "static/chunks/app/(marketing)"), { recursive: true });
-  writeFileSync(path.join(next, "app-build-manifest.json"), JSON.stringify(APP_MANIFEST));
+  mkdirSync(path.join(next, "static/chunks/app/admin/staff"), { recursive: true });
   writeFileSync(path.join(next, "build-manifest.json"), JSON.stringify(BUILD_MANIFEST));
-  writeFileSync(path.join(next, "static/chunks/webpack-aaa.js"), chunk(2048));
-  writeFileSync(path.join(next, "static/chunks/main-app-bbb.js"), chunk(10240));
-  writeFileSync(path.join(next, "static/chunks/app/(marketing)/page-ccc.js"), chunk(5120));
-  writeFileSync(path.join(next, "static/chunks/app/layout-fff.js"), chunk(3072));
+  writeFileSync(path.join(next, "static/chunks/webpack-aaaaaaaaaaaaaaaa.js"), chunk(2048));
+  writeFileSync(path.join(next, "static/chunks/main-app-bbbbbbbbbbbbbbbb.js"), chunk(10240));
+  writeFileSync(
+    path.join(next, "static/chunks/app/(marketing)/page-cccccccccccccccc.js"),
+    entry(5120),
+  );
+  writeFileSync(path.join(next, "static/chunks/app/layout-ffffffffffffffff.js"), entry(3072));
+  writeFileSync(
+    path.join(next, "static/chunks/app/admin/staff/page-dddddddddddddddd.js"),
+    entry(1024),
+  );
 });
 
 after(() => rmSync(root, { recursive: true, force: true }));
 
-test("a route is measured from a Next 15 manifest: root files, layouts and its own, no styles", () => {
+test("a route is measured from its entry chunks: root files, layouts and its own, no styles", () => {
   writeConfig(config(false, 100));
   assert.equal(run(["--all"]), 0);
   // Frame: webpack, main-app and the root layout chunk; page: the route's own chunk.
@@ -154,7 +153,7 @@ test("an app that needs Sentry is refused when its build has no inlined DSN", ()
   assert.equal(run([]), 2);
   assert.equal(run(["--allow-no-sentry"]), 0);
 
-  const mainApp = path.join(root, "apps/built/.next/static/chunks/main-app-bbb.js");
+  const mainApp = path.join(root, "apps/built/.next/static/chunks/main-app-bbbbbbbbbbbbbbbb.js");
   const original = readFileSync(mainApp);
   writeFileSync(mainApp, `${original}\nSentry.init({dsn:"https://abc123@sentry.invalid/1"});`);
   try {

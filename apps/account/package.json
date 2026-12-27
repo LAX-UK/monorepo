@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3040 --turbopack",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start --port 3040",
     "lint": "biome check .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -29,7 +29,7 @@
     "@stripe/react-connect-js": "^3.3.31",
     "ioredis": "^5.6.1",
     "jose": "^6.2.3",
-    "next": "15.5.29",
+    "next": "16.5.3",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "zod": "^3.24.1"

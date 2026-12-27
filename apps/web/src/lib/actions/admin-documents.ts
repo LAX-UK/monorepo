@@ -59,7 +59,7 @@ function serviceRemoveFailure(
 
 /** The sale page lists its public documents, so an attach or a removal drops it. */
 function revalidateAdminSaleDocuments(saleId: string) {
-  revalidateTag(publicSaleTag(saleId));
+  revalidateTag(publicSaleTag(saleId), { expire: 0 });
   revalidatePath(`/admin/sales/${saleId}/edit`);
   revalidatePath(`/admin/sales/${saleId}`);
 }
@@ -98,7 +98,7 @@ export async function adminRemoveSaleDocumentResultAction(
 
 /** The lot page lists its public documents, so an attach or a removal drops it. */
 function revalidateAdminLotEdit(lotId: string) {
-  revalidateTag(publicLotTag(lotId));
+  revalidateTag(publicLotTag(lotId), { expire: 0 });
   revalidatePath(`/admin/lots/${lotId}/edit`);
   revalidatePath(`/admin/lots/${lotId}/edit/catalog`);
   revalidatePath(`/admin/lots/${lotId}/edit/documents`);

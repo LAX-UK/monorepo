@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { baseSecurityHeaders } from "@auction/http-headers/security-headers";
 import { resolveSentryOrg } from "@auction/observability";
+import { keepNextLinkPassable } from "@auction/observability/next-link";
 import { optimizedPackageImports } from "@auction/observability/next-package-imports";
 import { addSizeBuildDeterminism } from "@auction/observability/next-size-build";
 import { withSentryConfig } from "@sentry/nextjs";
@@ -37,6 +38,7 @@ const nextConfig: NextConfig = {
   webpack(config, { isServer, dev }) {
     // CI size-measurement builds only: settles webpack ties in a fixed order (see the plugin).
     addSizeBuildDeterminism(config, { isServer, dev });
+    keepNextLinkPassable(config, { isServer });
     if (!isServer && !dev) addEmptyStateChunk(config);
     return config;
   },

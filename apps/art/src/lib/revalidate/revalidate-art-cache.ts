@@ -6,7 +6,11 @@ export type ArtCacheRevalidator = {
   revalidatePath(path: string, type: "page"): void;
 };
 
-const nextCache: ArtCacheRevalidator = { revalidateTag, revalidatePath };
+// Next 16 needs a profile; `expire: 0` keeps the immediate expiry `revalidateTag(tag)` had in 15.
+const nextCache: ArtCacheRevalidator = {
+  revalidateTag: (tag) => revalidateTag(tag, { expire: 0 }),
+  revalidatePath,
+};
 
 /**
  * The one place lax art drops cached content after a write: each data tag, and for a page tag the
