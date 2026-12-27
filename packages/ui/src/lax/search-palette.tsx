@@ -137,7 +137,7 @@ export function SearchPalette({
           className={cn(
             "fixed z-[var(--z-overlay,60)] flex flex-col overflow-hidden bg-lax-raised text-lax-fg outline-none",
             "inset-0 pt-[env(safe-area-inset-top,0px)]",
-            "md:inset-x-auto md:top-[12vh] md:bottom-auto md:left-1/2 md:max-h-[min(560px,76vh)] md:w-[calc(100%-4rem)] md:max-w-[640px] md:-translate-x-1/2 md:rounded-lax-card md:border md:border-lax-line md:pt-0 md:shadow-lax-lg",
+            "md:inset-x-auto md:top-[12vh] md:bottom-auto md:left-1/2 md:max-h-[min(560px,76vh)] md:w-[calc(100%-4rem)] md:max-w-lax-dialog-wide md:-translate-x-1/2 md:rounded-lax-card md:border md:border-lax-line md:pt-0 md:shadow-lax-lg",
           )}
         >
           <DialogPrimitive.Title className="sr-only">{placeholder}</DialogPrimitive.Title>

@@ -87,7 +87,7 @@ export function PresetCards<T extends string>({
               <span
                 aria-hidden
                 className={cn(
-                  "absolute top-[18px] left-4 size-[18px] rounded-full border-[1.5px] border-lax-control-edge bg-lax-surface",
+                  "absolute top-[18px] left-4 size-lax-preset-dot rounded-full border-[1.5px] border-lax-control-edge bg-lax-surface",
                   "group-data-[state=checked]/preset:border-[5.5px] group-data-[state=checked]/preset:border-lax-ink",
                   "group-disabled/preset:border-lax-line-strong",
                   "max-sm:top-[14px]",

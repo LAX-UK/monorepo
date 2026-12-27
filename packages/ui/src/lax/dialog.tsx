@@ -61,16 +61,16 @@ const PLACEMENT: Record<DialogPlacement, string> = {
     "md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:max-h-[calc(100dvh-4rem)] md:w-[calc(100%-4rem)] md:-translate-x-1/2 md:-translate-y-1/2",
   ),
   side: cn(
-    "md:inset-y-0 md:right-0 md:left-auto md:top-0 md:max-h-none md:w-[400px] md:max-w-[calc(100%-2rem)] md:border-y-0 md:border-r-0",
+    "md:inset-y-0 md:right-0 md:left-auto md:top-0 md:max-h-none md:w-lax-dialog-side md:max-w-[calc(100%-2rem)] md:border-y-0 md:border-r-0",
     "md:rounded-none",
   ),
 };
 
 const WIDTH: Record<DialogSize, string> = {
-  default: "md:max-w-[520px]",
-  wide: "md:max-w-[640px]",
-  xl: "md:max-w-[768px]",
-  "2xl": "md:max-w-[1024px]",
+  default: "md:max-w-lax-dialog-default",
+  wide: "md:max-w-lax-dialog-wide",
+  xl: "md:max-w-lax-dialog-xl",
+  "2xl": "md:max-w-lax-dialog-2xl",
 };
 
 /**
