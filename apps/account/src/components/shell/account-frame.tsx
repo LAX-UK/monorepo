@@ -12,6 +12,7 @@ import {
   LaxLockup,
   MarketingBottomBarSpace,
   MarketingFooter,
+  MarketingPageBody,
 } from "@auction/marketing-ui";
 import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import type { ReactNode } from "react";
@@ -66,7 +67,7 @@ export function AccountFrame({
 }: AccountFrameProps) {
   const showMenu = viewer !== null && nav.length > 0;
   return (
-    <div className="flex min-h-screen flex-col bg-page-bg">
+    <MarketingPageBody className="flex min-h-screen flex-col bg-page-bg">
       <header className="border-b border-border-hairline bg-surface">
         <div className={`${ACCOUNT_CONTAINER} flex flex-col`}>
           <LaxFamilyBar links={products} />
@@ -121,7 +122,7 @@ export function AccountFrame({
       <MarketingBottomBarSpace />
       {showMenu ? <AccountBottomTabBar items={nav} /> : null}
       <EssentialCookiesDialog productName={LAX_PRODUCT_NAMES.account} />
-    </div>
+    </MarketingPageBody>
   );
 }
 
