@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@auction/ui/components/table";
 import { ButtonLink, EmptyState } from "@auction/ui/lax";
+import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { CARD, CARD_PADDING, CARD_TITLE } from "./account-ui";
 import { CurrencyAmounts } from "./portfolio-parts";
@@ -121,12 +122,12 @@ function Documents({ work }: { work: WorkDetailVm }) {
               className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2"
             >
               {doc.href ? (
-                <a
+                <InlineTextLink
                   href={doc.href}
-                  className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center text-sm font-medium"
                 >
                   {doc.label}
-                </a>
+                </InlineTextLink>
               ) : (
                 <span className="text-sm font-medium">{doc.label}</span>
               )}

@@ -14,6 +14,7 @@ import {
   MarketingFooter,
 } from "@auction/marketing-ui";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import type { ReactNode } from "react";
 import { AccountAvatarMenu } from "./account-avatar-menu.client";
 import { AccountBottomTabBar } from "./account-bottom-tab-bar.client";
@@ -148,18 +149,18 @@ export function AccountFooter({ support }: { support: SupportLinksVm | null }) {
       <p className="m-0">{accountCopyright()}</p>
       {support ? (
         <nav aria-label="Legal and help" className="flex flex-wrap gap-x-6 gap-y-2">
-          <a
+          <InlineTextLink
             href={support.privacyPolicy}
-            className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-on-surface"
+            className="inline-flex min-h-11 items-center hover:text-on-surface"
           >
             {FOOTER_LEGAL.privacy}
-          </a>
-          <a
+          </InlineTextLink>
+          <InlineTextLink
             href={support.helpCentre}
-            className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-on-surface"
+            className="inline-flex min-h-11 items-center hover:text-on-surface"
           >
             Help
-          </a>
+          </InlineTextLink>
         </nav>
       ) : null}
     </footer>

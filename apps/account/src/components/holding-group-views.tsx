@@ -8,6 +8,7 @@ import {
 import { workDetailHref } from "@/server/domain/portfolio-routes";
 import type { HoldingRowVm } from "@auction/lax-ecosystem";
 import { TableCell, TableRow } from "@auction/ui/components/table";
+import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import { HoldingGroupCard, HoldingGroupTableRows } from "./holding-group.client";
 import { InReviewNote, PaidCell, documentsSummary } from "./holding-row-parts";
 import { CurrencyAmounts, PortfolioStatusBadge, ProductBadge } from "./portfolio-parts";
@@ -16,13 +17,13 @@ import { WorkThumbnail } from "./work-thumbnail.client";
 /** A copy's name in its group, linking to the copy's own page. */
 function CopyLink({ row }: { row: HoldingRowVm }) {
   return (
-    <a
+    <InlineTextLink
       href={workDetailHref(row.item)}
-      className="inline-flex min-h-11 items-center text-on-surface underline underline-offset-4"
+      className="inline-flex min-h-11 items-center text-on-surface"
     >
       {copyLabel(row.item)}
       <span className="sr-only"> of {row.item.title}</span>
-    </a>
+    </InlineTextLink>
   );
 }
 
