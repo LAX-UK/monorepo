@@ -17,16 +17,18 @@ afterEach(() => {
 });
 
 describe("TaskLayout", () => {
-  it("renders back to gallery link and omits legacy header chrome", () => {
+  it("shows the lax bid lockup and a Back to lax bid link, and omits legacy header chrome", () => {
     render(
       <TaskLayout>
         <p>Page content</p>
       </TaskLayout>,
     );
 
-    expect(screen.getByRole("link", { name: "Back to gallery" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "lax bid home" })).toHaveAttribute("href", "/");
+    expect(screen.getAllByRole("img", { hidden: true, name: "LAX Bid" })).toHaveLength(3);
+    expect(screen.getByRole("link", { name: "Back to lax bid" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("link", { name: "Back to gallery" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Browse catalogue" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(screen.getByText("Page content")).toBeInTheDocument();
   });
 
@@ -52,7 +54,8 @@ describe("TaskLayout", () => {
       </TaskLayout>,
     );
 
-    expect(screen.queryByRole("link", { name: "Back to gallery" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Back to lax bid" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "lax bid home" })).not.toBeInTheDocument();
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();
     expect(screen.getByText("Onboarding content")).toBeInTheDocument();
   });

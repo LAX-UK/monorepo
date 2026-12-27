@@ -8,18 +8,17 @@ import {
   AUCTIONS_SIGN_OUT_FAILED_BID_PATH,
 } from "@auction/identity-contracts/auctions-sign-in";
 import { Button } from "@auction/ui/lax/button";
-import { cn } from "@auction/ui/lib/utils";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 
 type TaskBackLink = { href: string; label: string };
 
-const GALLERY_BACK_LINK: TaskBackLink = { href: "/", label: "Back to gallery" };
+const BID_BACK_LINK: TaskBackLink = { href: "/", label: "Back to lax bid" };
 
 /**
- * Task pages whose way back is not the gallery, by path prefix (the most specific first). The
+ * Task pages whose way back is not lax bid's home, by path prefix (the most specific first). The
  * LAX Auctions pages are a hand-off from the white-label site, so their way back is that site:
  * the exact page named by the link's own address parameter, else its home.
  */
@@ -34,33 +33,20 @@ export function taskBackLinkFor(
   auctionsSite: URL,
 ): TaskBackLink {
   const entry = TASK_BACK_LINKS.find(({ prefix }) => pathname.startsWith(prefix));
-  if (!entry) return GALLERY_BACK_LINK;
+  if (!entry) return BID_BACK_LINK;
   return {
     href: resolveAuctionsReturnTarget(search.get(entry.returnParam), auctionsSite),
     label: BACK_TO_AUCTIONS_LABEL,
   };
 }
 
-function TaskHeaderBackLink({
-  className,
-  hidden,
-  link,
-}: {
-  className?: string;
-  hidden?: boolean;
-  link: TaskBackLink;
-}) {
+function TaskHeaderBackLink({ link }: { link: TaskBackLink }) {
   return (
     <Button
       variant="ghost"
       size="sm"
       asChild
-      className={cn(
-        "shrink-0 gap-1 px-2 in-data-[lax-density=client]:px-2 text-xs font-semibold text-on-surface-variant hover:text-on-surface",
-        className,
-      )}
-      tabIndex={hidden ? -1 : undefined}
-      aria-hidden={hidden ? true : undefined}
+      className="shrink-0 gap-1 px-2 in-data-[lax-density=client]:px-2 text-xs font-semibold text-on-surface-variant hover:text-on-surface"
     >
       <Link href={link.href} aria-label={link.label}>
         <ChevronLeft className="size-4 shrink-0" aria-hidden />
@@ -71,47 +57,39 @@ function TaskHeaderBackLink({
 }
 
 /** Reads the page's query, so it sits in its own boundary and the rest of the header stays static. */
-function BackLink({
-  auctionsSite,
-  ...rest
-}: { auctionsSite: URL; className?: string; hidden?: boolean }) {
+function BackLink({ auctionsSite }: { auctionsSite: URL }) {
   const pathname = usePathname();
   const search = useSearchParams();
-  return <TaskHeaderBackLink {...rest} link={taskBackLinkFor(pathname, search, auctionsSite)} />;
+  return <TaskHeaderBackLink link={taskBackLinkFor(pathname, search, auctionsSite)} />;
 }
 
-export function TaskRouteHeader({ auctionsSiteUrl }: { auctionsSiteUrl: string }) {
+export function TaskRouteHeader({
+  auctionsSiteUrl,
+  lockup,
+}: {
+  auctionsSiteUrl: string;
+  /** The lax bid lockup, drawn by the server so its artwork stays out of the page script. */
+  lockup: ReactNode;
+}) {
   const pathname = usePathname();
   const auctionsSite = new URL(auctionsSiteUrl);
 
   if (pathname.startsWith("/onboarding/")) return null;
-  // Until the query is read, the way back is the site's home (or the gallery).
-  const fallback = (props: { className?: string; hidden?: boolean }) => (
-    <TaskHeaderBackLink
-      {...props}
-      link={taskBackLinkFor(pathname, new URLSearchParams(), auctionsSite)}
-    />
+  // Until the query is read, the way back is the site's home (or lax bid's home).
+  const fallback = (
+    <TaskHeaderBackLink link={taskBackLinkFor(pathname, new URLSearchParams(), auctionsSite)} />
   );
 
   return (
     <header className="sticky top-0 z-[var(--z-site-chrome,50)] border-b border-border-hairline bg-surface/95 backdrop-blur-sm">
       <div className="mx-auto grid h-14 max-w-6xl grid-cols-[1fr_minmax(0,12rem)_1fr] items-center gap-2 px-4 sm:grid-cols-[1fr_minmax(0,16rem)_1fr] sm:px-6">
-        <Suspense fallback={fallback({ className: "justify-self-start" })}>
-          <BackLink auctionsSite={auctionsSite} className="justify-self-start" />
-        </Suspense>
+        <div className="flex min-w-0 items-center gap-1 justify-self-start">
+          {lockup}
+          <Suspense fallback={fallback}>
+            <BackLink auctionsSite={auctionsSite} />
+          </Suspense>
+        </div>
         <TaskRouteHeaderTitle />
-        <Suspense
-          fallback={fallback({
-            className: "pointer-events-none invisible justify-self-end",
-            hidden: true,
-          })}
-        >
-          <BackLink
-            auctionsSite={auctionsSite}
-            className="pointer-events-none invisible justify-self-end"
-            hidden
-          />
-        </Suspense>
       </div>
     </header>
   );
