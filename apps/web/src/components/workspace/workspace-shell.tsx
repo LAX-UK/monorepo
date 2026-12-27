@@ -143,6 +143,7 @@ function WorkspaceFrame({
           account={account}
           pathname={pathname}
           counts={counts}
+          familyLinks={familyLinks}
         />
       ) : null}
     </div>

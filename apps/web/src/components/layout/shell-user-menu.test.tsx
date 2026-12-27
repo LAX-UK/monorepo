@@ -46,14 +46,14 @@ const clientMenu = { user, role: "client" as const };
 describe("ShellUserMenu", () => {
   it("keeps only menu items inside the menu; name, role and dark mode sit outside it", () => {
     render(<ShellUserMenu {...clientMenu} />);
-    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Account menu, Jane Smith" }));
     const menu = screen.getByRole("menu", { name: "Account" });
 
     expect(within(menu).queryByText("Jane Smith")).toBeNull();
     expect(within(menu).queryByRole("button", { name: "Dark mode" })).toBeNull();
     expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeVisible();
     expect(within(menu).getByRole("menuitem", { name: "My bids" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Account menu" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Account menu, Jane Smith" })).toHaveAttribute(
       "aria-controls",
       menu.id,
     );
@@ -91,7 +91,7 @@ describe("ShellUserMenu", () => {
     const openMenu = () => {
       render(<ShellUserMenu {...clientMenu} account={account} />);
       const trigger = screen.getByRole("button", {
-        name: "Your accounts, acting as Northbank Gallery",
+        name: "Account menu, Jane Smith",
       });
       fireEvent.click(trigger);
       return trigger;
@@ -100,7 +100,7 @@ describe("ShellUserMenu", () => {
     it("shows the account in use on the button and turns its chevron when open", () => {
       render(<ShellUserMenu {...clientMenu} account={account} />);
       const trigger = screen.getByRole("button", {
-        name: "Your accounts, acting as Northbank Gallery",
+        name: "Account menu, Jane Smith",
       });
       expect(trigger).toHaveTextContent("NG");
       expect(trigger).toHaveTextContent("JS");
@@ -126,7 +126,7 @@ describe("ShellUserMenu", () => {
     it("opens on the account in use with the down arrow, then moves through the accounts and on", async () => {
       render(<ShellUserMenu {...clientMenu} account={account} />);
       const trigger = screen.getByRole("button", {
-        name: "Your accounts, acting as Northbank Gallery",
+        name: "Account menu, Jane Smith",
       });
       fireEvent.keyDown(trigger, { key: "ArrowDown" });
       const current = await screen.findByRole("menuitem", { name: /Northbank Gallery/ });
@@ -172,7 +172,7 @@ describe("ShellUserMenu", () => {
 
   it("shows the role pill in sentence case at 12px", () => {
     render(<ShellUserMenu {...clientMenu} />);
-    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Account menu, Jane Smith" }));
     const pill = screen.getByText("Client").closest("[data-tone]");
     expect(pill).toHaveAttribute("data-tone", "neutral");
     expect(pill).toHaveClass("text-xs");
@@ -182,7 +182,7 @@ describe("ShellUserMenu", () => {
   it("draws a staff role in the neutral tone: the label carries the role", () => {
     const staff: SessionUser = { ...user, role: "staff", staffRole: null };
     render(<ShellUserMenu user={staff} role={"platform" as const} />);
-    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Account menu, Jane Smith" }));
     expect(screen.getByText("Staff").closest("[data-tone]")).toHaveAttribute(
       "data-tone",
       "neutral",

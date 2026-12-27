@@ -11,8 +11,8 @@ import {
 } from "./helpers/auth";
 import { expect, test } from "./helpers/test";
 
-// Signed in, the trigger is named "Account menu, <name>", or "Your accounts, …" for someone with an
-// organisation (the account in use); signed out it is "Account menu" alone.
+// Signed in, the trigger is named "Account menu, <name>" on a wide screen; signed out it is
+// "Account menu" alone. A phone with an organisation names it "Your accounts, …".
 const accountMenu = (page: Page) =>
   page.getByRole("button", { name: /^(?:account menu|your accounts), /i });
 const guestMenu = (page: Page) => page.getByRole("button", { name: "Account menu", exact: true });
