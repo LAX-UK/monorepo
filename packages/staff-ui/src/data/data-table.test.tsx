@@ -501,7 +501,7 @@ describe("DataTable phone cards", () => {
     expect(note).toHaveAttribute("data-mobile-slot", "detail");
     expect(note).not.toHaveClass("truncate");
     // An empty detail takes no line.
-    expect(second?.querySelector(".break-words")).toBeNull();
+    expect(second?.querySelector('[data-mobile-slot="detail"]')).toBeNull();
   });
 });
 
@@ -534,7 +534,7 @@ describe("tableMinWidths", () => {
     );
   });
 
-  it("cuts a stacked row's title only when its column truncates", () => {
+  it("wraps a stacked row's title to two lines before cutting it, unless its column wraps its own", () => {
     const stackedColumns: DataColumn<Row>[] = [
       { id: "name", header: "Name", mobile: "title", truncate: false, cell: (row) => row.name },
       { id: "cut", header: "Cut", mobile: "hidden", cell: (row) => row.name },
@@ -555,8 +555,10 @@ describe("tableMinWidths", () => {
       unmount();
       return slot;
     };
-    expect(titleSlot(stackedColumns)).not.toHaveClass("truncate");
-    expect(titleSlot(cutColumns)).toHaveClass("truncate");
+    expect(titleSlot(stackedColumns)).not.toHaveClass("line-clamp-2");
+    // Two lines, then cut: a long title is no longer cut after its first line.
+    expect(titleSlot(cutColumns)).toHaveClass("line-clamp-2");
+    expect(titleSlot(cutColumns)).not.toHaveClass("truncate");
   });
 
   it("puts a stacked row's picture in a column of its own, beside the title and its lines", () => {

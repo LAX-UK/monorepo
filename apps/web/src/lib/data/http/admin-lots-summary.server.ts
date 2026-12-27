@@ -4,8 +4,11 @@ import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 
 export type AdminLotsLensCounts = {
   all: number;
-  live: number;
   draft: number;
+  upcoming: number;
+  live: number;
+  ended: number;
+  withdrawn: number;
   ending: number;
   attention: number;
 };
@@ -31,23 +34,22 @@ export const EMPTY_ADMIN_LOTS_LIST_SUMMARY: AdminLotsListSummary = {
   totalHammerValue: "0",
   lensCounts: {
     all: 0,
-    live: 0,
     draft: 0,
+    upcoming: 0,
+    live: 0,
+    ended: 0,
+    withdrawn: 0,
     ending: 0,
     attention: 0,
   },
 };
 
+/** The lots summary; throws when it cannot be read, so the list can say so instead of showing zeros. */
 export async function getAdminLotsListSummary(): Promise<AdminLotsListSummary> {
-  try {
-    const res = await authedServerFetch("/admin/kpi/lots-summary");
-    if (!res.ok) throw new Error(`Failed to load lots summary: ${res.status}`);
-    const body = (await res.json()) as { data?: AdminLotsListSummary };
-    const data = body.data;
-    if (!data) throw new Error("Missing lots summary payload");
-    return data;
-  } catch (err) {
-    console.error("[getAdminLotsListSummary] Failed to load lots summary:", err);
-    return EMPTY_ADMIN_LOTS_LIST_SUMMARY;
-  }
+  const res = await authedServerFetch("/admin/kpi/lots-summary");
+  if (!res.ok) throw new Error(`Failed to load lots summary: ${res.status}`);
+  const body = (await res.json()) as { data?: AdminLotsListSummary };
+  const data = body.data;
+  if (!data) throw new Error("Missing lots summary payload");
+  return data;
 }

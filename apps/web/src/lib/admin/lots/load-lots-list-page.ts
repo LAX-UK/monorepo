@@ -124,14 +124,20 @@ export async function loadAdminLotsListPage(
   );
 
   const [
-    lotsSummary,
+    summaryResult,
     lotResult,
     lotsTrendResult,
     lotsEndedTrendResult,
     hammerTrendResult,
     liveTrendResult,
   ] = await Promise.all([
-    getAdminLotsListSummary().catch(() => EMPTY_ADMIN_LOTS_LIST_SUMMARY),
+    getAdminLotsListSummary().then(
+      (summary) => ({ summary, failed: false }),
+      (error) => {
+        console.error("[loadAdminLotsListPage] Failed to load lots summary:", error);
+        return { summary: EMPTY_ADMIN_LOTS_LIST_SUMMARY, failed: true };
+      },
+    ),
     (withdrawalsLens
       ? lotsForWithdrawalRequests(withdrawalResult.tasks).then((rows) => ({
           rows,
@@ -165,9 +171,12 @@ export async function loadAdminLotsListPage(
     getAdminLotsLiveKpiTrend(periodDays).catch(() => null),
   ]);
 
+  const lotsSummary = summaryResult.summary;
+  // Without the summary no tab shows a count, so a failure never reads as zero lots.
+  const lensCounts = summaryResult.failed ? null : lotsSummary.lensCounts;
   const pageRows = lotResult.rows;
   const lensOwnedSort = activeLens === "ending" && !sp.sort;
-  const lensesItems = applyLotsLensBadges(lenses, lotsSummary.lensCounts).map((lens) =>
+  const lensesItems = applyLotsLensBadges(lenses, lensCounts).map((lens) =>
     lens.id === "withdrawals" && withdrawalResult.tasks.length > 0
       ? { ...lens, badge: withdrawalResult.tasks.length }
       : lens,
@@ -276,7 +285,7 @@ export async function loadAdminLotsListPage(
     Boolean(effectiveSort && !lensOwnedSort);
   const listPaginationTotal = resolveLotsListPaginationTotal({
     activeLens,
-    lensCounts: lotsSummary.lensCounts,
+    lensCounts,
     hasFiltersBeyondLens,
   });
   const hasAttentionContent =
