@@ -13,6 +13,15 @@ describe("Count", () => {
     expect(screen.getByText("312k")).toBeInTheDocument();
   });
 
+  it("reads 99+ above max and the number at or below it", () => {
+    const { rerender } = render(<Count value={100} max={99} />);
+    expect(screen.getByText("99+")).toBeInTheDocument();
+    rerender(<Count value={99} max={99} />);
+    expect(screen.getByText("99")).toBeInTheDocument();
+    rerender(<Count value={5} max={99} />);
+    expect(screen.getByText("5")).toBeInTheDocument();
+  });
+
   it("shows a dash for a value that is not a number", () => {
     render(<Count value={Number.NaN} />);
     expect(screen.getByText("\u2014")).toBeInTheDocument();

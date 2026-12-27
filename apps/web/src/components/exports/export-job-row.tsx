@@ -3,6 +3,7 @@
 import type { ExportJobView } from "@/lib/exports/types";
 import { exportPhaseLabel } from "@/lib/ui/export-error-message";
 import { Button } from "@auction/ui/lax/button";
+import { formatExactCount } from "@auction/ui/lax/count";
 import { ProgressBar } from "@auction/ui/lax/progress-bar";
 import { cn } from "@auction/ui/lib/utils";
 
@@ -54,7 +55,7 @@ export function ExportJobRow({ job, onCancel, onDownload }: Props) {
           <p className="font-body text-xs text-on-surface-variant">
             {exportPhaseLabel(job.phase)}
             {job.processedRows != null && job.totalRows != null
-              ? ` · ${job.processedRows.toLocaleString()} / ${job.totalRows.toLocaleString()}`
+              ? ` · ${formatExactCount(job.processedRows)} / ${formatExactCount(job.totalRows)}`
               : null}
           </p>
         </output>

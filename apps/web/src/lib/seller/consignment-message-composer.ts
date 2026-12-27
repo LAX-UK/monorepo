@@ -4,6 +4,7 @@ import {
   CONSIGNMENT_MESSAGE_MAX_ATTACHMENTS,
   CONSIGNMENT_MESSAGE_MAX_LENGTH,
 } from "@auction/domain";
+import { formatExactCount } from "@auction/ui/lax/count";
 
 /** A file picked for the next message, while it uploads and is checked. */
 export type ComposerFile = {
@@ -51,7 +52,7 @@ export function composerSendState(input: {
     : failed
       ? "Remove the file that could not be attached"
       : tooLong
-        ? `Keep the message under ${CONSIGNMENT_MESSAGE_MAX_LENGTH.toLocaleString("en-GB")} characters`
+        ? `Keep the message under ${formatExactCount(CONSIGNMENT_MESSAGE_MAX_LENGTH)} characters`
         : words === 0 && !ready
           ? "Write a message or attach a file"
           : null;

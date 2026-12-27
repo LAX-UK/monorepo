@@ -10,6 +10,7 @@ import {
   SheetTitle,
 } from "@auction/ui/components/sheet";
 import { Button } from "@auction/ui/lax/button";
+import { formatExactCount } from "@auction/ui/lax/count";
 
 type Props = {
   open: boolean;
@@ -61,7 +62,7 @@ export function ExportConfirmSheet({
               : estimateNeedsSignIn
                 ? "Confirm it's you to see the row estimate · CSV"
                 : estimatedRows != null
-                  ? `~${estimatedRows.toLocaleString()} rows · CSV`
+                  ? `~${formatExactCount(estimatedRows)} rows · CSV`
                   : "CSV export"}
           </SheetDescription>
         </SheetHeader>
