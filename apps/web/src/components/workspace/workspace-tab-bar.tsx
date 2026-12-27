@@ -27,9 +27,12 @@ export function currentTabId(tabs: readonly AppShellNavItem[], pathname: string)
   return own?.id ?? MORE_ID;
 }
 
+/** The menu's own lax account entry; the sheet's family links carry that way in. */
+const LAX_ACCOUNT_ID = "lax-account";
+
 /**
  * What More lists: every menu entry that is not already a tab, in the menu's order, with the
- * account entries (Notifications, Bid settings, lax account) last.
+ * account entries (Notifications, Bid settings) last. lax account is left to the family links.
  */
 export function moreSheetSections(
   sections: readonly ClientNavSection[],
@@ -37,7 +40,10 @@ export function moreSheetSections(
 ): ClientNavSection[] {
   const inTabs = new Set(tabs.map((tab) => tab.id));
   const rest = sections
-    .map((section) => ({ ...section, items: section.items.filter((item) => !inTabs.has(item.id)) }))
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => !inTabs.has(item.id) && item.id !== LAX_ACCOUNT_ID),
+    }))
     .filter((section) => section.items.length > 0);
   return [
     ...rest.filter((section) => section.id !== "account"),
@@ -169,7 +175,11 @@ export function WorkspaceTabBar({
               onNavigate={() => setMoreOpen(false)}
             />
           </nav>
-          <LaxFamilyMenuLinks links={familyLinks} onNavigate={() => setMoreOpen(false)} />
+          <LaxFamilyMenuLinks
+            links={familyLinks}
+            onNavigate={() => setMoreOpen(false)}
+            className="px-3"
+          />
         </div>
       </Dialog>
       {account.switcher ? (

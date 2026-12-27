@@ -72,7 +72,7 @@ describe("phone tabs and More", () => {
     expect(currentTabId(tabs, "/team")).toBe("more");
   });
 
-  it("lists in More only what is not a tab, with the account entries last", () => {
+  it("lists in More only what is not a tab, with the account entries last and lax account left to the family links", () => {
     const more = moreSheetSections(getClientNavSections(owner), tabs);
     const ids = more.flatMap((section) => section.items.map((item) => item.id));
     expect(ids).toEqual([
@@ -83,7 +83,6 @@ describe("phone tabs and More", () => {
       "organisation",
       "notifications",
       "settings",
-      "lax-account",
     ]);
     expect(more.at(-1)?.id).toBe("account");
   });
