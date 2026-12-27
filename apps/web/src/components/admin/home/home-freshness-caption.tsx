@@ -1,6 +1,6 @@
 "use client";
 
-import { formatStaffTime } from "@auction/staff-ui";
+import { StaffButton, formatStaffTime } from "@auction/staff-ui";
 import type * as React from "react";
 import { staleSince } from "./home-freshness";
 import { useHomeRefreshState } from "./home-refresh-context";
@@ -47,9 +47,14 @@ export function HomeFreshnessCaption({
         <output>
           {lead}Couldn't refresh · showing {failedShown.shown} ·{" "}
           {live ? (
-            <button type="button" onClick={live.retry} className={HOME_RETRY_CLASS}>
+            <StaffButton
+              type="button"
+              variant="link"
+              onClick={live.retry}
+              className={`${HOME_RETRY_CLASS} h-auto min-h-0 p-0 align-baseline`}
+            >
               Try again
-            </button>
+            </StaffButton>
           ) : (
             retry
           )}
