@@ -24,14 +24,13 @@ function open() {
 }
 
 describe("ImpersonationBanner", () => {
-  it("is a solid danger bar fixed over the page, with the same words", () => {
+  it("is a danger notice in the page flow, with the same words", () => {
     const { container } = open();
 
-    const bar = screen.getByRole("status");
+    const bar = screen.getByRole("note");
     expect(bar).toHaveAttribute("data-tone", "danger");
-    expect(bar).toHaveClass("bg-lax-danger-solid");
-    expect(container.firstElementChild).toHaveClass("fixed", "inset-x-0", "top-0", "z-[200]");
     expect(bar).toHaveTextContent(/Impersonating Harbour Ltd\s*· Session ends in 15:00/);
+    expect(container.querySelector(".fixed")).toBeNull();
   });
 
   it("counts the session down", () => {
@@ -39,7 +38,7 @@ describe("ImpersonationBanner", () => {
     act(() => {
       vi.advanceTimersByTime(5000);
     });
-    expect(screen.getByRole("status")).toHaveTextContent("Session ends in 14:55");
+    expect(screen.getByRole("note")).toHaveTextContent("Session ends in 14:55");
   });
 
   it("links to the client view", () => {
@@ -67,50 +66,25 @@ describe("ImpersonationBanner", () => {
     await waitFor(() => expect(endAdminImpersonationAction).toHaveBeenCalledTimes(1));
   });
 
-  it("sizes to its content and sets the page's top padding from its measured height", () => {
-    const heights: Array<(entries: unknown[]) => void> = [];
-    class FakeObserver {
-      constructor(callback: (entries: unknown[]) => void) {
-        heights.push(callback);
-      }
-      observe() {}
-      disconnect() {}
-    }
-    const originalObserver = globalThis.ResizeObserver;
-    globalThis.ResizeObserver = FakeObserver as never;
-    let offset = 92;
-    const spy = vi
-      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
-      .mockImplementation(() => offset);
+  it("sets no page padding of its own: the shell's banner slot places it", () => {
+    open();
+    expect(document.documentElement.style.getPropertyValue("--impersonation-banner-height")).toBe(
+      "",
+    );
+  });
 
-    const { container, unmount } = render(
+  it("is full width and square, so it reads as a bar across the top of the shell", () => {
+    open();
+    expect(screen.getByRole("note")).toHaveClass("rounded-none", "border-x-0", "border-t-0");
+  });
+
+  it("names the person being viewed as breaking text, so a long name wraps inside the bar", () => {
+    render(
       <ImpersonationBanner
         entityName="Harbour Fine Art Holdings Ltd"
         expiresAtIso="2026-12-01T10:15:00Z"
       />,
     );
-    const wrapper = container.firstElementChild as HTMLElement;
-    expect(wrapper.style.height).toBe("");
-    const read = () =>
-      document.documentElement.style.getPropertyValue("--impersonation-banner-height");
-    expect(read()).toBe("92px");
-
-    offset = 128;
-    act(() => {
-      for (const callback of heights) callback([]);
-    });
-    expect(read()).toBe("128px");
-
-    unmount();
-    expect(read()).toBe("");
-    spy.mockRestore();
-    globalThis.ResizeObserver = originalObserver;
-  });
-
-  it("keeps the established look: 16px text from sm up, centred on a 72rem column", () => {
-    open();
-    const bar = screen.getByRole("status");
-    expect(bar).toHaveClass("text-sm", "sm:text-base");
-    expect(bar.className).toContain("sm:px-[max(1rem,calc((100%-72rem)/2))]");
+    expect(screen.getByText("Harbour Fine Art Holdings Ltd")).toHaveClass("break-words");
   });
 });

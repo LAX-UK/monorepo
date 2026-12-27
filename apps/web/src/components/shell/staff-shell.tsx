@@ -18,6 +18,8 @@ type Props = {
   cookieDensity?: DashboardDensity | null;
   headerActionsSlot?: ReactNode;
   contextBanner?: ReactNode;
+  /** A bar across the top of the whole shell, above the top bar. */
+  banner?: ReactNode;
   topSlot?: ReactNode;
   acting?: ActingContext;
   /** Staff tools this person can switch to (product switcher). */
@@ -36,6 +38,7 @@ export function StaffShell({
   cookieDensity,
   headerActionsSlot,
   contextBanner,
+  banner,
   topSlot,
   acting = { kind: "self" },
   products,
@@ -49,6 +52,7 @@ export function StaffShell({
         role: "platform",
         headerActionsSlot,
         ...(contextBanner ? { contextBanner } : {}),
+        ...(banner ? { banner } : {}),
         ...(topSlot ? { topSlot } : {}),
         pendingSubmissionCount,
         pendingArtistCount,
@@ -58,6 +62,7 @@ export function StaffShell({
       user,
       headerActionsSlot,
       contextBanner,
+      banner,
       topSlot,
       pendingSubmissionCount,
       pendingArtistCount,

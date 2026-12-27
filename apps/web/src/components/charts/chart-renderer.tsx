@@ -1,6 +1,5 @@
 "use client";
 
-import { BRAND_COLORS } from "@auction/branding";
 import { formatExactCount } from "@auction/ui/lax/count";
 import { cn } from "@auction/ui/lib/utils";
 import { useId, useMemo } from "react";
@@ -49,15 +48,28 @@ type DonutProps = {
 
 export type ChartRendererProps = LineProps | BarProps | DonutProps;
 
-const PRIMARY = BRAND_COLORS.midnight;
-const PRIMARY_CONTAINER = "var(--color-lax-info-dot)";
-const SECONDARY = BRAND_COLORS.lightGray;
-const ERROR = "var(--color-lax-danger)";
+/**
+ * Series colours are staff tokens, so they follow the theme: the accent is Bid navy in light and
+ * its lighter dark value in dark mode, and the rest are the info, muted and danger colours.
+ */
+export const CHART_COLORS = {
+  primary: "var(--color-staff-accent)",
+  info: "var(--color-staff-info-dot)",
+  muted: "var(--color-staff-subtle)",
+  danger: "var(--color-staff-danger)",
+} as const;
+
+const PRIMARY = CHART_COLORS.primary;
+const PRIMARY_CONTAINER = CHART_COLORS.info;
+const SECONDARY = CHART_COLORS.muted;
+const ERROR = CHART_COLORS.danger;
 
 const tooltipStyles = {
   contentStyle: {
     borderRadius: 8,
-    border: "1px solid var(--color-lax-line)",
+    border: "1px solid var(--color-staff-line)",
+    background: "var(--color-staff-surface)",
+    color: "var(--color-staff-fg)",
     fontSize: 12,
   },
 };
@@ -68,7 +80,7 @@ function RechartsLine({ data, className, height = 180 }: LineProps) {
   const chartData = useMemo(() => data.map((d) => ({ name: d.x, value: d.y })), [data]);
 
   if (chartData.length === 0) {
-    return <p className="text-sm text-on-surface-variant">No data</p>;
+    return <p className="text-sm text-staff-muted">No data</p>;
   }
 
   return (
@@ -87,19 +99,19 @@ function RechartsLine({ data, className, height = 180 }: LineProps) {
           </defs>
           <CartesianGrid
             strokeDasharray="3 3"
-            className="stroke-outline-variant/25"
+            className="stroke-staff-line-subtle"
             vertical={false}
           />
           <XAxis
             dataKey="name"
             tick={{ fontSize: 9, fill: "currentColor" }}
-            className="text-on-surface-variant"
+            className="text-staff-muted"
             interval="preserveStartEnd"
             tickMargin={6}
           />
           <YAxis
             tick={{ fontSize: 10, fill: "currentColor" }}
-            className="text-on-surface-variant"
+            className="text-staff-muted"
             width={36}
           />
           <Tooltip {...tooltipStyles} formatter={(v: number) => [formatExactCount(v), "Value"]} />
@@ -122,7 +134,7 @@ function RechartsBar({ data, className, height = 180 }: BarProps) {
   const chartData = useMemo(() => data.map((d) => ({ name: d.label, value: d.value })), [data]);
 
   if (chartData.length === 0) {
-    return <p className="text-sm text-on-surface-variant">No data</p>;
+    return <p className="text-sm text-staff-muted">No data</p>;
   }
 
   return (
@@ -135,19 +147,19 @@ function RechartsBar({ data, className, height = 180 }: BarProps) {
         <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
           <CartesianGrid
             strokeDasharray="3 3"
-            className="stroke-outline-variant/25"
+            className="stroke-staff-line-subtle"
             vertical={false}
           />
           <XAxis
             dataKey="name"
             tick={{ fontSize: 9, fill: "currentColor" }}
-            className="text-on-surface-variant"
+            className="text-staff-muted"
             interval="preserveStartEnd"
             tickMargin={6}
           />
           <YAxis
             tick={{ fontSize: 10, fill: "currentColor" }}
-            className="text-on-surface-variant"
+            className="text-staff-muted"
             width={36}
           />
           <Tooltip {...tooltipStyles} formatter={(v: number) => [formatExactCount(v), "Count"]} />
@@ -163,7 +175,7 @@ function RechartsDonut({ data, className, size = 200 }: DonutProps) {
   const colors = [PRIMARY, PRIMARY_CONTAINER, SECONDARY, ERROR];
 
   if (chartData.length === 0 || chartData.every((d) => d.value === 0)) {
-    return <p className="text-sm text-on-surface-variant">No data</p>;
+    return <p className="text-sm text-staff-muted">No data</p>;
   }
 
   return (

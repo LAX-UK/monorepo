@@ -140,6 +140,14 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       }
     : { kind: "self" };
 
+  const banner =
+    impersonation && showImpersonationBanner ? (
+      <ImpersonationBanner
+        entityName={impersonation.displayName}
+        expiresAtIso={impersonation.expiresAtIso}
+      />
+    ) : undefined;
+
   const headerActionsSlot = (
     <AdminShellHeaderActions
       items={buildStaffHeaderAttentionItems(navCounts, userRole, staffRoles)}
@@ -150,20 +158,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     <BidStaffAccessProvider platformRole={userRole} staffRoles={staffRoles}>
       <AdminExportShellClient>
         <AdminNuqsAdapter>
-          <div
-            className={
-              showImpersonationBanner ? "pt-[var(--impersonation-banner-height,3.5rem)]" : undefined
-            }
-          >
+          <div>
             <ImpersonationEndWarningListener />
             <StaffToaster />
             <ToasterPresence />
-            {impersonation && showImpersonationBanner ? (
-              <ImpersonationBanner
-                entityName={impersonation.displayName}
-                expiresAtIso={impersonation.expiresAtIso}
-              />
-            ) : null}
             {role === "finance" ? (
               <FinanceShell
                 user={user}
@@ -174,6 +172,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                 products={products}
                 defaultCollapsed={navCollapsed}
                 headerActionsSlot={headerActionsSlot}
+                {...(banner ? { banner } : {})}
                 topSlot={<WelcomeBackToast />}
               >
                 {children}
@@ -189,6 +188,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                 products={products}
                 defaultCollapsed={navCollapsed}
                 headerActionsSlot={headerActionsSlot}
+                {...(banner ? { banner } : {})}
                 contextBanner={<PlatformStaffContextBanners />}
                 topSlot={<WelcomeBackToast />}
               >

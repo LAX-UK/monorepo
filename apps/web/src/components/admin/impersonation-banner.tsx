@@ -3,10 +3,9 @@
 import { ConfirmFormSubmit } from "@/components/admin/confirm-form-submit";
 import { endAdminImpersonationAction } from "@/lib/legal-entity/acting-context.actions";
 import { CLIENT_ROUTES } from "@/lib/navigation/client-routes";
-import { ButtonLink } from "@auction/ui/lax/button-link";
-import { NoticeBanner } from "@auction/ui/lax/notice-banner";
+import { Notice, StaffButtonLink } from "@auction/staff-ui";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 type Props = {
   entityName: string;
@@ -24,11 +23,7 @@ function formatRemaining(totalSeconds: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-/** The CSS variable the admin layout reads for the page's top padding under the fixed bar. */
-const HEIGHT_VARIABLE = "--impersonation-banner-height";
-
 export function ImpersonationBanner({ entityName, expiresAtIso }: Props) {
-  const barRef = useRef<HTMLDivElement>(null);
   const [remainingSec, setRemainingSec] = useState(() =>
     Math.max(0, Math.floor((Date.parse(expiresAtIso) - Date.now()) / 1000)),
   );
@@ -40,66 +35,42 @@ export function ImpersonationBanner({ entityName, expiresAtIso }: Props) {
     return () => window.clearInterval(id);
   }, [expiresAtIso]);
 
-  // The bar is as tall as its content (a long name wraps, the buttons stay inside the red). The
-  // page below it is padded by the bar's measured height, so nothing sits under it.
-  useEffect(() => {
-    const bar = barRef.current;
-    if (!bar) return;
-    const root = document.documentElement;
-    const measure = () => root.style.setProperty(HEIGHT_VARIABLE, `${bar.offsetHeight}px`);
-    measure();
-    if (typeof ResizeObserver === "undefined")
-      return () => root.style.removeProperty(HEIGHT_VARIABLE);
-    const observer = new ResizeObserver(measure);
-    observer.observe(bar);
-    return () => {
-      observer.disconnect();
-      root.style.removeProperty(HEIGHT_VARIABLE);
-    };
-  }, []);
-
+  // Rendered in the staff shell's banner slot, so it sits in the page flow above the top bar
+  // and the page below it needs no padding.
   return (
-    <div ref={barRef} className="fixed inset-x-0 top-0 z-[200] shadow-md">
-      <NoticeBanner
-        tone="danger"
-        // 16px from sm up, and the content centred on a 72rem column (the bar itself spans the page).
-        className="text-sm sm:justify-between sm:gap-4 sm:px-[max(1rem,calc((100%-72rem)/2))] sm:text-base"
-        title={
-          <>
-            Impersonating <span className="font-semibold break-words">{entityName}</span>
-            <span className="ml-2 opacity-80">
-              · Session ends in{" "}
-              <span className="tabular-nums">{formatRemaining(remainingSec)}</span>
-            </span>
-          </>
-        }
-        actions={
-          <>
-            <ButtonLink
-              href={CLIENT_ROUTES.home}
-              Link={Link}
-              variant="link"
-              className="text-lax-on-danger"
+    <Notice
+      tone="danger"
+      quiet
+      data-impersonation-banner=""
+      className="rounded-none border-x-0 border-t-0"
+      title={
+        <>
+          Impersonating <span className="font-semibold break-words">{entityName}</span>
+          <span className="ml-2 opacity-80">
+            · Session ends in <span className="tabular-nums">{formatRemaining(remainingSec)}</span>
+          </span>
+        </>
+      }
+      actions={
+        <>
+          <StaffButtonLink href={CLIENT_ROUTES.home} Link={Link} variant="link">
+            View as client
+          </StaffButtonLink>
+          <form id="end-impersonation-form" action={endAdminImpersonationAction}>
+            <ConfirmFormSubmit
+              formId="end-impersonation-form"
+              size="md"
+              variant="secondary"
+              confirmTitle="End impersonation?"
+              confirmBody="You will return to your staff session immediately."
+              confirmLabel="End now"
+              tone="warning"
             >
-              View as client
-            </ButtonLink>
-            <form id="end-impersonation-form" action={endAdminImpersonationAction}>
-              <ConfirmFormSubmit
-                formId="end-impersonation-form"
-                size="md"
-                variant="secondary"
-                className="border-lax-on-danger bg-lax-on-danger text-lax-danger-solid hover:bg-lax-on-danger/90"
-                confirmTitle="End impersonation?"
-                confirmBody="You will return to your staff session immediately."
-                confirmLabel="End now"
-                tone="warning"
-              >
-                End now
-              </ConfirmFormSubmit>
-            </form>
-          </>
-        }
-      />
-    </div>
+              End now
+            </ConfirmFormSubmit>
+          </form>
+        </>
+      }
+    />
   );
 }

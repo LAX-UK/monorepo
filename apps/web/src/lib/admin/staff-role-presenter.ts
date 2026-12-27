@@ -2,18 +2,18 @@ import {
   staffRoleFilterOptions,
   staffRoleLabel,
 } from "@/lib/presenters/platform-role/platform-role-registry";
+import { formatStaffRoles } from "@auction/staff-ui";
 import { type StaffRoles, normalizeStaffRoles } from "@auction/types";
 
 export { staffRoleFilterOptions, staffRoleLabel };
 
-const ROLE_LIST = new Intl.ListFormat("en-GB", { style: "long", type: "conjunction" });
-
 /**
- * Every role a person holds, for headers and badges: "Cataloguer and Fulfilment". Falls back to
- * "No staff role" for someone who holds none.
+ * Every role a person holds, for headers and badges: "Cataloguer and Fulfilment". Someone who
+ * holds none reads as `fallback`: their platform role where the caller has it, else "No staff role".
  */
-export function staffRolesLabel(roles: StaffRoles | undefined): string {
-  const held = normalizeStaffRoles(roles ?? []);
-  if (held.length === 0) return "No staff role";
-  return ROLE_LIST.format(held.map((role) => staffRoleLabel(role)));
+export function staffRolesLabel(roles: StaffRoles | undefined, fallback = "No staff role"): string {
+  return formatStaffRoles(
+    normalizeStaffRoles(roles ?? []).map((role) => staffRoleLabel(role)),
+    fallback,
+  );
 }

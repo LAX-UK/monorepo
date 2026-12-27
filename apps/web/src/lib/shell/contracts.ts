@@ -61,6 +61,8 @@ export type ShellConfig = {
   };
   footerCluster?: ReactNode;
   contextBanner?: ReactNode;
+  /** Full-width bar above the whole staff shell (impersonation), drawn in the kit's banner slot. */
+  banner?: ReactNode;
   topSlot?: ReactNode;
   density?: DashboardDensity;
   hideEmailStatusBanner?: boolean;

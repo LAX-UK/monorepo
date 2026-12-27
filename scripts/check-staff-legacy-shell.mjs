@@ -3,13 +3,19 @@
  * Staff legacy shell guardrails:
  * - Rejects deprecated AdminListKpiStrip / AdminListFilterSheet imports
  * - Rejects inline list-board card surfaces outside CatalogBoardCard
+ * - Ratchets `@auction/ui/lax` imports in Bid admin: only the files in staff-legacy-ui-allowlist.json
+ *   may have one, and an entry must go when its file stops importing it.
  * - Rejects `@auction/ui/components/*` imports in Bid admin (app/admin and components/admin) and any
  *   `@auction/ui` import in LAX Admin (apps/shop-admin): admin screens are built on
  *   `@auction/staff-ui`. The rule itself lives in staff-legacy-ui-rule.mjs.
  */
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { legacyUiViolation } from "./staff-legacy-ui-rule.mjs";
+import {
+  isRatchetedAdminFile,
+  laxImportViolations,
+  legacyUiViolation,
+} from "./staff-legacy-ui-rule.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const WEB_SRC = path.join(ROOT, "apps/web/src");
@@ -43,6 +49,7 @@ async function walk(dir, out = []) {
 
 const files = await walk(WEB_SRC);
 const violations = [];
+const ratcheted = [];
 
 for (const file of files) {
   const rel = path.relative(WEB_SRC, file);
@@ -54,6 +61,7 @@ for (const file of files) {
     }
   }
 
+  if (isRatchetedAdminFile(rel)) ratcheted.push({ rel, text });
   const legacy = legacyUiViolation("web", rel, text);
   if (legacy) violations.push(`${rel}: ${legacy}`);
 
@@ -66,6 +74,11 @@ for (const file of files) {
     violations.push(`${rel}: inline board card surface — use CatalogBoardCard`);
   }
 }
+
+const { allowed } = JSON.parse(
+  await readFile(path.join(import.meta.dirname, "staff-legacy-ui-allowlist.json"), "utf8"),
+);
+for (const message of laxImportViolations(ratcheted, allowed)) violations.push(message);
 
 for (const file of await walk(SHOP_ADMIN_SRC)) {
   const rel = path.relative(SHOP_ADMIN_SRC, file);
