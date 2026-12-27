@@ -1,4 +1,4 @@
-import { SECRET_PLACEHOLDER } from "@auction/types";
+import { SECRET_PLACEHOLDER, formatMoneyPence } from "@auction/types";
 
 /** One field of an event's payload, ready to show. */
 export type AuditDetailValue = {
@@ -46,17 +46,13 @@ export function humanizeKey(key: string): string {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 const SNAKE_CODE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/;
-const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
 
 function formatMoney(minor: number, currency: unknown): string {
   const code = typeof currency === "string" && /^[A-Za-z]{3}$/.test(currency) ? currency : "GBP";
   try {
-    return new Intl.NumberFormat("en-GB", {
-      style: "currency",
-      currency: code.toUpperCase(),
-    }).format(minor / 100);
+    return formatMoneyPence(minor, { currency: code.toUpperCase() });
   } catch {
-    return GBP.format(minor / 100);
+    return formatMoneyPence(minor);
   }
 }
 
