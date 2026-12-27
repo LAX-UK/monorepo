@@ -6,6 +6,7 @@ import type { AppShellNavItem } from "@/components/layout/app-shell-nav-item";
 import type { AccountChrome } from "@/lib/navigation/account-switcher-model";
 import { type ClientNavSection, navItemMatches } from "@/lib/navigation/client-nav-model";
 import { Button } from "@auction/ui/lax/button";
+import { Count } from "@auction/ui/lax/count-badge";
 import { Dialog } from "@auction/ui/lax/dialog";
 import { cn } from "@auction/ui/lib/utils";
 import { ChevronsUpDown } from "lucide-react";
@@ -45,11 +46,8 @@ export function moreSheetSections(
 function TabCount({ value }: { value: number }) {
   if (value <= 0) return null;
   return (
-    <span
-      aria-hidden
-      className="absolute -top-2 left-[calc(50%+4px)] inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-lax-ink px-1 text-lax-12 font-semibold text-lax-on-ink tabular-nums"
-    >
-      {value > 99 ? "99+" : value}
+    <span aria-hidden className="absolute -top-2 left-[calc(50%+4px)] inline-flex">
+      <Count value={value} max={99} tone="attention" className="px-1 font-semibold" />
     </span>
   );
 }

@@ -167,11 +167,7 @@
       "pxRadius": 1
     },
     "apps/web/src/components/exports/export-confirm-sheet.tsx": {
-      "localFormat": 1,
       "olderImport": 1
-    },
-    "apps/web/src/components/exports/export-job-row.tsx": {
-      "localFormat": 2
     },
     "apps/web/src/components/exports/export-manager-sheet.tsx": {
       "olderImport": 1
@@ -275,9 +271,6 @@
     "apps/web/src/components/sections/sales/sales-calendar-grid-card.tsx": {
       "whiteBlack": 1
     },
-    "apps/web/src/components/workspace/workspace-tab-bar.tsx": {
-      "handPill": 1
-    },
     "apps/web/src/features/saleroom/components/display/saleroom-display-bid-feed.tsx": {
       "paletteColour": 2,
       "whiteBlack": 7
@@ -363,9 +356,6 @@
     "apps/web/src/lib/data/view-models/dashboard-portfolio.vm.ts": {
       "localFormat": 1
     },
-    "apps/web/src/lib/forms/error-copy.ts": {
-      "localFormat": 1
-    },
     "apps/web/src/lib/forms/schemas/admin-lot-defaults.ts": {
       "localFormat": 1
     },
@@ -381,14 +371,14 @@
     "apps/web/src/lib/saleroom/open-lots-label.ts": {
       "localFormat": 1
     },
-    "apps/web/src/lib/seller/consignment-message-composer.ts": {
-      "localFormat": 1
-    },
     "apps/web/src/lib/ui/format.ts": {
       "localFormat": 11
     },
     "apps/web/src/lib/ui/overlay-tone-classes.ts": {
       "pxRadius": 1
+    },
+    "apps/web/src/lib/forms/error-copy.ts": {
+      "localFormat": 1
     }
   }
 }

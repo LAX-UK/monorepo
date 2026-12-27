@@ -7,12 +7,15 @@ export function Count({
   value,
   tone = "neutral",
   label,
+  max,
   className,
 }: {
   value: number;
   tone?: CountTone;
   /** Read after the number by assistive technology: "3 waiting". */
   label?: string;
+  /** Above this the badge reads "99+" (for `max={99}`) instead of the number. */
+  max?: number;
   className?: string;
 }) {
   return (
@@ -25,7 +28,7 @@ export function Count({
         className,
       )}
     >
-      {formatCount(value)}
+      {max !== undefined && value > max ? `${formatCount(max)}+` : formatCount(value)}
       {label ? <span className="sr-only"> {label}</span> : null}
     </span>
   );
