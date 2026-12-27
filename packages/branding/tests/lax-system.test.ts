@@ -300,6 +300,15 @@ describe("contrast in light and dark", () => {
       ["danger solid", "on-danger", "danger-solid"] as const,
       ["warning solid", "on-warning", "warning-solid"] as const,
     ];
+    it.each(SCHEMES)(
+      "the success label reads at 4.5:1 on the opaque surface a badge on a picture uses (%s)",
+      (scheme) => {
+        expect(
+          contrast(token("success-fg", scheme), token("surface", scheme)),
+        ).toBeGreaterThanOrEqual(LAX_MIN_CONTRAST.text);
+      },
+    );
+
     it.each(
       pairs.flatMap(([tone, fg, bg]) =>
         SURFACES.flatMap((surface) =>

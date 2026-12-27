@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   SALES_LOAD_ERROR_FILTERS_KEPT,
   SALE_DELIVERY_FILTERS,
+  isJunkDraft,
   lotCountLabel,
   salePanelRedirect,
   salesAttention,
@@ -71,6 +72,43 @@ describe("sales staff list view model", () => {
       departmentOf: (id) => (id === "cat_watches" ? "Watches" : undefined),
     });
     expect(sale?.line.facts[0]?.text).toBe("Watches");
+  });
+
+  describe("junk drafts", () => {
+    const junk: AdminSaleBoardRow = {
+      ...row,
+      status: "draft",
+      title: "Untitled sale",
+      lotCount: 0,
+      coverImageUrl: "https://example.test/stale.jpg",
+    };
+
+    it("spots a draft with no title and no lots", () => {
+      expect(isJunkDraft(junk)).toBe(true);
+      expect(isJunkDraft({ ...junk, title: "  " })).toBe(true);
+      expect(isJunkDraft({ ...junk, title: "untitled sale" })).toBe(true);
+    });
+
+    it("leaves a titled draft, a draft with lots and any other state alone", () => {
+      expect(isJunkDraft({ ...junk, title: "Autumn Contemporary" })).toBe(false);
+      expect(isJunkDraft({ ...junk, lotCount: 2 })).toBe(false);
+      expect(isJunkDraft({ ...junk, status: "scheduled" })).toBe(false);
+    });
+
+    it("gives the row the placeholder cover, a name and a one-line fact line", () => {
+      const [sale] = toSalesStaffRows([{ ...junk, title: "" }], context);
+      expect(sale?.coverImageUrl).toBeNull();
+      expect(sale?.title).toBe("Untitled sale");
+      expect(sale?.line.notes).toEqual([]);
+    });
+
+    it("keeps the cover of a sale that is not junk", () => {
+      const [sale] = toSalesStaffRows(
+        [{ ...row, coverImageUrl: "https://example.test/a.jpg" }],
+        context,
+      );
+      expect(sale?.coverImageUrl).toBe("https://example.test/a.jpg");
+    });
   });
 
   it("marks test sales so the list can badge them", () => {

@@ -42,7 +42,7 @@ function build(input: {
 }) {
   const summarise = vi.fn(async () => input.summaries ?? new Map<string, SaleResultsSummary>());
   const saleResults: ISaleResultsSummaryService = { summarise };
-  const listForPublicApi = vi.fn(async () => ({ data: input.rows ?? [] }));
+  const listForPublicApi = vi.fn(async (_filter?: object) => ({ data: input.rows ?? [] }));
   const http = new CatalogSaleReadHttpApplicationService(
     {
       listForPublicApi,
@@ -125,6 +125,28 @@ describe("GET /sales cache for anonymous callers", () => {
       viewer: {},
     });
     expect(listForPublicApi).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("GET /sales?excludeTest=1", () => {
+  const base = { sort: "endDesc" as const, limit: 20, offset: 0 };
+
+  it("asks the list to leave test sales out, whoever is signed in", async () => {
+    const { http, listForPublicApi } = build({ rows: [] });
+    await http.listSales({ query: { ...base, excludeTest: "1" }, viewer: {} });
+    await http.listSales({
+      query: { ...base, excludeTest: "1" },
+      viewer: { userId: "staff-1", role: "admin" },
+    });
+    const filters = listForPublicApi.mock.calls.map(([filter]) => filter);
+    expect(filters).toHaveLength(2);
+    for (const filter of filters) expect(filter).toMatchObject({ excludeTestSales: true });
+  });
+
+  it("does not set the flag when it is not asked for", async () => {
+    const { http, listForPublicApi } = build({ rows: [] });
+    await http.listSales({ query: base, viewer: { userId: "staff-1", role: "admin" } });
+    expect(listForPublicApi.mock.calls[0]?.[0]).not.toHaveProperty("excludeTestSales");
   });
 });
 

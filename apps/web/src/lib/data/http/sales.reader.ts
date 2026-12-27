@@ -60,6 +60,7 @@ export function buildSalesQuery(params: ListSalesQuery): Record<string, string> 
   if (params.categoryId) q.categoryId = params.categoryId;
   if (params.q?.trim()) q.q = params.q.trim();
   if (params.sort) q.sort = params.sort;
+  if (params.excludeTest) q.excludeTest = "1";
   return q;
 }
 

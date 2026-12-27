@@ -107,7 +107,11 @@ export function ArtistDirectoryCard({
           artist.featured || artist.verified || kindBadge ? (
             <>
               {artist.featured ? <StatusBadge tone="info">Featured</StatusBadge> : null}
-              {artist.verified ? <StatusBadge tone="success">Verified</StatusBadge> : null}
+              {artist.verified ? (
+                <StatusBadge tone="success" onImage>
+                  Verified
+                </StatusBadge>
+              ) : null}
               {kindBadge ? (
                 <StatusBadge tone="neutral" onImage>
                   {kindBadge}
