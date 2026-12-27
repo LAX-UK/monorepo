@@ -37,6 +37,7 @@ vi.mock("@/lib/bff/auth-entry-intent.server", () => ({
 }));
 
 const { startBidAuthorization } = await import("./start-bid-authorization.server");
+const { buildAuthorizationUrl } = await import("@/lib/bff/oidc.server");
 
 describe("startBidAuthorization", () => {
   it("returns 204 without side effects for prefetch/RSC requests", async () => {
@@ -61,5 +62,21 @@ describe("startBidAuthorization", () => {
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("https://lax.bid/sales");
     expect(response.headers.get("set-cookie")).toContain("quiet");
+  });
+
+  it("passes the visitor's chosen theme to hosted sign-in, and nothing when there is none", async () => {
+    const withTheme = new NextRequest("https://lax.bid/api/auth/login", {
+      headers: { cookie: "lax_theme=dark" },
+    });
+    await startBidAuthorization({ request: withTheme });
+    expect(buildAuthorizationUrl).toHaveBeenLastCalledWith(
+      expect.objectContaining({ theme: "dark" }),
+    );
+    await startBidAuthorization({
+      request: new NextRequest("https://lax.bid/api/auth/login"),
+    });
+    expect(buildAuthorizationUrl).toHaveBeenLastCalledWith(
+      expect.objectContaining({ theme: null }),
+    );
   });
 });

@@ -96,6 +96,8 @@ export function buildAuthorizeUrl(input: {
   prompt?: OidcAuthorizePrompt;
   maxAge?: number;
   loginHint?: string;
+  /** The visitor's chosen theme, so hosted sign-in opens in it. Only light or dark is sent. */
+  theme?: string | null;
 }): string {
   return buildAuthorizeUrlCore({
     authorizationEndpoint: input.discovery.authorization_endpoint,
@@ -116,6 +118,7 @@ export function buildAuthorizeUrl(input: {
     ...(input.prompt ? { prompt: input.prompt } : {}),
     ...(input.maxAge != null ? { maxAge: input.maxAge } : {}),
     ...(input.loginHint ? { loginHint: input.loginHint } : {}),
+    theme: input.theme ?? null,
   });
 }
 
