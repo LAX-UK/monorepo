@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * @deprecated For a phone sheet, use `Dialog` from `@auction/ui/lax` (packages/ui/src/lax/dialog.tsx,
+ * a bottom sheet on phones) or `Drawer` with `side="bottom"` (packages/ui/src/lax/drawer.tsx). This
+ * vaul sheet stays only for screens that have not moved over; do not start new ones on it.
+ */
 import { X } from "lucide-react";
 import * as React from "react";
 import { Drawer as DrawerPrimitive } from "vaul";

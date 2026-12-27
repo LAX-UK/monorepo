@@ -167,10 +167,6 @@
       "types": "./dist/components/ui/breadcrumb.d.ts",
       "default": "./dist/components/ui/breadcrumb.js"
     },
-    "./components/skeleton": {
-      "types": "./dist/components/ui/skeleton.d.ts",
-      "default": "./dist/components/ui/skeleton.js"
-    },
     "./components/table": {
       "types": "./dist/components/ui/table.d.ts",
       "default": "./dist/components/ui/table.js"
@@ -270,10 +266,6 @@
     "./components/stat-strip": {
       "types": "./dist/components/ui/stat-strip.d.ts",
       "default": "./dist/components/ui/stat-strip.js"
-    },
-    "./components/page-skeleton": {
-      "types": "./dist/components/ui/page-skeleton.d.ts",
-      "default": "./dist/components/ui/page-skeleton.js"
     },
     "./components/drawer-detail": {
       "types": "./dist/components/ui/drawer-detail.d.ts",

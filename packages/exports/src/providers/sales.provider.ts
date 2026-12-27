@@ -33,6 +33,8 @@ function repositoryFilter(filters: SalesExportFilters, now: Date) {
   const { staffState, needsSetup, ...rest } = filters;
   return {
     ...rest,
+    // Staff export what staff search: a file holds the sales the list shows for the same query.
+    searchStaffFields: true,
     ...(staffState ? { staffState: { bucket: staffState, now } } : {}),
     ...(needsSetup === "1" ? { needsSetup: true } : {}),
   };

@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * @deprecated Use `Tabs` from `@auction/ui/lax` (packages/ui/src/lax/tab-panels.tsx; the tab bar
+ * and `OverflowTabs` are in packages/ui/src/lax/tabs.tsx). This radix copy stays only for screens
+ * that have not moved over; do not start new ones on it.
+ */
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import * as React from "react";
 import { cn } from "../../lib/utils.js";

@@ -37,6 +37,24 @@ describe("buildSalesActiveFilterChips", () => {
     expect(chips.find((c) => c.id === "settlement")?.label).toBe("Settlement: By hand (ATG)");
   });
 
+  it("shows the departments as one chip that clears only the departments", () => {
+    const chips = buildSalesActiveFilterChips(
+      { lens: "live", department: "w,a", delivery: "online" },
+      {
+        deliveryMode: "online",
+        departments: [
+          { id: "w", name: "Watches" },
+          { id: "a", name: "Fine art" },
+        ],
+      },
+    );
+    const chip = chips.find((c) => c.id === "department");
+    expect(chip?.label).toBe("Department: Watches, Fine art");
+    expect(chip?.clearHref).not.toContain("department=");
+    expect(chip?.clearHref).toContain("delivery=online");
+    expect(chip?.clearHref).toContain("lens=live");
+  });
+
   it("clears a retired Closed link's settlement back to the Ended tab", () => {
     const chips = buildSalesActiveFilterChips(
       { lens: "closed", lifecycle: "closed" },

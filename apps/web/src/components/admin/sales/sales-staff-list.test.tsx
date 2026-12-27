@@ -249,6 +249,64 @@ describe("SalesStaffList", () => {
     });
   });
 
+  describe("search and department", () => {
+    const departmentOptions = [
+      { value: "11111111-1111-4111-8111-111111111111", label: "Watches" },
+      { value: "22222222-2222-4222-8222-222222222222", label: "Fine art" },
+    ];
+
+    it("names what the search covers", () => {
+      renderList();
+      expect(screen.getByPlaceholderText("Search title, department or ATG id")).toBeInTheDocument();
+    });
+
+    it("offers Department as a multi-select and applies the choice as one URL param", () => {
+      nav.push.mockClear();
+      renderList({ departmentOptions });
+      fireEvent.click(screen.getByRole("button", { name: /Filter/ }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Watches" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Fine art" }));
+      fireEvent.click(screen.getByRole("button", { name: /Apply/ }));
+      const target = decodeURIComponent(String(nav.push.mock.calls.at(-1)?.[0]));
+      expect(target).toContain(
+        "department=11111111-1111-4111-8111-111111111111,22222222-2222-4222-8222-222222222222",
+      );
+      expect(target).toContain("lens=upcoming");
+    });
+
+    it("shows the departments in force as checked", () => {
+      renderList({
+        departmentOptions,
+        search: { lens: "upcoming", department: "22222222-2222-4222-8222-222222222222" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /Filter/ }));
+      expect(screen.getByRole("checkbox", { name: "Fine art" })).toBeChecked();
+      expect(screen.getByRole("checkbox", { name: "Watches" })).not.toBeChecked();
+    });
+
+    it("has no Department section when the departments could not be read", () => {
+      renderList();
+      fireEvent.click(screen.getByRole("button", { name: /Filter/ }));
+      expect(screen.queryByText("Department")).not.toBeInTheDocument();
+    });
+
+    it("Reset all clears the department with the other filters", () => {
+      nav.push.mockClear();
+      renderList({
+        departmentOptions,
+        search: { lens: "live", department: "11111111-1111-4111-8111-111111111111", q: "x" },
+        filterChips: [
+          { id: "q", label: "Search: x", clearHref: "/admin/sales" },
+          { id: "department", label: "Department: Watches", clearHref: "/admin/sales" },
+        ],
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
+      const target = String(nav.push.mock.calls.at(-1)?.[0]);
+      expect(target).toContain("lens=live");
+      expect(target).not.toContain("department");
+    });
+  });
+
   describe("Reset all", () => {
     const chips = [
       { id: "q", label: "Search: art", clearHref: "/admin/sales?lens=drafts&needsSetup=1" },

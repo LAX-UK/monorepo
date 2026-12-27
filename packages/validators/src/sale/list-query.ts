@@ -37,6 +37,24 @@ export const listSalesQuerySchema = z.object({
     .refine((arr) => arr == null || arr.every((x) => z.string().uuid().safeParse(x).success), {
       message: "Invalid category ID in categoryIds",
     }),
+  /** Sales filed under these departments (top-level categories), at any depth. */
+  departmentIds: z
+    .string()
+    .optional()
+    .transform((s) => {
+      if (!s?.trim()) return undefined;
+      return [
+        ...new Set(
+          s
+            .split(",")
+            .map((x) => x.trim())
+            .filter(Boolean),
+        ),
+      ];
+    })
+    .refine((arr) => arr == null || arr.every((x) => z.string().uuid().safeParse(x).success), {
+      message: "Invalid department ID in departmentIds",
+    }),
   sort: z
     .enum(["createdDesc", "createdAsc", "startAsc", "startDesc", "endAsc", "endDesc"])
     .optional()

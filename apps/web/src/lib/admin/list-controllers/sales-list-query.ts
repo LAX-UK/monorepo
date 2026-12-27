@@ -10,6 +10,8 @@ export type SalesListQuery = AdminListQueryBase & {
   settlement?: SaleSettlementFilter | undefined;
   /** Server-side filter: how the sale is sold. */
   delivery?: SaleDeliveryMode | undefined;
+  /** Sales filed under these departments (ids of top-level categories). */
+  departments?: string[] | undefined;
   /** Drafts only: the drafts still missing lots or a venue. */
   needsSetup?: boolean | undefined;
   /** The sales waiting on one ATG attention item; resolved on the server, for staff who manage ATG. */
