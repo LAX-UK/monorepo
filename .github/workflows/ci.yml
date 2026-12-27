@@ -133,6 +133,9 @@ jobs:
       - name: Compositor-only motion
         run: pnpm lint:compositor
 
+      - name: Kit motion literals
+        run: pnpm lint:kit-motion
+
       - name: Route JavaScript budget rule
         run: pnpm lint:route-js-budget
 

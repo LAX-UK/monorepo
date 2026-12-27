@@ -71,6 +71,40 @@
   --default-transition-duration: var(--lax-motion-hover);
   --default-transition-timing-function: var(--lax-ease-out);
 
+  /* Tailwind's own duration and easing utilities read the same tokens, so a leftover `duration-200`
+     or `ease-out` in an app runs on the LAX scale (and is zero under reduced motion) until it is
+     renamed. Each number is the token of that length; the lengths and curves with no token of their
+     own go to the nearest one (`ease-in-out` is the symmetric pulse curve). Theme variables are
+     only written to the CSS when a class uses them. */
+  --transition-duration-100: var(--lax-motion-press);
+  --transition-duration-150: var(--lax-motion-hover);
+  --transition-duration-200: var(--lax-motion-enter);
+  --transition-duration-300: var(--lax-motion-lift);
+  --transition-duration-500: var(--lax-motion-reveal);
+  --transition-duration-700: var(--lax-motion-media);
+  --ease-out: var(--lax-ease-out);
+  --ease-in: var(--lax-ease-in);
+  --ease-in-out: var(--lax-ease-pulse);
+
+  /* Named: `duration-lax-enter`, `ease-lax-emphasize`. Use these in new code. */
+  --transition-duration-lax-press: var(--lax-motion-press);
+  --transition-duration-lax-hover: var(--lax-motion-hover);
+  --transition-duration-lax-enter: var(--lax-motion-enter);
+  --transition-duration-lax-exit: var(--lax-motion-exit);
+  --transition-duration-lax-fade: var(--lax-motion-fade);
+  --transition-duration-lax-panel: var(--lax-motion-panel);
+  --transition-duration-lax-panel-exit: var(--lax-motion-panel-exit);
+  --transition-duration-lax-lift: var(--lax-motion-lift);
+  --transition-duration-lax-morph: var(--lax-motion-morph);
+  --transition-duration-lax-media: var(--lax-motion-media);
+  --transition-duration-lax-settle: var(--lax-motion-settle);
+  --transition-duration-lax-reveal: var(--lax-motion-reveal);
+  --transition-duration-lax-reveal-slow: var(--lax-motion-reveal-slow);
+  --ease-lax-out: var(--lax-ease-out);
+  --ease-lax-in: var(--lax-ease-in);
+  --ease-lax-emphasize: var(--lax-ease-emphasize);
+  --ease-lax-decelerate: var(--lax-ease-decelerate);
+
   /* Radius: one role per step. */
   --radius-lax-badge: var(--lax-radius-badge);
   --radius-lax-control: var(--lax-radius-control);
@@ -309,10 +343,4 @@ html.tz-away .tz-chip-slot--inline:empty:not([data-settled]) {
 /* Plain text is a line high (20px), not a chip. */
 html.tz-away .tz-chip-slot--plain:empty:not([data-settled]) {
   min-height: 20px;
-}
-
-/* The enter duration (menus, disclosure chevrons) as a short utility, so the class names no
-   number and adds no bytes to the routes' JavaScript (docs/design/motion.md). */
-@utility duration-lax-enter {
-  transition-duration: var(--lax-motion-enter);
 }

@@ -77,7 +77,7 @@ export function ProgressRing({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={circumference * (1 - fraction)}
-          className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-500"
+          className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-lax-reveal"
         />
       </svg>
       {children ? (
