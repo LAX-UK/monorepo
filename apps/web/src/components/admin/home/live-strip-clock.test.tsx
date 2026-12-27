@@ -168,12 +168,12 @@ describe("the live strip clock", () => {
     expect(status()).toHaveTextContent("First lot closing now");
   });
 
-  it("keeps the ticking text out of any live region and holds its width", () => {
+  it("keeps the ticking text out of any live region and the time with its zone", () => {
     const { container } = strip([{ closesAt: iso(42 * MIN) }]);
     const live = container.querySelector("[data-live-status]");
     expect(live).toHaveClass("tabular-nums");
     expect(live?.closest("[aria-live]")).toBeNull();
-    expect(screen.getByText("42m 00s")).toHaveStyle({ minWidth: "7ch" });
+    expect(screen.getByText("· 18:00 GMT")).toHaveClass("whitespace-nowrap");
   });
 
   it("shows a lot closing now without a countdown", () => {

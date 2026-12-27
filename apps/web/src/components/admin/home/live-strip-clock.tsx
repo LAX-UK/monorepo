@@ -29,8 +29,8 @@ export function LiveStripClock({
 }
 
 /**
- * One row's status line. The digits are tabular and the count sits in a fixed-width figure (7 characters through the final hour, where it changes every second), so
- * nothing moves as they change. The ticking text is not a live region (it would read out every
+ * One row's status line. The digits are tabular, so they hold their width as they change, and the time and zone stay
+ * together when the line wraps. The ticking text is not a live region (it would read out every
  * second); a separate hidden status speaks only when the sale is closing now.
  */
 export function LiveSaleStatus(input: LiveStatusInput) {
@@ -43,13 +43,13 @@ export function LiveSaleStatus(input: LiveStatusInput) {
         {status.figure ? (
           <>
             {status.figure.lead}
-            <span
-              className="inline-block text-left"
-              style={{ minWidth: `${status.figure.widthCh}ch` }}
-            >
-              {status.figure.value}
-            </span>
-            {status.figure.tail}
+            {status.figure.value}
+            {status.figure.tail ? (
+              <>
+                {" "}
+                <span className="whitespace-nowrap">{status.figure.tail}</span>
+              </>
+            ) : null}
           </>
         ) : (
           status.text

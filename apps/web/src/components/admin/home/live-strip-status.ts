@@ -17,7 +17,7 @@ export type LiveStatusInput = {
 export type LiveStatus = {
   text: string;
   /** The counting part alone, for the fixed-width figure; absent when no count is shown. */
-  figure?: { lead: string; value: string; tail: string; widthCh: number };
+  figure?: { lead: string; value: string; tail: string };
   /** True for the states a screen reader is told about as they happen. */
   announce: boolean;
 };
@@ -51,7 +51,7 @@ export function liveStatus(input: LiveStatusInput, nowMs: number): LiveStatus {
   const lead = "First lot closes in ";
   return {
     text: `${lead}${value}${from}`,
-    figure: { lead, value, tail: from, widthCh: msLeft < HOUR_MS ? 7 : value.length },
+    figure: { lead, value, tail: input.closesFrom ? `· ${input.closesFrom}` : "" },
     announce: false,
   };
 }
