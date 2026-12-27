@@ -39,4 +39,16 @@ describe("buildSaleroomPageJsonLd", () => {
 
     expect(html).toContain('"thumbnailUrl":"https://media.example.test/uploads/cover.jpg"');
   });
+
+  it("emits no recording video when the sale has no cover to use as its thumbnail", () => {
+    const html = buildSaleroomPageJsonLd({
+      sale: { ...sale, coverImages: [] } as unknown as Sale,
+      basePath: "/sales/autumn-sale",
+      lotVMs: [],
+      dayGalleryVM: null,
+      showPressSection: false,
+    });
+
+    expect(html).not.toContain("VideoObject");
+  });
 });

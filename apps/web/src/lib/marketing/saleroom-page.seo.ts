@@ -51,13 +51,12 @@ export function buildSaleroomPageJsonLd(input: BuildSaleroomPageSeoInput): strin
     saleStreamCtx.phase === "recording" && input.sale.streamUrl
       ? parseStreamEmbedUrl(input.sale.streamUrl)
       : null;
-  const videoLd = recordingEmbed
-    ? saleRecordingVideoJsonLd(
-        input.sale,
-        recordingEmbed.src,
-        absoluteMediaUrl(input.sale.coverImages[0], base),
-      )
-    : null;
+  // Google requires a thumbnail on a VideoObject, so a recording with no cover emits none.
+  const recordingPoster = absoluteMediaUrl(input.sale.coverImages[0], base);
+  const videoLd =
+    recordingEmbed && recordingPoster
+      ? saleRecordingVideoJsonLd(input.sale, recordingEmbed.src, recordingPoster)
+      : null;
   const galleryLd =
     input.dayGalleryVM && input.sale.dayImageAssets && input.sale.dayImageAssets.length > 0
       ? saleDayGalleryJsonLd(input.sale, input.sale.dayImageAssets)
