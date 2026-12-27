@@ -7,6 +7,7 @@ import {
 import type { ArtFavoriteAuth } from "@/lib/favorites/favorite-auth";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
+import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ArtArtistFollowButton } from "./art-artist-follow-button.client";
 
@@ -80,7 +81,6 @@ export function ArtArtistFollowControl({
       else setError(outcome.message);
     });
 
-  const link = "font-medium underline underline-offset-4";
   return (
     <>
       <ArtArtistFollowButton
@@ -100,16 +100,16 @@ export function ArtArtistFollowControl({
           {emailsOn ? (
             <>
               You follow {name}. We&apos;ll email you when new works arrive.{" "}
-              <a href={manageHref} className={link}>
+              <InlineTextLink href={manageHref} className="font-medium">
                 Manage
-              </a>
+              </InlineTextLink>
             </>
           ) : stopped ? (
             <>
               You stopped all alerts, so we won&apos;t email you about this artist.{" "}
-              <a href={manageHref} className={link}>
+              <InlineTextLink href={manageHref} className="font-medium">
                 Turn alerts back on in lax account
-              </a>
+              </InlineTextLink>
             </>
           ) : (
             <>
