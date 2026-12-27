@@ -133,20 +133,25 @@ body {
   color: var(--color-on-surface);
 }
 
+/* The same ink pill as the products' SkipLink in @auction/ui: ink is the text colour, on-ink the
+   button text colour, the control radius is 6px, and the ring is the page's focus outline. */
 .skip-link {
-  position: absolute;
+  position: fixed;
   left: -9999px;
-  top: 0;
-  z-index: 10;
+  top: 0.75rem;
+  z-index: 100;
   padding: 0.5rem 1rem;
-  background: var(--color-cta-bg);
+  border-radius: var(--radius);
+  background: var(--color-on-surface);
   color: var(--color-cta-on);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
   text-decoration: none;
 }
 
 .skip-link:focus {
-  left: 1rem;
-  top: 1rem;
+  left: 0.75rem;
 }
 
 /* The skip link moves focus to <main tabindex="-1">: no ring round the whole page. */
