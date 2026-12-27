@@ -1,0 +1,8 @@
+after 1440 light saved: text box offset 0px, To block offset 0px
+after 1440 light writing: text box offset 0px, To block offset 0px
+after 375 light saved: text box offset 0px, To block offset 0px
+after 375 light writing: text box offset 0px, To block offset 0px
+after 1440 dark saved: text box offset 0px, To block offset 0px
+after 1440 dark writing: text box offset 0px, To block offset 0px
+after 375 dark saved: text box offset 0px, To block offset 0px
+after 375 dark writing: text box offset 0px, To block offset 0px

@@ -119,17 +119,17 @@ export function ReplyComposer({
           />
         </Field>
       </div>
-      <div className="-mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p id={hintId} className="text-staff-sm text-staff-muted">
+      <div className="-mt-2 flex min-h-5 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <p id={hintId} className="text-staff-sm leading-5 text-staff-muted">
           {REPLY_COPY.hint}
         </p>
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 max-sm:basis-full">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 max-sm:min-h-5 max-sm:basis-full">
           <ReplyDraftSaveStatus status={draftStatus} refused={draftRefused} />
           {showCounter ? (
             <p
               id={counterId}
               data-reply-counter
-              className={`text-staff-sm tabular-nums ${over ? "font-medium text-staff-danger" : "text-staff-muted"}`}
+              className={`text-staff-sm leading-5 tabular-nums ${over ? "font-medium text-staff-danger" : "text-staff-muted"}`}
             >
               {REPLY_COPY.counter(count)}
             </p>
