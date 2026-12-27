@@ -1,7 +1,7 @@
 "use client";
 
 import { MediaImage } from "@/components/ui/media-image";
-import { scrollBehavior } from "@auction/marketing-ui/motion/index";
+import { scrollBehavior } from "@auction/marketing-ui/motion/scroll-behavior";
 import { cn } from "@auction/ui/lib/utils";
 import { useEffect, useRef } from "react";
 import {

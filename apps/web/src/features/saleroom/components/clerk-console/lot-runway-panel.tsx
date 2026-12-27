@@ -14,7 +14,7 @@ import { lotChargeCurrency } from "@/lib/money/currency";
 import { isLotAdvanceable } from "@/lib/saleroom/lot-run-progress";
 import type { PublicSaleroomSessionStatus } from "@/lib/saleroom/public-session-status";
 import { formatLotRunListLabel } from "@/lib/saleroom/sort-lots-for-run-list";
-import { scrollBehavior } from "@auction/marketing-ui/motion/index";
+import { scrollBehavior } from "@auction/marketing-ui/motion/scroll-behavior";
 import { EnumSelect, Field, StaffButton, StatusBadge, cn } from "@auction/staff-ui";
 import type { Lot } from "@auction/types";
 import { useEffect, useRef, useState } from "react";

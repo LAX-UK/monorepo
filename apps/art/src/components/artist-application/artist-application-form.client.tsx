@@ -23,7 +23,7 @@ import type { MyArtistApplication } from "@auction/shop-contracts";
 import type { ArtistApplicationStep } from "@auction/shop-domain";
 import { WizardNav, WizardProgress } from "@auction/ui";
 
-import { scrollBehavior } from "@auction/marketing-ui/motion/index";
+import { scrollBehavior } from "@auction/marketing-ui/motion/scroll-behavior";
 import { Button } from "@auction/ui/lax/button";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";

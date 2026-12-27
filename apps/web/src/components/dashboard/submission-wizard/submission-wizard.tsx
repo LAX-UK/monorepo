@@ -35,7 +35,7 @@ import {
 } from "@/lib/marketing/sell-flow-copy";
 import { HideBottomTabBarWhileMounted } from "@/lib/shell/shell-chrome-context";
 import { evaluateSubmissionQuality } from "@auction/domain";
-import { scrollBehavior } from "@auction/marketing-ui/motion/index";
+import { scrollBehavior } from "@auction/marketing-ui/motion/scroll-behavior";
 import { Form } from "@auction/ui/components/form";
 import { Surface } from "@auction/ui/components/surface";
 import type { WizardProgressStep } from "@auction/ui/components/wizard-progress";

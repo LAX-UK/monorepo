@@ -1,6 +1,6 @@
 "use client";
 
-import { scrollBehavior } from "@auction/marketing-ui/motion/index";
+import { scrollBehavior } from "@auction/marketing-ui/motion/scroll-behavior";
 import { Button } from "@auction/ui/lax/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";

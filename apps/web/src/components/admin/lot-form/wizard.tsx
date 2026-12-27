@@ -28,7 +28,7 @@ import {
   buildAdminLotFormSchema,
 } from "@/lib/forms/schemas/admin-lot-form";
 import { validateWizardStep } from "@/lib/forms/validate-wizard-step";
-import { scrollBehavior } from "@auction/marketing-ui/motion/index";
+import { scrollBehavior } from "@auction/marketing-ui/motion/scroll-behavior";
 import { FormActions, FormErrorSummary, Notice, StaffButton } from "@auction/staff-ui";
 import {
   type ArtistProfile,

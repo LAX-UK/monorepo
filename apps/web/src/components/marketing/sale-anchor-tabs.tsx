@@ -2,7 +2,7 @@
 
 import { SALE_ANCHOR_STICKY_CLASS } from "@/lib/marketing/chrome";
 import { activeSectionId } from "@/lib/marketing/sale-anchor-active";
-import { scrollBehavior } from "@auction/marketing-ui/motion/index";
+import { scrollBehavior } from "@auction/marketing-ui/motion/scroll-behavior";
 import { PlainLink } from "@auction/ui/lax/link";
 import { OverflowTabs } from "@auction/ui/lax/tab-nav";
 import { cn } from "@auction/ui/lib/utils";
