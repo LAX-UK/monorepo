@@ -84,6 +84,15 @@
   --spacing-lax-control-md: var(--lax-control-md);
   --spacing-lax-control-lg: var(--lax-control-lg);
 
+  --spacing-lax-preset-dot: var(--lax-preset-dot);
+
+  /* Dialog and sheet widths (`max-w-lax-dialog-wide`, `w-lax-dialog-side`). */
+  --container-lax-dialog-default: var(--lax-dialog-default);
+  --container-lax-dialog-wide: var(--lax-dialog-wide);
+  --container-lax-dialog-xl: var(--lax-dialog-xl);
+  --container-lax-dialog-2xl: var(--lax-dialog-2xl);
+  --container-lax-dialog-side: var(--lax-dialog-side);
+
   --shadow-lax-xs: var(--lax-shadow-xs);
   --shadow-lax-md: var(--lax-shadow-md);
   --shadow-lax-lg: var(--lax-shadow-lg);

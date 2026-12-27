@@ -133,6 +133,17 @@
   --lax-control-md: 36px;
   --lax-control-lg: 44px;
 
+  /* Dialog widths from md: the default dialog, wide, xl and 2xl as max widths, and the
+     right-hand sheet as a fixed width. A phone sheet is as wide as the screen less the gutter. */
+  --lax-dialog-default: 520px;
+  --lax-dialog-wide: 640px;
+  --lax-dialog-xl: 768px;
+  --lax-dialog-2xl: 1024px;
+  --lax-dialog-side: 400px;
+
+  /* The round marker on a preset card (radio dot). */
+  --lax-preset-dot: 18px;
+
   /* Type: size and line height on the 4px grid. 14px has two line heights: 20px in the interface
      and 24px in paragraphs. */
   --lax-text-12: 12px;

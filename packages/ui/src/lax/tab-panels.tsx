@@ -126,7 +126,7 @@ export function Tabs({
                     {item.detail ? (
                       <span
                         id={detailId(item.id)}
-                        className="max-w-full truncate text-[12px] leading-4 text-lax-muted tabular-nums md:text-[13px]"
+                        className="max-w-full truncate text-lax-12 leading-4 text-lax-muted tabular-nums md:text-lax-13"
                       >
                         {item.detail}
                       </span>
