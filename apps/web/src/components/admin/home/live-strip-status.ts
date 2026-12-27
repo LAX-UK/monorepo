@@ -1,4 +1,5 @@
 import { countdownDisplay, formatCountdownUnits } from "@auction/domain";
+import { formatCount } from "@auction/ui/lax/helpers";
 
 const HOUR_MS = 3_600_000;
 
@@ -22,8 +23,6 @@ export type LiveStatus = {
   announce: boolean;
 };
 
-const count = new Intl.NumberFormat("en-GB");
-
 /**
  * Where a sale is, in words, for a given server time: "Lot 17 of 180 · closing now" once lots
  * close; before that "First lot closes in 42m 08s · 18:00 GMT" with seconds through the final
@@ -33,7 +32,7 @@ const count = new Intl.NumberFormat("en-GB");
  */
 export function liveStatus(input: LiveStatusInput, nowMs: number): LiveStatus {
   if (input.lot) {
-    const text = `Lot ${count.format(input.lot.number)} of ${count.format(input.lot.of)} · closing now`;
+    const text = `Lot ${formatCount(input.lot.number)} of ${formatCount(input.lot.of)} · closing now`;
     return { text, announce: true };
   }
   if (!input.firstLotClosesAt) return { text: "Live now", announce: false };
