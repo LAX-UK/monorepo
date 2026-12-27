@@ -149,7 +149,7 @@ describe("BidHeaderAccount signed in", () => {
       accounts = [personal, northbank];
       await renderSignedIn();
       const trigger = screen.getByRole("button", {
-        name: "Your accounts, Jordan Hale, Personal",
+        name: "Account menu, Jordan Hale",
       });
       expect(trigger).toHaveTextContent("Jordan Hale");
       expect(trigger).toHaveTextContent("Personal");
@@ -164,7 +164,7 @@ describe("BidHeaderAccount signed in", () => {
       ];
       await renderSignedIn();
       const trigger = screen.getByRole("button", {
-        name: "Your accounts, acting as Northbank Gallery",
+        name: "Account menu, Jordan Hale",
       });
       expect(trigger).toHaveTextContent("NG");
       expect(trigger).toHaveTextContent("JH");
@@ -172,7 +172,7 @@ describe("BidHeaderAccount signed in", () => {
       expect(trigger).toHaveTextContent("Jordan Hale · Owner");
     });
 
-    it("keeps the plain account menu for a person with only their own account", async () => {
+    it("keeps the same button face for a person with only their own account", async () => {
       accounts = [personal];
       await renderSignedIn();
       expect(screen.getByRole("button", { name: "Account menu, Jordan Hale" })).toBeInTheDocument();

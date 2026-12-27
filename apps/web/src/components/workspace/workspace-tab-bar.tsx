@@ -5,6 +5,8 @@ import { AccountTile } from "@/components/layout/account-switcher/account-tile";
 import type { AppShellNavItem } from "@/components/layout/app-shell-nav-item";
 import type { AccountChrome } from "@/lib/navigation/account-switcher-model";
 import { type ClientNavSection, navItemMatches } from "@/lib/navigation/client-nav-model";
+import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
+import { LaxFamilyMenuLinks } from "@auction/marketing-ui/lax-family-menu-links";
 import { Button } from "@auction/ui/lax/button";
 import { Count } from "@auction/ui/lax/count-badge";
 import { Dialog } from "@auction/ui/lax/dialog";
@@ -55,7 +57,7 @@ function TabCount({ value }: { value: number }) {
 /**
  * The phone's bottom tabs: the role's own four (or fewer) plus More, 64px with the safe area.
  * The current tab has an ink bar along its top edge. More opens a sheet with the account
- * switcher at the top and the whole menu under it.
+ * switcher at the top, the whole menu under it and the lax family links last.
  */
 export function WorkspaceTabBar({
   tabs,
@@ -63,12 +65,15 @@ export function WorkspaceTabBar({
   account,
   pathname,
   counts,
+  familyLinks,
 }: {
   tabs: readonly AppShellNavItem[];
   sections: readonly ClientNavSection[];
   account: AccountChrome;
   pathname: string;
   counts: WorkspaceNavCounts;
+  /** The other lax products and lax account, which the hidden top bar would show. */
+  familyLinks: readonly LaxFamilyLinkVm[];
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
@@ -164,6 +169,7 @@ export function WorkspaceTabBar({
               onNavigate={() => setMoreOpen(false)}
             />
           </nav>
+          <LaxFamilyMenuLinks links={familyLinks} onNavigate={() => setMoreOpen(false)} />
         </div>
       </Dialog>
       {account.switcher ? (
