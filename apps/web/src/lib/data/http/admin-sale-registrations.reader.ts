@@ -24,7 +24,7 @@ export async function getAdminSalesList(
     status?: Sale["status"];
     q?: string;
     deliveryMode?: Sale["deliveryMode"];
-    settlementStatus?: "settled" | "unsettled";
+    settlementStatus?: "settled" | "unsettled" | "to_settle" | "by_hand";
     categoryId?: string;
     limit?: number;
     offset?: number;

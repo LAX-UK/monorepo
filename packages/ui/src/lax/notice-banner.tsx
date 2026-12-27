@@ -31,7 +31,8 @@ export type NoticeBannerProps = Omit<
   React.HTMLAttributes<HTMLDivElement>,
   "title" | "role" | "children"
 > & {
-  tone?: NoticeTone;
+  /** The bar is already a solid fill, so it has no `inverse` tone. */
+  tone?: Exclude<NoticeTone, "inverse">;
   title: React.ReactNode;
   titleAs?: NoticeTitleElement;
   children?: React.ReactNode;

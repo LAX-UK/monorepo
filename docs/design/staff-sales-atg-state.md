@@ -783,7 +783,7 @@ days, L is more.
 |---|---|---|
 | B-a | Quick wins B2, B4, B7, B8, B10, B12, B14, B19, B20 (Sales list), with screenshots | Part A PR 3 (status cell) |
 | B-b | Kit: B5 thumbnail fallback, B15 route focus | – |
-| B-c | B1 vocabulary and tabs, plus B17 empty states | Part A PR 4 |
+| B-c | B1 vocabulary and tabs, plus B17 empty states. B1 is not fully done: the tabs and the Settlement filter are in, but the Settlement column is left for later because rows carry no settlement value yet | Part A PR 4 |
 | B-d | B6 cards period, B9 search, B11 departments (B13 bulk reach ships in Part A PR 5) | B-c |
 | B-e | B16 phone layout as drawn, B18 Lots alignment | B-c |
 

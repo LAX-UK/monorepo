@@ -199,6 +199,13 @@ describe.skipIf(!HAS_DB)("staff state filters and ATG hammer (integration)", () 
           sorted(ids.laxEnded, ids.atgSold, ids.atgSoldLongAgo, ids.atgTestSale),
         );
         expect(await listed({ ...bucket("ended"), settlementStatus: "settled" })).toEqual([]);
+        // "By hand" names the ATG sales alone; "to settle" leaves them out.
+        expect(await listed({ ...bucket("ended"), settlementStatus: "by_hand" })).toEqual(
+          sorted(ids.atgSold, ids.atgSoldLongAgo, ids.atgTestSale),
+        );
+        expect(await listed({ ...bucket("ended"), settlementStatus: "to_settle" })).toEqual(
+          sorted(ids.laxEnded),
+        );
 
         // Exactly the sales named; an empty list names none.
         expect(await listed({ saleIds: [ids.atgLive, ids.laxDraft] })).toEqual(

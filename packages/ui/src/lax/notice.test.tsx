@@ -53,4 +53,44 @@ describe("Notice", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Heads a section" })).toBeVisible();
     expect(screen.getByRole("status")).toHaveAccessibleName("Heads a section");
   });
+
+  it("renders an inverse tone on the call-to-action tokens, announced as a status", () => {
+    render(
+      <Notice
+        tone="inverse"
+        title="You're almost ready"
+        actions={<a href="/account/profile">Finish profile</a>}
+      >
+        Add your details to enquire.
+      </Notice>,
+    );
+    const notice = screen.getByRole("status");
+    expect(notice).toHaveAttribute("data-tone", "inverse");
+    expect(notice.className).toContain("lax-notice-inverse");
+    expect(notice.className).toContain("rounded-lax-card");
+    expect(notice).toHaveAccessibleName("You're almost ready");
+    expect(screen.getByRole("link", { name: "Finish profile" })).toHaveAttribute(
+      "href",
+      "/account/profile",
+    );
+    // The icon is decorative and takes the text colour (no tone colour of its own).
+    const icon = notice.querySelector("svg");
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+    expect(icon?.getAttribute("class")).not.toContain("lax-info-dot");
+  });
+
+  it("keeps the inverse surface the same in the client workspace and honours alert and quiet", () => {
+    const { rerender } = render(
+      <div data-lax-density="client">
+        <Notice tone="inverse" alert title="Heads up" />
+      </div>,
+    );
+    expect(screen.getByRole("alert").className).toContain("lax-notice-inverse");
+    rerender(
+      <div data-lax-density="client">
+        <Notice tone="inverse" quiet title="Heads up" />
+      </div>,
+    );
+    expect(screen.getByRole("note").className).toContain("lax-notice-inverse");
+  });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AdminSalesListSummaryService } from "./admin-sales-list-summary.service.js";
 
 const NOW = new Date("2026-12-13T18:00:00Z");
+const NEXT_START = new Date("2026-12-20T10:00:00Z");
 
 /** A sales repository whose counts are answered by the filter that asks for them. */
 function build(
@@ -30,11 +31,12 @@ function build(
       if (bucket === "live") return filter.atgOwned ? 2 : cards ? 5 : 6;
       if (bucket === "upcoming") return filter.atgOwned ? 1 : cards ? 3 : 4;
       if (bucket === "draft") return 7;
+      if (bucket === "cancelled") return 2;
       if (bucket === "ended") return filter.settlementStatus === "settled" ? 9 : 8;
       return 30;
     },
   );
-  const list = vi.fn(async () => [{ id: "sale-1" }]);
+  const list = vi.fn(async () => [{ id: "sale-1", startTime: NEXT_START }]);
   const sumEndedHammer = vi.fn(async () => ({ total: options.laxHammer ?? "1000.00", count: 3 }));
   const sumClosedHammer = vi.fn(async () => options.atgHammer ?? "18400.00");
   const service = new AdminSalesListSummaryService(
@@ -60,6 +62,20 @@ describe("AdminSalesListSummaryService", () => {
     });
   });
 
+  it("names when the next sale starts, test sales left out, for the Live tab's empty state", async () => {
+    const { service, list } = build();
+    const summary = await service.getSummary();
+    expect(summary.nextSaleStartsAt).toBe("2026-12-20T10:00:00.000Z");
+    expect(list).toHaveBeenCalledWith(
+      expect.objectContaining({
+        staffState: { bucket: "upcoming", now: NOW },
+        excludeTestSales: true,
+        sort: "startAsc",
+        limit: 1,
+      }),
+    );
+  });
+
   it("says why drafts need setting up, and names the sale when only one does", async () => {
     const { service, list } = build({ needsSetup: 1, noLots: 1, noVenue: 0 });
     const summary = await service.getSummary();
@@ -79,7 +95,16 @@ describe("AdminSalesListSummaryService", () => {
     const { service, list } = build({ needsSetup: 3, noLots: 2, noVenue: 2 });
     const summary = await service.getSummary();
     expect(summary.draftSetup).toEqual({ noLotsCount: 2, noVenueCount: 2, saleId: null });
-    expect(list).not.toHaveBeenCalled();
+    expect(list).not.toHaveBeenCalledWith(expect.objectContaining({ needsSetup: true }));
+  });
+
+  it("names no next start when nothing is upcoming", async () => {
+    const { service, countMatching, list } = build();
+    countMatching.mockImplementation(async (filter) =>
+      filter.staffState?.bucket === "upcoming" ? 0 : 1,
+    );
+    expect((await service.getSummary()).nextSaleStartsAt).toBeNull();
+    expect(list).not.toHaveBeenCalledWith(expect.objectContaining({ sort: "startAsc" }));
   });
 
   it("leaves test sales and private-test auctions out of the cards, but not the tabs", async () => {
@@ -94,11 +119,11 @@ describe("AdminSalesListSummaryService", () => {
     );
     expect(summary.lensCounts).toEqual({
       all: 30,
+      drafts: 7,
       upcoming: 4,
       live: 6,
-      closed: 8,
-      settled: 9,
-      setup: 4,
+      ended: 8,
+      cancelled: 2,
     });
   });
 

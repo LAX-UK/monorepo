@@ -42,16 +42,16 @@ export type SaleSortColumnId = keyof typeof SALE_SORT_COLUMNS;
 
 /**
  * The order each tab opens in, always a column the table shows: All by start, newest first;
- * Upcoming by start, soonest first; Live by end, soonest first; the closed tabs by end, newest
- * first; drafts by when they were added.
+ * Upcoming by start, soonest first; Live by end, soonest first; Ended by end, newest first;
+ * Drafts by when they were added; Cancelled by start, newest first.
  */
 export const SALE_LENS_DEFAULT_SORT: Record<SaleLensId, SaleListSortKey> = {
   all: "startDesc",
+  drafts: "createdDesc",
   upcoming: "startAsc",
   live: "endAsc",
-  closed: "endDesc",
-  settled: "endDesc",
-  setup: "createdDesc",
+  ended: "endDesc",
+  cancelled: "startDesc",
 };
 
 /** The column and direction a sort key shows in the table header. */

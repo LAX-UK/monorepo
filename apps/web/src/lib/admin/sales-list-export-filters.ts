@@ -1,5 +1,6 @@
-import { type StaffSaleBucket, staffSaleBucketOfStatus } from "@auction/domain";
+import type { StaffSaleBucket } from "@auction/domain";
 import type { SaleDeliveryMode } from "@auction/types";
+import { SALE_LENS_BUCKET } from "./catalog/sales-lenses";
 import type { SalesListQuery } from "./list-controllers/sales-list-query";
 import type { SaleListSortKey } from "./sales-list-sort";
 
@@ -9,33 +10,25 @@ export type SalesListExportFilters = {
   needsSetup?: "1";
   q?: string;
   deliveryMode?: SaleDeliveryMode;
-  settlementStatus?: "settled" | "unsettled";
+  settlementStatus?: "settled" | "unsettled" | "to_settle" | "by_hand";
   sort?: SaleListSortKey;
 };
 
 /**
- * Export filters mirroring `salesListController.fetch` (export schema has no `lifecycle`). A tab
+ * Export filters mirroring `salesListController.fetch`. A tab
  * names the state staff see, so a Live export holds the sales that read Live, ATG sales included.
  */
 export function salesListExportFilters(
   query: SalesListQuery,
   sort?: SaleListSortKey,
 ): SalesListExportFilters {
-  const life = query.lifecycle;
-  const settlementStatus =
-    life === "closed"
-      ? ("unsettled" as const)
-      : life === "settled"
-        ? ("settled" as const)
-        : undefined;
-
   const filters: SalesListExportFilters = {};
-  if (query.status !== undefined) filters.staffState = staffSaleBucketOfStatus(query.status);
-  else if (settlementStatus) filters.staffState = "ended";
+  const staffState = SALE_LENS_BUCKET[query.lens];
+  if (staffState) filters.staffState = staffState;
   if (query.needsSetup) filters.needsSetup = "1";
   if (query.q !== undefined && query.q !== "") filters.q = query.q;
   if (query.delivery) filters.deliveryMode = query.delivery;
-  if (settlementStatus) filters.settlementStatus = settlementStatus;
+  if (query.settlement) filters.settlementStatus = query.settlement;
   if (sort) filters.sort = sort;
   return filters;
 }
