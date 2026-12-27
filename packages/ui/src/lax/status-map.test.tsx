@@ -86,4 +86,22 @@ describe("StatusBadge on an image", () => {
     expect(screen.getByTestId("glyph")).toBeInTheDocument();
     expect(badge.querySelector("[data-shape='ring']")).toBeNull();
   });
+
+  it("keeps a success label green on the opaque surface, so it reads over a picture", () => {
+    render(
+      <StatusBadge tone="success" onImage>
+        Verified
+      </StatusBadge>,
+    );
+    const badge = screen.getByText("Verified").parentElement as HTMLElement;
+    expect(badge.className).toContain("bg-[var(--lax-surface");
+    expect(badge.className).toContain("text-[var(--lax-success-fg");
+    expect(badge.className).not.toContain("text-[var(--lax-fg");
+  });
+
+  it("leaves a success badge off a picture on its tint", () => {
+    render(<StatusBadge tone="success">Verified</StatusBadge>);
+    const badge = screen.getByText("Verified").parentElement as HTMLElement;
+    expect(badge.className).toContain("bg-[var(--lax-success-bg");
+  });
 });

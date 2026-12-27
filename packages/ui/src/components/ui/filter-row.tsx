@@ -5,7 +5,7 @@ import { Count } from "../../lax/count-badge.js";
 import { filterChipClass } from "../../lax/filter-chip-class.js";
 import { FilterChip } from "../../lax/filter-chip.js";
 import { cn } from "../../lib/utils.js";
-import { ScrollRow } from "./scroll-row.js";
+import { ScrollRowWithArrows } from "./scroll-row-arrows.js";
 
 export type FilterRowLinkItem = {
   id: string;
@@ -58,7 +58,7 @@ export function FilterRow(props: FilterRowProps) {
       )}
     >
       <legend className="sr-only">{label}</legend>
-      <ScrollRow className="-mx-1 flex gap-2 px-1 pb-0.5 sm:flex-wrap sm:overflow-visible">
+      <ScrollRowWithArrows className="-mx-1 flex gap-2 px-1 pb-0.5 sm:flex-wrap sm:overflow-visible">
         {props.mode === "link"
           ? props.items.map((item) => {
               const classNameChip = cn(filterChipClass({ selected: item.active }), "gap-2");
@@ -105,7 +105,7 @@ export function FilterRow(props: FilterRowProps) {
                 {item.label}
               </FilterChip>
             ))}
-      </ScrollRow>
+      </ScrollRowWithArrows>
     </fieldset>
   );
 }

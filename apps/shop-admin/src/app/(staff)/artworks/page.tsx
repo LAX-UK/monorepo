@@ -2,6 +2,7 @@ import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { ArtworkList } from "@/components/artworks/artwork-list.client";
 import { ListBoundary, type SearchParams } from "@/components/loading/list-boundary";
 import { loadArtworkListPage } from "@/server/application/load-artwork-pages";
+import { ARTWORK_ACCESS_REASON } from "@/server/domain/artwork-access.vm";
 import { artworkRecordHref, parseArtworkListQuery } from "@/server/domain/artwork-list.vm";
 import { redirect } from "next/navigation";
 
@@ -26,7 +27,14 @@ async function ShopAdminArtworksPageBody({ params }: { params: SearchParams }) {
   if (query.artwork) redirect(artworkRecordHref(query, query.artwork));
   const result = await loadArtworkListPage(query);
   if (result.status === "unauthorized") redirect("/login");
-  if (result.status !== "ok") return <AdminFailedPage title="Artworks" status={result.status} />;
+  if (result.status !== "ok")
+    return (
+      <AdminFailedPage
+        title="Artworks"
+        status={result.status}
+        deniedReason={ARTWORK_ACCESS_REASON.view}
+      />
+    );
   const { page, loadFailed, selectedArtistName, permissions } = result.data;
 
   return (

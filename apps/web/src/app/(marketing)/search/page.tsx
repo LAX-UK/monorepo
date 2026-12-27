@@ -36,6 +36,7 @@ import { countSearchActiveFilters } from "@/lib/marketing/search-active-filter-c
 import { findSearchAlert, searchAlertState } from "@/lib/marketing/search-fallback";
 import { shouldOfferPastResults } from "@/lib/marketing/search-fallback";
 import { buildSearchQs } from "@/lib/marketing/search-qs";
+import { loadSearchSaleLines } from "@/lib/marketing/search-sale-lines";
 import { alertAccessOf, searchTopicEmailOn } from "@/lib/notifications/engine-alert-state";
 import { resolveMarketingLayoutView } from "@/lib/preferences/resolve-marketing-layout-view.server";
 import { resolveViewerParticipation } from "@/lib/presenters/viewer-participation";
@@ -100,22 +101,6 @@ function resultSummaryLabel(trimmed: string, count: number, hasNext: boolean): s
   const suffix = hasNext ? "+" : "";
   if (trimmed) return `${count}${suffix} lots matching “${trimmed}”`;
   return `${count}${suffix} lots`;
-}
-
-/**
- * Sale titles for the results, only when they come from more than one sale: a card then names its
- * sale. One sale (or a failed read) leaves the cards as they were.
- */
-async function loadMixedSaleTitles(lots: readonly Lot[]): Promise<Record<string, string> | null> {
-  const saleIds = [...new Set(lots.map((lot) => lot.saleId).filter((id): id is string => !!id))];
-  if (saleIds.length < 2) return null;
-  const shells = await Promise.all(saleIds.map((id) => getPublicSaleShell(id).catch(() => null)));
-  const titles: Record<string, string> = {};
-  shells.forEach((shell, index) => {
-    const id = saleIds[index];
-    if (id && shell?.sale.title) titles[id] = shell.sale.title;
-  });
-  return Object.keys(titles).length > 0 ? titles : null;
 }
 
 export default async function SearchPage({ searchParams }: PageProps) {
@@ -248,7 +233,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
     ? searchAlertState(savedSearches, trimmed, categoryId, topicEmailOn)
     : "none";
   const catalogLots = toCatalogLotVMs(filtered);
-  const saleTitles = await loadMixedSaleTitles(filtered);
+  const saleLines = await loadSearchSaleLines(filtered, getPublicSaleShell);
   const hasPrev = offset > 0;
   const nextOffset = offset + PAGE_SIZE;
   const prevOffset = Math.max(0, offset - PAGE_SIZE);
@@ -483,7 +468,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
                   canParticipate={canParticipate}
                   treatments={treatments}
                   {...(lotCatalogLinkParams ? { catalogLinkParams: lotCatalogLinkParams } : {})}
-                  {...(saleTitles ? { saleTitles } : {})}
+                  {...(saleLines ? { saleLines } : {})}
                 />
               </div>
               <SearchPaginationBar

@@ -37,6 +37,11 @@ describe("Artworks list › no access", () => {
     await open();
     expect(screen.getByRole("heading", { name: "Artworks" })).toBeInTheDocument();
     expect(screen.getByText("You don’t have access to Artworks")).toBeInTheDocument();
+    expect(screen.getByText(/Opening artworks needs catalogue access/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to LAX Admin home" })).toHaveAttribute(
+      "href",
+      "/overview",
+    );
   });
 
   it("sends a signed-out person to sign in", async () => {

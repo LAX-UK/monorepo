@@ -30,7 +30,7 @@
   }
   :root[data-view-transition="theme"]::view-transition-new(root) {
     z-index: 2;
-    animation: theme-reveal var(--motion-duration-xl, 900ms) var(--motion-ease-emphasize) forwards;
+    animation: theme-reveal var(--lax-motion-reveal-slow) var(--lax-ease-emphasize) forwards;
   }
 
   /* Public page change (unmarked), the lot image morph: the clicked tile's image grows into the
@@ -114,8 +114,8 @@
   opacity: 0;
   pointer-events: none;
   border-bottom: 1px solid var(--color-nav-border, transparent);
-  transition: transform var(--motion-duration-sm, 200ms) var(--motion-ease-emphasize), opacity
-    var(--motion-duration-sm, 200ms) var(--motion-ease-decelerate);
+  transition: transform var(--lax-motion-enter) var(--lax-ease-emphasize), opacity
+    var(--lax-motion-enter) var(--lax-ease-decelerate);
 }
 
 @supports not (width: 100dvw) {

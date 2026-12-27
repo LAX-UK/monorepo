@@ -1,9 +1,9 @@
 import { tilePictureSrc } from "@/components/layout/menu-tile-picture-node";
-import { sellIntakeHref } from "@/lib/marketing/sell-intake";
+import { SELL_START_LABEL, sellIntakeHref } from "@/lib/marketing/sell-intake";
 import type { PageCoverPick } from "@auction/types";
 
 /** The promo tile's words (approved Sell copy). */
-export const SELL_PROMO_TITLE = "Start a submission";
+export const SELL_PROMO_TITLE = SELL_START_LABEL;
 export const SELL_PROMO_LINE = "Free valuation from our specialists";
 
 /** The Sell menu's one tile: where it leads, its words and the Sell page's cover picture. */

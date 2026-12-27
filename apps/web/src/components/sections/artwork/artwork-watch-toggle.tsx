@@ -157,7 +157,7 @@ export function ArtworkWatchToggle({
           icon={
             <span
               key={bumpKey}
-              className="inline-flex motion-safe:[animation:tick_var(--motion-duration-md,_320ms)_var(--motion-ease-emphasize)]"
+              className="inline-flex motion-safe:[animation:tick_var(--lax-motion-settle)_var(--lax-ease-emphasize)]"
               aria-hidden
             >
               {watching ? (
@@ -189,7 +189,7 @@ export function ArtworkWatchToggle({
           icon={
             <span
               key={bumpKey}
-              className="inline-flex motion-safe:[animation:tick_var(--motion-duration-md,_320ms)_var(--motion-ease-emphasize)]"
+              className="inline-flex motion-safe:[animation:tick_var(--lax-motion-settle)_var(--lax-ease-emphasize)]"
               aria-hidden
             >
               {watching ? <BookmarkCheck className="size-4" /> : <Bookmark className="size-4" />}
@@ -217,7 +217,7 @@ export function ArtworkWatchToggle({
           icon={
             <span
               key={bumpKey}
-              className="inline-flex motion-safe:[animation:tick_var(--motion-duration-md,_320ms)_var(--motion-ease-emphasize)]"
+              className="inline-flex motion-safe:[animation:tick_var(--lax-motion-settle)_var(--lax-ease-emphasize)]"
               aria-hidden
             >
               {watching ? (
@@ -248,7 +248,7 @@ export function ArtworkWatchToggle({
         icon={
           <span
             key={bumpKey}
-            className="inline-flex motion-safe:[animation:tick_var(--motion-duration-md,_320ms)_var(--motion-ease-emphasize)]"
+            className="inline-flex motion-safe:[animation:tick_var(--lax-motion-settle)_var(--lax-ease-emphasize)]"
             aria-hidden
           >
             {watching ? <BookmarkCheck className="size-4" /> : <Bookmark className="size-4" />}

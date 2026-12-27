@@ -408,6 +408,7 @@ export type {
 } from "./components/ui/filter-row.js";
 export { ScrollRow } from "./components/ui/scroll-row.js";
 export type { ScrollRowProps } from "./components/ui/scroll-row.js";
+export { ScrollRowWithArrows } from "./components/ui/scroll-row-arrows.js";
 export { SectionTabs } from "./components/ui/section-tabs.js";
 export type { SectionTabItem, SectionTabsProps } from "./components/ui/section-tabs.js";
 export { StickySaveBar } from "./components/ui/sticky-save-bar.js";

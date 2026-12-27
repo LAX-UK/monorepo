@@ -52,7 +52,9 @@ export function SaleroomHeroEditorial({
 
   return (
     <header className={MARKETING_PAGE_SHELL}>
-      <div className="flex flex-col gap-6 pb-10 pt-6 md:gap-8 md:pb-14 md:pt-8">
+      {/* The first section under the anchor tabs brings its own top spacing, so the hero keeps
+          only a short gap above the tabs; a taller one would stack on it. */}
+      <div className="flex flex-col gap-6 pb-6 pt-6 md:gap-8 md:pt-8">
         {backHref ? (
           <MarketingMobileBackLink href={backHref} label={backLabel} variant="default" />
         ) : null}

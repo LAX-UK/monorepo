@@ -65,7 +65,7 @@ export function WatchlistHeart({
     >
       <span
         key={animKey}
-        className="inline-flex motion-safe:[animation:tick_var(--motion-duration-md,_320ms)_var(--motion-ease-emphasize)]"
+        className="inline-flex motion-safe:[animation:tick_var(--lax-motion-settle)_var(--lax-ease-emphasize)]"
         aria-hidden
       >
         <Heart

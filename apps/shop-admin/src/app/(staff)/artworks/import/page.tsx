@@ -2,6 +2,7 @@ import { AdminBreadcrumbs } from "@/components/admin-breadcrumbs";
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { ImportArtworkForm } from "@/components/artworks/import-artwork-form.client";
 import { canOpenForm } from "@/server/application/can-open-form";
+import { ARTWORK_ACCESS_REASON } from "@/server/domain/artwork-access.vm";
 import { FormPage } from "@auction/staff-ui";
 
 export const metadata = { title: "Import artwork" };
@@ -12,7 +13,13 @@ export const metadata = { title: "Import artwork" };
  */
 export default async function ImportArtworkPage() {
   if (!(await canOpenForm("catalogue.write"))) {
-    return <AdminFailedPage title="Import artwork" status="forbidden" />;
+    return (
+      <AdminFailedPage
+        title="Import artwork"
+        status="forbidden"
+        deniedReason={ARTWORK_ACCESS_REASON.edit}
+      />
+    );
   }
   return (
     <FormPage

@@ -150,7 +150,11 @@ export function ArtistBrowseCard({
                 />
                 <div className="absolute left-3 top-3 flex flex-wrap gap-1">
                   {artist.featured ? <StatusBadge tone="info">Featured</StatusBadge> : null}
-                  {artist.verified ? <StatusBadge tone="success">Verified</StatusBadge> : null}
+                  {artist.verified ? (
+                    <StatusBadge tone="success" onImage>
+                      Verified
+                    </StatusBadge>
+                  ) : null}
                   {kindBadge ? (
                     <StatusBadge tone="neutral" onImage>
                       {kindBadge}

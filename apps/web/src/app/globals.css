@@ -233,24 +233,6 @@
   --font-supporting: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   --font-footer-links: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
 
-  /* Motion tokens (F0) — single source of truth for durations + easings.
-     Existing keyframes consume these so the brand "speed and feel" can be
-     tuned in one place. New animations MUST use these tokens — never inline
-     ms or cubic-bezier literals. */
-  --motion-duration-xs: var(--lax-motion-fade);
-  --motion-duration-sm: var(--lax-motion-enter);
-  /* The horizontal rail's scrubber reads it (marketing-horizontal-rail.tsx); it had only its
-     150ms fallback. */
-  --motion-duration-fast: var(--lax-motion-hover);
-  --motion-duration-md: var(--lax-motion-settle);
-  --motion-duration-lg: var(--lax-motion-reveal);
-  --motion-duration-xl: var(--lax-motion-reveal-slow);
-  --motion-duration-2xl: var(--lax-motion-pulse);
-  --motion-duration-pulse: var(--lax-motion-pulse);
-  --motion-ease-standard: var(--lax-ease-out);
-  --motion-ease-emphasize: var(--lax-ease-emphasize);
-  --motion-ease-decelerate: var(--lax-ease-decelerate);
-  --motion-ease-accelerate: var(--lax-ease-in);
   /* Section spacing rhythm (C2) — used by section root padding helpers. */
   --section-spacing: 5rem;
   --section-spacing-tight: 3rem;

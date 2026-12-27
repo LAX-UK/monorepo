@@ -11,7 +11,7 @@ All LAX products: LAX Bid, LAX Shop, lax.art, LAX Account, LAX Admin, Bid admin.
 - Nothing hidden at rest: server HTML and first paint show all indexable content. Hover never hides facts.
 
 ## Tokens (MO1)
-Defined once in `packages/branding/public/lax-system.css`; staff values under the staff kit scope (`packages/staff-ui`). Existing `--motion-*` names in Bid, Shop and lax.art become aliases of these (no visible change).
+Defined once in `packages/branding/public/lax-system.css`; staff values under the staff kit scope (`packages/staff-ui`). The older `--motion-duration-*` and `--motion-ease-*` names in Bid, Shop and lax.art were aliases of these and are retired: every use reads the `--lax-*` token directly (no visible change).
 
 | Token | Public | Staff | Use |
 |---|---|---|---|
@@ -36,7 +36,7 @@ Defined once in `packages/branding/public/lax-system.css`; staff values under th
 | `--lax-ease-pulse` | cubic-bezier(0.4, 0, 0.6, 1) | same | skeleton pulse |
 | `--lax-ease-decelerate` | cubic-bezier(0, 0, 0, 1) | same | editorial reveals |
 
-Editorial tokens are for marketing reveals only, never for controls, menus or dialogs. Bid's, Shop's and lax.art's `--motion-duration-md/lg/xl`, `--motion-ease-decelerate` and `--motion-duration-fast` are aliases of these and of `--lax-motion-hover`.
+Editorial tokens are for marketing reveals only, never for controls, menus or dialogs. Use them by their `--lax-*` names; the old `--motion-*` aliases no longer exist.
 
 Reduced motion at token level (MO13): under `prefers-reduced-motion: reduce`, or the in-app `data-reduce-motion="force-reduce"`, every movement duration above is `0ms`. `--lax-motion-fade`, the skeleton timings and the easings stay; `data-reduce-motion="force-allow"` keeps every timing.
 

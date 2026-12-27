@@ -121,7 +121,7 @@ function OracleCountdown({
     <span
       className={cn("inline-flex flex-col transition-colors", className)}
       data-urgency={urgency}
-      style={{ transitionDuration: "var(--motion-duration-lg, 520ms)" }}
+      style={{ transitionDuration: "var(--lax-motion-reveal)" }}
     >
       {announce ? (
         <span className="sr-only" aria-live="polite" aria-atomic="true">

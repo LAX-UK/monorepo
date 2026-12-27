@@ -61,6 +61,8 @@ export type LotCardProps = {
   flag?: ReactNode;
   /** Under the title: the artist, or year and medium. */
   subtitle?: ReactNode;
+  /** Under the subtitle: the sale the lot is in, for a list of lots from several sales. */
+  saleLine?: ReactNode;
   /** Estimate, price and clock, the bidder's standing: pinned to the bottom of the card. */
   meta?: ReactNode;
   /** The full-width button: what the viewer can do next (decision 6). None when there is none. */
@@ -111,6 +113,7 @@ export function LotCard({
   quickLook,
   flag,
   subtitle,
+  saleLine,
   meta,
   action,
   className,
@@ -169,6 +172,7 @@ export function LotCard({
               {subtitle}
             </div>
           ) : null}
+          {saleLine}
         </div>
       </div>
 

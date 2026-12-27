@@ -188,6 +188,27 @@ describe("StaffKpiTile", () => {
     }
   });
 
+  it("draws a steady series as a flat line across the middle, with no fill", () => {
+    const rate: MetricDefinition = { ...hammer, unit: "rate", changeUnit: "points" };
+    for (const [metric, series] of [
+      [hammer, [7, 7, 7, 7]],
+      [hammer, [0, 0, 0]],
+      [rate, [62, 62, 62]],
+    ] as const) {
+      const { container, unmount } = render(
+        <StaffKpiTile metric={metric} value={7} series={series} />,
+      );
+      expect(container.querySelector("svg linearGradient")).toBeNull();
+      const path = container.querySelector("svg path[stroke]");
+      const ys = [...(path?.getAttribute("d") ?? "").matchAll(/[ML][\d.]+ ([\d.]+)/g)].map(
+        (m) => m[1],
+      );
+      expect(ys.length).toBe(series.length);
+      expect(new Set(ys)).toEqual(new Set(["12"]));
+      unmount();
+    }
+  });
+
   it("draws no line for fewer than two points", () => {
     const { container } = render(<StaffKpiTile metric={hammer} value={4} series={[4]} />);
     expect(container.querySelector("svg")).toBeNull();

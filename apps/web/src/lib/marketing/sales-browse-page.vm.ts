@@ -107,13 +107,14 @@ export function buildSalesBrowsePageVM(input: BuildSalesBrowsePageVMInput): Sale
     hasActiveFilters: hasActiveCalendarFilters,
   });
   const showFeatured = listState === "results" && showsFeaturedSales(input.calendarState);
-  // The pinned row earns its place only when it adds a sale the list below does not already show.
+  // A sale shows once: the pinned row holds only the sales the list below does not already show,
+  // and is left out when there are none.
   const listedIds = new Set(input.filteredSales.map((row) => row.sale.id));
-  const featuredAddsSales = input.featuredRows.some((row) => !listedIds.has(row.sale.id));
-  const featuredVms =
-    showFeatured && featuredAddsSales
-      ? input.featuredRows.map((row) => mapSaleToFeaturedAuctionCardVM(row))
-      : [];
+  const featuredVms = showFeatured
+    ? input.featuredRows
+        .filter((row) => !listedIds.has(row.sale.id))
+        .map((row) => mapSaleToFeaturedAuctionCardVM(row))
+    : [];
   const yearOptions = collectYears(input.saleRows.length > 0 ? input.saleRows : input.featuredRows);
   const showRegisterButton = (row: SaleListRow) =>
     !input.session && (row.sale.status === "scheduled" || row.sale.status === "active");

@@ -1,4 +1,4 @@
-import { ScrollRow, cn } from "@auction/ui";
+import { ScrollRowWithArrows, cn } from "@auction/ui";
 import type { ReactNode } from "react";
 
 export type MarketingChipStripProps = {
@@ -10,7 +10,10 @@ export type MarketingChipStripProps = {
   wrapOnDesktop?: boolean;
 };
 
-/** Single-row horizontal scroll for filter/category chips (marketing catalogue). */
+/**
+ * Single-row horizontal scroll for filter/category chips (marketing catalogue): an edge fade on the
+ * side that hides more, and previous/next arrows for a mouse when the chips overflow.
+ */
 export function MarketingChipStrip({
   children,
   "aria-label": ariaLabel,
@@ -18,7 +21,7 @@ export function MarketingChipStrip({
   wrapOnDesktop = false,
 }: MarketingChipStripProps) {
   return (
-    <ScrollRow
+    <ScrollRowWithArrows
       aria-label={ariaLabel}
       className={cn(
         // Room for the 2px focus ring offset by 2px, which the scroll row would clip; the negative
@@ -36,6 +39,6 @@ export function MarketingChipStrip({
       >
         {children}
       </div>
-    </ScrollRow>
+    </ScrollRowWithArrows>
   );
 }
