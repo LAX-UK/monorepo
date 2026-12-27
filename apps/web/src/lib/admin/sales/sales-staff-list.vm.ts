@@ -92,6 +92,21 @@ export type SalesStaffRowContext = {
   departmentOf?: (categoryId: string) => string | undefined;
 };
 
+/** What a sale with no name is called in the list. */
+export const UNTITLED_SALE = "Untitled sale";
+
+/**
+ * A draft with no title and no lots: a sale somebody started and left. It has nothing to show, so
+ * the list draws it as a plain row: the hatched cover, one line of facts and no notes.
+ */
+export function isJunkDraft(
+  row: Pick<AdminSaleBoardRow, "status" | "title" | "lotCount">,
+): boolean {
+  if (row.status !== "draft" || row.lotCount > 0) return false;
+  const title = row.title.trim();
+  return title === "" || title.toLowerCase() === UNTITLED_SALE.toLowerCase();
+}
+
 export function toSalesStaffRows(
   rows: readonly AdminSaleBoardRow[],
   context: SalesStaffRowContext,
@@ -102,26 +117,28 @@ export function toSalesStaffRows(
     const { facts, state } = staffSaleStateOf(row.staff, row, now);
     const department = row.categoryId ? context.departmentOf?.(row.categoryId) : undefined;
     const atg = saleAtgActionFacts(state, facts, row.atgWhiteLabelUrl, now);
+    const junk = isJunkDraft(row);
+    const line = saleStateLine({
+      state,
+      facts,
+      now,
+      delivery,
+      lotCount: row.lotCount,
+      department,
+      distribution: row.atgDistribution,
+    });
     return {
       ...(row.isTest ? { isTest: true } : {}),
       ...(atg ? { atg } : {}),
       id: row.saleId,
-      title: row.title,
-      coverImageUrl: row.coverImageUrl,
+      title: row.title.trim() === "" ? UNTITLED_SALE : row.title,
+      coverImageUrl: junk ? null : row.coverImageUrl,
       statusCode: row.status,
       status: staffSaleStateStatus(state),
       delivery,
       saleroom: isSaleroomDeliveryMode(row.deliveryMode),
       lotCount: row.lotCount,
-      line: saleStateLine({
-        state,
-        facts,
-        now,
-        delivery,
-        lotCount: row.lotCount,
-        department,
-        distribution: row.atgDistribution,
-      }),
+      line: junk ? { ...line, notes: [] } : line,
       startsAt: row.startTimeIso,
       endsAt: row.endTimeIso,
       addedAt: row.createdAtIso,

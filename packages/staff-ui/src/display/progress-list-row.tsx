@@ -35,6 +35,11 @@ export type ProgressListRowProps = {
   blockers?: readonly string[];
   /** Small neutral tags beside the title: "On ATG". */
   tags?: readonly string[];
+  /**
+   * The sale's short ID, shown after the dates so staff can match the row to a support message or
+   * the audit log. The full ID is its tooltip.
+   */
+  reference?: { short: string; full: string };
   className?: string;
 };
 
@@ -57,6 +62,7 @@ export function ProgressListRow({
   status,
   blockers = [],
   tags = [],
+  reference,
   className,
 }: ProgressListRowProps) {
   const badge = (
@@ -100,6 +106,14 @@ export function ProgressListRow({
         </div>
         <p className="text-staff-xs text-staff-muted">
           {department} · {dates}
+          {reference ? (
+            <>
+              {" · "}
+              <span title={reference.full} className="whitespace-nowrap font-mono">
+                ID {reference.short}
+              </span>
+            </>
+          ) : null}
         </p>
         <div className="flex items-center gap-3">
           <ProgressBar

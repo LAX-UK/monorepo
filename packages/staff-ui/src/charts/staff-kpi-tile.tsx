@@ -89,8 +89,12 @@ export function KpiSpark({
   metric: Pick<MetricDefinition, "kind" | "unit">;
   values: readonly number[];
 }) {
-  if (values.filter((value) => Number.isFinite(value)).length < 2) return null;
-  if (isRunningTotal(metric)) {
+  const series = values.filter((value) => Number.isFinite(value));
+  if (series.length < 2) return null;
+  // A series that never moves is drawn as a calm line across the middle. The running-total
+  // sparkline measures from zero, which would pin it to the top edge (or the floor).
+  const steady = series.every((value) => value === series[0]);
+  if (isRunningTotal(metric) && !steady) {
     return (
       <>
         <Sparkline

@@ -145,6 +145,13 @@ export type StatusBadgeProps = React.HTMLAttributes<HTMLSpanElement> & {
 const ON_IMAGE_CLASSES =
   "bg-[var(--lax-surface,var(--color-surface))] text-[var(--lax-fg,var(--color-on-surface))] shadow-[inset_0_0_0_1px_var(--lax-line,var(--color-outline-variant))]";
 
+/**
+ * A success badge on a picture keeps its green label on the opaque surface. The tint of a success
+ * badge is see-through, so over a photograph in dark mode its label would lose contrast; the
+ * surface restores it (packages/branding/tests/lax-system.test.ts reads the same pair).
+ */
+const ON_IMAGE_SUCCESS_TEXT = "text-[var(--lax-success-fg,var(--color-on-success-container))]";
+
 /** Truncation: the badge may shrink to its parent, and its label ends in an ellipsis. */
 const TRUNCATE_CLASSES = "max-w-full min-w-0 shrink";
 
@@ -173,6 +180,7 @@ export function StatusBadge({
         statusBadgeVariants({ tone }),
         truncate && TRUNCATE_CLASSES,
         onImage && ON_IMAGE_CLASSES,
+        onImage && tone === "success" && ON_IMAGE_SUCCESS_TEXT,
         className,
       )}
       data-tone={tone}

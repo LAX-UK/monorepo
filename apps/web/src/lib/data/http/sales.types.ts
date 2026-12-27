@@ -17,6 +17,8 @@ export type ListSalesQuery = {
   q?: string;
   limit?: number;
   offset?: number;
+  /** Leave out sales flagged as test, even for staff (public pages such as Results). */
+  excludeTest?: boolean;
   /** `endDesc`: most recently ended first (results). */
   sort?: "createdDesc" | "startAsc" | "endDesc";
 };

@@ -107,11 +107,13 @@ export function RecentActivitySection({
   );
 }
 
-/** "Opens in 3 days", "Open now". */
-function saleTiming(row: AdminSaleReadinessRow): string | undefined {
-  if (row.daysToStart == null) return undefined;
-  if (row.daysToStart <= 0) return "Open now";
-  return row.daysToStart === 1 ? "Opens tomorrow" : `Opens in ${row.daysToStart} days`;
+/** "Opens in 3 days · ID 1a2b3c4d", "Open now · ID …". */
+function saleTiming(row: AdminSaleReadinessRow): string {
+  const id = `ID ${row.saleId.slice(0, 8)}`;
+  if (row.daysToStart == null) return id;
+  if (row.daysToStart <= 0) return `Open now · ${id}`;
+  const opens = row.daysToStart === 1 ? "Opens tomorrow" : `Opens in ${row.daysToStart} days`;
+  return `${opens} · ${id}`;
 }
 
 function blockersText(row: AdminSaleReadinessRow): string {

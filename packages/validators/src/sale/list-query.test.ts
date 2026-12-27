@@ -69,3 +69,15 @@ describe("listSalesQuerySchema departmentIds", () => {
     expect(listSalesQuerySchema.safeParse({ departmentIds: `${a},watches` }).success).toBe(false);
   });
 });
+
+describe("listSalesQuerySchema excludeTest", () => {
+  it("accepts 1 to leave test sales out, and is off when absent", () => {
+    expect(listSalesQuerySchema.parse({ excludeTest: "1" }).excludeTest).toBe("1");
+    expect(listSalesQuerySchema.parse({}).excludeTest).toBeUndefined();
+  });
+
+  it("rejects anything else", () => {
+    expect(listSalesQuerySchema.safeParse({ excludeTest: "0" }).success).toBe(false);
+    expect(listSalesQuerySchema.safeParse({ excludeTest: "yes" }).success).toBe(false);
+  });
+});
