@@ -66,9 +66,19 @@ type Outcome = {
  */
 type Kind = "theme" | "viewer" | "page" | "morph";
 
-const BOUNDARY: Record<"page" | "morph", { name: string; className: string }> = {
-  page: { name: "page-content", className: "lax-page" },
-  morph: { name: "lot-image-1", className: "lax-morph" },
+/** The boundary a page change names, as React does: the page that leaves and the one that arrives. */
+const BOUNDARY: Record<
+  "page" | "morph",
+  { old: { name: string; className: string }; next: { name: string; className: string } }
+> = {
+  page: {
+    old: { name: "page-old", className: "lax-page-out" },
+    next: { name: "page-new", className: "lax-page-in" },
+  },
+  morph: {
+    old: { name: "lot-image-1", className: "lax-morph" },
+    next: { name: "lot-image-1", className: "lax-morph" },
+  },
 };
 
 async function runTransition(
@@ -77,21 +87,29 @@ async function runTransition(
   reduceMotion?: "force-reduce" | "force-allow",
 ): Promise<Outcome> {
   await page.setContent(
-    `<!doctype html><html><head><style>${css}</style></head><body><header>Header</header><main id="boundary" style="width:100px;height:60px">Page</main></body></html>`,
+    `<!doctype html><html><head><style>${css}</style></head><body><header>Header</header><main id="boundary"><section id="old" style="width:100px;height:60px">Page</section></main></body></html>`,
   );
   return page.evaluate(
     async ({ kind, reduceMotion, boundary }) => {
       const root = document.documentElement;
       if (reduceMotion) root.dataset.reduceMotion = reduceMotion;
-      const named = document.getElementById("boundary") as HTMLElement;
+      const host = document.getElementById("boundary") as HTMLElement;
+      const leaving = document.getElementById("old") as HTMLElement;
       if (boundary) {
-        named.style.viewTransitionName = boundary.name;
-        named.style.viewTransitionClass = boundary.className;
+        leaving.style.viewTransitionName = boundary.old.name;
+        leaving.style.viewTransitionClass = boundary.old.className;
       }
       // Marked inside the update, as the app does.
       const transition = document.startViewTransition(() => {
         if (kind === "theme" || kind === "viewer") root.dataset.viewTransition = kind;
-        if (boundary) named.style.width = "200px";
+        if (boundary) {
+          const arriving = document.createElement("section");
+          arriving.style.cssText = `width:200px;height:60px;view-transition-name:${boundary.next.name};view-transition-class:${boundary.next.className}`;
+          arriving.textContent = "New page";
+          // A shared name is held by one element at a time, so the leaving one goes first.
+          leaving.remove();
+          host.append(arriving);
+        }
         if (kind === "theme") {
           root.style.setProperty("--theme-toggle-at", "40px 30px");
           root.style.setProperty("--theme-toggle-radius", "1000px");
@@ -203,17 +221,18 @@ test.describe("view transition CSS in the browser @optin", () => {
     expect(names).not.toContain("theme-reveal");
     const timing = (pseudo: string) => outcome.animations.find((a) => a.pseudo === pseudo);
     // `--lax-motion-page-out` / `--lax-motion-page-in`.
-    expect(timing("::view-transition-old(page-content)")).toMatchObject({
+    expect(timing("::view-transition-old(page-old)")).toMatchObject({
       name: "lax-page-out",
       duration: 140,
     });
-    expect(timing("::view-transition-new(page-content)")).toMatchObject({
+    expect(timing("::view-transition-new(page-new)")).toMatchObject({
       name: "lax-page-in",
       duration: 200,
     });
-    // The content group does not move or resize on its own, and the rest of the page (the
+    // The content groups do not move or resize on their own, and the rest of the page (the
     // header, the tab bar) does not cross-fade.
-    expect(timing("::view-transition-group(page-content)")?.name ?? "").toBe("");
+    expect(timing("::view-transition-group(page-old)")?.name ?? "").toBe("");
+    expect(timing("::view-transition-group(page-new)")?.name ?? "").toBe("");
     expect(outcome.animations.filter((a) => a.pseudo.endsWith("(root)") && a.name !== "")).toEqual(
       [],
     );

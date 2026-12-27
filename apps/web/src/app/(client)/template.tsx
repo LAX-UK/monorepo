@@ -1,0 +1,6 @@
+import { PageTransition } from "@/components/layout/page-transition";
+import type { ReactNode } from "react";
+
+export default function ClientTemplate({ children }: { children: ReactNode }) {
+  return <PageTransition>{children}</PageTransition>;
+}

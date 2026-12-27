@@ -13,6 +13,10 @@ import {
 const enabled = process.env.PLAYWRIGHT_E2E === "1";
 const skipReason = "Set PLAYWRIGHT_E2E=1, PLAYWRIGHT_BASE_URL, and start apps/web (pnpm dev).";
 
+/** What would move: animations the page change runs, not the transition layer's own zero-length ones. */
+const movingAnimations = (records: Awaited<ReturnType<typeof viewTransitions>>) =>
+  records.flatMap((r) => r.animations).filter((a) => a.name !== "" && a.duration > 0);
+
 const themeToggle = (page: import("@playwright/test").Page) =>
   page.getByRole("button", { name: /Switch to (dark|light) theme/ }).first();
 
@@ -58,13 +62,13 @@ test.describe("view transitions on Bid @optin", () => {
   }) => {
     await observeViewTransitions(page);
     await observeLayoutShift(page);
-    await page.goto("/lots");
+    await page.goto("/search");
     await page.waitForLoadState("networkidle");
-    const tile = page.locator('[data-testid="lot-card"] a[href*="/lots/"]').first();
+    const tile = page.locator('[data-testid="lot-card"] a[data-card-link]').first();
     await tile.scrollIntoViewIfNeeded();
     await tile.focus();
     await page.keyboard.press("Enter");
-    await page.waitForURL(/\/lots\//);
+    await page.waitForURL(/\/lot\//);
     const records = await viewTransitions(page);
     expect(records.map((r) => r.kind)).toEqual(["none"]);
     const animations = records[0]?.animations ?? [];
@@ -81,22 +85,33 @@ test.describe("view transitions on Bid @optin", () => {
     expect(await layoutShiftScore(page)).toBeLessThanOrEqual(MOTION_BUDGETS.layoutShift);
   });
 
-  test("back and forward do not animate", async ({ page }) => {
-    await page.goto("/lots");
+  test("a page that loads starts no transition of its own", async ({ page }) => {
+    await observeViewTransitions(page);
+    await page.goto("/");
     await page.waitForLoadState("networkidle");
-    const tile = page.locator('[data-testid="lot-card"] a[href*="/lots/"]').first();
+    expect(await viewTransitions(page)).toEqual([]);
+  });
+
+  test("back and forward do not animate", async ({ page }) => {
+    await observeViewTransitions(page);
+    await page.goto("/search");
+    await page.waitForLoadState("networkidle");
+    const tile = page.locator('[data-testid="lot-card"] a[data-card-link]').first();
     await tile.focus();
     await page.keyboard.press("Enter");
-    await page.waitForURL(/\/lots\//);
-    await observeViewTransitions(page);
+    await page.waitForURL(/\/lot\//);
+    await page.evaluate(() => {
+      (window as unknown as { __viewTransitions: unknown[] }).__viewTransitions.length = 0;
+    });
     await page.goBack();
-    await page.waitForURL(/\/lots(\?|$)/);
-    expect((await viewTransitions(page)).flatMap((r) => r.animations)).toEqual([]);
+    await page.waitForURL(/\/search/);
+    await page.waitForTimeout(500);
+    expect(await viewTransitions(page)).toEqual([]);
   });
 
   test("the page change paints its first transition frame within budget", async ({ page }) => {
     await observeViewTransitions(page);
-    await page.goto("/lots");
+    await page.goto("/search");
     await page.waitForLoadState("networkidle");
     await throttleCpu(page);
     // Median of 5 page changes at 4x CPU slowdown. The budget is 200 ms; a page change on a
@@ -104,13 +119,17 @@ test.describe("view transitions on Bid @optin", () => {
     // one slow frame (the median ignores it) cannot fail the check.
     const medianMs = await medianInputToTransitionReady(page, {
       prepare: async () => {
-        await page.goto("/lots");
+        await page.goto("/search");
         await page.waitForLoadState("networkidle");
-        const tile = page.locator('[data-testid="lot-card"] a[href*="/lots/"]').first();
+        const tile = page.locator('[data-testid="lot-card"] a[data-card-link]').first();
         await tile.scrollIntoViewIfNeeded();
         await tile.focus();
       },
-      perform: () => page.keyboard.press("Enter"),
+      // The transition starts when React commits the new page, so wait for it before reading.
+      perform: async () => {
+        await page.keyboard.press("Enter");
+        await page.waitForURL(/\/lot\//);
+      },
       runs: 5,
     });
     expect(medianMs).toBeLessThanOrEqual(MOTION_BUDGETS.interactionToPaintMs);
@@ -128,13 +147,13 @@ test.describe("view transitions on Bid @optin", () => {
   test("reduced motion also swaps a lot navigation without any animation", async ({ page }) => {
     await useReducedMotion(page);
     await observeViewTransitions(page);
-    await page.goto("/lots");
+    await page.goto("/search");
     await page.waitForLoadState("networkidle");
-    const tile = page.locator('[data-testid="lot-card"] a[href*="/lots/"]').first();
+    const tile = page.locator('[data-testid="lot-card"] a[data-card-link]').first();
     await tile.focus();
     await page.keyboard.press("Enter");
-    await page.waitForURL(/\/lots\//);
-    expect((await viewTransitions(page)).flatMap((r) => r.animations)).toEqual([]);
+    await page.waitForURL(/\/lot\//);
+    expect(movingAnimations(await viewTransitions(page))).toEqual([]);
   });
 
   test("the in-app reduce switch skips every transition, without the OS setting", async ({
@@ -143,14 +162,14 @@ test.describe("view transitions on Bid @optin", () => {
     // What the settings page stores; the pre-paint script mirrors it onto <html data-reduce-motion>.
     await page.addInitScript(() => window.localStorage.setItem("lax.reduceMotion", "force-reduce"));
     await observeViewTransitions(page);
-    await page.goto("/lots");
+    await page.goto("/search");
     await page.waitForLoadState("networkidle");
     await themeToggle(page).click();
-    const tile = page.locator('[data-testid="lot-card"] a[href*="/lots/"]').first();
+    const tile = page.locator('[data-testid="lot-card"] a[data-card-link]').first();
     await tile.focus();
     await page.keyboard.press("Enter");
-    await page.waitForURL(/\/lots\//);
-    expect((await viewTransitions(page)).flatMap((r) => r.animations)).toEqual([]);
+    await page.waitForURL(/\/lot\//);
+    expect(movingAnimations(await viewTransitions(page))).toEqual([]);
   });
 
   test("the in-app allow switch keeps the theme wipe under the OS setting", async ({ page }) => {
