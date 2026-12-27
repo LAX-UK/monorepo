@@ -82,7 +82,6 @@ export type {
   SelectAccessibleName,
   SelectOption,
 } from "./components/ui/labelled-select.js";
-export { Skeleton } from "./components/ui/skeleton.js";
 export {
   Table,
   TableBody,
@@ -205,8 +204,6 @@ export type {
   SectionNavLinkRenderProps,
   SectionNavProps,
 } from "./components/ui/section-nav.js";
-export { PageSkeleton } from "./components/ui/page-skeleton.js";
-export type { PageSkeletonProps, PageSkeletonVariant } from "./components/ui/page-skeleton.js";
 export { DrawerDetail } from "./components/ui/drawer-detail.js";
 export type { DrawerDetailProps } from "./components/ui/drawer-detail.js";
 export { DateRangePicker } from "./components/ui/date-range-picker.js";

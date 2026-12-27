@@ -1,8 +1,12 @@
 import type * as React from "react";
 import { EmptyState } from "../components/ui/empty-state.js";
 import { EntityTableShell } from "../components/ui/entity-table-shell.js";
-import { PageSkeleton } from "../components/ui/page-skeleton.js";
+import { PageSkeleton } from "../lax/page-skeleton.js";
+import { Skeleton } from "../lax/skeleton.js";
 import { cn } from "../lib/utils.js";
+
+/** The fill the list's loading bars have always had, so the screen does not change tone. */
+const FILL = "bg-surface-container-high";
 
 export type EntityListProps = {
   search?: React.ReactNode;
@@ -28,9 +32,15 @@ export function EntityList({ loading, error, empty, ...shellProps }: EntityListP
   if (loading) {
     return (
       <PageSkeleton
-        variant="table"
+        label="Loading"
         {...(shellProps.className ? { className: shellProps.className } : {})}
-      />
+      >
+        <div className="space-y-4">
+          <Skeleton className={`${FILL} h-10 w-64 rounded-md`} />
+          <Skeleton className={`${FILL} h-12 w-full rounded-lg`} />
+          <Skeleton className={`${FILL} h-64 w-full rounded-xl`} />
+        </div>
+      </PageSkeleton>
     );
   }
 
