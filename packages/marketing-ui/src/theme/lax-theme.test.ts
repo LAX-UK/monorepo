@@ -114,6 +114,30 @@ describe("one reading order: cookie, storage, legacy storage, system", () => {
     );
   });
 
+  it("moves an old-key choice to lax_theme once and removes the old key", () => {
+    localStorage.setItem("theme", "dark");
+    stubSystem(false);
+    expect(runSnippet()).toBe(true);
+    expect(localStorage.getItem("lax_theme")).toBe("dark");
+    expect(document.cookie).toContain("lax_theme=dark");
+    expect(localStorage.getItem("theme")).toBeNull();
+  });
+
+  it("migrates in readLaxTheme too, and an existing lax_theme wins over the old key", () => {
+    localStorage.setItem("theme", "dark");
+    expect(readLaxTheme()).toBe("dark");
+    expect(localStorage.getItem("lax_theme")).toBe("dark");
+    expect(localStorage.getItem("theme")).toBeNull();
+
+    document.documentElement.classList.remove("dark");
+    document.cookie = "lax_theme=;path=/;max-age=0";
+    localStorage.setItem("lax_theme", "light");
+    localStorage.setItem("theme", "dark");
+    expect(runSnippet()).toBe(false);
+    expect(localStorage.getItem("lax_theme")).toBe("light");
+    expect(localStorage.getItem("theme")).toBeNull();
+  });
+
   it("the snippet survives storage that throws", () => {
     vi.stubGlobal("localStorage", {
       getItem: () => {
