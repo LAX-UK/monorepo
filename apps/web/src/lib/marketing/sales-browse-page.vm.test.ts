@@ -103,12 +103,25 @@ describe("buildSalesBrowsePageVM: featured sales", () => {
     const vm = buildSalesBrowsePageVM(
       input({
         calendarState: state({ tab: "live" }),
+        saleRows: [],
+        filteredSales: [ended],
+        featuredRows,
+      }),
+    );
+    expect(vm.featuredVms).toHaveLength(2);
+  });
+
+  it("shows a sale once: the pinned row leaves out a sale the list already holds", () => {
+    const vm = buildSalesBrowsePageVM(
+      input({
+        calendarState: state({ tab: "live" }),
         saleRows: [live],
         filteredSales: [live],
         featuredRows,
       }),
     );
-    expect(vm.featuredVms).toHaveLength(2);
+    expect(vm.featuredVms.map((v) => v.id)).toEqual([upcoming.sale.id]);
+    expect(vm.rowVms.map((v) => v.id)).toEqual([live.sale.id]);
   });
 
   it("drops them when every one is already in the list below", () => {

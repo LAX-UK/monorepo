@@ -1,8 +1,8 @@
 import { MarketingPromoCta } from "@/components/marketing/marketing-promo-cta";
 import { SellCtaLink } from "@/components/marketing/sell-cta-link";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
-import { SELL_A_WORK_LABEL, SPECIALIST_RESPONSE_PROMISE } from "@/lib/marketing/sell-flow-copy";
-import { sellContactHref, sellIntakeHref } from "@/lib/marketing/sell-intake";
+import { SPECIALIST_RESPONSE_PROMISE } from "@/lib/marketing/sell-flow-copy";
+import { SELL_START_LABEL, sellContactHref, sellIntakeHref } from "@/lib/marketing/sell-intake";
 import { SELL_TALK_LABEL } from "@/lib/marketing/sell-landing";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
@@ -13,7 +13,7 @@ type Props = {
   categorySlug?: string;
   /** Kind of enquiry for "Talk to a specialist". */
   contactType?: Parameters<typeof sellContactHref>[0];
-  /** Analytics source of the "Sell a work" link. */
+  /** Analytics source of the "Start a submission" link. */
   source: string;
   /** A line under the buttons, such as the link to private sales. */
   footnote?: ReactNode;
@@ -38,7 +38,7 @@ export function SellClosingCta({ categorySlug, contactType, source, footnote, cl
               size="lg"
               className="max-md:w-full"
             >
-              {SELL_A_WORK_LABEL}
+              {SELL_START_LABEL}
             </ButtonLink>
             <ButtonLink
               href={sellContactHref(contactType)}
