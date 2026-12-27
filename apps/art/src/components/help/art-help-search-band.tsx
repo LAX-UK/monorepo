@@ -1,10 +1,10 @@
 import { HELP_ROUTE } from "@/lib/help/help.vm";
 import { MarketingCloseIcon, MarketingSearchIcon } from "@auction/marketing-ui";
 import { HELP_SEARCH_MAX_LENGTH } from "@auction/shop-contracts";
-import { Input } from "@auction/ui/components/input";
 import { Button } from "@auction/ui/lax/button";
-import { buttonVariants } from "@auction/ui/lax/button-variants";
-import { cn } from "@auction/ui/lib/utils";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import { Field } from "@auction/ui/lax/field";
+import { TextInput } from "@auction/ui/lax/input";
 import Link from "next/link";
 
 type ArtHelpSearchBandProps = {
@@ -26,36 +26,39 @@ export function ArtHelpSearchBand({ query, titleAs: Title }: ArtHelpSearchBandPr
       </Title>
       <search className="w-full max-w-[700px]">
         <form action={HELP_ROUTE} method="get" className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <label htmlFor="help-search-query" className="sr-only">
-              Search the Help centre
-            </label>
-            <MarketingSearchIcon className="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-            <Input
-              id="help-search-query"
+          <Field
+            label="Search the Help centre"
+            labelHidden
+            optional
+            quiet
+            id="help-search-query"
+            className="min-w-0 flex-1"
+          >
+            <TextInput
               name="q"
               type="search"
-              variant="underline"
+              size="lg"
               enterKeyHint="search"
               defaultValue={query}
               maxLength={HELP_SEARCH_MAX_LENGTH}
               placeholder="Search"
               autoComplete="off"
-              className="h-16 pl-12 text-left font-body text-lg [&::-webkit-search-cancel-button]:hidden"
+              leading={<MarketingSearchIcon className="text-on-surface-variant" />}
+              className="text-left text-lg"
               data-testid="help-search-input"
             />
-          </div>
+          </Field>
           {query ? (
-            <Link
-              className={cn(
-                buttonVariants({ variant: "ghost", size: "icon-lg" }),
-                "shrink-0 rounded-full",
-              )}
+            <ButtonLink
+              Link={Link}
+              variant="ghost"
+              size="icon-lg"
+              className="shrink-0 rounded-full"
               href={HELP_ROUTE}
               aria-label="Clear search"
             >
               <MarketingCloseIcon />
-            </Link>
+            </ButtonLink>
           ) : null}
           <Button variant="primary" size="lg" className="shrink-0" type="submit">
             Search

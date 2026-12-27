@@ -94,7 +94,7 @@ describe("artist Follow with emails", () => {
     });
     await render({ following: true, emailsOn: false });
     await click(caption()?.querySelector("button") ?? null);
-    expect(caption()?.querySelector('[role="alert"]')?.textContent).toContain("Verify your email");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Verify your email");
     expect(caption()?.textContent).toContain("Emails about followed artists are off.");
   });
 

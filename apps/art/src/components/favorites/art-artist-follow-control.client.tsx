@@ -8,6 +8,7 @@ import type { ArtFavoriteAuth } from "@/lib/favorites/favorite-auth";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/lax/button";
 import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
+import { NoticeLive } from "@auction/ui/lax/notice-live";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ArtArtistFollowButton } from "./art-artist-follow-button.client";
 
@@ -123,11 +124,13 @@ export function ArtArtistFollowControl({
               >
                 {pending ? "Turning on…" : "Turn on"}
               </Button>
-              {error ? <span role="alert"> {error}</span> : null}
             </>
           )}
         </p>
       ) : null}
+      <NoticeLive assertive className="basis-full text-sm leading-6 text-inherit">
+        {error ? <p>{error}</p> : null}
+      </NoticeLive>
     </>
   );
 }
