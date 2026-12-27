@@ -162,6 +162,7 @@ export function BidStaffFrame({
               navigate={navigate}
               search={searchRecords}
               defaultCollapsed={defaultCollapsed}
+              {...(config.banner ? { banner: config.banner } : {})}
               // Bid admin's own hotkey help already answers "?".
               shortcutsHelp={false}
               {...(config.header.actionsSlot ? { topBarActions: config.header.actionsSlot } : {})}
@@ -170,7 +171,7 @@ export function BidStaffFrame({
                   user={{
                     name: user.name || user.email,
                     email: user.email,
-                    roleLabel: staffRolesLabel(user.staffRoles),
+                    roleLabel: staffRolesLabel(user.staffRoles, "Staff"),
                   }}
                   theme={theme}
                   onThemeChange={(next) => {

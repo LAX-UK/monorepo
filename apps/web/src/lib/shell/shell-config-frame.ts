@@ -9,6 +9,7 @@ export type ShellFrameInput = {
   headerActionsSlot?: ReactNode;
   headerExtraSlot?: ReactNode;
   contextBanner?: ReactNode;
+  banner?: ReactNode;
   topSlot?: ReactNode;
   hideEmailStatusBanner?: boolean;
   pendingSubmissionCount?: number;
@@ -29,6 +30,7 @@ export function assembleShellConfig(menu: ShellMenu, input: ShellFrameInput): Sh
     headerActionsSlot,
     headerExtraSlot,
     contextBanner,
+    banner,
     topSlot,
     hideEmailStatusBanner,
     pendingSubmissionCount = 0,
@@ -47,6 +49,7 @@ export function assembleShellConfig(menu: ShellMenu, input: ShellFrameInput): Sh
       ...(headerExtraSlot ? { extraSlot: headerExtraSlot } : {}),
     },
     ...(contextBanner ? { contextBanner } : {}),
+    ...(banner ? { banner } : {}),
     ...(topSlot ? { topSlot } : {}),
     density,
     ...(hideEmailStatusBanner ? { hideEmailStatusBanner: true } : {}),

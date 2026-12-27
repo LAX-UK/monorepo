@@ -17,6 +17,8 @@ type Props = {
   cookieDensity?: DashboardDensity | null;
   headerActionsSlot?: ReactNode;
   contextBanner?: ReactNode;
+  /** A bar across the top of the whole shell, above the top bar. */
+  banner?: ReactNode;
   topSlot?: ReactNode;
   acting?: ActingContext;
   /** Staff tools this person can switch to (product switcher). */
@@ -34,6 +36,7 @@ export function FinanceShell({
   cookieDensity,
   headerActionsSlot,
   contextBanner,
+  banner,
   topSlot,
   acting = { kind: "self" },
   products,
@@ -47,11 +50,12 @@ export function FinanceShell({
         role: "finance",
         headerActionsSlot,
         ...(contextBanner ? { contextBanner } : {}),
+        ...(banner ? { banner } : {}),
         ...(topSlot ? { topSlot } : {}),
         pendingSubmissionCount,
         ...(navCounts ? { navCounts } : {}),
       }),
-    [user, headerActionsSlot, contextBanner, topSlot, pendingSubmissionCount, navCounts],
+    [user, headerActionsSlot, contextBanner, banner, topSlot, pendingSubmissionCount, navCounts],
   );
 
   return (

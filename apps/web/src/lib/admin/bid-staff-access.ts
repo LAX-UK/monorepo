@@ -30,6 +30,6 @@ export function bidStaffAccess(role: UserRole, staffRoles: StaffRoles | undefine
       const requirement = asRequirement(permission);
       return requirement !== null && userHasAccessTo(role, staffRoles, requirement);
     },
-    roleLabel: role === "staff" ? staffRolesLabel(staffRoles) : undefined,
+    roleLabel: role === "staff" ? staffRolesLabel(staffRoles, "Staff") : undefined,
   };
 }
