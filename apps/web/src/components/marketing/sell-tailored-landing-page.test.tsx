@@ -142,7 +142,7 @@ describe.each(DEPARTMENTS)("SellDepartmentView $path", (department) => {
 
   it("opens the form with the department chosen", () => {
     render(view());
-    const sell = screen.getAllByRole("link", { name: /sell a work/i });
+    const sell = screen.getAllByRole("link", { name: /start a submission/i });
     expect(sell.length).toBeGreaterThan(0);
     if (department.categorySlug) {
       for (const link of sell) expect(link.getAttribute("href")).toContain(department.categorySlug);

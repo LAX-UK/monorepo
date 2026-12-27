@@ -4,6 +4,9 @@ type SellIntakeOptions = {
   categorySlug?: string;
 };
 
+/** The words for starting a submission: the header's Sell menu and the Sell pages' main action. */
+export const SELL_START_LABEL = "Start a submission";
+
 /** Direct submission wizard path — used by sell CTAs for all users. */
 export function sellSubmissionPath(opts?: SellIntakeOptions): string {
   return opts?.categorySlug

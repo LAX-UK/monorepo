@@ -19,7 +19,7 @@ type Props = {
   /** Recently sold, and on sale now on a department page; hidden rows leave nothing here. */
   proof: ReactNode;
   faqItems: readonly FaqItem[];
-  /** Analytics source of the closing "Sell a work" link. */
+  /** Analytics source of the closing "Start a submission" link. */
   closingSource: string;
   categorySlug?: string | undefined;
   contactType?: Parameters<typeof sellContactHref>[0] | undefined;
