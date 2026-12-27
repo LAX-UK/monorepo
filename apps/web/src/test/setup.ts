@@ -4,6 +4,14 @@ import { afterEach, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+// `ViewTransition` ships in the React that Next bundles for the app, not in the stable React the
+// tests load. It draws no element of its own, so it stands in as a pass-through.
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  const ViewTransition = ({ children }: { children?: import("react").ReactNode }) => children;
+  return { ...actual, default: { ...actual, ViewTransition }, ViewTransition };
+});
+
 class MockIntersectionObserver implements IntersectionObserver {
   readonly root: Element | Document | null = null;
   readonly rootMargin = "";

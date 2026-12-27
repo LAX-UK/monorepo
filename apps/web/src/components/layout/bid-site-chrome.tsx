@@ -14,7 +14,7 @@ import { loadNavActivity } from "@/lib/marketing/nav-activity.server";
 import { MarketingBottomBarSpace } from "@auction/marketing-ui/marketing-bottom-tab-bar";
 import { LaxDensityProvider } from "@auction/ui/lax/density";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
-import type { ReactNode } from "react";
+import { type ReactNode, ViewTransition } from "react";
 
 type BidSiteChromeProps = {
   /** Wraps the header and page in site-wide extras (quick look, hotkeys, palette, toasts). */
@@ -32,6 +32,10 @@ type BidSiteChromeProps = {
  * The marketing pages and a personal client's account pages share it, so they read as one site.
  * On phones it also carries the docked tab bar (public pages only) and reserves its space once,
  * after the footer. The frame sets the client density, so kit controls are 36px on a desktop and 44px on a phone.
+ *
+ * A page change is one content cross-fade: the page sits in a `<ViewTransition>` that does nothing
+ * by default (`default="none"`) and fades only when its content changes (`update`), so the header,
+ * the tab bar and the footer never take part. Timing and reduced motion are in `marketing-header.css`.
  */
 export async function BidSiteChrome({
   wrap = (content) => content,
@@ -70,7 +74,9 @@ export async function BidSiteChrome({
                       laxProductLinks={laxProductLinks}
                       familyLinks={familyLinks}
                     />
-                    {mainLandmark ? <main id="main-content">{children}</main> : children}
+                    <ViewTransition default="none" update="lax-page">
+                      {mainLandmark ? <main id="main-content">{children}</main> : children}
+                    </ViewTransition>
                   </>,
                 )}
               </MarketingHeaderTitleProvider>

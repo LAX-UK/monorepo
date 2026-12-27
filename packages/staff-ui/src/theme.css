@@ -393,15 +393,12 @@
    Menus, tooltips, dialogs, their scrims, toasts and the phone bottom sheet (vaul) with its scrim
    render in a portal at the end of <body>,
    outside the shell. The staff shell's `data-lax-density="staff"` on the page is the scope that
-   gives them the staff values, so no layer needs to carry the density itself. A page view
-   transition (admin navigation) is drawn on the root, outside the shell, so it opts into the same
-   values through `data-view-transition="admin"` (set by apps/web `use-view-transition-router.ts`).
+   gives them the staff values, so no layer needs to carry the density itself.
    */
 [data-staff-ui],
 [data-lax-density="staff"],
 :root:has([data-lax-density="staff"])
-  :is([data-lax-motion], [data-sonner-toaster], [data-vaul-drawer], [data-vaul-overlay]),
-:root[data-view-transition="admin"] {
+  :is([data-lax-motion], [data-sonner-toaster], [data-vaul-drawer], [data-vaul-overlay]) {
   --lax-motion-press: 0ms;
   --lax-motion-hover: 100ms;
   --lax-motion-enter: 150ms;
@@ -421,13 +418,12 @@
    duration and is inherited as that value. Re-declared here against the staff hover token, a bare `transition-*`
    inside the staff scope runs at the staff hover duration (TCM-20). Colour-class transitions only: the
    staff scope has no press, lift or zoom. The selector list is the staff token block's, so the
-   portalled layers (menus, tooltips, dialogs, toasts) and the admin view transition, which sit
-   outside the shell, hover at the staff duration too. */
+   portalled layers (menus, tooltips, dialogs, toasts), which sit outside the shell, hover at the
+   staff duration too. */
 [data-staff-ui],
 [data-lax-density="staff"],
 :root:has([data-lax-density="staff"])
-  :is([data-lax-motion], [data-sonner-toaster], [data-vaul-drawer], [data-vaul-overlay]),
-:root[data-view-transition="admin"] {
+  :is([data-lax-motion], [data-sonner-toaster], [data-vaul-drawer], [data-vaul-overlay]) {
   --default-transition-duration: var(--lax-motion-hover);
 }
 

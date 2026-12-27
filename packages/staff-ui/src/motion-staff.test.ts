@@ -80,7 +80,7 @@ describe("staff kit motion (docs/design/motion.md, MO11)", () => {
     expect(flat).toContain(
       ':root:has([data-lax-density="staff"]) :is([data-lax-motion], [data-sonner-toaster], [data-vaul-drawer], [data-vaul-overlay])',
     );
-    expect(tokenSelectors).toContain(':root[data-view-transition="admin"]');
+    expect(tokenSelectors).not.toContain("data-view-transition");
     expect(selectorsOf("--default-transition-duration: var(--lax-motion-hover);")).toBe(
       tokenSelectors,
     );

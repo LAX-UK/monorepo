@@ -53,29 +53,45 @@ test.describe("view transitions on Bid @optin", () => {
     expect(last?.animations.map((a) => a.name)).toContain("theme-reveal");
   });
 
-  test("a lot navigation is an unmarked page change: it morphs the image and never plays the wipe", async ({
+  test("a page change is one content cross-fade on the page tokens, never the wipe", async ({
     page,
   }) => {
     await observeViewTransitions(page);
     await observeLayoutShift(page);
     await page.goto("/lots");
     await page.waitForLoadState("networkidle");
-    const tile = page.locator('[data-lot-transition-root] a[href*="/lots/"]').first();
+    const tile = page.locator('[data-testid="lot-card"] a[href*="/lots/"]').first();
     await tile.scrollIntoViewIfNeeded();
     await tile.focus();
     await page.keyboard.press("Enter");
     await page.waitForURL(/\/lots\//);
     const records = await viewTransitions(page);
     expect(records.map((r) => r.kind)).toEqual(["none"]);
-    const names = records[0]?.animations.map((a) => a.name) ?? [];
+    const animations = records[0]?.animations ?? [];
+    const names = animations.map((a) => a.name);
     expect(names).not.toContain("theme-reveal");
-    const morph = records[0]?.animations.filter((a) =>
-      a.pseudo.startsWith("::view-transition-group("),
-    );
-    expect(morph?.length).toBeGreaterThan(0);
-    // `--lax-motion-morph`: every group runs at the morph duration.
-    expect(morph?.every((a) => a.duration === 360)).toBe(true);
+    // `--lax-motion-page-out` / `--lax-motion-page-in`, on the content only.
+    expect(animations.find((a) => a.name === "lax-page-out")?.duration).toBe(140);
+    expect(animations.find((a) => a.name === "lax-page-in")?.duration).toBe(200);
+    // The header and the tab bar are on the root layer, which does not animate.
+    expect(animations.filter((a) => a.pseudo.endsWith("(root)") && a.name !== "")).toEqual([]);
+    // A lot picture that pairs grows on `--lax-motion-morph`.
+    const morph = animations.filter((a) => a.pseudo.includes("(lot-image-"));
+    expect(morph.every((a) => a.duration === 360)).toBe(true);
     expect(await layoutShiftScore(page)).toBeLessThanOrEqual(MOTION_BUDGETS.layoutShift);
+  });
+
+  test("back and forward do not animate", async ({ page }) => {
+    await page.goto("/lots");
+    await page.waitForLoadState("networkidle");
+    const tile = page.locator('[data-testid="lot-card"] a[href*="/lots/"]').first();
+    await tile.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForURL(/\/lots\//);
+    await observeViewTransitions(page);
+    await page.goBack();
+    await page.waitForURL(/\/lots(\?|$)/);
+    expect((await viewTransitions(page)).flatMap((r) => r.animations)).toEqual([]);
   });
 
   test("the page change paints its first transition frame within budget", async ({ page }) => {
@@ -90,7 +106,7 @@ test.describe("view transitions on Bid @optin", () => {
       prepare: async () => {
         await page.goto("/lots");
         await page.waitForLoadState("networkidle");
-        const tile = page.locator('[data-lot-transition-root] a[href*="/lots/"]').first();
+        const tile = page.locator('[data-testid="lot-card"] a[href*="/lots/"]').first();
         await tile.scrollIntoViewIfNeeded();
         await tile.focus();
       },
@@ -109,16 +125,16 @@ test.describe("view transitions on Bid @optin", () => {
     expect(await viewTransitions(page)).toEqual([]);
   });
 
-  test("reduced motion also swaps a lot navigation without a transition", async ({ page }) => {
+  test("reduced motion also swaps a lot navigation without any animation", async ({ page }) => {
     await useReducedMotion(page);
     await observeViewTransitions(page);
     await page.goto("/lots");
     await page.waitForLoadState("networkidle");
-    const tile = page.locator('[data-lot-transition-root] a[href*="/lots/"]').first();
+    const tile = page.locator('[data-testid="lot-card"] a[href*="/lots/"]').first();
     await tile.focus();
     await page.keyboard.press("Enter");
     await page.waitForURL(/\/lots\//);
-    expect(await viewTransitions(page)).toEqual([]);
+    expect((await viewTransitions(page)).flatMap((r) => r.animations)).toEqual([]);
   });
 
   test("the in-app reduce switch skips every transition, without the OS setting", async ({
@@ -130,11 +146,11 @@ test.describe("view transitions on Bid @optin", () => {
     await page.goto("/lots");
     await page.waitForLoadState("networkidle");
     await themeToggle(page).click();
-    const tile = page.locator('[data-lot-transition-root] a[href*="/lots/"]').first();
+    const tile = page.locator('[data-testid="lot-card"] a[href*="/lots/"]').first();
     await tile.focus();
     await page.keyboard.press("Enter");
     await page.waitForURL(/\/lots\//);
-    expect(await viewTransitions(page)).toEqual([]);
+    expect((await viewTransitions(page)).flatMap((r) => r.animations)).toEqual([]);
   });
 
   test("the in-app allow switch keeps the theme wipe under the OS setting", async ({ page }) => {

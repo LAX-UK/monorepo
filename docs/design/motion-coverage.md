@@ -425,7 +425,7 @@ Kit first, then products, two at a time. Every PR carries the MO14 proof:
 | 8 | lax shop, lax art and hosted sign-in sweep | MC2 | 9 |
 | 9 | Loading screens for LAX Admin and lax account; staff literals | MC7, MC9 | 8 |
 | 10 | Lot page feedback | MC8 | alone |
-| 11 | Page transitions | MC10 | after the Next 16.5 upgrade, if approved |
+| 11 | Page transitions | MC10 | built on Next 16.5 (option A) |
 
 ### 7.1 Route JS note for PR 5 (kit hover tokens)
 

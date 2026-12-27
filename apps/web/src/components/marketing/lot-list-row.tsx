@@ -1,23 +1,8 @@
-"use client";
-
-import { LotViewTransitionLink } from "@/components/marketing/lot-view-transition-link";
 import { FOCUS_WITHIN_RING } from "@/lib/marketing/chrome";
-import { LOT_TRANSITION_IMAGE_ATTR, LOT_TRANSITION_ROOT_ATTR } from "@/lib/view-transitions";
+import { lotImageTransitionName } from "@/lib/view-transitions";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
-
-type NavLinkProps = Pick<
-  ComponentProps<typeof Link>,
-  "href" | "className" | "children" | "aria-label" | "aria-hidden" | "tabIndex"
->;
-
-function LotNavLink({ lotId, href, ...rest }: NavLinkProps & { lotId?: string | undefined }) {
-  if (lotId != null) {
-    return <LotViewTransitionLink lotId={lotId} href={href} {...rest} />;
-  }
-  return <Link href={href} {...rest} />;
-}
+import { type ReactNode, ViewTransition } from "react";
 
 export type LotListRowProps = {
   href: string;
@@ -51,24 +36,19 @@ export function LotListRow({
         FOCUS_WITHIN_RING,
         className,
       )}
-      {...(lotId ? { [LOT_TRANSITION_ROOT_ATTR]: lotId } : {})}
     >
-      <LotNavLink
-        lotId={lotId}
-        href={href}
-        className="absolute inset-0 z-0"
-        aria-hidden="true"
-        tabIndex={-1}
-      />
-      <span
-        {...{ [LOT_TRANSITION_IMAGE_ATTR]: true }}
-        className="relative z-[1] size-20 shrink-0 overflow-hidden rounded-lg bg-surface-container-low sm:size-24"
+      <Link href={href} className="absolute inset-0 z-0" aria-hidden="true" tabIndex={-1} />
+      <ViewTransition
+        {...(lotId ? { name: lotImageTransitionName(lotId), share: "lax-morph" } : {})}
+        default="none"
       >
-        {image}
-      </span>
+        <span className="relative z-[1] size-20 shrink-0 overflow-hidden rounded-lg bg-surface-container-low sm:size-24">
+          {image}
+        </span>
+      </ViewTransition>
       <div className="relative z-[1] min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <LotNavLink lotId={lotId} href={href} className="min-w-0 block">
+          <Link href={href} className="min-w-0 block">
             {subtitle != null ? (
               <div className="min-w-0">
                 {title}
@@ -77,7 +57,7 @@ export function LotListRow({
             ) : (
               title
             )}
-          </LotNavLink>
+          </Link>
           {trailing ? (
             <div className="pointer-events-auto relative z-[2] shrink-0">{trailing}</div>
           ) : null}

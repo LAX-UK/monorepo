@@ -388,20 +388,11 @@ describe.each([
     ).toBeInTheDocument();
   });
 
-  it("keeps the search view transition on the card's one link", () => {
+  it("keeps the card's one link, with no second link over the picture", () => {
     renderSearch(View, { isAuthenticated: false });
     const card = screen.getByTestId("lot-card");
     expect(card.querySelectorAll("a[data-card-link]")).toHaveLength(1);
-    expect(card.querySelector("[data-lot-transition-image] a")).toBeNull();
-    const title = screen.getByRole("link", { name: "Harbour at Dusk" });
-    push.mockClear();
-    fireEvent.click(title);
-    // The transition link took the click: the lot is named for the transition and the router
-    // pushes, rather than the browser following the link.
-    expect(push).toHaveBeenCalledTimes(1);
-    expect(push.mock.calls[0]?.[0]).toContain("lot-9");
-    const named = document.querySelector<HTMLElement>("[data-lot-transition-image]");
-    expect(named?.style.viewTransitionName).toContain("lot-9");
+    expect(within(screen.getByTestId("lot-card-media")).queryByRole("link")).toBeNull();
   });
 
   it("draws Bid on an open lot as a cue in the card's one link, not a second link", () => {

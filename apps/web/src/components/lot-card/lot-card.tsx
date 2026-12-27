@@ -3,21 +3,8 @@ import type { DepartmentDisplayStyle } from "@auction/domain";
 import { CARD_LINK_CARD, CardLink } from "@auction/marketing-ui/card-link";
 import { lotCardMediaClasses } from "@auction/marketing-ui/lot-media/lot-card-media-frame";
 import { cn } from "@auction/ui/lib/utils";
-import Link from "next/link";
-import type { ComponentPropsWithoutRef, ComponentType, ReactNode } from "react";
-
-/**
- * What the card hands the component that draws its one link (the title, stretched over the card):
- * a `next/link`'s props, plus the lot for a link that names a view transition (search).
- */
-export type LotCardLinkProps = ComponentPropsWithoutRef<typeof Link> & {
-  /** The lot, for a link that names a view transition (search). */
-  lotId?: string | undefined;
-};
-
-function PlainLink({ lotId: _lotId, ...props }: LotCardLinkProps) {
-  return <Link {...props} />;
-}
+import type { ComponentType, ReactNode } from "react";
+import { ViewTransition } from "react";
 
 function PlainMediaBox({ className, children }: { className?: string; children: ReactNode }) {
   return <span className={className}>{children}</span>;
@@ -39,10 +26,11 @@ export type LotCardProps = {
    * picture's tones for the status pill: `AdaptiveMediaFrameContainer`). A plain box by default.
    */
   MediaBox?: ComponentType<{ className?: string; children: ReactNode }>;
-  /** Draws the title link, which is the card's one link; `next/link` by default. */
-  LinkComponent?: ComponentType<LotCardLinkProps>;
-  /** The lot, for the view transition attributes and a transition link. */
-  lotId?: string;
+  /**
+   * Names the picture for the page change (search): the lot page's picture takes the same name, so
+   * the one grows into the other. Left out, the picture takes no part in a page change.
+   */
+  transitionName?: string;
   /** "Yours", over the top-left of the picture. Not interactive. */
   badge?: ReactNode;
   /**
@@ -66,10 +54,6 @@ export type LotCardProps = {
   /** The full-width button: what the viewer can do next (decision 6). None when there is none. */
   action?: ReactNode;
   className?: string;
-  /** Extra attributes on the card, e.g. the view transition root. */
-  rootAttributes?: Readonly<Record<string, string | boolean>>;
-  /** Extra attributes on the picture box, e.g. the view transition image. */
-  mediaAttributes?: Readonly<Record<string, string | boolean>>;
 };
 
 /** Where the sale status pill sits on the picture: the same corner on every lot card. */
@@ -102,8 +86,7 @@ export function LotCard({
   mediaStyle,
   media,
   MediaBox = PlainMediaBox,
-  LinkComponent = PlainLink,
-  lotId,
+  transitionName,
   badge,
   status,
   pictureClassName,
@@ -114,8 +97,6 @@ export function LotCard({
   meta,
   action,
   className,
-  rootAttributes,
-  mediaAttributes,
 }: LotCardProps) {
   const frame = lotCardMediaClasses(mediaStyle);
   return (
@@ -126,41 +107,39 @@ export function LotCard({
         CARD_LINK_CARD,
         className,
       )}
-      {...rootAttributes}
     >
-      <div
-        data-testid="lot-card-media"
-        className={cn(
-          "lot-card-picture lax-card-media relative w-full overflow-hidden rounded-lg",
-          frame.frame,
-          pictureClassName,
-        )}
-        data-media-style={mediaStyle}
-        {...mediaAttributes}
+      <ViewTransition
+        {...(transitionName ? { name: transitionName, share: "lax-morph" } : {})}
+        default="none"
       >
-        <MediaBox className="absolute inset-0 block">
-          {/* The card's link names it; the picture's alt would read the title a second time. */}
-          <span aria-hidden className={cn("block size-full", frame.inset)}>
-            <span className={cn("relative block size-full", frame.image)}>{media}</span>
-          </span>
-        </MediaBox>
-        {badge ? (
-          <div className="pointer-events-none absolute left-3 top-3 z-[1]">{badge}</div>
-        ) : null}
-        {status}
-      </div>
+        <div
+          data-testid="lot-card-media"
+          className={cn(
+            "lot-card-picture lax-card-media relative w-full overflow-hidden rounded-lg",
+            frame.frame,
+            pictureClassName,
+          )}
+          data-media-style={mediaStyle}
+        >
+          <MediaBox className="absolute inset-0 block">
+            {/* The card's link names it; the picture's alt would read the title a second time. */}
+            <span aria-hidden className={cn("block size-full", frame.inset)}>
+              <span className={cn("relative block size-full", frame.image)}>{media}</span>
+            </span>
+          </MediaBox>
+          {badge ? (
+            <div className="pointer-events-none absolute left-3 top-3 z-[1]">{badge}</div>
+          ) : null}
+          {status}
+        </div>
+      </ViewTransition>
 
       <div className="lot-card-head flex min-w-0 flex-col gap-3">
         <LotCardLotLine label={lotLabel} save={save} />
         {flag}
         <div className="min-w-0">
           <Title className="m-0 line-clamp-2 font-body text-sm font-semibold leading-snug text-lax-fg md:text-lg md:leading-6 dark:text-on-surface">
-            <CardLink<{ lotId?: string | undefined }>
-              Link={LinkComponent}
-              href={href}
-              lotId={lotId}
-              className="hover:underline"
-            >
+            <CardLink href={href} className="hover:underline">
               {title}
             </CardLink>
           </Title>

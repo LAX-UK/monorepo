@@ -23,11 +23,8 @@ type ThemeToggleProps = {
 /** The LAX theme switch: the shared circular reveal from the pressed toggle
  * (`revealThemeFromToggle` in `@auction/marketing-ui`, the same code as lax shop and lax.art). It
  * marks `<html data-view-transition="theme">` while it runs and switches instantly without support
- * or under reduced motion (the in-app switch wins over the OS preference).
- *
- * It does not import the page-change helper
- * (`@auction/marketing-ui/motion/view-transition-runtime`): the toggle ships in every layout, and
- * that helper also lives in the page chunks that navigate.
+ * or under reduced motion (the in-app switch wins over the OS preference). A page change is not
+ * its business: that is React's `<ViewTransition>` in `BidSiteChrome`.
  */
 export function ThemeToggle({ headerTone = "on-light", surface = "marketing" }: ThemeToggleProps) {
   const [isDark, setIsDark] = useState(false);

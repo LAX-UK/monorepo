@@ -1,8 +1,4 @@
-import {
-  LOT_CARD_STATUS_CORNER,
-  LotCard,
-  type LotCardLinkProps,
-} from "@/components/lot-card/lot-card";
+import { LOT_CARD_STATUS_CORNER, LotCard } from "@/components/lot-card/lot-card";
 import { lotCardGridAction } from "@/components/lot-card/lot-card-action";
 import { LotCardBidderState } from "@/components/lot-card/lot-card-bidder-state";
 import { LotCardFigures } from "@/components/lot-card/lot-card-figures";
@@ -10,7 +6,6 @@ import { LotCardSaleLine } from "@/components/lot-card/lot-card-sale-line";
 import { LotListRow } from "@/components/marketing/lot-list-row";
 import { catalogLotCardExtras } from "@/components/marketing/lot-quick-look/catalog-lot-card-extras";
 import { LotStatusBadge } from "@/components/marketing/lot-status-badge";
-import { LotViewTransitionLink } from "@/components/marketing/lot-view-transition-link";
 import { MarketingCatalogGrid } from "@/components/marketing/marketing-catalog-grid";
 import { OwnerBadge } from "@/components/marketing/owner-badge";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
@@ -31,11 +26,10 @@ import { LOT_CARD_GRID_SLOTS } from "@/lib/media/overlay-slot-presets";
 import { lotStatusBadgeProps } from "@/lib/presenters/lot-status-badge-props";
 import { lotPath } from "@/lib/seo/url";
 import type { OverlaySurface } from "@/lib/ui/overlay-tone-classes";
-import { LOT_TRANSITION_IMAGE_ATTR, LOT_TRANSITION_ROOT_ATTR } from "@/lib/view-transitions";
+import { lotImageTransitionName } from "@/lib/view-transitions";
 import { type LotMediaTreatmentIndex, lotMediaTreatment } from "@auction/domain";
 import { lotCardMediaFrame } from "@auction/marketing-ui/lot-media/lot-card-media-frame";
 import type { CatalogLotVM } from "@auction/types";
-import Link from "next/link";
 
 export type CatalogLotViewsProps = {
   lots: CatalogLotVM[];
@@ -103,12 +97,6 @@ function LotStatusOverlay({ lot }: { lot: CatalogLotVM }) {
   );
 }
 
-/** The search link that names the lot's view transition (the card's title link). */
-function CatalogLotLink({ lotId, ...props }: LotCardLinkProps) {
-  if (!lotId) return <Link {...props} />;
-  return <LotViewTransitionLink lotId={lotId} {...props} />;
-}
-
 type CatalogLotCardProps = Omit<CatalogLotViewsProps, "lots" | "treatments"> & {
   lot: CatalogLotVM;
   treatments: LotMediaTreatmentIndex;
@@ -149,10 +137,7 @@ function CatalogLotCard({
     >
       <LotCard
         href={href}
-        lotId={lot.id}
-        LinkComponent={CatalogLotLink}
-        rootAttributes={{ [LOT_TRANSITION_ROOT_ATTR]: lot.id }}
-        mediaAttributes={{ [LOT_TRANSITION_IMAGE_ATTR]: true }}
+        transitionName={lotImageTransitionName(lot.id)}
         title={lot.title}
         titleAs="h2"
         lotLabel={lot.lotNumber != null ? `Lot ${lot.lotNumber}` : null}

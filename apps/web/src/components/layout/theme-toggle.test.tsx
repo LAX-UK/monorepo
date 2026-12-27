@@ -1,20 +1,15 @@
 /** @vitest-environment jsdom */
-import { useViewTransitionRouter } from "@/lib/hooks/use-view-transition-router";
-import { withViewTransition } from "@auction/marketing-ui/motion/view-transition-runtime";
 import {
   installFakeViewTransitions,
   stubReducedMotionQuery,
 } from "@auction/marketing-ui/testing/view-transitions";
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeToggle } from "./theme-toggle";
 
 vi.mock("@/lib/actions/user-ui-preferences", () => ({
   syncUiThemeFromClientAction: vi.fn(async () => undefined),
 }));
-
-const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const TOGGLE_VARS = ["--theme-toggle-at", "--theme-toggle-radius"];
 
@@ -103,45 +98,10 @@ describe("ThemeToggle view transition", () => {
     render(<ThemeToggle />);
     press();
     await flush();
-    withViewTransition(() => undefined);
+    // What React does for a page change: it starts its own transition, which carries no marker.
+    document.startViewTransition(() => undefined);
     await flush();
     expect(toggleVars()).toEqual([]);
-    expect(kind()).toBeNull();
-  });
-
-  it("cleans up a switch that an admin navigation supersedes, and marks the navigation", async () => {
-    render(<ThemeToggle />);
-    const { result } = renderHook(() => useViewTransitionRouter());
-    press();
-    await flush();
-    result.current.push("/admin/lots");
-    await flush();
-    expect(router.push).toHaveBeenCalledWith("/admin/lots", undefined);
-    expect(toggleVars()).toEqual([]);
-    expect(kind()).toBe("admin");
-    fake.transitions[1]?.finish();
-    await flush();
-    expect(kind()).toBeNull();
-  });
-
-  it("marks a theme switch that supersedes an admin navigation", async () => {
-    render(<ThemeToggle />);
-    const { result } = renderHook(() => useViewTransitionRouter());
-    result.current.replace("/admin/sales");
-    await flush();
-    expect(kind()).toBe("admin");
-    press();
-    await flush();
-    expect(kind()).toBe("theme");
-    expect(toggleVars()).toEqual(TOGGLE_VARS);
-  });
-
-  it("leaves no admin marker when reduced motion skips the navigation's transition", () => {
-    root.dataset.reduceMotion = "force-reduce";
-    const { result } = renderHook(() => useViewTransitionRouter());
-    result.current.push("/admin");
-    expect(fake.start).not.toHaveBeenCalled();
-    expect(router.push).toHaveBeenCalledWith("/admin", undefined);
     expect(kind()).toBeNull();
   });
 });

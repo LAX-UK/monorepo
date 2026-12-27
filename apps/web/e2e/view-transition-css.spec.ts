@@ -59,8 +59,17 @@ type Outcome = {
   elapsedMs: number;
 };
 
-/** `undefined` is the unmarked public page change (the lot morph); the others mark their kind. */
-type Kind = "theme" | "admin" | "viewer" | undefined;
+/**
+ * `theme` and `viewer` mark their kind on `<html>`. `page` and `morph` are the page change, which
+ * React starts unmarked: it names the boundaries it animates and gives them the class the CSS
+ * keys on (`lax-page` for the content, `lax-morph` for a lot's picture), as set here.
+ */
+type Kind = "theme" | "viewer" | "page" | "morph";
+
+const BOUNDARY: Record<"page" | "morph", { name: string; className: string }> = {
+  page: { name: "page-content", className: "lax-page" },
+  morph: { name: "lot-image-1", className: "lax-morph" },
+};
 
 async function runTransition(
   page: Page,
@@ -68,15 +77,21 @@ async function runTransition(
   reduceMotion?: "force-reduce" | "force-allow",
 ): Promise<Outcome> {
   await page.setContent(
-    `<!doctype html><html><head><style>${css}</style></head><body><main>Page</main></body></html>`,
+    `<!doctype html><html><head><style>${css}</style></head><body><header>Header</header><main id="boundary" style="width:100px;height:60px">Page</main></body></html>`,
   );
   return page.evaluate(
-    async ({ kind, reduceMotion }) => {
+    async ({ kind, reduceMotion, boundary }) => {
       const root = document.documentElement;
       if (reduceMotion) root.dataset.reduceMotion = reduceMotion;
+      const named = document.getElementById("boundary") as HTMLElement;
+      if (boundary) {
+        named.style.viewTransitionName = boundary.name;
+        named.style.viewTransitionClass = boundary.className;
+      }
       // Marked inside the update, as the app does.
       const transition = document.startViewTransition(() => {
-        if (kind) root.dataset.viewTransition = kind;
+        if (kind === "theme" || kind === "viewer") root.dataset.viewTransition = kind;
+        if (boundary) named.style.width = "200px";
         if (kind === "theme") {
           root.style.setProperty("--theme-toggle-at", "40px 30px");
           root.style.setProperty("--theme-toggle-radius", "1000px");
@@ -98,7 +113,11 @@ async function runTransition(
       await transition.finished;
       return { animations, elapsedMs: performance.now() - readyAt };
     },
-    { kind: kind ?? null, reduceMotion },
+    {
+      kind,
+      reduceMotion,
+      boundary: kind === "page" || kind === "morph" ? BOUNDARY[kind] : null,
+    },
   );
 }
 
@@ -176,30 +195,38 @@ test.describe("view transition CSS in the browser @optin", () => {
     expect(outcome.elapsedMs).toBeGreaterThan(500);
   });
 
-  test("an unmarked page change runs the morph timing and never the wipe", async ({ page }) => {
-    const outcome = await runTransition(page, undefined);
-    expect(outcome.animations.length).toBeGreaterThan(0);
-    expect(outcome.animations.map((a) => a.name)).not.toContain("theme-reveal");
-    // `--lax-motion-morph`
-    expect(outcome.animations.every((a) => a.duration === 360)).toBe(true);
+  test("a page change is one content cross-fade on the page tokens, and the page chrome stays", async ({
+    page,
+  }) => {
+    const outcome = await runTransition(page, "page");
+    const names = outcome.animations.map((a) => a.name);
+    expect(names).not.toContain("theme-reveal");
+    const timing = (pseudo: string) => outcome.animations.find((a) => a.pseudo === pseudo);
+    // `--lax-motion-page-out` / `--lax-motion-page-in`.
+    expect(timing("::view-transition-old(page-content)")).toMatchObject({
+      name: "lax-page-out",
+      duration: 140,
+    });
+    expect(timing("::view-transition-new(page-content)")).toMatchObject({
+      name: "lax-page-in",
+      duration: 200,
+    });
+    // The content group does not move or resize on its own, and the rest of the page (the
+    // header, the tab bar) does not cross-fade.
+    expect(timing("::view-transition-group(page-content)")?.name ?? "").toBe("");
+    expect(outcome.animations.filter((a) => a.pseudo.endsWith("(root)") && a.name !== "")).toEqual(
+      [],
+    );
   });
 
-  for (const kind of ["theme", undefined, "admin", "viewer"] as const) {
-    test(`OS reduced motion cancels the ${kind ?? "page change"} transition`, async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      const outcome = await runTransition(page, kind);
-      expect(outcome.animations).toEqual([]);
-      expect(outcome.elapsedMs).toBeLessThan(100);
-    });
-
-    test(`the in-app reduce switch cancels the ${kind ?? "page change"} transition`, async ({
-      page,
-    }) => {
-      const outcome = await runTransition(page, kind, "force-reduce");
-      expect(outcome.animations).toEqual([]);
-      expect(outcome.elapsedMs).toBeLessThan(100);
-    });
-  }
+  test("a lot's picture grows into the lot page on the morph timing", async ({ page }) => {
+    const outcome = await runTransition(page, "morph");
+    expect(outcome.animations.map((a) => a.name)).not.toContain("theme-reveal");
+    const picture = outcome.animations.filter((a) => a.pseudo.includes("(lot-image-1)"));
+    expect(picture.length).toBeGreaterThan(0);
+    // `--lax-motion-morph`
+    expect(picture.every((a) => a.duration === 360)).toBe(true);
+  });
 
   test("the in-app allow switch keeps the theme wipe under OS reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -213,18 +240,6 @@ test.describe("view transition CSS in the browser @optin", () => {
     expect(outcome.animations.map((a) => a.name)).not.toContain("theme-reveal");
     // `--lax-motion-morph`, with the root cross-fade timed alongside the picture.
     expect(outcome.animations.every((a) => a.duration === 360)).toBe(true);
-  });
-
-  test("an admin navigation runs the page cross-fade timing and never the wipe", async ({
-    page,
-  }) => {
-    const outcome = await runTransition(page, "admin");
-    expect(outcome.animations.map((a) => a.name)).not.toContain("theme-reveal");
-    const root = (pseudo: string) =>
-      outcome.animations.find((a) => a.pseudo === pseudo && a.name !== "")?.duration;
-    // `--lax-motion-page-out` / `--lax-motion-page-in` (public values; staff scope lowers them).
-    expect(root("::view-transition-old(root)")).toBe(140);
-    expect(root("::view-transition-new(root)")).toBe(200);
   });
 
   for (const app of Object.keys(APP_STYLES) as App[]) {

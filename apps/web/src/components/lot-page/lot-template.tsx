@@ -10,11 +10,12 @@ import { LotSalePaddle } from "@/components/lot-page/lot-sale-paddle";
 import { LotSecondaryActions } from "@/components/lot-page/lot-secondary-actions";
 import { LotTimeEffects } from "@/components/lot-page/lot-time-effects.lazy";
 import type { LotTemplateData } from "@/lib/lot-page/lot-template-props";
+import { lotImageTransitionName } from "@/lib/view-transitions";
 import type { LotBadgeCopy } from "@auction/domain";
 import { LaxDensityProvider } from "@auction/ui/lax/density";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { TooltipProvider } from "@auction/ui/lax/tooltip";
-import type { ReactNode } from "react";
+import { type ReactNode, ViewTransition } from "react";
 
 /**
  * A lot sold on another platform: its own state badge and its panel, in place of the price block.
@@ -85,14 +86,22 @@ export function LotTemplate({
               <LotTimeEffects />
               {banner ? <div className="mb-4">{banner}</div> : null}
               <div className="grid gap-6 lg:pb-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-14">
-                <LotMedia
-                  title={lot.title}
-                  images={lot.images}
-                  slides={lot.slides}
-                  displayStyle={media.style}
-                  pairsTwoFaces={media.pairsTwoFaces}
-                  caption={viewerCaption}
-                />
+                {/* A search result's picture grows into the lot's pictures (same name, `lax-morph`).
+                    Drawn here on the server so the page's JavaScript carries none of it. */}
+                <ViewTransition
+                  name={lotImageTransitionName(lot.id)}
+                  share="lax-morph"
+                  default="none"
+                >
+                  <LotMedia
+                    title={lot.title}
+                    images={lot.images}
+                    slides={lot.slides}
+                    displayStyle={media.style}
+                    pairsTwoFaces={media.pairsTwoFaces}
+                    caption={viewerCaption}
+                  />
+                </ViewTransition>
                 <div className="min-w-0 lg:sticky lg:top-[calc(var(--header-offset,var(--header-height,4rem))+1.5rem)]">
                   <LotIdentity
                     lotNumber={lot.lotNumber}

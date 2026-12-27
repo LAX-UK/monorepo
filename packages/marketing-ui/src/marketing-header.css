@@ -2,11 +2,14 @@
  * View transitions, timed by kind from the LAX motion tokens (docs/design/motion.md). A kind is
  * marked on `<html data-view-transition="...">` only while that transition runs: `theme` (the theme
  * toggle of LAX Bid, LAX Shop and lax.art, all through the shared `revealThemeFromToggle` in
- * ./motion/theme-view-transition.ts), `viewer` (the artwork viewer opening, see
- * ./artwork-viewer/viewer-morph.ts) and `admin` (the Bid admin router). A page change started by
- * the shared page-change helper (./motion/view-transition-runtime.ts) is unmarked: that is the
- * public page change, the lot image morph. No rule here matches at rest. No path starts a
- * transition under reduced motion; the rules at the end are the CSS backstop.
+ * ./motion/theme-view-transition.ts) and `viewer` (the artwork viewer opening, see
+ * ./artwork-viewer/viewer-morph.ts). A page change is React's `<ViewTransition>` (Bid's site
+ * frame, `BidSiteChrome`), which starts its own transition and marks nothing, so an unmarked
+ * transition is the page change. React gives its boundaries a class: `lax-page` is the page
+ * content (one cross-fade, out then in) and `lax-morph` is a lot's picture growing from a search
+ * result into the lot page. Everything else is `default="none"`, so the header, the tab bar and
+ * the footer stay where they are. No rule here matches at rest. Under reduced motion the
+ * durations are 0ms and the rules at the end are the CSS backstop.
  */
 @supports (view-transition-name: root) {
   /* The transition layer is visual only: it must never swallow a click. */
@@ -33,12 +36,37 @@
     animation: theme-reveal var(--motion-duration-xl, 900ms) var(--motion-ease-emphasize) forwards;
   }
 
-  /* Public page change (unmarked), the lot image morph: the clicked tile's image grows into the
-     detail hero. The `(*)` selectors also time the root cross-fade of the rest of the page, so the
-     whole page change moves as one. */
-  :root:not([data-view-transition])::view-transition-group(*),
-  :root:not([data-view-transition])::view-transition-old(*),
-  :root:not([data-view-transition])::view-transition-new(*) {
+  /* Page change (unmarked). The root (header, tab bar, footer) does not cross-fade: it is the same
+     page chrome, so it changes at once. */
+  :root:not([data-view-transition])::view-transition-group(root),
+  :root:not([data-view-transition])::view-transition-old(root),
+  :root:not([data-view-transition])::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  /* The page content (`lax-page`): the old page fades out on the page-out token and the new one
+     fades in on the page-in token. The group does not move or resize on its own, and the two
+     layers composite normally, so a dark page never flashes brighter midway. */
+  :root:not([data-view-transition])::view-transition-group(.lax-page) {
+    animation: none;
+  }
+
+  :root:not([data-view-transition])::view-transition-old(.lax-page) {
+    animation: lax-page-out var(--lax-motion-page-out) var(--lax-ease-in) both;
+    mix-blend-mode: normal;
+  }
+
+  :root:not([data-view-transition])::view-transition-new(.lax-page) {
+    animation: lax-page-in var(--lax-motion-page-in) var(--lax-ease-out) both;
+    mix-blend-mode: normal;
+  }
+
+  /* The lot picture (`lax-morph`): the search result's picture grows into the lot page's picture on
+     the morph token. */
+  :root:not([data-view-transition])::view-transition-group(.lax-morph),
+  :root:not([data-view-transition])::view-transition-old(.lax-morph),
+  :root:not([data-view-transition])::view-transition-new(.lax-morph) {
     animation-duration: var(--lax-motion-morph);
     animation-timing-function: var(--lax-ease-emphasize);
   }
@@ -62,33 +90,78 @@
     animation: none;
   }
 
-  /* Admin navigation: page cross-fade at the staff timing (out quicker than in). */
-  :root[data-view-transition="admin"]::view-transition-old(root) {
-    animation-duration: var(--lax-motion-page-out);
-    animation-timing-function: var(--lax-ease-in);
-  }
-  :root[data-view-transition="admin"]::view-transition-new(root) {
-    animation-duration: var(--lax-motion-page-in);
-    animation-timing-function: var(--lax-ease-out);
-  }
-
   /* Reduced motion backstop for every kind, marked or not. Reduced motion is resolved as
      `useReducedMotion` does: `force-allow` keeps motion under the OS setting, and `force-reduce`
      removes it without one. A `(*)` argument adds no specificity, so the `html` type selector
      carries the weight: these selectors equal the theme wipe's `:root[...]::view-transition-new(root)`
-     above and come later, so they win. */
+     above and come later, so they win. The page change's classes are listed too: a class in the
+     argument adds specificity of its own. */
   @media (prefers-reduced-motion: reduce) {
     html:root:not([data-reduce-motion="force-allow"])::view-transition-group(*),
     html:root:not([data-reduce-motion="force-allow"])::view-transition-old(*),
-    html:root:not([data-reduce-motion="force-allow"])::view-transition-new(*) {
+    html:root:not([data-reduce-motion="force-allow"])::view-transition-new(*),
+    html:root:not([data-reduce-motion="force-allow"]):not(
+        [data-view-transition]
+      )::view-transition-group(.lax-page),
+    html:root:not([data-reduce-motion="force-allow"]):not(
+        [data-view-transition]
+      )::view-transition-old(.lax-page),
+    html:root:not([data-reduce-motion="force-allow"]):not(
+        [data-view-transition]
+      )::view-transition-new(.lax-page),
+    html:root:not([data-reduce-motion="force-allow"]):not(
+        [data-view-transition]
+      )::view-transition-group(.lax-morph),
+    html:root:not([data-reduce-motion="force-allow"]):not(
+        [data-view-transition]
+      )::view-transition-old(.lax-morph),
+    html:root:not([data-reduce-motion="force-allow"]):not(
+        [data-view-transition]
+      )::view-transition-new(.lax-morph) {
       animation: none;
     }
   }
 
   html:root[data-reduce-motion="force-reduce"]::view-transition-group(*),
   html:root[data-reduce-motion="force-reduce"]::view-transition-old(*),
-  html:root[data-reduce-motion="force-reduce"]::view-transition-new(*) {
+  html:root[data-reduce-motion="force-reduce"]::view-transition-new(*),
+  html:root[data-reduce-motion="force-reduce"]:not([data-view-transition])::view-transition-group(
+      .lax-page
+    ),
+  html:root[data-reduce-motion="force-reduce"]:not([data-view-transition])::view-transition-old(
+      .lax-page
+    ),
+  html:root[data-reduce-motion="force-reduce"]:not([data-view-transition])::view-transition-new(
+      .lax-page
+    ),
+  html:root[data-reduce-motion="force-reduce"]:not([data-view-transition])::view-transition-group(
+      .lax-morph
+    ),
+  html:root[data-reduce-motion="force-reduce"]:not([data-view-transition])::view-transition-old(
+      .lax-morph
+    ),
+  html:root[data-reduce-motion="force-reduce"]:not([data-view-transition])::view-transition-new(
+      .lax-morph
+    ) {
     animation: none;
+  }
+}
+
+@keyframes lax-page-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes lax-page-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
