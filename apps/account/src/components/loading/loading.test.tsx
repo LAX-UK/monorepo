@@ -173,7 +173,8 @@ describe("parts", () => {
   });
 
   it("leaves the control off the sales rows, which are only read", () => {
-    const main = renderToStaticMarkup(<SellingSalesLoading />).split('<main id="main-content"')[1] ?? "";
+    const main =
+      renderToStaticMarkup(<SellingSalesLoading />).split('<main id="main-content"')[1] ?? "";
     expect(main).not.toContain("h-11");
     expect(
       renderToStaticMarkup(<SellingStatsListLoading label="Loading" control={false} />),
