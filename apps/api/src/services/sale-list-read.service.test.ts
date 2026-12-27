@@ -287,6 +287,23 @@ describe("SaleListReadService title search", () => {
     );
   });
 
+  it("lets only staff search the ATG ids and department, the public search is the title", async () => {
+    const { svc, saleRepo } = build();
+
+    await svc.listForPublicApi({ q: "rolex", limit: 3, offset: 0 });
+    expect(saleRepo.list).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ searchStaffFields: true }),
+    );
+
+    await svc.listForPublicApi(
+      { q: "rolex", limit: 3, offset: 0 },
+      { role: "staff", staffRoles: ["cataloguer"] },
+    );
+    expect(saleRepo.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: "rolex", searchStaffFields: true }),
+    );
+  });
+
   it("lets only staff filter by the staff state, which includes drafts", async () => {
     const { svc, saleRepo } = build();
     const staffState = { bucket: "draft" as const, now: new Date("2026-12-13T18:00:00Z") };

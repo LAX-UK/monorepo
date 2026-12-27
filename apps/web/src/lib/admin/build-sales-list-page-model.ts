@@ -14,6 +14,7 @@ export type SalesListSearchParams = {
   needsSetup?: string;
   lens?: string;
   delivery?: string;
+  department?: string;
   q?: string;
   error?: string;
   limit?: string;
@@ -33,16 +34,23 @@ export function buildSalesListPageModel(sp: SalesListSearchParams) {
 
   const q = query.q;
   const deliveryFilter = query.delivery ?? null;
+  const departmentFilter = query.departments ?? [];
   const settlementFilter = query.settlement ?? null;
   const setupFilter = Boolean(query.needsSetup);
   // A tab is a view of the list, not a filter: only what narrows a tab counts here.
   const hasListFilters = Boolean(
-    q || deliveryFilter || settlementFilter || setupFilter || query.atgAttention,
+    q ||
+      deliveryFilter ||
+      departmentFilter.length > 0 ||
+      settlementFilter ||
+      setupFilter ||
+      query.atgAttention,
   );
   const activeFilterCount = countActiveCatalogFilters([
     q?.trim() ? q : null,
     sort ?? null,
     deliveryFilter,
+    departmentFilter.length > 0 ? departmentFilter.join(",") : null,
     settlementFilter,
     setupFilter ? "setup" : null,
   ]);
@@ -57,6 +65,7 @@ export function buildSalesListPageModel(sp: SalesListSearchParams) {
     effectiveSort,
     q,
     deliveryFilter,
+    departmentFilter,
     settlementFilter,
     setupFilter,
     activeLensId,

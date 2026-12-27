@@ -14,6 +14,7 @@ import {
   saleIsClosedOnAtgForStaffSql,
 } from "./atg-public-catalog.sql.js";
 import { queryCreatedAtDailyCounts } from "./created-at-daily-count.query.js";
+import { saleInDepartmentsSql, saleStaffSearchSql } from "./sale-search.sql.js";
 import {
   saleIsAtgOwnedForStaffSql,
   saleIsAtgPrivateTestSql,
@@ -77,7 +78,13 @@ function listWhere(input: Omit<ListSalesFilter, "limit" | "offset" | "sort">) {
   }
   const q = input.q?.trim();
   if (q) {
-    conditions.push(ilike(sale.title, containsPattern(q)));
+    // Staff also find a sale by its ATG ids and department; the public search is the title only.
+    conditions.push(
+      input.searchStaffFields ? saleStaffSearchSql(q) : ilike(sale.title, containsPattern(q)),
+    );
+  }
+  if (input.departmentIds && input.departmentIds.length > 0) {
+    conditions.push(saleInDepartmentsSql(input.departmentIds));
   }
   if (input.deliveryMode) conditions.push(eq(sale.deliveryMode, input.deliveryMode));
   if (input.settlementStatus === "settled") {

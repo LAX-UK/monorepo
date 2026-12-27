@@ -7,6 +7,7 @@ import {
 import type { IAdminListController } from "@/lib/admin/i-admin-list-controller";
 import { type SaleListSortKey, isSaleListSortKey } from "@/lib/admin/sales-list-sort";
 import { parseAtgAttentionKind } from "@/lib/admin/sales/atg-attention";
+import { parseDepartmentIds } from "@/lib/admin/sales/department-names";
 import type { AdminSaleListRow } from "@/lib/data/http/admin.server";
 import { getAdminSalesList } from "@/lib/data/http/admin.server";
 import { getAtgAttention } from "@/lib/data/http/atg.server";
@@ -39,6 +40,7 @@ export const salesListController: IAdminListController<AdminSaleListRow, SalesLi
       lens: view.lens,
       settlement: view.settlement,
       delivery,
+      departments: parseDepartmentIds(sp.department),
       needsSetup: view.needsSetup,
       atgAttention: parseAtgAttentionKind(firstString(sp.atg_attention)),
       limit: parseStaffPageSize(firstString(sp.limit)),
@@ -58,6 +60,7 @@ export const salesListController: IAdminListController<AdminSaleListRow, SalesLi
       staffState?: StaffSaleBucket;
       q?: string;
       deliveryMode?: SaleDeliveryMode;
+      departmentIds?: readonly string[];
       settlementStatus?: SaleSettlementFilter;
       sort?: SaleListSortKey;
       needsSetup?: boolean;
@@ -71,6 +74,7 @@ export const salesListController: IAdminListController<AdminSaleListRow, SalesLi
     if (staffState) p.staffState = staffState;
     if (q.q !== undefined && q.q !== "") p.q = q.q;
     if (q.delivery) p.deliveryMode = q.delivery;
+    if (q.departments?.length) p.departmentIds = q.departments;
     if (q.settlement) p.settlementStatus = q.settlement;
     if (isSaleListSortKey(q.sort)) p.sort = q.sort;
     if (q.needsSetup) p.needsSetup = true;
