@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { Page, Request, Route } from "@playwright/test";
 
 /**
  * Loading-screen check (docs/design/motion.md, MO12 and MO14), for any LAX product built on the
@@ -153,23 +153,88 @@ async function readSkeleton(
 }
 
 /**
+ * Waits for the page to settle: loaded, and no request of its own still in flight for `quietMs`.
+ * The router's prefetches are left out. Playwright's `networkidle` waits for them too, and on
+ * Next 16 a page that prefetches its own address (lax.art's home, served from a rewrite) leaves
+ * two of those responses unread by the router, even after the app has navigated away, so the
+ * network never reads as idle although everything the page needs has arrived. Prefetches that
+ * matter to the check are awaited by name (`prefetchLoadingBoundary`).
+ */
+async function waitForPageSettled(
+  page: Page,
+  open: ReadonlySet<Request>,
+  quietMs = 500,
+  timeoutMs = 30_000,
+): Promise<void> {
+  await page.waitForLoadState("load");
+  const deadline = Date.now() + timeoutMs;
+  let quietSince = Date.now();
+  while (Date.now() < deadline) {
+    if (open.size > 0) quietSince = Date.now();
+    else if (Date.now() - quietSince >= quietMs) return;
+    await page.waitForTimeout(50);
+  }
+  throw new Error(
+    `the page did not settle within ${timeoutMs}ms; still loading: ${[...open].map((r) => r.url()).join(", ")}`,
+  );
+}
+
+/** The page's requests still in flight, router prefetches left out (see `waitForPageSettled`). */
+function trackOwnRequests(page: Page): { open: Set<Request>; stop: () => void } {
+  const open = new Set<Request>();
+  const start = (request: Request) => {
+    if (request.headers()["next-router-prefetch"] !== "1") open.add(request);
+  };
+  const end = (request: Request) => {
+    open.delete(request);
+  };
+  page.on("request", start);
+  page.on("requestfinished", end);
+  page.on("requestfailed", end);
+  return {
+    open,
+    stop: () => {
+      page.off("request", start);
+      page.off("requestfinished", end);
+      page.off("requestfailed", end);
+    },
+  };
+}
+
+type LoadingCheckOptions = {
+  from: string;
+  to: string;
+  holdMs?: number;
+  settleMs?: number;
+  whileLoading?: (() => Promise<void>) | undefined;
+};
+
+/**
  * Shows `to`'s loading screen (navigating from `from`), keeps it up for `holdMs` (long enough
  * for the delay, the fade-in and a full pulse), then lets the page in and waits for it to settle.
  * `whileLoading` runs with the loading screen up, for screenshots.
  */
 export async function checkLoadingScreen(
   page: Page,
-  options: {
-    from: string;
-    to: string;
-    holdMs?: number;
-    settleMs?: number;
-    whileLoading?: (() => Promise<void>) | undefined;
-  },
+  options: LoadingCheckOptions,
 ): Promise<LoadingCheck> {
   const pathname = new URL(options.to, "http://lax.invalid").pathname;
+  const own = trackOwnRequests(page);
+  try {
+    return await runLoadingCheck(page, options, pathname, own.open);
+  } finally {
+    own.stop();
+  }
+}
+
+async function runLoadingCheck(
+  page: Page,
+  options: LoadingCheckOptions,
+  pathname: string,
+  open: ReadonlySet<Request>,
+): Promise<LoadingCheck> {
   await page.goto(options.from);
-  await page.waitForLoadState("networkidle");
+  await waitForPageSettled(page, open);
   const release = await holdNavigation(page, pathname);
   await prefetchLoadingBoundary(page, options.to, pathname);
   await takeShift(page);
@@ -190,7 +255,7 @@ export async function checkLoadingScreen(
   release();
   await page.waitForURL((url) => url.pathname === pathname);
   await page.waitForFunction((block) => !block?.isConnected, screenBlock, { timeout: 30_000 });
-  await page.waitForLoadState("networkidle");
+  await waitForPageSettled(page, open);
   await page.waitForTimeout(options.settleMs ?? 1_000);
   const swapShift = await takeShift(page);
   await page.unroute((url) => url.pathname === pathname);
