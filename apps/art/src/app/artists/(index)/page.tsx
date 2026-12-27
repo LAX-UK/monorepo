@@ -2,7 +2,6 @@ import { ArtStatusState, ArtStatusStateLink } from "@/components/art-status-stat
 import { ArtArtistGrid } from "@/components/catalogue/art-artist-grid";
 import { artServices } from "@/lib/art-services.server";
 import { composeArtistsPage } from "@/lib/catalogue/artists-page.composer";
-import { artPageTitle } from "@/lib/seo/seo-metadata";
 import {
   MarketingArtistDirectory,
   marketingArtistDirectoryHref,
@@ -23,7 +22,7 @@ export async function generateMetadata({ searchParams }: ArtistsPageProps): Prom
   const filtered = Boolean(query.q || query.show || query.sort || query.cursor);
   const letter = query.letter?.toUpperCase();
   return {
-    title: artPageTitle(letter ? `Artists: ${letter}` : "Artists"),
+    title: letter ? `Artists: ${letter}` : "Artists",
     description: "Artists represented on lax art.",
     alternates: { canonical: query.letter ? `/artists?letter=${query.letter}` : "/artists" },
     ...(filtered ? { robots: { index: false, follow: true } } : {}),

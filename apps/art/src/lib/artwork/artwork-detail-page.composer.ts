@@ -25,7 +25,11 @@ import {
   resolveArtworkPriceLabel,
 } from "@/lib/presenters/artwork-commerce.presenter";
 import { artworkJsonLd } from "@/lib/seo/art-structured-data";
-import { seoMetadataDescription, seoMetadataTitle } from "@/lib/seo/seo-metadata";
+import {
+  type SeoMetadataTitle,
+  seoMetadataDescription,
+  seoMetadataTitle,
+} from "@/lib/seo/seo-metadata";
 import { GALLERY_CONTACT, type JsonLd } from "@auction/branding";
 import { marketingArtistFactsLine, marketingRailHasEnough } from "@auction/marketing-ui";
 import { artworkAlt } from "@auction/marketing-ui/artwork-alt";
@@ -362,7 +366,7 @@ function buildGalleryImages(artwork: PublicArtworkDetail): ArtworkGalleryImageVm
 export type ArtworkDetailMetadataVm =
   | {
       kind: "ok";
-      title: string;
+      title: SeoMetadataTitle;
       description: string;
       canonicalPath: string;
       imageUrl: string | null;

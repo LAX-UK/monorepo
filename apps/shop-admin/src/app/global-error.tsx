@@ -5,6 +5,7 @@ import {
   ROOT_ERROR_COPY,
   type RootErrorProps,
 } from "@/components/root-error/root-error-panel.client";
+import { LAX_LANG } from "@auction/branding";
 import { staffThemeHtmlAttributes } from "@auction/staff-ui";
 import { montserrat, outfit } from "./fonts";
 import "./globals.css";
@@ -18,7 +19,7 @@ export default function GlobalError({ error }: RootErrorProps) {
   const { className, ...themeAttributes } = staffThemeHtmlAttributes("system");
   return (
     <html
-      lang="en-GB"
+      lang={LAX_LANG}
       className={[montserrat.variable, outfit.variable, className].filter(Boolean).join(" ")}
       {...themeAttributes}
     >

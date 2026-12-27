@@ -19,7 +19,6 @@ import {
   type ArtHomeSectionId,
   composeArtHomePage,
 } from "@/lib/home/home-page.composer";
-import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { artGuestViewerState } from "@/lib/viewer/art-viewer-destinations.server";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import {
@@ -37,7 +36,7 @@ import type { ReactNode } from "react";
 
 /** Keeps the legacy www.thelax.art home page's ranking intent ("London art gallery", "art for sale"). */
 export const ART_HOME_METADATA: Metadata = {
-  title: artPageTitle("London Art Gallery · Original Art for Sale"),
+  title: "London Art Gallery · Original Art for Sale",
   description:
     "London Art Exchange, the gallery at 156 New Cavendish Street, London: original paintings, prints and sculptures for sale, private viewings and art advisory.",
   alternates: { canonical: "/" },

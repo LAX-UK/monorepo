@@ -10,7 +10,7 @@ import { composeStoryPage } from "@/lib/editorial/editorial-pages.composer";
 import { storyJsonLd } from "@/lib/seo/art-structured-data";
 import { notFoundOrUnavailable } from "@/lib/seo/page-status";
 import { seoMetadataDescription, seoMetadataTitle } from "@/lib/seo/seo-metadata";
-import { MARKETING_PAGE_SHELL } from "@auction/branding";
+import { MARKETING_PAGE_SHELL, laxOpenGraph } from "@auction/branding";
 import {
   MarketingAudioPlayer,
   MarketingPageTitle,
@@ -39,12 +39,12 @@ export async function generateMetadata({ params }: StoryPageProps): Promise<Meta
     title: seoMetadataTitle(story, story.title),
     ...(description ? { description } : {}),
     alternates: { canonical: `/stories/${encodeURIComponent(story.slug)}` },
-    openGraph: {
+    openGraph: laxOpenGraph("art", {
       type: "article",
       title: story.title,
       ...(description ? { description } : {}),
       ...(story.coverUrl ? { images: [{ url: story.coverUrl }] } : {}),
-    },
+    }),
   };
 }
 

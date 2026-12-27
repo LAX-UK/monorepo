@@ -26,7 +26,6 @@ import {
 import type { ArtFavoriteAuth } from "@/lib/favorites/favorite-auth";
 import { loadViewerFavoriteContext } from "@/lib/favorites/viewer-favorites";
 import type { ArtCataloguePort, ArtFavoritesReadPort, ArtViewerPort } from "@/lib/ports";
-import { artPageTitle } from "@/lib/seo/seo-metadata";
 import type { PublicArtworkObjectTypeFacet } from "@auction/shop-contracts";
 
 export const ARTWORKS_PAGE_SIZE = 24;
@@ -78,7 +77,7 @@ export function composeArtworksPageMetadata(
       canonical: landing.path,
     };
   }
-  return { title: artPageTitle(artworkCataloguePageTitle(state)), canonical: "/artworks" };
+  return { title: artworkCataloguePageTitle(state), canonical: "/artworks" };
 }
 
 export async function composeArtworksPage(

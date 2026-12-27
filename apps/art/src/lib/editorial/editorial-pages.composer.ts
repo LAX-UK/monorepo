@@ -63,7 +63,11 @@ import type {
   ArtFavoritesReadPort,
   ArtViewerPort,
 } from "@/lib/ports";
-import { seoMetadataDescription, seoMetadataTitle } from "@/lib/seo/seo-metadata";
+import {
+  type SeoMetadataTitle,
+  seoMetadataDescription,
+  seoMetadataTitle,
+} from "@/lib/seo/seo-metadata";
 import type { EditorialBlock } from "@auction/shop-contracts";
 
 type BodyServices = {
@@ -317,7 +321,7 @@ export type EditorialPageVm = {
   slug: string;
   title: string;
   canonicalPath: string;
-  metaTitle: string;
+  metaTitle: SeoMetadataTitle;
   metaDescription?: string;
   body: EditorialBodyVm;
 };

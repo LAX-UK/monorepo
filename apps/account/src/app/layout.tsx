@@ -1,4 +1,9 @@
-import { laxFaviconMetadataIcons, laxViewport, productTitleTemplate } from "@auction/branding";
+import {
+  LAX_LANG,
+  laxFaviconMetadataIcons,
+  laxViewport,
+  productTitleTemplate,
+} from "@auction/branding";
 import { BOTTOM_BAR_TOAST_MOBILE_OFFSET } from "@auction/marketing-ui/bottom-bar/bottom-toast-offset";
 import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
 import { LaxDensityProvider, Toaster, laxDensityAttributes } from "@auction/ui/lax";
@@ -21,7 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // The theme script sets the `dark` class before React hydrates, so the attribute differs.
     <html
-      lang="en-GB"
+      lang={LAX_LANG}
       data-lax-product="account"
       {...laxDensityAttributes("client")}
       className={`${montserrat.variable} ${outfit.variable}`}

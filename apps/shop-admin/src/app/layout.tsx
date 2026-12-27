@@ -1,16 +1,23 @@
-import { laxFaviconMetadataIcons } from "@auction/branding";
+import {
+  LAX_LANG,
+  laxFaviconMetadataIcons,
+  laxViewport,
+  productTitleTemplate,
+} from "@auction/branding";
 import { STAFF_THEME_COOKIE, parseStaffTheme, staffThemeHtmlAttributes } from "@auction/staff-ui";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { montserrat, outfit } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "lax admin", template: "%s · lax admin" },
+  title: productTitleTemplate("admin"),
   description: "Staff administration for lax art and lax shop",
   icons: laxFaviconMetadataIcons(),
   robots: { index: false, follow: false },
 };
+
+export const viewport: Viewport = laxViewport();
 
 export default async function ShopAdminRootLayout({ children }: { children: React.ReactNode }) {
   // The theme is a cookie, so the server renders the chosen scheme and nothing flashes.
@@ -18,7 +25,7 @@ export default async function ShopAdminRootLayout({ children }: { children: Reac
   const { className, ...themeAttributes } = staffThemeHtmlAttributes(theme);
   return (
     <html
-      lang="en-GB"
+      lang={LAX_LANG}
       className={[montserrat.variable, outfit.variable, className].filter(Boolean).join(" ")}
       {...themeAttributes}
     >

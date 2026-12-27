@@ -1,7 +1,6 @@
 import { ShopMediaImage } from "@/components/media/shop-media-image";
 import { ShopStatusState, ShopStatusStateLink } from "@/components/shop-status-state";
 import { fetchPublicArtists } from "@/lib/shop-api.server";
-import { shopPageTitle } from "@/lib/shop-page-title";
 import {
   MarketingArtistCard,
   MarketingArtistDirectory,
@@ -25,9 +24,7 @@ export async function generateMetadata({ searchParams }: ArtistsIndexPageProps):
   const query = parseMarketingArtistDirectoryQuery(await searchParams);
   const filtered = Boolean(query.q || query.show || query.sort || query.cursor);
   return {
-    title: query.letter
-      ? shopPageTitle(`Artists: ${query.letter.toUpperCase()}`)
-      : shopPageTitle("Artists"),
+    title: query.letter ? `Artists: ${query.letter.toUpperCase()}` : "Artists",
     description: DESCRIPTION,
     alternates: { canonical: query.letter ? `/artists?letter=${query.letter}` : "/artists" },
     ...(filtered ? { robots: { index: false, follow: true } } : {}),

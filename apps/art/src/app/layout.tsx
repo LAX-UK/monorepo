@@ -13,13 +13,20 @@ import { loadArtCatalogueImageOrigins } from "@/lib/media/catalogue-image.server
 import { NOINDEX_ROBOTS } from "@/lib/seo/art-indexing";
 import { artSiteJsonLd } from "@/lib/seo/art-structured-data";
 import { artGuestViewerState } from "@/lib/viewer/art-viewer-destinations.server";
-import { LAX_PRODUCT_NAMES, laxFaviconMetadataIcons } from "@auction/branding";
+import {
+  LAX_LANG,
+  LAX_PRODUCT_NAMES,
+  laxFaviconMetadataIcons,
+  laxOpenGraph,
+  laxViewport,
+  productTitleTemplate,
+} from "@auction/branding";
 import { EssentialCookiesDialog, MarketingBottomBarSpace } from "@auction/marketing-ui";
 import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
 import { MarketingThemeScript } from "@auction/marketing-ui/theme/marketing-theme-script";
 import { CatalogueImageProvider } from "@auction/shop-portal/react";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { montserrat, outfit } from "./fonts";
 import "./base.css";
@@ -27,20 +34,20 @@ import "./footer.css";
 
 const SITE_DESCRIPTION = "London Art Exchange — gallery originals and enquiry-led sales.";
 
+export const viewport: Viewport = laxViewport();
+
 export function generateMetadata(): Metadata {
   const verification = loadArtEnv().ART_GOOGLE_SITE_VERIFICATION;
   return {
     metadataBase: loadArtStorefrontBaseUrl(),
-    title: LAX_PRODUCT_NAMES.art,
+    title: productTitleTemplate("art"),
     description: SITE_DESCRIPTION,
     icons: laxFaviconMetadataIcons(),
-    openGraph: {
-      type: "website",
+    openGraph: laxOpenGraph("art", {
       title: LAX_PRODUCT_NAMES.art,
       description: SITE_DESCRIPTION,
       url: "/",
-      siteName: LAX_PRODUCT_NAMES.art,
-    },
+    }),
     ...(isArtIndexingAllowed() ? {} : { robots: NOINDEX_ROBOTS }),
     ...(verification ? { verification: { google: verification } } : {}),
   };
@@ -57,7 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html
-      lang="en"
+      lang={LAX_LANG}
       {...laxDensityAttributes("client")}
       className={`${montserrat.variable} ${outfit.variable}`}
       suppressHydrationWarning

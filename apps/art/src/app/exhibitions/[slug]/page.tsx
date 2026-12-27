@@ -13,8 +13,7 @@ import { exhibitionSectionTabs } from "@/lib/editorial/editorial-page-title.vm";
 import { composeExhibitionDetailPage } from "@/lib/editorial/editorial-pages.composer";
 import { buildArtGalleryTeam } from "@/lib/gallery-team/art-gallery-team.vm";
 import { notFoundOrUnavailable } from "@/lib/seo/page-status";
-import { artPageTitle } from "@/lib/seo/seo-metadata";
-import { MARKETING_PAGE_SHELL } from "@auction/branding";
+import { MARKETING_PAGE_SHELL, laxOpenGraph } from "@auction/branding";
 import { MarketingPageTitle, MarketingSubNav } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import type { Metadata } from "next";
@@ -32,14 +31,14 @@ export async function generateMetadata({ params }: ExhibitionPageProps): Promise
   if (result.status !== "ok") notFoundOrUnavailable(result.status, "Exhibition");
   const { exhibition } = result.data;
   return {
-    title: artPageTitle(exhibition.title),
+    title: exhibition.title,
     ...(exhibition.summary ? { description: exhibition.summary } : {}),
     alternates: { canonical: `/exhibitions/${encodeURIComponent(exhibition.slug)}` },
-    openGraph: {
+    openGraph: laxOpenGraph("art", {
       title: exhibition.title,
       ...(exhibition.summary ? { description: exhibition.summary } : {}),
       ...(exhibition.coverUrl ? { images: [{ url: exhibition.coverUrl }] } : {}),
-    },
+    }),
   };
 }
 

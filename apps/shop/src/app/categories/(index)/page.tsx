@@ -4,11 +4,10 @@ import { CategoryCard } from "@/components/home/cards/category-card";
 import { buildCatalogueCategoryCards } from "@/lib/catalogue/catalogue-category-card.vm";
 import { isOriginalWorksCategory } from "@/lib/original-works-redirect";
 import { fetchPublicCategories } from "@/lib/shop-api.server";
-import { shopPageTitle } from "@/lib/shop-page-title";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: shopPageTitle("Categories"),
+  title: "Categories",
   description: "Explore the lax shop catalogue by category.",
   alternates: { canonical: "/categories" },
 };
