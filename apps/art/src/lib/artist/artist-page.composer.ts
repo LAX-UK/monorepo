@@ -21,7 +21,11 @@ import type {
   ArtViewerPort,
 } from "@/lib/ports";
 import { artistJsonLd } from "@/lib/seo/art-structured-data";
-import { seoMetadataDescription, seoMetadataTitle } from "@/lib/seo/seo-metadata";
+import {
+  type SeoMetadataTitle,
+  seoMetadataDescription,
+  seoMetadataTitle,
+} from "@/lib/seo/seo-metadata";
 import type { JsonLd } from "@auction/branding";
 import {
   type MarketingArtistCrossLink,
@@ -251,7 +255,7 @@ export async function composeArtistPage(
 }
 
 export type ArtistMetadataVm =
-  | { kind: "ok"; title: string; description: string; canonicalPath: string }
+  | { kind: "ok"; title: SeoMetadataTitle; description: string; canonicalPath: string }
   | { kind: "not_found" }
   | { kind: "unavailable" };
 

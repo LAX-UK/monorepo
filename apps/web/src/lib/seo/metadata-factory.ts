@@ -5,6 +5,7 @@ import {
   SITE_SEO_NAME,
   SITE_TAGLINE,
   SITE_TWITTER_HANDLE,
+  productTitleTemplate,
 } from "@/lib/brand";
 import {
   isIndexingAllowedAtBuildTime,
@@ -68,7 +69,7 @@ export function rootMetadataBase(): Metadata {
   const base = getSiteUrl();
   return {
     metadataBase: new URL(base),
-    title: { default: SITE_SEO_NAME, template: `%s · ${SITE_NAME}` },
+    title: productTitleTemplate("bid", { fallback: SITE_SEO_NAME }),
     description: SITE_TAGLINE,
     openGraph: {
       type: "website",

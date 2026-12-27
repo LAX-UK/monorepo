@@ -125,3 +125,24 @@ describe("laxWebManifest", () => {
     expect(laxWebManifest("admin").name).toBe("lax admin");
   });
 });
+
+describe("laxOpenGraph", () => {
+  it("names the product and uses its default card when the page has no image", async () => {
+    const { laxOpenGraph } = await import("../src/page-metadata.js");
+    expect(laxOpenGraph("shop", { title: "Prints" })).toEqual({
+      type: "website",
+      siteName: "lax shop",
+      locale: "en_GB",
+      title: "Prints",
+      images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "lax shop" }],
+    });
+  });
+
+  it("keeps the page's own images and type", async () => {
+    const { laxOpenGraph } = await import("../src/page-metadata.js");
+    const og = laxOpenGraph("art", { type: "article", images: ["/cover.jpg"] });
+    expect(og.type).toBe("article");
+    expect(og.images).toEqual(["/cover.jpg"]);
+    expect(og.siteName).toBe("lax art");
+  });
+});

@@ -9,14 +9,13 @@ import {
   composeExhibitionsPage,
   parseExhibitionStatus,
 } from "@/lib/editorial/editorial-pages.composer";
-import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import { AFTER_PICTURE_TITLE, MarketingReveal, MarketingSubNav } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: artPageTitle("Exhibitions"),
+  title: "Exhibitions",
   description: "Current, upcoming and past exhibitions from the London Art Exchange gallery.",
   alternates: { canonical: "/exhibitions" },
 };

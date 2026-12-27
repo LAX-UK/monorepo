@@ -51,7 +51,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   ...metadataForPrivate("Bid"),
-  title: productTitleTemplate("bid", { fallback: "Bid" }),
+  title: productTitleTemplate("bid"),
 };
 
 /** Whether a personal account has submitted work to sell; degrades to "no" on failure. */

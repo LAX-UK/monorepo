@@ -1,7 +1,6 @@
 import { CatalogueGrid } from "@/components/catalogue-grid";
 import { ShopCataloguePagerLink } from "@/components/catalogue/shop-catalogue-hub";
 import { fetchPublicArtworks, fetchPublicCategoryBySlug } from "@/lib/shop-api.server";
-import { shopPageTitle } from "@/lib/shop-page-title";
 import { MarketingDetailShell } from "@auction/marketing-ui";
 import { DisplayHeading } from "@auction/ui";
 import { TextLink } from "@auction/ui/lax/text-link";
@@ -20,18 +19,18 @@ export async function generateMetadata({ params }: CategoryDetailPageProps): Pro
     const category = await fetchPublicCategoryBySlug(slug);
     if (!category) {
       return {
-        title: shopPageTitle("Category not found"),
+        title: "Category not found",
         robots: { index: false, follow: false },
       };
     }
     return {
-      title: shopPageTitle(category.label),
+      title: category.label,
       description: `Explore ${category.label} artworks in the lax shop catalogue.`,
       alternates: { canonical: `/categories/${encodeURIComponent(slug)}` },
     };
   } catch {
     return {
-      title: shopPageTitle("Category"),
+      title: "Category",
       robots: { index: false, follow: false },
     };
   }

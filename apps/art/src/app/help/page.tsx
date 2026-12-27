@@ -3,7 +3,6 @@ import { artServices } from "@/lib/art-services.server";
 import { composeHelpIndexPage } from "@/lib/help/help-pages.composer";
 import { type HelpSearchParams, parseHelpParams } from "@/lib/help/help.vm";
 import { NOINDEX_ROBOTS } from "@/lib/seo/art-indexing";
-import { artPageTitle } from "@/lib/seo/seo-metadata";
 import type { Metadata } from "next";
 
 type HelpPageProps = {
@@ -13,7 +12,7 @@ type HelpPageProps = {
 export async function generateMetadata({ searchParams }: HelpPageProps): Promise<Metadata> {
   const { q, category } = parseHelpParams(await searchParams);
   return {
-    title: artPageTitle("Help centre"),
+    title: "Help centre",
     description:
       "Answers to common questions about buying, delivery, returns, private viewings and your lax account.",
     alternates: { canonical: "/help" },
