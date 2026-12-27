@@ -245,8 +245,8 @@ const ROUTE_ERROR_MODULES = [
  * chunk ships them once.
  */
 const KIT_PRIMITIVE_MODULES = [
-  /[\\/]packages[\\/]ui[\\/]dist[\\/]lax[\\/](?:button|button-variants|density|styles|tooltip)\.js$/,
-  /[\\/]packages[\\/]ui[\\/]dist[\\/](?:lax[\\/]tooltip-primitives|lib[\\/]utils)\.js$/,
+  /[\\/]packages[\\/]ui[\\/]dist[\\/]lax[\\/](?:button|button-variants|density|styles|tooltip|tooltip-primitives)\.js$/,
+  /[\\/]packages[\\/]ui[\\/]dist[\\/](?:components[\\/]ui[\\/]tooltip|lib[\\/]utils)\.js$/,
 ];
 
 /**
