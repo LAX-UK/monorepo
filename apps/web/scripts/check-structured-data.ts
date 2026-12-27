@@ -18,13 +18,23 @@ async function get(path: string): Promise<string> {
   return res.text();
 }
 
-/** First sitemap path shaped `/<segment>/<slug>/<id>`, so a sale and a lot page can be sampled. */
-function firstPath(xml: string, segment: string): string | null {
-  for (const [, loc = ""] of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) {
-    const { pathname } = new URL(loc);
-    if (new RegExp(`^/${segment}/[^/]+/[^/]+/?$`).test(pathname)) return pathname;
+/**
+ * First path shaped `/<segment>/<slug>/<id>` in a page's links or a sitemap's `<loc>`s. The
+ * sitemap alone is not enough: it is built from the API, which can be empty when the app is built.
+ */
+function firstPath(source: string, segment: string): string | null {
+  const re = new RegExp(
+    `(?:href="|<loc>)(?:https?://[^/"<]+)?(/${segment}/[^/"<?#]+/[^/"<?#]+)/?["<]`,
+  );
+  return re.exec(source)?.[1] ?? null;
+}
+
+async function tryGet(path: string): Promise<string> {
+  try {
+    return await get(path);
+  } catch {
+    return "";
   }
-  return null;
 }
 
 const failures: string[] = [];
@@ -37,19 +47,23 @@ const merge = (report: Report) => {
 };
 
 const sitemap = await get("/sitemap.xml");
-const pages: [string, string | null][] = [
-  ["home", "/"],
-  ["sale", firstPath(sitemap, "sales")],
-  ["lot", firstPath(sitemap, "lot")],
+const home = await get("/");
+const salesIndex = await tryGet("/sales");
+const salePage = firstPath(home + salesIndex + sitemap, "sales");
+const saleHtml = salePage ? await tryGet(salePage) : "";
+const pages: [string, string | null, string][] = [
+  ["home", "/", home],
+  ["sale", salePage, saleHtml],
+  ["lot", firstPath(saleHtml + home + sitemap, "lot"), ""],
 ];
-for (const [label, path] of pages) {
+for (const [label, path, html] of pages) {
   if (!path) {
     failures.push(`${label}: no ${label} page in the sitemap to check`);
     console.error(`error ${label}: no ${label} page in the sitemap to check`);
     continue;
   }
   console.log(`checking ${label} ${path}`);
-  merge(validateHtml(await get(path), `${label} ${path}`));
+  merge(validateHtml(html || (await get(path)), `${label} ${path}`));
 }
 merge(validateSitemapXml(sitemap, "sitemap.xml"));
 
