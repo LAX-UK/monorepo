@@ -7,8 +7,10 @@ import {
 import {
   BANK_REFUND_COPY,
   approveFacts,
+  approveFailureMessage,
   approveTitle,
   destinationLabel,
+  isFinalRefusal,
 } from "@/lib/admin/finance/bank-refunds.vm";
 import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
@@ -134,7 +136,7 @@ export function BankRefundApproveDialog({
   const [failure, setFailure] = useState<string | null>(initialFailure);
   // A refusal the record gave (not the same person, someone else approved, no longer waiting) is
   // final: asking again cannot change it, so Approve stays off. A failure that may pass (the
-  // network, the server) leaves it on for another try.
+  // network, the server, a 429 rate limit) leaves it on for another try.
   const [refused, setRefused] = useState(initialFailure !== null);
   const [busy, startTransition] = useTransition();
 
@@ -160,8 +162,8 @@ export function BankRefundApproveDialog({
         onOpenChange(false);
         return;
       }
-      setFailure(result.error);
-      setRefused(typeof result.status === "number" && result.status >= 400 && result.status < 500);
+      setFailure(approveFailureMessage(result));
+      setRefused(isFinalRefusal(result.status));
     });
   };
 
