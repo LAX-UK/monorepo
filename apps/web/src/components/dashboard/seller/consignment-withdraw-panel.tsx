@@ -2,7 +2,7 @@
 
 import { ASIDE_CARD } from "@/components/dashboard/seller/consignment-detail-parts";
 import { withdrawConsignmentAction } from "@/lib/actions/consignment-after-sale";
-import { BID_DOCUMENT_NAMES } from "@/lib/legal/bid-document-names";
+import { BID_DOCUMENT_TITLES } from "@/lib/legal/bid-document-names";
 import type { ConditionsSection } from "@/lib/legal/conditions-of-business-part-c";
 import type { ConsignmentWithdrawalViewModel } from "@/lib/seller/consignment-withdrawal-view";
 import { notify } from "@/lib/ui/notify";
@@ -33,7 +33,7 @@ function WithdrawalTerms({ lead, terms }: { lead: string; terms: ConditionsSecti
       <p className="font-body text-xs text-lax-muted">
         From Part C of the{" "}
         <Link href="/terms#withdrawal-by-seller" className="text-link underline underline-offset-4">
-          {BID_DOCUMENT_NAMES.terms}
+          {BID_DOCUMENT_TITLES.terms}
         </Link>
         .
       </p>
