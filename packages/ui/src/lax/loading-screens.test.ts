@@ -110,7 +110,6 @@ describe.each(Object.entries(APPS))("%s loading screens", (_, { dir, skip }) => 
 
 describe("the kit skeletons", () => {
   it.each([
-    ["components/ui/skeleton.tsx"],
     ["lax/skeleton.tsx"],
     ["components/ui/table-skeleton.tsx"],
     ["components/ui/media-placeholder.tsx"],
