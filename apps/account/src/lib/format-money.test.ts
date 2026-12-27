@@ -34,8 +34,8 @@ describe("formatMinorUnits fallback", () => {
     expect(formatMinorUnits(0, "ZZ9")).toBe("0.00 ZZ9");
   });
 
-  it("never throws for a non-integer amount", () => {
+  it("never throws for a non-integer amount, and shows a dash for one that is not a number", () => {
     expect(formatMinorUnits(1050.5, "ZZ9")).toBe("10.51 ZZ9");
-    expect(formatMinorUnits(Number.NaN, "ZZ9")).toBe("NaN ZZ9");
+    expect(formatMinorUnits(Number.NaN, "ZZ9")).toBe("— ZZ9");
   });
 });

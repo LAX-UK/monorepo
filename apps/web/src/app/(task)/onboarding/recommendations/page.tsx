@@ -1,8 +1,6 @@
 import { BuyerRecommendationsViewTracker } from "@/components/onboarding/buyer-onboarding-analytics";
-import {
-  BuyerOnboardingShell,
-  onboardingActions,
-} from "@/components/onboarding/buyer-onboarding-shell";
+import { BuyerOnboardingShell } from "@/components/onboarding/buyer-onboarding-shell";
+import { onboardingActions } from "@/components/onboarding/onboarding-actions";
 import { RecommendationWatchlistButton } from "@/components/onboarding/recommendation-watchlist-button";
 import { RecommendationsContinueLink } from "@/components/onboarding/recommendations-continue-link";
 import { toLotCardVM } from "@/components/sections/home/home-view-models";

@@ -401,7 +401,7 @@ describe("composeArtworkDetailMetadata", () => {
     services.catalogue.getArtwork.mockResolvedValue(artworkDetail({ description: null }));
     await expect(composeArtworkDetailMetadata(services.catalogue, "warm-basket")).resolves.toEqual({
       kind: "ok",
-      title: "Warm Basket · lax art",
+      title: "Warm Basket",
       description: "Warm Basket by Flora Powers at lax art.",
       canonicalPath: "/artworks/warm-basket",
       imageUrl: "/warm-basket.webp",
@@ -419,7 +419,7 @@ describe("composeArtworkDetailMetadata", () => {
     await expect(
       composeArtworkDetailMetadata(services.catalogue, "warm-basket"),
     ).resolves.toMatchObject({
-      title: "Warm Basket by Flora Powers · lax art",
+      title: { absolute: "Warm Basket by Flora Powers · lax art" },
       description: "Original still life by Flora Powers.",
     });
   });

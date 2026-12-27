@@ -1,4 +1,4 @@
-import { BidLogo } from "@/components/layout/bid-logo";
+import { BidClientLockup } from "@/components/layout/bid-client-lockup";
 import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import Image from "next/image";
 import Link from "next/link";
@@ -32,10 +32,7 @@ export function BuyerOnboardingShell({
           width === "identity" ? "max-w-[855px]" : "max-w-[1000px]"
         }`}
       >
-        <BidLogo
-          variant="auth"
-          className="h-14 justify-center [&_.lax-logo-img]:max-h-14 sm:h-16 sm:[&_.lax-logo-img]:max-h-16"
-        />
+        <BidClientLockup />
         <header className="relative flex w-full flex-col items-center gap-5 text-center sm:gap-6">
           {backHref ? (
             <Link
@@ -81,9 +78,3 @@ export function BuyerOnboardingShell({
     </main>
   );
 }
-
-export const onboardingTextButton =
-  "inline-flex min-h-14 items-center justify-center rounded-md bg-transparent px-3 py-4 text-base font-medium leading-6 text-secondary shadow-none transition-colors hover:bg-secondary/[0.06] hover:text-secondary disabled:pointer-events-none disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary sm:px-4";
-
-export const onboardingActions =
-  "flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between";

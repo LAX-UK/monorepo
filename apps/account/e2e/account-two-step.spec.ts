@@ -61,11 +61,8 @@ async function signOut(page: Page): Promise<void> {
     (req) => new URL(req.url()).pathname.endsWith("/oauth2/authorize"),
     { timeout: 45_000 },
   );
-  await page.getByRole("button", { name: /^Account menu for / }).click();
-  await page
-    .locator('form[action="/api/auth/logout"]')
-    .getByRole("button", { name: "Sign out" })
-    .click();
+  await page.getByRole("button", { name: /^Account menu, / }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
   await authorize;
   // The sign-in really ended: the sign-in service asks for credentials instead of signing back in.
   await expect(page.locator("#email")).toBeVisible({ timeout: 45_000 });

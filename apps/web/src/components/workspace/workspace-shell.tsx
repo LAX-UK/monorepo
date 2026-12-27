@@ -47,6 +47,8 @@ export type WorkspaceShellProps = {
   /** Notices about the account (a switch elsewhere, a failed read), above the page. */
   banner?: ReactNode;
   topSlot?: ReactNode;
+  /** The lax bid lockup for the top bar. */
+  lockup: ReactNode;
   /** On a phone, the avatar opens the account sheet rather than the person menu. */
   accountSheetFromAvatar?: boolean;
   children: ReactNode;
@@ -62,6 +64,7 @@ function WorkspaceFrame({
   familyLinks,
   banner,
   topSlot,
+  lockup,
   accountSheetFromAvatar = false,
   children,
 }: WorkspaceShellProps) {
@@ -95,6 +98,7 @@ function WorkspaceFrame({
       <WorkspaceTopBar
         user={user}
         familyLinks={familyLinks}
+        lockup={lockup}
         phoneTitle={phoneTitle}
         scrolledTitle={scrolledTitle}
         phoneAccount={accountSheetFromAvatar ? account : null}

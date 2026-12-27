@@ -3,13 +3,7 @@
 import { ARTWORK_SORT_OPTIONS } from "@/lib/catalogue/artwork-catalogue-filter-config";
 import type { ArtworkCatalogueSort } from "@/lib/catalogue/artwork-catalogue-params";
 import { type SearchUrlState, searchFilterHref } from "@/lib/search/search-params";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@auction/ui/components/select";
+import { SelectMenu } from "@auction/ui/lax/select-menu";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
@@ -19,34 +13,20 @@ export function ArtSearchSort({ state }: { state: SearchUrlState }) {
   const [pending, startTransition] = useTransition();
 
   return (
-    <div className="flex items-center gap-1">
-      <span id="art-search-sort-label" className="font-body text-xs text-on-surface-variant">
+    <div className="flex items-center gap-1" data-testid="art-search-sort">
+      <span aria-hidden className="font-body text-xs text-on-surface-variant">
         Sorted by:
       </span>
-      <Select
+      <SelectMenu
+        label="Sorted by"
         value={state.sort}
+        options={ARTWORK_SORT_OPTIONS}
         disabled={pending}
-        onValueChange={(value) =>
-          startTransition(() =>
-            router.push(searchFilterHref(state, { sort: value as ArtworkCatalogueSort })),
-          )
+        onValueChange={(sort: ArtworkCatalogueSort) =>
+          startTransition(() => router.push(searchFilterHref(state, { sort })))
         }
-      >
-        <SelectTrigger
-          aria-labelledby="art-search-sort-label"
-          data-testid="art-search-sort"
-          className="min-h-11 w-auto gap-2 border-0 bg-transparent px-1 font-body text-sm text-on-surface shadow-none"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {ARTWORK_SORT_OPTIONS.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        className="border-transparent px-1 text-on-surface"
+      />
     </div>
   );
 }

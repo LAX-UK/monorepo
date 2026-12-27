@@ -294,7 +294,7 @@ describe("composeArtistPage", () => {
     services.catalogue.getArtist.mockResolvedValue({ ...artist, bio: null, shortBio: null });
     await expect(composeArtistMetadata(services.catalogue, "flora-powers")).resolves.toEqual({
       kind: "ok",
-      title: "Flora Powers · lax art",
+      title: "Flora Powers",
       description: "Discover works by Flora Powers at lax art.",
       canonicalPath: "/artists/flora-powers",
     });
@@ -321,7 +321,7 @@ describe("composeArtistPage", () => {
     });
     await expect(composeArtistMetadata(services.catalogue, "flora-powers")).resolves.toEqual({
       kind: "ok",
-      title: "Flora Powers Paintings · lax art",
+      title: { absolute: "Flora Powers Paintings · lax art" },
       description: "Browse original paintings by Flora Powers.",
       canonicalPath: "/artists/flora-powers",
     });

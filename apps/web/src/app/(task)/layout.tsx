@@ -1,3 +1,4 @@
+import { BidClientLockup } from "@/components/layout/bid-client-lockup";
 import { TaskRouteHeader } from "@/components/task/task-route-header";
 import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
 import { LaxDensityProvider } from "@auction/ui/lax/density";
@@ -13,7 +14,7 @@ export default function TaskLayout({ children }: { children: ReactNode }) {
   return (
     <LaxDensityProvider density="client">
       <div className="contents" {...laxDensityAttributes("client")}>
-        <TaskRouteHeader auctionsSiteUrl={atgWhiteLabelUrl().href} />
+        <TaskRouteHeader auctionsSiteUrl={atgWhiteLabelUrl().href} lockup={<BidClientLockup />} />
         {children}
       </div>
     </LaxDensityProvider>

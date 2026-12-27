@@ -1,17 +1,17 @@
-import { productPageTitle } from "@auction/branding";
-
 export type SeoOverrides = { seoTitle?: string | null; seoDescription?: string | null };
 
 export const META_DESCRIPTION_MAX_LENGTH = 160;
 
-/** A tab title: the page name, then the product, written as every LAX product writes it. */
-export function artPageTitle(page: string): string {
-  return productPageTitle("art", page);
-}
+/**
+ * A page's tab title. An override is used verbatim (`absolute`, so the root template adds nothing),
+ * because imported legacy titles already carry their branding. Otherwise it is the page name, and
+ * the root title template adds the product.
+ */
+export type SeoMetadataTitle = string | { absolute: string };
 
-/** Overrides are used verbatim: imported legacy titles already carry their branding. */
-export function seoMetadataTitle(overrides: SeoOverrides, fallbackTitle: string): string {
-  return overrides.seoTitle?.trim() || artPageTitle(fallbackTitle);
+export function seoMetadataTitle(overrides: SeoOverrides, fallbackTitle: string): SeoMetadataTitle {
+  const override = overrides.seoTitle?.trim();
+  return override ? { absolute: override } : fallbackTitle;
 }
 
 export function seoMetadataDescription(

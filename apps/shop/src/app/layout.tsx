@@ -20,7 +20,14 @@ import { NOINDEX_ROBOTS } from "@/lib/seo/shop-indexing";
 import { toShopFooterAccountState } from "@/lib/shop-footer-account-state";
 import { shopIdentityUrl } from "@/lib/shop-identity.server";
 import { loadShopViewerState } from "@/lib/shop-viewer-state.server";
-import { LAX_PRODUCT_NAMES, laxFaviconMetadataIcons } from "@auction/branding";
+import {
+  LAX_LANG,
+  LAX_PRODUCT_NAMES,
+  laxFaviconMetadataIcons,
+  laxOpenGraph,
+  laxViewport,
+  productTitleTemplate,
+} from "@auction/branding";
 import { EssentialCookiesDialog, MarketingBottomBarSpace } from "@auction/marketing-ui";
 import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
 import { LAX_THEME_COOKIE, parseLaxTheme } from "@auction/marketing-ui/theme/lax-theme";
@@ -28,7 +35,7 @@ import { MarketingThemeScript } from "@auction/marketing-ui/theme/marketing-them
 import { CatalogueImageProvider } from "@auction/shop-portal/react";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { Notice } from "@auction/ui/lax/notice";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -52,22 +59,22 @@ import { SkipLink } from "@auction/ui/lax/skip-link";
 export const generateMetadata = (): Metadata => ({
   metadataBase: loadShopStorefrontBaseUrl(),
   ...(isShopIndexingAllowed() ? {} : { robots: NOINDEX_ROBOTS }),
-  title: LAX_PRODUCT_NAMES.shop,
+  title: productTitleTemplate("shop"),
   description: "London Art Exchange — collect contemporary art editions.",
   icons: laxFaviconMetadataIcons(),
-  openGraph: {
-    type: "website",
+  openGraph: laxOpenGraph("shop", {
     title: LAX_PRODUCT_NAMES.shop,
     description: "London Art Exchange — collect contemporary art editions.",
     url: "/",
-    siteName: LAX_PRODUCT_NAMES.shop,
-  },
+  }),
   twitter: {
     card: "summary_large_image",
     title: LAX_PRODUCT_NAMES.shop,
     description: "London Art Exchange — collect contemporary art editions.",
   },
 });
+
+export const viewport: Viewport = laxViewport();
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [crossProductFooterLinks, viewer, cookieStore] = await Promise.all([
@@ -83,7 +90,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const themePreference = parseLaxTheme(cookieStore.get(LAX_THEME_COOKIE)?.value);
   return (
     <html
-      lang="en"
+      lang={LAX_LANG}
       {...laxDensityAttributes("client")}
       className={`${montserrat.variable} ${outfit.variable}${themePreference === "dark" ? " dark" : ""}`}
       suppressHydrationWarning

@@ -7,12 +7,12 @@ import {
 } from "./seo-metadata";
 
 describe("seo metadata", () => {
-  it("uses a trimmed override title verbatim, else brands the fallback", () => {
-    expect(seoMetadataTitle({ seoTitle: "  Banksy Prints · lax art " }, "Banksy")).toBe(
-      "Banksy Prints · lax art",
-    );
-    expect(seoMetadataTitle({ seoTitle: "   " }, "Banksy")).toBe("Banksy · lax art");
-    expect(seoMetadataTitle({}, "Banksy")).toBe("Banksy · lax art");
+  it("uses a trimmed override title as it is, else the page name for the title template", () => {
+    expect(seoMetadataTitle({ seoTitle: "  Banksy Prints · lax art " }, "Banksy")).toEqual({
+      absolute: "Banksy Prints · lax art",
+    });
+    expect(seoMetadataTitle({ seoTitle: "   " }, "Banksy")).toBe("Banksy");
+    expect(seoMetadataTitle({}, "Banksy")).toBe("Banksy");
   });
 
   it("prefers the override description and collapses whitespace in the fallback", () => {

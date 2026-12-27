@@ -7,7 +7,7 @@ import { ArtSection } from "@/components/layout/art-section";
 import { composeArtAccountOverviewPage } from "@/lib/account/account-page.composer";
 import { artPrivatePageTitle } from "@/lib/art-private-page-metadata";
 import { artServices } from "@/lib/art-services.server";
-import { Button } from "@auction/ui/components/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Notice } from "@auction/ui/lax/notice";
 
 export const dynamic = "force-dynamic";
@@ -30,13 +30,13 @@ export default async function ArtAccountOverviewPage() {
                 vm.banner.action ? (
                   // On the inverse banner the secondary takes the banner's text colour for its
                   // label and edge, so it stays legible in both themes.
-                  <Button
-                    asChild
-                    variant="secondaryOutline"
+                  <ButtonLink
+                    variant="secondary"
+                    href={vm.banner.action.href}
                     className="border-current text-current hover:bg-[color-mix(in_srgb,currentColor_14%,transparent)] active:bg-[color-mix(in_srgb,currentColor_22%,transparent)]"
                   >
-                    <a href={vm.banner.action.href}>{vm.banner.action.label}</a>
-                  </Button>
+                    {vm.banner.action.label}
+                  </ButtonLink>
                 ) : null
               }
             >

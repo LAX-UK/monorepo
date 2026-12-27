@@ -32,6 +32,8 @@ type Props = {
   needsYou?: Readonly<Record<string, number>>;
   contextBanner?: ReactNode;
   topSlot?: ReactNode;
+  /** The lax bid lockup, drawn by the server so its artwork stays out of the page script. */
+  lockup: ReactNode;
   acting?: ActingContext;
   children: ReactNode;
 };
@@ -50,6 +52,7 @@ export function ClientShell({
   needsYou = NO_COUNTS,
   contextBanner,
   topSlot,
+  lockup,
   acting = { kind: "self" },
   children,
 }: Props) {
@@ -79,6 +82,7 @@ export function ClientShell({
             familyLinks={familyLinks}
             banner={contextBanner}
             topSlot={topSlot}
+            lockup={lockup}
             accountSheetFromAvatar
           >
             {children}

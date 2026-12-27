@@ -17,7 +17,7 @@ import {
   composeArtworkDetailPage,
 } from "@/lib/artwork/artwork-detail-page.composer";
 import { notFoundOrUnavailable } from "@/lib/seo/page-status";
-import { MARKETING_PAGE_SHELL } from "@auction/branding";
+import { MARKETING_PAGE_SHELL, laxOpenGraph } from "@auction/branding";
 import {
   MarketingCertificateIcon,
   MarketingClockIcon,
@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: ArtworkPageProps): Promise<Me
     title: meta.title,
     description: meta.description,
     alternates: { canonical: meta.canonicalPath },
-    ...(meta.imageUrl ? { openGraph: { images: [meta.imageUrl] } } : {}),
+    openGraph: laxOpenGraph("art", meta.imageUrl ? { images: [meta.imageUrl] } : {}),
   };
 }
 

@@ -1,9 +1,9 @@
 import type { SupportLinksVm } from "@/server/domain/account-links";
 import signInGallery from "@auction/branding/images/signin-gallery.webp";
-import { LaxLockup } from "@auction/marketing-ui";
 import { MAIN_ID } from "@auction/ui/lax/skip-link";
 import type { CSSProperties, ReactNode } from "react";
 import { AccountFooter } from "./shell/account-frame";
+import { AccountHomeLink } from "./shell/account-home-link";
 import { AccountThemeToggle } from "./shell/account-theme-toggle.client";
 
 /** `next/image` hands back an object; Vite, in tests, hands back the URL. */
@@ -35,9 +35,7 @@ export function SignInSplit({
     <div className="flex min-h-screen bg-page-bg">
       <div className="flex min-w-0 flex-1 flex-col lg:max-w-[50%]">
         <header className="flex items-center justify-between px-4 pt-6 md:px-10 lg:px-16 lg:pt-10">
-          <a href="/" className="flex min-h-11 items-center rounded-sm">
-            <LaxLockup kind="account" className="block text-logo-ink h-9 w-auto sm:h-10" />
-          </a>
+          <AccountHomeLink />
           <AccountThemeToggle />
         </header>
         <main

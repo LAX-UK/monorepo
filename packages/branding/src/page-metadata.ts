@@ -145,3 +145,50 @@ export function laxWebManifest(
     icons: options.icons ?? laxManifestIcons(),
   };
 }
+
+export type LaxOpenGraphImage = { url: string; width: number; height: number; alt: string };
+
+export type LaxOpenGraph = {
+  type?: string;
+  siteName?: string;
+  locale?: string;
+  title?: string;
+  description?: string;
+  url?: string;
+  images?: readonly unknown[];
+};
+
+type ImagesOf<Page> = Page extends { images: infer Images } ? Images : never;
+
+/**
+ * A page's `openGraph`: the product's name, language and default social card, with the page's own
+ * fields on top. Next.js does not merge a page's `openGraph` into its parent's, so a page that
+ * sets one would lose the card and the site name; this keeps them. A page with its own images
+ * keeps them, and the product card is used only when it has none.
+ */
+export function laxOpenGraph<Page extends LaxOpenGraph>(
+  product: LaxTitledProduct,
+  page: Page = {} as Page,
+): Omit<Page, "images"> & {
+  type: string;
+  siteName: string;
+  locale: string;
+  images: ImagesOf<Page> | LaxOpenGraphImage[];
+} {
+  const name = laxTitledProductName(product);
+  const defaultCard: LaxOpenGraphImage = {
+    url: "/opengraph-image",
+    width: 1200,
+    height: 630,
+    alt: name,
+  };
+  return {
+    type: "website",
+    siteName: name,
+    locale: "en_GB",
+    ...page,
+    images: (page.images?.length ? page.images : [defaultCard]) as
+      | ImagesOf<Page>
+      | LaxOpenGraphImage[],
+  };
+}

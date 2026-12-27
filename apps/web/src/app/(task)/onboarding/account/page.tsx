@@ -1,5 +1,6 @@
 import { AccountOnboardingForm } from "@/components/auth/account-onboarding-form";
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { BidClientLockup } from "@/components/layout/bid-client-lockup";
 import { isSafeNextPath } from "@/lib/auth/post-auth-destination";
 import { resolveServerPostAuthDestination } from "@/lib/auth/post-auth-destination.server";
 import { readOnboardingInviteTokenFromStore } from "@/lib/bff/onboarding-invite-cookie.server";
@@ -56,6 +57,7 @@ export default async function AccountOnboardingPage({
     <main id={MAIN_ID} tabIndex={-1}>
       <AuthLayout
         chrome="task"
+        lockup={<BidClientLockup />}
         title="Finish setting up your account"
         description="We need a few details before you can bid or sell on lax."
       >

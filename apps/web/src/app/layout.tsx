@@ -33,7 +33,7 @@ import { SilentFedcmBootstrap } from "@/lib/auth/fedcm/silent-fedcm-bootstrap.cl
 import { SilentSignInResultEmitter } from "@/lib/auth/fedcm/silent-sign-in-result.client";
 import { hasAuthSessionCookie } from "@/lib/auth/session-cookie";
 import { isSessionLookupTransientError } from "@/lib/auth/session-lookup-error";
-import { SITE_SHORT_NAME, SITE_THEME_COLOR_DARK, SITE_THEME_COLOR_LIGHT } from "@/lib/brand";
+import { LAX_LANG, SITE_SHORT_NAME, laxViewport } from "@/lib/brand";
 import { BID_CONNECTIVITY_PROBE_PATH } from "@/lib/connection/connectivity-probe-path";
 import type { SessionUser } from "@/lib/data/contracts";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
@@ -78,12 +78,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: SITE_THEME_COLOR_LIGHT },
-    { media: "(prefers-color-scheme: dark)", color: SITE_THEME_COLOR_DARK },
-  ],
-};
+export const viewport: Viewport = laxViewport();
 
 async function loadRootSessionUser(): Promise<SessionUser | null> {
   try {
@@ -116,7 +111,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   return (
     <html
-      lang="en"
+      lang={LAX_LANG}
       className={cn(montserrat.variable, outfit.variable, isDark && "dark")}
       suppressHydrationWarning
     >
