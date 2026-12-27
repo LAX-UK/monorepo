@@ -10,6 +10,7 @@ import { ExportButton } from "@/components/exports/export-button";
 import { getSaleBulkOperations } from "@/lib/admin/bulk-ops/sales";
 import type { SaleLensId, SaleSettlementFilter } from "@/lib/admin/catalog/sales-lenses";
 import { listQueryOf } from "@/lib/admin/list-record";
+import { parseDepartmentIds } from "@/lib/admin/sales/department-names";
 import {
   SALES_LOAD_ERROR_FILTERS_KEPT,
   SALES_LOAD_ERROR_TITLE,
@@ -61,6 +62,8 @@ export type SalesStaffListProps = {
   /** The sales could not be read; the detail is in the server log, not on screen. */
   loadFailed: boolean;
   filtered: boolean;
+  /** The departments the Filter sheet offers: the top-level categories. */
+  departmentOptions?: ReadonlyArray<{ value: string; label: string }>;
   /** The settlement filter in force (Ended tab, or All with a link that names it). */
   settlement?: SaleSettlementFilter | null;
   /** When the next sale starts, for the Live tab's empty state. */
@@ -150,6 +153,8 @@ export function SalesStaffList(props: SalesStaffListProps) {
   );
   const emptyCopy = salesEmptyCopy(props.activeLens, props.nextSaleStartsAt);
   const q = typeof search.q === "string" ? search.q : "";
+  const departmentChoices = props.departmentOptions ?? [];
+  const departments = parseDepartmentIds(search.department) ?? [];
   const delivery = typeof search.delivery === "string" ? search.delivery : "";
   // Settlement is a state of ended sales, so only the tabs that hold them offer it.
   const offersSettlement = props.activeLens === "ended" || props.activeLens === "all";
@@ -309,7 +314,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
             key={q}
             fullWidth
             label="Search sales"
-            placeholder="Search by sale title"
+            placeholder="Search title, department or ATG id"
             value={q}
             onSearch={(next) => navigate(salesListHref(search, { q: next || null }))}
           />
@@ -326,6 +331,17 @@ export function SalesStaffList(props: SalesStaffListProps) {
                 options: SALE_DELIVERY_FILTERS,
                 value: delivery,
               },
+              ...(departmentChoices.length > 0
+                ? [
+                    {
+                      kind: "checklist" as const,
+                      id: "department",
+                      label: "Department",
+                      options: departmentChoices,
+                      value: departments,
+                    },
+                  ]
+                : []),
               ...(offersSettlement
                 ? [
                     {
@@ -343,6 +359,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
               navigate(
                 salesListHref(search, {
                   delivery: (values.delivery as string) || null,
+                  department: ((values.department as string[] | undefined) ?? []).join(",") || null,
                   ...(offersSettlement ? settlementPatch(values.settlement as string) : {}),
                 }),
               )
@@ -355,6 +372,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
             salesListHref(search, {
               q: null,
               delivery: null,
+              department: null,
               needsSetup: null,
               ...settlementPatch(null),
             }),

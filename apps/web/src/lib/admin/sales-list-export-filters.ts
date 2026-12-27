@@ -10,6 +10,8 @@ export type SalesListExportFilters = {
   needsSetup?: "1";
   q?: string;
   deliveryMode?: SaleDeliveryMode;
+  /** Department ids, comma-separated, as the list API reads them. */
+  departmentIds?: string;
   settlementStatus?: "settled" | "unsettled" | "to_settle" | "by_hand";
   sort?: SaleListSortKey;
 };
@@ -28,6 +30,7 @@ export function salesListExportFilters(
   if (query.needsSetup) filters.needsSetup = "1";
   if (query.q !== undefined && query.q !== "") filters.q = query.q;
   if (query.delivery) filters.deliveryMode = query.delivery;
+  if (query.departments?.length) filters.departmentIds = query.departments.join(",");
   if (query.settlement) filters.settlementStatus = query.settlement;
   if (sort) filters.sort = sort;
   return filters;

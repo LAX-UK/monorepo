@@ -8,7 +8,7 @@ import {
 } from "@/lib/admin/build-sales-list-page-model";
 import { buildSalesActiveFilterChips } from "@/lib/admin/catalog-active-filter-chips";
 import { resolveSalesListPaginationTotal } from "@/lib/admin/resolve-catalog-list-pagination-total";
-import { departmentNamesById } from "@/lib/admin/sales/department-names";
+import { departmentNamesById, departmentOptions } from "@/lib/admin/sales/department-names";
 import { getAdminSalesListSummary } from "@/lib/data/http/admin-sales-summary.server";
 import { getAtgAttention } from "@/lib/data/http/atg.server";
 import { getServerCategoryReader } from "@/lib/data/http/categories.server";
@@ -25,7 +25,7 @@ export async function loadAdminSalesListPage(
   const model = buildSalesListPageModel(sp);
   const { query, deliveryFilter, activeLensId, lenses, activeFilterCount } = model;
 
-  const [salesSummary, salesResult, departments, atgAttention] = await Promise.all([
+  const [salesSummary, salesResult, departmentTree, atgAttention] = await Promise.all([
     // Without the summary the cards, tab counts and attention say so; they never show zeros.
     getAdminSalesListSummary().catch((error: unknown) => {
       console.error("[loadAdminSalesListPage] Failed to load the sales summary:", error);
@@ -40,16 +40,20 @@ export async function loadAdminSalesListPage(
       },
     ),
     // A department name is a nicety: without the tree the line simply leaves it out.
-    getServerCategoryReader()
-      .then((reader) => reader.tree())
-      .then(departmentNamesById, () => new Map<string, string>()),
+    getServerCategoryReader().then(
+      (reader) => reader.tree(),
+      () => [],
+    ),
     options.canManageAtg ? getAtgAttention() : Promise.resolve(null),
   ]);
 
+  const departments = departmentNamesById(departmentTree);
+  const departmentChoices = departmentOptions(departmentTree);
   const boardRows = salesResult.rows.map(toAdminSaleBoardRow);
   const hasFiltersBeyondLens =
     Boolean(query.q?.trim()) ||
     Boolean(deliveryFilter) ||
+    model.departmentFilter.length > 0 ||
     Boolean(model.settlementFilter) ||
     Boolean(model.setupFilter) ||
     Boolean(query.atgAttention);
@@ -82,6 +86,7 @@ export async function loadAdminSalesListPage(
     salesSummary,
     atgAttention,
     departments,
+    departmentChoices,
     loadFailed: salesResult.failed,
     boardRows,
     lensesItems: applySalesLensBadges(lenses, salesSummary?.lensCounts ?? null),
@@ -89,6 +94,14 @@ export async function loadAdminSalesListPage(
     activeFilterChips: buildSalesActiveFilterChips(sp, {
       ...(query.q ? { q: query.q } : {}),
       ...(deliveryFilter ? { deliveryMode: deliveryFilter } : {}),
+      ...(model.departmentFilter.length > 0
+        ? {
+            departments: model.departmentFilter.map((id) => ({
+              id,
+              name: departmentChoices.find((choice) => choice.value === id)?.label ?? "Unknown",
+            })),
+          }
+        : {}),
       ...(query.settlement ? { settlement: query.settlement } : {}),
       ...(model.sort ? { sort: model.sort } : {}),
       ...(query.atgAttention ? { atgAttention: query.atgAttention } : {}),

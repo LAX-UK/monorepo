@@ -27,6 +27,23 @@ describe("salesListController", () => {
     expect(await requestFor({})).not.toHaveProperty("staffState");
   });
 
+  it("filters by the departments a link names and drops anything that is not an id", async () => {
+    expect(
+      await requestFor({
+        department: "11111111-1111-4111-8111-111111111111,22222222-2222-4222-8222-222222222222",
+      }),
+    ).toMatchObject({
+      departmentIds: [
+        "11111111-1111-4111-8111-111111111111",
+        "22222222-2222-4222-8222-222222222222",
+      ],
+    });
+    expect(await requestFor({ department: "watches,';drop table sale" })).not.toHaveProperty(
+      "departmentIds",
+    );
+    expect(await requestFor({})).not.toHaveProperty("departmentIds");
+  });
+
   it("never asks for the stored status, which says Draft for a sale ATG runs", async () => {
     expect(await requestFor({ lens: "live" })).not.toHaveProperty("status");
   });

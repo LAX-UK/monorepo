@@ -53,6 +53,7 @@ export class CatalogSaleReadHttpApplicationService
       statuses: query.statuses,
       categoryId: query.categoryId,
       categoryIds: query.categoryIds,
+      departmentIds: query.departmentIds,
       q: query.q,
       deliveryMode: query.deliveryMode,
       settlementStatus: query.settlementStatus,

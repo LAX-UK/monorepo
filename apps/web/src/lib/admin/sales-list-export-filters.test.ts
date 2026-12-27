@@ -37,6 +37,13 @@ describe("salesListExportFilters", () => {
     });
   });
 
+  it("exports the departments filtered by, so the file holds the sales the list shows", () => {
+    expect(
+      salesListExportFilters(query({ lens: "live", departments: ["dept-1", "dept-2"] })),
+    ).toEqual({ staffState: "live", departmentIds: "dept-1,dept-2" });
+    expect(salesListExportFilters(query({ departments: [] }))).toEqual({});
+  });
+
   it("leaves the state out for All and passes search and delivery on", () => {
     expect(salesListExportFilters(query({ delivery: "online", q: "spring" }))).toEqual({
       deliveryMode: "online",

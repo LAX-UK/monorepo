@@ -104,10 +104,15 @@ describe("sales export", () => {
     expect(countMatching).toHaveBeenCalledWith({
       staffState: { bucket: "live", now: NOW },
       needsSetup: true,
+      searchStaffFields: true,
     });
     await collect(provider.streamRows(staff, { staffState: "live", q: "winter" }));
     expect(list).toHaveBeenCalledWith(
-      expect.objectContaining({ staffState: { bucket: "live", now: NOW }, q: "winter" }),
+      expect.objectContaining({
+        staffState: { bucket: "live", now: NOW },
+        q: "winter",
+        searchStaffFields: true,
+      }),
     );
   });
 

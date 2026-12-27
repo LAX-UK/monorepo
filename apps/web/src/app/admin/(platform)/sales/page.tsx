@@ -81,6 +81,7 @@ export default async function AdminSalesPage({
       exportFilters={model.exportFilters}
       loadFailed={loadFailed}
       filtered={model.hasListFilters}
+      departmentOptions={page.departmentChoices}
       settlement={query.settlement ?? null}
       nextSaleStartsAt={salesSummary?.nextSaleStartsAt ?? null}
     />

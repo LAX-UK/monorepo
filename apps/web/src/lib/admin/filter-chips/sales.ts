@@ -16,6 +16,8 @@ export function buildSalesActiveFilterChips(
   ctx: {
     q?: string;
     deliveryMode?: string;
+    /** The departments filtered by, with the names the chip shows. */
+    departments?: ReadonlyArray<{ id: string; name: string }>;
     settlement?: SaleSettlementFilter;
     sort?: string;
     setupFilter?: boolean;
@@ -54,6 +56,13 @@ export function buildSalesActiveFilterChips(
       id: "deliveryMode",
       label: `Delivery: ${deliveryModeShortLabel(mode)}`,
       clearHref: omitParamsHref(base, sp, ["delivery"]),
+    });
+  }
+  if (ctx.departments && ctx.departments.length > 0) {
+    chips.push({
+      id: "department",
+      label: `Department: ${ctx.departments.map((d) => d.name).join(", ")}`,
+      clearHref: omitParamsHref(base, sp, ["department"]),
     });
   }
   if (ctx.atgAttention) {
