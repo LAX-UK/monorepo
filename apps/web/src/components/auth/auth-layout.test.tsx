@@ -1,10 +1,6 @@
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("@/components/layout/bid-logo", () => ({
-  BidLogo: () => <div data-testid="auth-logo" />,
-}));
+import { describe, expect, it } from "vitest";
 
 describe("AuthLayout", () => {
   it("draws the sign-in content as the server sent it: never hidden on hydration, no entrance", () => {
@@ -30,7 +26,7 @@ describe("AuthLayout", () => {
       </AuthLayout>,
     );
 
-    expect(screen.getByTestId("auth-logo")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "lax bid home" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: "Browse catalogue" })).toHaveAttribute(
       "href",
       "/search",
@@ -48,14 +44,14 @@ describe("AuthLayout", () => {
     expect(screen.getByRole("heading", { name: "Sign in" })).not.toHaveClass("uppercase");
   });
 
-  it("task chrome renders centered logo without browse catalogue link", () => {
+  it("task chrome leaves the logo to the task header and has no browse catalogue link", () => {
     render(
       <AuthLayout chrome="task" title="Sign in" description="Test description">
         <p>Form content</p>
       </AuthLayout>,
     );
 
-    expect(screen.getByTestId("auth-logo")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "lax bid home" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Browse catalogue" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.getByText("Form content")).toBeInTheDocument();
@@ -71,5 +67,21 @@ describe("AuthLayout", () => {
     expect(
       screen.getByText("Form content").closest("[class*='border-border-hairline']"),
     ).toBeTruthy();
+  });
+
+  it("leaves the lockup to the task header on task pages, unless the page asks for it", () => {
+    const { rerender } = render(
+      <AuthLayout chrome="task" title="Verify" description="d">
+        <p>Form content</p>
+      </AuthLayout>,
+    );
+    expect(screen.queryByRole("link", { name: "lax bid home" })).not.toBeInTheDocument();
+
+    rerender(
+      <AuthLayout chrome="task" lockup title="Verify" description="d">
+        <p>Form content</p>
+      </AuthLayout>,
+    );
+    expect(screen.getByRole("link", { name: "lax bid home" })).toHaveAttribute("href", "/");
   });
 });

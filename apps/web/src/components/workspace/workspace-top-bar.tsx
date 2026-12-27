@@ -1,10 +1,9 @@
 "use client";
 
-import { BidLogo } from "@/components/layout/bid-logo";
+import { BidHeaderLockup } from "@/components/layout/bid-header-lockup";
 import { ShellUserMenu } from "@/components/layout/shell-user-menu";
 import { useViewingAsClient } from "@/components/layout/view-as-client/view-as-client-context";
 import { ViewAsClientMenu } from "@/components/layout/view-as-client/view-as-client-menu";
-import { SITE_LOGO_PATH, SITE_LOGO_SHORT_PATH } from "@/lib/brand";
 import type { SessionUser } from "@/lib/data/contracts";
 import type { AccountChrome } from "@/lib/navigation/account-switcher-model";
 import type { MobileShellTitleModel } from "@/lib/navigation/mobile-shell-title";
@@ -56,19 +55,7 @@ export function WorkspaceTopBar({
   return (
     <header className="z-30 flex h-12 shrink-0 items-stretch border-b border-lax-line bg-lax-page pt-[env(safe-area-inset-top,0px)] max-lg:h-[calc(3.25rem+env(safe-area-inset-top,0px))]">
       <div className="hidden w-60 shrink-0 items-center border-r border-lax-line bg-lax-side px-6 lg:flex">
-        <Link
-          href="/home"
-          aria-label="Bid home"
-          className="lax-focus inline-flex rounded-lax-control"
-        >
-          <BidLogo
-            variant="header"
-            imageSrc={SITE_LOGO_PATH}
-            imageWidth={430}
-            imageHeight={202}
-            className="[&_img]:h-7 [&_img]:max-w-[120px]"
-          />
-        </Link>
+        <BidHeaderLockup href="/home" />
       </div>
       <div className="flex min-w-0 flex-1 items-center gap-2 px-2 lg:gap-4 lg:px-10">
         <div className="flex min-w-0 flex-1 items-center gap-1 lg:hidden">
@@ -92,19 +79,7 @@ export function WorkspaceTopBar({
               {scrolledTitle ?? phoneTitle.title}
             </p>
           ) : (
-            <Link
-              href="/home"
-              aria-label="Bid home"
-              className="lax-focus inline-flex rounded-lax-control px-2"
-            >
-              <BidLogo
-                variant="header"
-                imageSrc={SITE_LOGO_SHORT_PATH}
-                imageWidth={172}
-                imageHeight={201}
-                className="[&_img]:h-7 [&_img]:w-auto"
-              />
-            </Link>
+            <BidHeaderLockup href="/home" className="px-2" />
           )}
         </div>
         <LaxFamilyBar links={familyLinks} className="min-h-0 flex-1" />

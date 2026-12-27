@@ -1,4 +1,4 @@
-import { BidLogo } from "@/components/layout/bid-logo";
+import { BidHeaderLockup } from "@/components/layout/bid-header-lockup";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -30,10 +30,7 @@ export function BuyerOnboardingShell({
           width === "identity" ? "max-w-[855px]" : "max-w-[1000px]"
         }`}
       >
-        <BidLogo
-          variant="auth"
-          className="h-14 justify-center [&_.lax-logo-img]:max-h-14 sm:h-16 sm:[&_.lax-logo-img]:max-h-16"
-        />
+        <BidHeaderLockup />
         <header className="relative flex w-full flex-col items-center gap-5 text-center sm:gap-6">
           {backHref ? (
             <Link

@@ -55,6 +55,7 @@ export default async function AccountOnboardingPage({
     <main id="main-content">
       <AuthLayout
         chrome="task"
+        lockup
         title="Finish setting up your account"
         description="We need a few details before you can bid or sell on lax."
       >

@@ -1,4 +1,4 @@
-import { BidLogo } from "@/components/layout/bid-logo";
+import { BidHeaderLockup } from "@/components/layout/bid-header-lockup";
 import { Surface } from "@auction/ui/components/surface";
 import { DisplayHeading } from "@auction/ui/components/typography";
 import Link from "next/link";
@@ -12,6 +12,12 @@ type AuthLayoutProps = {
   backgroundSrc?: string;
   /** `task` = under `(task)/layout` shell (no bottom browse link; header is back-to-gallery only). */
   chrome?: "standalone" | "task";
+  /**
+   * Draw the lax bid lockup above the title. On by default for the standalone pages; the task
+   * pages already have it in the task header, so only the onboarding page (which has no task
+   * header) asks for it.
+   */
+  lockup?: boolean;
   /** `false` puts the content on the page itself, with no bordered card (a task page only). */
   framed?: boolean;
 };
@@ -23,6 +29,7 @@ export function AuthLayout({
   backgroundSrc,
   chrome = "standalone",
   framed = true,
+  lockup = chrome === "standalone",
 }: AuthLayoutProps) {
   const isTask = chrome === "task";
 
@@ -49,7 +56,7 @@ export function AuthLayout({
           isTask ? "gap-8 pt-8 sm:pt-12" : "gap-12 pt-16 md:pt-20"
         }`}
       >
-        <BidLogo variant="auth" className="shrink-0" />
+        {lockup ? <BidHeaderLockup /> : null}
         <div className="flex flex-col items-center gap-3 text-center">
           <DisplayHeading as="h1" size="section" className="font-semibold tracking-tight">
             {title}
