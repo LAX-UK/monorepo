@@ -12,6 +12,7 @@ vi.mock("@/components/layout/view-as-client/view-as-client-menu", () => ({
 vi.mock("@auction/marketing-ui/lax-family-bar", () => ({ LaxFamilyBar: () => null }));
 vi.mock("./phone-account-button", () => ({ PhoneAccountButton: () => null }));
 
+import { BidClientLockup } from "@/components/layout/bid-client-lockup";
 import { WorkspaceTopBar } from "./workspace-top-bar";
 
 const USER = { id: "u1", name: "Sam Sample", email: "sam@example.test" } as unknown as SessionUser;
@@ -22,6 +23,7 @@ function renderBar(phoneTitle = NO_TITLE, scrolledTitle: string | null = null) {
     <WorkspaceTopBar
       user={USER}
       familyLinks={[]}
+      lockup={<BidClientLockup href="/home" />}
       search={null}
       phoneTitle={phoneTitle}
       scrolledTitle={scrolledTitle}

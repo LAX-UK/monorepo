@@ -1,5 +1,6 @@
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { TASK_PRIMARY_BUTTON } from "@/components/auth/primitives/task-primary-button";
+import { BidClientLockup } from "@/components/layout/bid-client-lockup";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { SuspendedNotice } from "@/components/marketing/suspended-notice";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
@@ -16,6 +17,7 @@ export default function AccountSuspendedPage() {
   return (
     <main id="main-content">
       <AuthLayout
+        lockup={<BidClientLockup />}
         title="Account suspended"
         description="Bidding and some account actions are unavailable until your account is restored."
       >

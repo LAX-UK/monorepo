@@ -1,5 +1,5 @@
 import { IdentityOnboardingViewTracker } from "@/components/kyc/identity-onboarding-tracking";
-import { BidHeaderLockup } from "@/components/layout/bid-header-lockup";
+import { BidClientLockup } from "@/components/layout/bid-client-lockup";
 import {
   IDENTITY_ONBOARDING_STEPS,
   type IdentityOnboardingSource,
@@ -32,7 +32,7 @@ export function IdentityOnboardingShell({ step, title, description, children, so
       className="mx-auto flex w-full max-w-5xl flex-col items-center gap-8 px-5 py-8 sm:px-8 sm:py-12"
     >
       <IdentityOnboardingViewTracker step={step} {...(source ? { source } : {})} />
-      <BidHeaderLockup />
+      <BidClientLockup />
       <div className="w-full max-w-xl">
         <StepperProgress
           steps={PROGRESS_STEPS}

@@ -1,6 +1,5 @@
 "use client";
 
-import { BidHeaderLockup } from "@/components/layout/bid-header-lockup";
 import { TaskRouteHeaderTitle } from "@/components/task/task-route-header-title";
 import { resolveAuctionsReturnTarget } from "@/lib/auth/auctions-return-target";
 import { BACK_TO_AUCTIONS_LABEL } from "@/lib/auth/auctions-sign-in-notices";
@@ -12,7 +11,7 @@ import { Button } from "@auction/ui/lax/button";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 
 type TaskBackLink = { href: string; label: string };
 
@@ -64,7 +63,14 @@ function BackLink({ auctionsSite }: { auctionsSite: URL }) {
   return <TaskHeaderBackLink link={taskBackLinkFor(pathname, search, auctionsSite)} />;
 }
 
-export function TaskRouteHeader({ auctionsSiteUrl }: { auctionsSiteUrl: string }) {
+export function TaskRouteHeader({
+  auctionsSiteUrl,
+  lockup,
+}: {
+  auctionsSiteUrl: string;
+  /** The lax bid lockup, drawn by the server so its artwork stays out of the page script. */
+  lockup: ReactNode;
+}) {
   const pathname = usePathname();
   const auctionsSite = new URL(auctionsSiteUrl);
 
@@ -78,7 +84,7 @@ export function TaskRouteHeader({ auctionsSiteUrl }: { auctionsSiteUrl: string }
     <header className="sticky top-0 z-[var(--z-site-chrome,50)] border-b border-border-hairline bg-surface/95 backdrop-blur-sm">
       <div className="mx-auto grid h-14 max-w-6xl grid-cols-[1fr_minmax(0,12rem)_1fr] items-center gap-2 px-4 sm:grid-cols-[1fr_minmax(0,16rem)_1fr] sm:px-6">
         <div className="flex min-w-0 items-center gap-1 justify-self-start">
-          <BidHeaderLockup />
+          {lockup}
           <Suspense fallback={fallback}>
             <BackLink auctionsSite={auctionsSite} />
           </Suspense>

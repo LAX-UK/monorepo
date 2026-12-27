@@ -21,7 +21,11 @@ describe("AuthLayout", () => {
 
   it("standalone chrome renders logo and browse catalogue link", () => {
     render(
-      <AuthLayout title="Sign in" description="Test description">
+      <AuthLayout
+        lockup={<a href="/">lax bid home</a>}
+        title="Sign in"
+        description="Test description"
+      >
         <p>Form content</p>
       </AuthLayout>,
     );
@@ -69,7 +73,7 @@ describe("AuthLayout", () => {
     ).toBeTruthy();
   });
 
-  it("leaves the lockup to the task header on task pages, unless the page asks for it", () => {
+  it("leaves the lockup to the task header on task pages, unless the page passes one", () => {
     const { rerender } = render(
       <AuthLayout chrome="task" title="Verify" description="d">
         <p>Form content</p>
@@ -78,7 +82,12 @@ describe("AuthLayout", () => {
     expect(screen.queryByRole("link", { name: "lax bid home" })).not.toBeInTheDocument();
 
     rerender(
-      <AuthLayout chrome="task" lockup title="Verify" description="d">
+      <AuthLayout
+        chrome="task"
+        lockup={<a href="/">lax bid home</a>}
+        title="Verify"
+        description="d"
+      >
         <p>Form content</p>
       </AuthLayout>,
     );
