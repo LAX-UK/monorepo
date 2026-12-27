@@ -9,7 +9,7 @@ import {
   withListing,
 } from "@/lib/departments/department-listing";
 import { FilterRow } from "@auction/ui/components/filter-row";
-import { SegmentedLinks } from "@auction/ui/lax/tabs";
+import { SegmentedLinks } from "@auction/ui/lax/tab-nav";
 import Link from "next/link";
 
 type Props = {

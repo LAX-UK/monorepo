@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, it as baseIt, beforeAll, describe, expect } from "vitest";
 import { LAX_SYSTEM_CSS, launch, pageWith } from "../test/motion-browser.js";
 import { PlainLink } from "./link.js";
-import { SecondaryTabNav } from "./tabs.js";
+import { SecondaryTabNav } from "./tab-nav.js";
 
 /**
  * The focus ring on kit navigation, as Chromium resolves it: a link drawn with `lax-focus` shows

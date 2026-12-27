@@ -1,6 +1,6 @@
 "use client";
 
-import { LaxLogo } from "@/components/layout/lax-logo";
+import { BidLogo } from "@/components/layout/bid-logo";
 import { ShellUserMenu } from "@/components/layout/shell-user-menu";
 import { useViewingAsClient } from "@/components/layout/view-as-client/view-as-client-context";
 import { ViewAsClientMenu } from "@/components/layout/view-as-client/view-as-client-menu";
@@ -61,7 +61,7 @@ export function WorkspaceTopBar({
           aria-label="Bid home"
           className="lax-focus inline-flex rounded-lax-control"
         >
-          <LaxLogo
+          <BidLogo
             variant="header"
             imageSrc={SITE_LOGO_PATH}
             imageWidth={430}
@@ -97,7 +97,7 @@ export function WorkspaceTopBar({
               aria-label="Bid home"
               className="lax-focus inline-flex rounded-lax-control px-2"
             >
-              <LaxLogo
+              <BidLogo
                 variant="header"
                 imageSrc={SITE_LOGO_SHORT_PATH}
                 imageWidth={172}

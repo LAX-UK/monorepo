@@ -166,7 +166,7 @@ Counts are files importing the primitive (excluding tests). Rows from the origin
 ## Token layers (web)
 
 1. **Brand primitives** — `--color-brand-*` (obsidian, midnight, light gray, light cream)
-2. **Semantic aliases** — `--color-ink`, `--color-paper`, `--color-link`, `--color-cta-*`
+2. **Semantic aliases** — `--color-ink`, `--color-paper-cream`, `--color-link`, `--color-cta-*`
 3. **UI / shadcn bridge** — `--color-foreground`, `--color-primary`, `--color-muted`, sidebar tokens
 
 Email hex mirrors live in [`packages/branding/src/tokens.ts`](../packages/branding/src/tokens.ts).

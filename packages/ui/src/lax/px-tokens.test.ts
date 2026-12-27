@@ -36,7 +36,7 @@ describe("dialog width tokens", () => {
 
 describe("kit type scale and preset dot", () => {
   it("tab detail text uses the kit type classes", () => {
-    const source = read("src/lax/tab-panels.tsx");
+    const source = read("src/lax/tabs.tsx");
     expect(source).toContain("text-lax-12");
     expect(source).toContain("md:text-lax-13");
     expect(source).not.toMatch(/text-\[1[23]px\]/);

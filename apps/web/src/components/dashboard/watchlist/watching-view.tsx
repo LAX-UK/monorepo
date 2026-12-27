@@ -45,7 +45,7 @@ import { Button } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { ListToolbar, ShowingCount, SortMenu } from "@auction/ui/lax/list-toolbar";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
-import type { TabNavItem } from "@auction/ui/lax/tabs";
+import type { TabNavItem } from "@auction/ui/lax/tab-nav";
 import { cn } from "@auction/ui/lib/utils";
 import { Lock } from "lucide-react";
 import Link from "next/link";

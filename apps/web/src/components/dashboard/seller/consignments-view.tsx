@@ -31,7 +31,7 @@ import { FilterSheet, ListToolbar, ShowingCount, SortMenu } from "@auction/ui/la
 import { NativeSelect } from "@auction/ui/lax/native-select";
 import { Notice } from "@auction/ui/lax/notice";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
-import type { TabNavItem } from "@auction/ui/lax/tabs";
+import type { TabNavItem } from "@auction/ui/lax/tab-nav";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ConsignmentRow } from "./consignment-row";

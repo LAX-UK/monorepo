@@ -25,7 +25,7 @@ import {
 import { Button } from "@auction/ui/lax/button";
 import { ErrorSummary } from "@auction/ui/lax/error-summary";
 import { Notice } from "@auction/ui/lax/notice";
-import { SegmentedControl } from "@auction/ui/lax/tabs";
+import { SegmentedControl } from "@auction/ui/lax/tab-nav";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { EnquiringAsCard } from "./enquiring-as-card";

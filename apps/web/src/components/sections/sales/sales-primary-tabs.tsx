@@ -6,7 +6,7 @@ import {
 } from "@/lib/marketing/sales-calendar-params";
 import type { CalendarTab } from "@/lib/marketing/sales-calendar-tabs";
 import type { LinkProps } from "@auction/ui/lax/link";
-import { TabNav } from "@auction/ui/lax/tabs";
+import { TabNav } from "@auction/ui/lax/tab-nav";
 import Link from "next/link";
 
 /** A calendar tab changes what the list shows, so it keeps the reader's place on the page. */

@@ -151,9 +151,6 @@
   --lax-plate-ink: var(--color-product-accent);
   --color-cta-bg: var(--color-brand-obsidian);
   --color-cta-on: var(--color-brand-light-cream);
-  /* Warm paper: the mat behind artwork and the gallery-wall bands. The family's shared paper
-     (--color-surface-paper, from --brand-paper), so Shop and lax.art match in both themes. */
-  --color-paper: var(--color-surface-paper);
   /* Soft shadow that lifts a print off its mat; a filter, so it follows a contained image. */
   --filter-artwork-lift: drop-shadow(0 1px 1px rgb(20 16 10 / 0.1))
     drop-shadow(0 8px 14px rgb(20 16 10 / 0.16));
