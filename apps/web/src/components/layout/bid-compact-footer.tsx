@@ -7,6 +7,7 @@ import {
   type MarketingCompactFooterProps,
 } from "@auction/marketing-ui/marketing-compact-footer";
 import type { MarketingFooterLink } from "@auction/marketing-ui/marketing-footer";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
 const BID_COMPACT_FOOTER_LINKS: readonly MarketingFooterLink[] = [
@@ -18,7 +19,7 @@ const BID_COMPACT_FOOTER_LINKS: readonly MarketingFooterLink[] = [
 
 const renderLink: NonNullable<MarketingCompactFooterProps["renderLink"]> = (link, className) =>
   link.href === BID_COOKIE_PREFERENCES_HREF ? (
-    <CookiePreferencesLink appearance="link" className={className} />
+    <CookiePreferencesLink className={cn(className, "lax-text-button")} />
   ) : (
     <Link href={link.href} className={className}>
       {link.label}
