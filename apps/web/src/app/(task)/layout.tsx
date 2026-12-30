@@ -17,7 +17,7 @@ export default function TaskLayout({ children }: { children: ReactNode }) {
       <div className="contents" {...laxDensityAttributes("client")}>
         <TaskRouteHeader auctionsSiteUrl={atgWhiteLabelUrl().href} lockup={<BidClientLockup />} />
         {children}
-        <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
+        <div className="mx-auto w-full max-w-[var(--auth-column,528px)] px-6">
           <BidCompactFooter />
         </div>
       </div>

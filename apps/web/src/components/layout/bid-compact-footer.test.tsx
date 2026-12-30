@@ -20,4 +20,12 @@ describe("BidCompactFooter", () => {
     expect(within(nav).getByRole("button", { name: "Cookie settings" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Help" })).toHaveAttribute("href", "/faq");
   });
+
+  it("draws cookie settings with the same link class as its sibling links", () => {
+    render(<BidCompactFooter />);
+    const cookie = screen.getByRole("button", { name: "Cookie settings" });
+    const help = screen.getByRole("link", { name: "Help" });
+    expect(cookie.className).toContain(help.className);
+    expect(cookie.className).not.toContain("font-semibold");
+  });
 });

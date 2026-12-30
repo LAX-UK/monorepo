@@ -18,7 +18,7 @@ const BID_COMPACT_FOOTER_LINKS: readonly MarketingFooterLink[] = [
 
 const renderLink: NonNullable<MarketingCompactFooterProps["renderLink"]> = (link, className) =>
   link.href === BID_COOKIE_PREFERENCES_HREF ? (
-    <CookiePreferencesLink className={className} />
+    <CookiePreferencesLink appearance="link" className={className} />
   ) : (
     <Link href={link.href} className={className}>
       {link.label}

@@ -48,6 +48,18 @@ describe("TaskLayout", () => {
     expect(screen.getByRole("link", { name: "Help" })).toHaveAttribute("href", "/faq");
   });
 
+  it("lines the footer up with the task page column", () => {
+    render(
+      <TaskLayout>
+        <p>Page content</p>
+      </TaskLayout>,
+    );
+
+    const column = screen.getByRole("contentinfo").parentElement;
+    expect(column?.className).toContain("max-w-[var(--auth-column,528px)]");
+    expect(column?.className).toContain("px-6");
+  });
+
   it("sets the client density for every kit control on a task page", () => {
     render(
       <TaskLayout>
