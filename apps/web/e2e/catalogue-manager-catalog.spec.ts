@@ -7,7 +7,13 @@ import {
   gotoAdminPath,
 } from "./helpers/auth";
 import { expect, test } from "./helpers/auth.fixture";
-import { LOT_PAGE, SALE_PAGE, openRecordPage } from "./helpers/staff-records";
+import {
+  LOT_PAGE,
+  SALE_PAGE,
+  firstRowWithCheckbox,
+  firstRowWithLink,
+  openRecordPage,
+} from "./helpers/staff-records";
 
 async function openCatalogueLotsDraft(page: Page): Promise<void> {
   await ensureCatalogueManagerSession(page);
@@ -25,7 +31,7 @@ test.describe("cataloguer catalog access @roles", () => {
   test("can open lots list and draft lot detail publish control", async ({ page }) => {
     await openCatalogueLotsDraft(page);
 
-    const firstLot = page.locator("table tbody tr").first().getByRole("link").first();
+    const firstLot = firstRowWithLink(page).getByRole("link").first();
     if (!(await firstLot.isVisible({ timeout: 5_000 }).catch(() => false))) {
       test.skip(true, "No draft lots in seed data");
     }
@@ -36,7 +42,7 @@ test.describe("cataloguer catalog access @roles", () => {
   test("bulk cancel is hidden on lots list", async ({ page }) => {
     await openCatalogueLotsDraft(page);
 
-    const firstRowCheckbox = page.locator("table tbody tr").first().getByRole("checkbox");
+    const firstRowCheckbox = firstRowWithCheckbox(page).getByRole("checkbox");
     if (!(await firstRowCheckbox.isVisible({ timeout: 5_000 }).catch(() => false))) {
       test.skip(true, "No lots in seed data");
     }
@@ -47,7 +53,7 @@ test.describe("cataloguer catalog access @roles", () => {
 
   test("detail cancel auction is hidden", async ({ page }) => {
     await openCatalogueLotsDraft(page);
-    const firstLot = page.locator("table tbody tr").first().getByRole("link").first();
+    const firstLot = firstRowWithLink(page).getByRole("link").first();
     if (!(await firstLot.isVisible({ timeout: 5_000 }).catch(() => false))) {
       test.skip(true, "No draft lots in seed data");
     }
@@ -61,6 +67,7 @@ test.describe("cataloguer catalog access @roles", () => {
     const cancelledRow = page
       .locator("table tbody tr")
       .filter({ hasText: /cancelled/i })
+      .filter({ has: page.getByRole("link") })
       .first();
     if (!(await cancelledRow.isVisible({ timeout: 5_000 }).catch(() => false))) {
       test.skip(true, "No cancelled sales in seed data");
@@ -77,7 +84,7 @@ test.describe("cataloguer catalog access @roles", () => {
       timeout: 20_000,
     });
 
-    const firstRowCheckbox = page.locator("table tbody tr").first().getByRole("checkbox");
+    const firstRowCheckbox = firstRowWithCheckbox(page).getByRole("checkbox");
     if (!(await firstRowCheckbox.isVisible({ timeout: 5_000 }).catch(() => false))) {
       test.skip(true, "No sales in seed data");
     }
@@ -87,7 +94,7 @@ test.describe("cataloguer catalog access @roles", () => {
 
     await openRecordPage(
       page,
-      page.locator("table tbody tr").first().getByRole("link").first(),
+      firstRowWithLink(page).getByRole("link").first(),
       SALE_PAGE,
     );
     await expect(page.getByRole("link", { name: /edit draft/i })).toHaveCount(0);
@@ -100,7 +107,7 @@ test.describe("cataloguer catalog access @roles", () => {
 
   test("shows sale-assigned bulk publish preflight hint", async ({ page }) => {
     await openCatalogueLotsDraft(page);
-    const firstRowCheckbox = page.locator("table tbody tr").first().getByRole("checkbox");
+    const firstRowCheckbox = firstRowWithCheckbox(page).getByRole("checkbox");
     if (!(await firstRowCheckbox.isVisible({ timeout: 5_000 }).catch(() => false))) {
       test.skip(true, "No lots in seed data");
     }

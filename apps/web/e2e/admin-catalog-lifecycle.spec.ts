@@ -1,13 +1,18 @@
 import { expect, test } from "@playwright/test";
 import { e2eEnabled, e2eSkipReason } from "./helpers/auth";
-import { LOT_PAGE, SALE_PAGE, openRecordPage } from "./helpers/staff-records";
+import {
+  LOT_PAGE,
+  SALE_PAGE,
+  firstRowWithLink,
+  openRecordPage,
+} from "./helpers/staff-records";
 
 test.describe("staff catalog lifecycle @journey", () => {
   test.skip(!e2eEnabled, e2eSkipReason);
 
   test("scheduled sale draft lot exposes publish", async ({ page }) => {
     await page.goto("/admin/sales?status=scheduled");
-    const scheduledRow = page.locator("table tbody tr").first();
+    const scheduledRow = firstRowWithLink(page);
     if (!(await scheduledRow.isVisible({ timeout: 5_000 }).catch(() => false))) {
       test.skip(true, "No scheduled sales in seed data");
     }
@@ -17,6 +22,7 @@ test.describe("staff catalog lifecycle @journey", () => {
     const draftLot = page
       .locator("table tbody tr")
       .filter({ hasText: /draft/i })
+      .filter({ has: page.getByRole("link") })
       .first()
       .getByRole("link")
       .first();
@@ -30,7 +36,7 @@ test.describe("staff catalog lifecycle @journey", () => {
 
   test("sales manager sees destructive controls on deletable drafts", async ({ page }) => {
     await page.goto("/admin/lots?status=draft");
-    const firstLot = page.locator("table tbody tr").first().getByRole("link").first();
+    const firstLot = firstRowWithLink(page).getByRole("link").first();
     if (!(await firstLot.isVisible({ timeout: 5_000 }).catch(() => false))) {
       test.skip(true, "No draft lots in seed data");
     }
