@@ -92,11 +92,7 @@ test.describe("cataloguer catalog access @roles", () => {
     await expect(page.getByRole("button", { name: /^publish$/i })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^cancel$/i })).toHaveCount(0);
 
-    await openRecordPage(
-      page,
-      firstRowWithLink(page).getByRole("link").first(),
-      SALE_PAGE,
-    );
+    await openRecordPage(page, firstRowWithLink(page).getByRole("link").first(), SALE_PAGE);
     await expect(page.getByRole("link", { name: /edit draft/i })).toHaveCount(0);
     // The overflow menu keeps the site link and pinning; the lifecycle actions are not offered.
     await page.getByRole("button", { name: /more sale actions/i }).click();

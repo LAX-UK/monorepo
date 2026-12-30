@@ -1,11 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { e2eEnabled, e2eSkipReason } from "./helpers/auth";
-import {
-  LOT_PAGE,
-  SALE_PAGE,
-  firstRowWithLink,
-  openRecordPage,
-} from "./helpers/staff-records";
+import { LOT_PAGE, SALE_PAGE, firstRowWithLink, openRecordPage } from "./helpers/staff-records";
 
 test.describe("staff catalog lifecycle @journey", () => {
   test.skip(!e2eEnabled, e2eSkipReason);
