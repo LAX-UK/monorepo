@@ -1,6 +1,7 @@
 import { ShopHomePage } from "@/components/shop-home-page";
 import { MARKETING_CATALOG_PT } from "@auction/branding";
 import { cn } from "@auction/ui";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -12,7 +13,11 @@ export const metadata: Metadata = {
 
 export default async function ShopHomePageRoute() {
   return (
-    <main id="main-content" className={cn("shop-home shop-home--marketing", MARKETING_CATALOG_PT)}>
+    <main
+      id={MAIN_ID}
+      tabIndex={-1}
+      className={cn("shop-home shop-home--marketing", MARKETING_CATALOG_PT)}
+    >
       <ShopHomePage />
     </main>
   );

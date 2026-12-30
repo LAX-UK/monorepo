@@ -5,6 +5,7 @@ import { loadStaffAccessLaunchLinks } from "@/lib/invitations/staff-access-launc
 import { parseWelcomePlatforms } from "@/lib/invitations/welcome-platforms";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -30,7 +31,7 @@ export default async function StaffAccessWelcomePage({
   const links = loadStaffAccessLaunchLinks(products);
 
   return (
-    <main id="main-content">
+    <main id={MAIN_ID} tabIndex={-1}>
       <AuthLayout
         chrome="task"
         title={links.length > 0 ? "You now have access" : "Invitation accepted"}

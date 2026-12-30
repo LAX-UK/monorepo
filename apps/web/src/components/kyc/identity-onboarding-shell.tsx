@@ -6,6 +6,7 @@ import {
   type IdentityOnboardingStep,
 } from "@/lib/kyc/identity-onboarding";
 import { DisplayHeading, LabelCaps } from "@auction/ui/components/typography";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import { StepperProgress } from "@auction/ui/lax/stepper";
 import type { ReactNode } from "react";
 
@@ -28,7 +29,8 @@ export function IdentityOnboardingShell({ step, title, description, children, so
 
   return (
     <main
-      id="main-content"
+      id={MAIN_ID}
+      tabIndex={-1}
       className="mx-auto flex w-full max-w-5xl flex-col items-center gap-8 px-5 py-8 sm:px-8 sm:py-12"
     >
       <IdentityOnboardingViewTracker step={step} {...(source ? { source } : {})} />

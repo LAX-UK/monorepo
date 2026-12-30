@@ -42,7 +42,7 @@ describe("staff kit motion (docs/design/motion.md, MO11)", () => {
     expect(theme).toMatch(/\[data-staff-returned\]\s*\{\s*animation: staff-row-returned/);
     // Its length is the highlight token (2000ms on staff pages), not a literal (MC9).
     expect(theme).toMatch(
-      /\[data-staff-returned\]\s*\{\s*animation: staff-row-returned var\(--lax-motion-highlight\) ease-out;/,
+      /\[data-staff-returned\]\s*\{\s*animation: staff-row-returned var\(--lax-motion-highlight\) var\(--lax-ease-out\);/,
     );
     expect(theme).toMatch(/--lax-motion-highlight: 2000ms;/);
     expect(theme).toMatch(/@keyframes staff-row-returned\s*\{\s*from \{\s*background-color/);

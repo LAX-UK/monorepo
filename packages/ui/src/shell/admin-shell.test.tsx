@@ -52,7 +52,7 @@ describe("AdminShell", () => {
     renderShell("/overview");
     expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
-    expect(screen.getByRole("link", { name: "Skip to main content" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute(
       "href",
       "#main-content",
     );

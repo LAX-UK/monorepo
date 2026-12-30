@@ -318,7 +318,7 @@ ${fontPreloadTags()}
   <div class="auth-split">
     <div class="auth-panel">
       ${hostedHeader({ assetSuffix: asset, tagline: page.brand.tagline })}
-      <main id="main-content" class="auth-main">
+      <main id="main-content" tabindex="-1" class="auth-main">
         <div class="auth-column">
           ${productBack}
           <div class="heading">
