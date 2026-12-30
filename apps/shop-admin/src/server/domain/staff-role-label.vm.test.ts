@@ -10,7 +10,12 @@ describe("staffRoleLabel", () => {
   });
 
   it("joins several roles in role order", () => {
-    expect(staffRolesLabel(["editor", "catalogue_editor"])).toBe("Catalogue editor, Editor");
-    expect(staffRolesLabel([])).toBe("");
+    expect(staffRolesLabel(["editor", "catalogue_editor"])).toBe("Catalogue editor and Editor");
+    expect(staffRolesLabel(["finance", "operations", "finance"])).toBe("Operations and Finance");
+  });
+
+  it("falls back to the platform role for someone with none", () => {
+    expect(staffRolesLabel([])).toBe("Staff");
+    expect(staffRolesLabel([], "Administrator")).toBe("Administrator");
   });
 });

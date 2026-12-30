@@ -5,8 +5,13 @@ export const LOTS_ENDING_SOON_HOURS = 72;
 
 export type AdminLotsLensCounts = {
   all: number;
-  live: number;
   draft: number;
+  /** Lots on a sale that has not started. */
+  upcoming: number;
+  live: number;
+  ended: number;
+  /** Lots taken out of their sale (stored as cancelled). */
+  withdrawn: number;
   ending: number;
   attention: number;
 };
@@ -45,6 +50,9 @@ export class AdminLotsListSummaryService {
       lensLive,
       lensDraft,
       lensEnding,
+      lensUpcoming,
+      lensEnded,
+      lensWithdrawn,
     ] = await Promise.all([
       this.lotRepo.countMatching({ status: "active", staffNow }),
       this.lotRepo.countMatching({ status: "draft", staffNow }),
@@ -63,6 +71,9 @@ export class AdminLotsListSummaryService {
         status: "active",
         endingWithinHours: LOTS_ENDING_SOON_HOURS,
       }),
+      this.lotRepo.countMatching({ status: "scheduled", staffNow }),
+      this.lotRepo.countMatching({ status: "ended", staffNow }),
+      this.lotRepo.countMatching({ status: "cancelled", staffNow }),
     ]);
 
     const needsAttentionCount = draftMissingPhotos + withdrawalsPending;
@@ -78,8 +89,11 @@ export class AdminLotsListSummaryService {
       totalHammerValue: hammer.total,
       lensCounts: {
         all: lensAll,
-        live: lensLive,
         draft: lensDraft,
+        upcoming: lensUpcoming,
+        live: lensLive,
+        ended: lensEnded,
+        withdrawn: lensWithdrawn,
         ending: lensEnding,
         attention: needsAttentionCount,
       },

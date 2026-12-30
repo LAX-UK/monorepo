@@ -54,6 +54,18 @@
       "types": "./dist/lax/record-row.d.ts",
       "default": "./dist/lax/record-row.js"
     },
+    "./lax/card-header": {
+      "types": "./dist/lax/card-header.d.ts",
+      "default": "./dist/lax/card-header.js"
+    },
+    "./lax/list-card": {
+      "types": "./dist/lax/list-card.d.ts",
+      "default": "./dist/lax/list-card.js"
+    },
+    "./lax/settings-group": {
+      "types": "./dist/lax/settings-group.d.ts",
+      "default": "./dist/lax/settings-group.js"
+    },
     "./lax/surface": {
       "types": "./dist/lax/surface.d.ts",
       "default": "./dist/lax/surface.js"
@@ -77,6 +89,14 @@
     "./lax/date-input": {
       "types": "./dist/lax/date-input.d.ts",
       "default": "./dist/lax/date-input.js"
+    },
+    "./lax/main-id": {
+      "types": "./dist/lax/main-id.d.ts",
+      "default": "./dist/lax/main-id.js"
+    },
+    "./lax/skip-link": {
+      "types": "./dist/lax/skip-link.d.ts",
+      "default": "./dist/lax/skip-link.js"
     },
     "./lax/slider": {
       "types": "./dist/lax/slider.d.ts",
@@ -154,10 +174,6 @@
     "./components/breadcrumb": {
       "types": "./dist/components/ui/breadcrumb.d.ts",
       "default": "./dist/components/ui/breadcrumb.js"
-    },
-    "./components/skeleton": {
-      "types": "./dist/components/ui/skeleton.d.ts",
-      "default": "./dist/components/ui/skeleton.js"
     },
     "./components/table": {
       "types": "./dist/components/ui/table.d.ts",
@@ -258,10 +274,6 @@
     "./components/stat-strip": {
       "types": "./dist/components/ui/stat-strip.d.ts",
       "default": "./dist/components/ui/stat-strip.js"
-    },
-    "./components/page-skeleton": {
-      "types": "./dist/components/ui/page-skeleton.d.ts",
-      "default": "./dist/components/ui/page-skeleton.js"
     },
     "./components/drawer-detail": {
       "types": "./dist/components/ui/drawer-detail.d.ts",
@@ -410,6 +422,10 @@
     "./components/scroll-row": {
       "types": "./dist/components/ui/scroll-row.d.ts",
       "default": "./dist/components/ui/scroll-row.js"
+    },
+    "./components/scroll-row-arrows": {
+      "types": "./dist/components/ui/scroll-row-arrows.d.ts",
+      "default": "./dist/components/ui/scroll-row-arrows.js"
     },
     "./components/section-tabs": {
       "types": "./dist/components/ui/section-tabs.d.ts",
@@ -671,6 +687,10 @@
       "types": "./dist/lax/list-toolbar.d.ts",
       "default": "./dist/lax/list-toolbar.js"
     },
+    "./lax/menu-primitives": {
+      "types": "./dist/lax/menu-primitives.d.ts",
+      "default": "./dist/lax/menu-primitives.js"
+    },
     "./lax/menu": {
       "types": "./dist/lax/menu.d.ts",
       "default": "./dist/lax/menu.js"
@@ -795,6 +815,10 @@
       "types": "./dist/lax/tab-panels.d.ts",
       "default": "./dist/lax/tab-panels.js"
     },
+    "./lax/tab-nav": {
+      "types": "./dist/lax/tab-nav.d.ts",
+      "default": "./dist/lax/tab-nav.js"
+    },
     "./lax/tabs": {
       "types": "./dist/lax/tabs.d.ts",
       "default": "./dist/lax/tabs.js"
@@ -810,6 +834,10 @@
     "./lax/token-input": {
       "types": "./dist/lax/token-input.d.ts",
       "default": "./dist/lax/token-input.js"
+    },
+    "./lax/tooltip-primitives": {
+      "types": "./dist/lax/tooltip-primitives.d.ts",
+      "default": "./dist/lax/tooltip-primitives.js"
     },
     "./lax/tooltip": {
       "types": "./dist/lax/tooltip.d.ts",

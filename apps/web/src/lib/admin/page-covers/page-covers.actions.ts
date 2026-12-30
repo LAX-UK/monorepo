@@ -49,7 +49,7 @@ async function failureOf(res: Response): Promise<{ field: PageCoverField; error:
 
 /** A change to a page's picture reaches the admin screen and the public page that shows it. */
 function revalidateCover(page: PageCoverKey): void {
-  revalidateTag(PAGE_COVERS_TAG);
+  revalidateTag(PAGE_COVERS_TAG, { expire: 0 });
   revalidatePath(PAGE_PICTURES_PATH);
   revalidatePath(publicPathOf(page));
 }

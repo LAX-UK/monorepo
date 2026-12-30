@@ -139,7 +139,7 @@ function orderOf(sort: RegisterOverviewSort | undefined): SQL[] {
 
 /**
  * The register joined to the lax.art listing made from each record, so the All list can say
- * "Draft on lax.art" and filter by it in one query, and to the location of each record's latest
+ * "Draft on lax art" and filter by it in one query, and to the location of each record's latest
  * move, for its Location column and filter.
  */
 export function createDrizzleRegisterOverviewReader(

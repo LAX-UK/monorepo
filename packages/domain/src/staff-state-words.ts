@@ -49,7 +49,8 @@ export const STAFF_LOT_PHASE_LABEL: Record<StaffLotPhase, string> = {
 /** Every lot status, so a new one fails to compile until it has a staff word. */
 export const STAFF_LOT_STATUS_LABEL: Record<LotStatus, string> = {
   draft: "Draft",
-  scheduled: "Scheduled",
+  // The Sales word: a lot that has not started is Upcoming, as a sale is.
+  scheduled: "Upcoming",
   active: "Live",
   ended: "Ended",
   cancelled: "Withdrawn",

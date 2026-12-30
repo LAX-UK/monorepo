@@ -79,15 +79,13 @@
 
 .reveal--wipe[data-revealed="true"],
 .reveal--wipeZoom[data-revealed="true"] {
-  animation: revealWipeIn var(--motion-duration-xl, 900ms)
-    var(--motion-ease-emphasize, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+  animation: revealWipeIn var(--lax-motion-reveal-slow) var(--lax-ease-emphasize) forwards;
   animation-delay: var(--reveal-delay, 0ms);
 }
 
 .reveal--zoom[data-revealed="true"] > .reveal__inner,
 .reveal--wipeZoom[data-revealed="true"] > .reveal__inner {
-  animation: revealZoomIn var(--motion-duration-2xl, 1200ms)
-    var(--motion-ease-emphasize, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+  animation: revealZoomIn var(--lax-motion-pulse) var(--lax-ease-emphasize) forwards;
   animation-delay: var(--reveal-delay, 0ms);
 }
 
@@ -98,8 +96,7 @@
 }
 
 .reveal--fadeUp[data-revealed="true"] {
-  animation: marketing-fade-up var(--motion-duration-lg, 520ms)
-    var(--motion-ease-emphasize, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+  animation: marketing-fade-up var(--lax-motion-reveal) var(--lax-ease-emphasize) forwards;
   animation-delay: var(--reveal-delay, 0ms);
 }
 
@@ -109,7 +106,7 @@
 
 .reveal--rise {
   --reveal-distance: 48px;
-  --reveal-duration: 900ms;
+  --reveal-duration: var(--lax-motion-reveal-slow);
 }
 
 @media (max-width: 639px) {
@@ -125,8 +122,8 @@
 }
 
 .reveal--rise[data-revealed="true"] {
-  animation: reveal-rise var(--reveal-duration) cubic-bezier(0.22, 1, 0.36, 1)
-    var(--reveal-delay, 0ms) both;
+  animation: reveal-rise var(--reveal-duration) var(--lax-ease-emphasize) var(--reveal-delay, 0ms)
+    both;
 }
 
 .reveal--rise[data-reveal-init="true"]:not([data-revealed="true"]) > .reveal__inner {
@@ -134,8 +131,7 @@
 }
 
 .reveal--textLine[data-revealed="true"] {
-  animation: revealWipeIn var(--motion-duration-lg, 520ms)
-    var(--motion-ease-emphasize, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+  animation: revealWipeIn var(--lax-motion-reveal) var(--lax-ease-emphasize) forwards;
   animation-delay: var(--reveal-delay, 0ms);
 }
 
@@ -412,11 +408,11 @@ html.lenis {
   stroke-linejoin: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  animation: marketing-success-draw 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: marketing-success-draw var(--lax-motion-reveal) var(--lax-ease-emphasize) both;
 }
 
 .marketing-success-state__tick {
-  animation-delay: 380ms;
+  animation-delay: var(--lax-motion-settle);
 }
 
 .marketing-success-state__title {
@@ -457,7 +453,7 @@ html.lenis {
 }
 
 .marketing-cover-settle {
-  animation: marketing-cover-settle 14s cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
+  animation: marketing-cover-settle 14s cubic-bezier(0.2, 0.6, 0.3, 1) forwards; /* motion-literal: ambient drift, no token */
 }
 
 @media (prefers-reduced-motion: reduce) {

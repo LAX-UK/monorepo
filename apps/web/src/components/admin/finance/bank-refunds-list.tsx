@@ -51,7 +51,10 @@ export type BankRefundsListProps = {
  */
 const NOTE_CLASS = "block max-w-36 whitespace-normal text-staff-xs text-staff-muted md:max-w-none";
 
-/** The step and its quiet Withdraw: stacked on a phone, side by side in the table. */
+/**
+ * The step and its quiet Withdraw: stacked on a phone, side by side in the table. Withdraw is the
+ * kit's text action (no box, no side padding), so its label starts where Approve and the note do.
+ */
 const NEXT_STEP_CLASS =
   "flex flex-col items-start gap-1 md:flex-row md:flex-wrap md:items-center md:gap-2";
 
@@ -74,7 +77,7 @@ function NextStep({
 }) {
   const withdraw =
     canAct && refund.canWithdraw ? (
-      <StaffButton size="sm" variant="ghost" onClick={() => onWithdraw(refund)}>
+      <StaffButton size="sm" variant="link" onClick={() => onWithdraw(refund)}>
         {BANK_REFUND_COPY.withdrawLabel}
       </StaffButton>
     ) : null;

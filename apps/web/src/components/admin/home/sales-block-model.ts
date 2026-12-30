@@ -54,6 +54,11 @@ export function blockerReasons(row: AdminSaleReadinessRow, now: Date): string[] 
   });
 }
 
+/** The first eight characters of a sale's ID, as the filter chips and the audit log show it. */
+export function shortSaleId(saleId: string): string {
+  return saleId.slice(0, 8);
+}
+
 /** One sale as a row of the Sales list. The caller adds the link component and the key. */
 export function toSaleRow(
   row: AdminSaleReadinessRow,
@@ -81,6 +86,7 @@ export function toSaleRow(
         : { tone: "success", label: "Ready" },
     blockers: row.live ? [] : reasons,
     tags: row.runsOn === "atg" ? ["On ATG"] : [],
+    reference: { short: shortSaleId(row.saleId), full: row.saleId },
   };
 }
 

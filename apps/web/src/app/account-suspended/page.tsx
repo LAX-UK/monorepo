@@ -1,9 +1,11 @@
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { TASK_PRIMARY_BUTTON } from "@/components/auth/primitives/task-primary-button";
+import { BidClientLockup } from "@/components/layout/bid-client-lockup";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { SuspendedNotice } from "@/components/marketing/suspended-notice";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -14,8 +16,9 @@ export const metadata: Metadata = metadataForPrivate(
 
 export default function AccountSuspendedPage() {
   return (
-    <main id="main-content">
+    <main id={MAIN_ID} tabIndex={-1}>
       <AuthLayout
+        lockup={<BidClientLockup />}
         title="Account suspended"
         description="Bidding and some account actions are unavailable until your account is restored."
       >

@@ -34,10 +34,10 @@ export type WhereItIsChip = {
 
 export const WHERE_IT_IS_CHIPS: Record<WhereItIsKey, WhereItIsChip> = {
   not_offered: { label: "Not offered", tone: "neutral", marker: "hollow" },
-  draft_lax_art: { label: "Draft on lax.art", tone: "info", marker: "hollow" },
-  lax_art: { label: "On lax.art", tone: "success", marker: "filled" },
-  draft_bid_lot: { label: "Draft lot in LAX Bid", tone: "info", marker: "hollow" },
-  bid_sale: { label: "In a LAX Bid sale", tone: "info", marker: "filled" },
+  draft_lax_art: { label: "Draft on lax art", tone: "info", marker: "hollow" },
+  lax_art: { label: "On lax art", tone: "success", marker: "filled" },
+  draft_bid_lot: { label: "Draft lot in lax bid", tone: "info", marker: "hollow" },
+  bid_sale: { label: "In a lax bid sale", tone: "info", marker: "filled" },
   private_sale: { label: "In a private sale", tone: "info", marker: "filled" },
   withdrawn: { label: "Withdrawn", tone: "warning", marker: "filled" },
   sold: { label: "Sold", tone: "neutral", marker: "check" },
@@ -48,15 +48,15 @@ export type WithdrawnFrom = "lax_art" | "bid_sale" | "private_sale";
 
 /** How a withdrawn place reads after "Withdrawn from". */
 export const WITHDRAWN_FROM_LABEL: Record<WithdrawnFrom, string> = {
-  lax_art: "lax.art",
-  bid_sale: "LAX Bid",
+  lax_art: "lax art",
+  bid_sale: "lax bid",
   private_sale: "a private sale",
 };
 
 /** Where a sale was made, as it reads after "Sold". */
 export const SOLD_WHERE_LABEL: Record<SoldWhere, string | null> = {
-  lax_art: "On lax.art",
-  bid_sale: "In LAX Bid",
+  lax_art: "On lax art",
+  bid_sale: "In lax bid",
   private_sale: "In a private sale",
   gallery: "In the gallery, per Zoho",
   unknown: null,

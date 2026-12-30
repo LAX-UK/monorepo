@@ -1,4 +1,5 @@
-import { AccountSection, ListCard, ListCardRow } from "./account-ui";
+import { ListCard } from "@auction/ui/lax";
+import { AccountSection, ListCardRow } from "./account-ui";
 
 export type CardLinkItem = { key: string; title: string; description?: string; href: string };
 

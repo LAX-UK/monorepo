@@ -4,6 +4,7 @@ import { AccountChangedElsewhere } from "@/components/layout/account-switcher/ac
 import { AccountNotice } from "@/components/layout/account-switcher/account-notice";
 import { NotificationSwitchToast } from "@/components/layout/account-switcher/notification-switch-toast";
 import { RecordSwitchToast } from "@/components/layout/account-switcher/record-switch-toast";
+import { BidClientLockup } from "@/components/layout/bid-client-lockup";
 import { BidSiteChrome } from "@/components/layout/bid-site-chrome";
 import { CommandPaletteLazy } from "@/components/layout/command-palette-lazy";
 import { ReadOnlyBoundary } from "@/components/layout/view-as-client/read-only-boundary";
@@ -51,7 +52,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   ...metadataForPrivate("Bid"),
-  title: productTitleTemplate("bid", { fallback: "Bid" }),
+  title: productTitleTemplate("bid"),
 };
 
 /** Whether a personal account has submitted work to sell; degrades to "no" on failure. */
@@ -207,6 +208,7 @@ export default async function ClientAreaLayout({ children }: { children: ReactNo
           acting={acting}
           contextBanner={banner}
           topSlot={<WelcomeBackToast />}
+          lockup={<BidClientLockup href="/home" size="bar" />}
         >
           {page}
         </ClientShell>

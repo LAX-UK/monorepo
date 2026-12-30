@@ -64,7 +64,8 @@ describe("issuer-hosted credential HTML", () => {
     expect(html).toContain("/hosted-auth/lockups/lax-account-dark.svg");
     expect(html).toContain('alt="lax account"');
     expect(html).toContain("/hosted-auth/fonts/montserrat-latin-wght-normal.woff2");
-    expect(html).toContain('class="skip-link"');
+    expect(html).toContain('class="skip-link" href="#main-content">Skip to content</a>');
+    expect(html).toContain('<main id="main-content" tabindex="-1"');
     expect(html).toContain("/hosted-auth-runtime.js");
     expect(html).toContain("Enable JavaScript to continue signing in.");
     expect(html).not.toContain("callbackURL");

@@ -11,7 +11,7 @@ describe("Dialog", () => {
       </Dialog>,
     );
     const dialog = screen.getByRole("dialog", { name: "Rename sale" });
-    expect(dialog.className).toContain("md:max-w-[520px]");
+    expect(dialog.className).toContain("md:max-w-lax-dialog-default");
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
   });
 
@@ -21,7 +21,7 @@ describe("Dialog", () => {
         <p>Body</p>
       </Dialog>,
     );
-    expect(screen.getByRole("dialog").className).toContain("md:max-w-[768px]");
+    expect(screen.getByRole("dialog").className).toContain("md:max-w-lax-dialog-xl");
   });
 
   it("lets the children fill it when bleed, reading the title aloud only", () => {
@@ -39,7 +39,7 @@ describe("Dialog", () => {
     );
     const dialog = screen.getByRole("dialog", { name: "Have something to sell?" });
     expect(dialog).toHaveAccessibleDescription("Tell us a little.");
-    expect(dialog.className).toContain("md:max-w-[1024px]");
+    expect(dialog.className).toContain("md:max-w-lax-dialog-2xl");
     expect(screen.getByText("Have something to sell?")).toHaveClass("sr-only");
     expect(screen.getByTestId("layout").parentElement?.className).not.toContain("px-4");
     // Over a photo the Close control is the 44px kit button on its own surface.

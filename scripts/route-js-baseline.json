@@ -5,68 +5,68 @@
     "apps/web /(marketing)/(home)/page": {
       "label": "Home",
       "targetKb": 300,
-      "gzipKb": 399.7,
-      "parsedKb": 1215.2,
-      "frameKb": 341.3,
-      "pageKb": 58.4,
+      "gzipKb": 424.4,
+      "parsedKb": 1283.2,
+      "frameKb": 369,
+      "pageKb": 55.5,
       "duplicateCount": 49,
-      "duplicateKb": 9.4,
-      "files": 48
+      "duplicateKb": 7.9,
+      "files": 49
     },
     "apps/web /(marketing)/sales/(index)/page": {
       "label": "Sales list",
       "targetKb": 300,
-      "gzipKb": 455,
-      "parsedKb": 1420.5,
-      "frameKb": 348.7,
+      "gzipKb": 475.3,
+      "parsedKb": 1450.9,
+      "frameKb": 369,
       "pageKb": 106.4,
-      "duplicateCount": 99,
-      "duplicateKb": 30.3,
-      "files": 51
+      "duplicateCount": 51,
+      "duplicateKb": 12.9,
+      "files": 55
     },
     "apps/web /(marketing)/sales/[slug]/[id]/page": {
       "label": "Sale page",
       "targetKb": 350,
-      "gzipKb": 507.5,
+      "gzipKb": 515.5,
       "parsedKb": 1563.5,
-      "frameKb": 375.4,
-      "pageKb": 132.1,
-      "duplicateCount": 184,
-      "duplicateKb": 55.8,
-      "files": 59
+      "frameKb": 370.7,
+      "pageKb": 144.8,
+      "duplicateCount": 86,
+      "duplicateKb": 20.4,
+      "files": 58
     },
     "apps/web /(marketing)/lot/[slug]/[id]/page": {
       "label": "Lot page",
       "targetKb": 350,
-      "gzipKb": 486.8,
-      "parsedKb": 1510.6,
-      "frameKb": 379,
-      "pageKb": 107.8,
-      "duplicateCount": 134,
-      "duplicateKb": 41.3,
-      "files": 54
+      "gzipKb": 496.1,
+      "parsedKb": 1504.6,
+      "frameKb": 370.5,
+      "pageKb": 125.7,
+      "duplicateCount": 71,
+      "duplicateKb": 11.6,
+      "files": 57
     },
     "apps/web /(marketing)/about/page": {
       "label": "About",
       "targetKb": 300,
-      "gzipKb": 356.6,
-      "parsedKb": 1106.1,
-      "frameKb": 348.7,
-      "pageKb": 8,
-      "duplicateCount": 65,
-      "duplicateKb": 20.1,
-      "files": 38
+      "gzipKb": 370.3,
+      "parsedKb": 1133.3,
+      "frameKb": 369,
+      "pageKb": 1.4,
+      "duplicateCount": 15,
+      "duplicateKb": 1.5,
+      "files": 39
     },
     "apps/web /(marketing)/terms/page": {
       "label": "Terms (content page)",
       "targetKb": 300,
-      "gzipKb": 353.5,
-      "parsedKb": 1097.5,
-      "frameKb": 348.7,
+      "gzipKb": 373.8,
+      "parsedKb": 1143.4,
+      "frameKb": 369,
       "pageKb": 4.9,
-      "duplicateCount": 63,
-      "duplicateKb": 19.2,
-      "files": 38
+      "duplicateCount": 14,
+      "duplicateKb": 1.3,
+      "files": 41
     }
   }
 }

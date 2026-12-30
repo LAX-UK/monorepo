@@ -13,34 +13,46 @@ import { loadArtCatalogueImageOrigins } from "@/lib/media/catalogue-image.server
 import { NOINDEX_ROBOTS } from "@/lib/seo/art-indexing";
 import { artSiteJsonLd } from "@/lib/seo/art-structured-data";
 import { artGuestViewerState } from "@/lib/viewer/art-viewer-destinations.server";
-import { LAX_PRODUCT_NAMES, laxFaviconMetadataIcons } from "@auction/branding";
-import { EssentialCookiesDialog, MarketingBottomBarSpace } from "@auction/marketing-ui";
+import {
+  LAX_LANG,
+  LAX_PRODUCT_NAMES,
+  laxFaviconMetadataIcons,
+  laxOpenGraph,
+  laxViewport,
+  productTitleTemplate,
+} from "@auction/branding";
+import {
+  EssentialCookiesDialog,
+  MarketingBottomBarSpace,
+  MarketingPageBody,
+} from "@auction/marketing-ui";
 import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
 import { MarketingThemeScript } from "@auction/marketing-ui/theme/marketing-theme-script";
 import { CatalogueImageProvider } from "@auction/shop-portal/react";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { montserrat, outfit } from "./fonts";
 import "./base.css";
 import "./footer.css";
+import { MAIN_ID, SkipLink } from "@auction/ui/lax/skip-link";
 
 const SITE_DESCRIPTION = "London Art Exchange — gallery originals and enquiry-led sales.";
+
+export const viewport: Viewport = laxViewport();
 
 export function generateMetadata(): Metadata {
   const verification = loadArtEnv().ART_GOOGLE_SITE_VERIFICATION;
   return {
     metadataBase: loadArtStorefrontBaseUrl(),
-    title: LAX_PRODUCT_NAMES.art,
+    title: productTitleTemplate("art"),
     description: SITE_DESCRIPTION,
     icons: laxFaviconMetadataIcons(),
-    openGraph: {
-      type: "website",
+    openGraph: laxOpenGraph("art", {
       title: LAX_PRODUCT_NAMES.art,
       description: SITE_DESCRIPTION,
       url: "/",
-      siteName: LAX_PRODUCT_NAMES.art,
-    },
+    }),
     ...(isArtIndexingAllowed() ? {} : { robots: NOINDEX_ROBOTS }),
     ...(verification ? { verification: { google: verification } } : {}),
   };
@@ -57,7 +69,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html
-      lang="en"
+      lang={LAX_LANG}
       {...laxDensityAttributes("client")}
       className={`${montserrat.variable} ${outfit.variable}`}
       suppressHydrationWarning
@@ -70,42 +82,42 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <CatalogueImageProvider viewer="art" origins={loadArtCatalogueImageOrigins()}>
           <ArtViewerChromeProvider guest={artGuestViewerState()}>
             <ArtSmoothScroll>
-              <a href="#main-content" className="art-skip-link">
-                Skip to content
-              </a>
+              <SkipLink />
               <MarketingOfflineBanner probePath="/health/live" />
-              <ArtViewerHeader
-                productLinks={chrome.productLinks}
-                familyLinks={chrome.familyLinks}
-                headerNav={chrome.headerNav}
-              />
-              <main
-                id="main-content"
-                tabIndex={-1}
-                className="min-h-[calc(100dvh-var(--header-height))] pb-12 pt-[calc(var(--header-height)+env(safe-area-inset-top,0px))] outline-none"
-              >
-                {children}
-              </main>
-              <ArtFooter vm={chrome.footer} />
-              {/* The one place content reserves the docked tab bar's height (--lax-bottom-bar-space). */}
-              <MarketingBottomBarSpace />
-              <ArtViewerBottomBar />
-              {measurementId ? (
-                <ArtAnalyticsConsent
-                  measurementId={measurementId}
-                  cookiePolicyLinked={chrome.linkablePolicies.includes("cookies")}
+              <MarketingPageBody>
+                <ArtViewerHeader
+                  productLinks={chrome.productLinks}
+                  familyLinks={chrome.familyLinks}
+                  headerNav={chrome.headerNav}
                 />
-              ) : (
-                <EssentialCookiesDialog
-                  productName={LAX_PRODUCT_NAMES.art}
-                  cookieDocument={
-                    chrome.linkablePolicies.includes("cookies")
-                      ? { href: "/legal/cookies", product: "art" }
-                      : undefined
-                  }
-                  Link={Link}
-                />
-              )}
+                <main
+                  id={MAIN_ID}
+                  tabIndex={-1}
+                  className="min-h-[calc(100dvh-var(--header-height))] pb-12 pt-[calc(var(--header-height)+env(safe-area-inset-top,0px))] outline-none"
+                >
+                  {children}
+                </main>
+                <ArtFooter vm={chrome.footer} />
+                {/* The one place content reserves the docked tab bar's height (--lax-bottom-bar-space). */}
+                <MarketingBottomBarSpace />
+                <ArtViewerBottomBar />
+                {measurementId ? (
+                  <ArtAnalyticsConsent
+                    measurementId={measurementId}
+                    cookiePolicyLinked={chrome.linkablePolicies.includes("cookies")}
+                  />
+                ) : (
+                  <EssentialCookiesDialog
+                    productName={LAX_PRODUCT_NAMES.art}
+                    cookieDocument={
+                      chrome.linkablePolicies.includes("cookies")
+                        ? { href: "/legal/cookies", product: "art" }
+                        : undefined
+                    }
+                    Link={Link}
+                  />
+                )}
+              </MarketingPageBody>
             </ArtSmoothScroll>
           </ArtViewerChromeProvider>
         </CatalogueImageProvider>

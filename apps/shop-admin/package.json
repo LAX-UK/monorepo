@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3030 --turbopack",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start --port 3030",
     "lint": "biome check .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -35,7 +35,7 @@
     "@sinclair/typebox": "^0.34.41",
     "@tanstack/react-table": "^8.21.3",
     "ioredis": "^5.6.1",
-    "next": "15.5.29",
+    "next": "16.5.3",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-hook-form": "^7.56.0",

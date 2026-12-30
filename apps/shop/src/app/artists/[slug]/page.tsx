@@ -6,7 +6,6 @@ import {
   loadShopStorefrontBaseUrl,
 } from "@/lib/ecosystem/product-directory.server";
 import { fetchPublicArtistBySlug, fetchPublicArtworks } from "@/lib/shop-api.server";
-import { shopPageTitle } from "@/lib/shop-page-title";
 import {
   type MarketingArtistCrossLink,
   MarketingArtistCrossLinks,
@@ -34,20 +33,20 @@ export async function generateMetadata({ params }: ArtistDetailPageProps): Promi
     const artist = await fetchPublicArtistBySlug(slug);
     if (!artist) {
       return {
-        title: shopPageTitle("Artist not found"),
+        title: "Artist not found",
         robots: { index: false, follow: false },
       };
     }
     const description =
       artist.bio ?? `Discover artworks by ${artist.name} in the lax shop catalogue.`;
     return {
-      title: shopPageTitle(`Editions by ${artist.name}`),
+      title: `Editions by ${artist.name}`,
       description,
       alternates: { canonical: `/artists/${encodeURIComponent(slug)}` },
     };
   } catch {
     return {
-      title: shopPageTitle("Artist"),
+      title: "Artist",
       robots: { index: false, follow: false },
     };
   }

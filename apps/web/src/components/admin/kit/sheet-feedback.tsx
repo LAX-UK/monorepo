@@ -35,6 +35,10 @@ export function SheetNotices() {
           >
             You can still view your history and pay invoices.
           </Notice>
+          <Notice tone="inverse" title="You're almost ready">
+            The high-emphasis prompt on the call-to-action fill, for client pages. Staff pages do
+            not use it.
+          </Notice>
         </div>
       )}
     </SheetSection>

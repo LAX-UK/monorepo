@@ -1,6 +1,7 @@
 import { finished } from "node:stream/promises";
 import { legalEntityFor, productCopyrightLine } from "@auction/branding";
 import { LONDON_TIME_ZONE, formatDate, formatWeekday } from "@auction/datetime";
+import { formatMoneyPence } from "@auction/types";
 import PDFDocument from "pdfkit";
 import { textWithFallback } from "./fallback-fonts.js";
 import { documentFonts } from "./fonts.js";
@@ -46,8 +47,6 @@ export class InvoiceTotalMismatchError extends Error {
   }
 }
 
-const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
-
 /** "Fri 13 Nov 2026": the London day, in the one date style, with the year an invoice needs. */
 function dayLabel(date: Date): string {
   return `${formatWeekday(date, LONDON_TIME_ZONE)} ${formatDate(date, LONDON_TIME_ZONE)}`;
@@ -55,7 +54,7 @@ function dayLabel(date: Date): string {
 
 /** "£1,234.50" from whole pence. */
 export function invoiceMoney(pence: number): string {
-  return GBP.format(pence / 100);
+  return formatMoneyPence(pence);
 }
 
 /** How the payment stands once refunds on record are taken into account. */

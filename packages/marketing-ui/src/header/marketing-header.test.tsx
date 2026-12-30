@@ -1,4 +1,4 @@
-import { Tooltip, TooltipContent, TooltipTrigger } from "@auction/ui/components/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@auction/ui/lax/tooltip-primitives";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MarketingHeader } from "./marketing-header.js";

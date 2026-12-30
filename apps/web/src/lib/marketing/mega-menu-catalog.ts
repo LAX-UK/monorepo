@@ -2,7 +2,7 @@ import type { MegaMenuSection } from "@/components/layout/header-nav-config";
 import { PRIVATE_SALES_PATH } from "@/lib/marketing/private-sales";
 import { calendarSalesHref } from "@/lib/marketing/sales-calendar-params";
 import { sellDepartmentsAnchorHref } from "@/lib/marketing/sell-departments";
-import { sellIntakeHref } from "@/lib/marketing/sell-intake";
+import { SELL_START_LABEL, sellIntakeHref } from "@/lib/marketing/sell-intake";
 
 /** Where a visitor without an account signs up for new-sale emails: the alerts band on home. */
 export const VISITOR_ALERTS_HREF = "/#alerts";
@@ -51,7 +51,7 @@ export function getMarketingMegaMenuSections(): MegaMenuSection[] {
         { href: "/artists/historical", label: "Historical and deceased" },
         { href: "/artists/kind/brands", label: "Brands" },
         { href: "/artists/kind/marques", label: "Marques" },
-        { href: sellIntakeHref(), label: "Start a submission" },
+        { href: sellIntakeHref(), label: SELL_START_LABEL },
       ],
     },
     {
@@ -61,7 +61,7 @@ export function getMarketingMegaMenuSections(): MegaMenuSection[] {
       items: [
         { href: "/sell", label: "Consignment guide" },
         { href: sellDepartmentsAnchorHref(), label: "What we accept" },
-        { href: sellIntakeHref(), label: "Start a submission" },
+        { href: sellIntakeHref(), label: SELL_START_LABEL },
         { href: "/sell/watches", label: "Watches & clocks" },
         { href: "/sell/motor-cars", label: "Motor cars" },
         { href: "/sell/prints", label: "Prints & editions" },

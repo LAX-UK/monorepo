@@ -4,6 +4,7 @@ import { fetchAdminJson } from "@/server/application/load-admin-data";
 import { loadArtworkEditorPage } from "@/server/application/load-artwork-pages";
 import { loadBidAdminUrl } from "@/server/application/load-bid-admin-url";
 import { getShopAdminContainer } from "@/server/container";
+import { ARTWORK_ACCESS_REASON } from "@/server/domain/artwork-access.vm";
 import { zohoProductUrl } from "@/server/domain/zoho-register.vm";
 import { LONDON_TIME_ZONE, calendarYear } from "@auction/datetime";
 import type { AdminEditionFraming } from "@auction/shop-contracts";
@@ -25,7 +26,14 @@ export default async function ArtworkEditorPage({
   const result = await loadArtworkEditorPage(artworkId);
   if (result.status === "unauthorized") redirect("/login");
   if (result.status === "not_found") notFound();
-  if (result.status !== "ok") return <AdminFailedPage title="Artwork" status={result.status} />;
+  if (result.status !== "ok")
+    return (
+      <AdminFailedPage
+        title="Artwork"
+        status={result.status}
+        deniedReason={ARTWORK_ACCESS_REASON.view}
+      />
+    );
   const { detail, permissions } = result.data;
   const { arrived } = await searchParams;
   const zohoLink = detail?.zohoLink ?? null;

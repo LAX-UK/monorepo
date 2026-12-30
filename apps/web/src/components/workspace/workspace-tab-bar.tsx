@@ -5,7 +5,10 @@ import { AccountTile } from "@/components/layout/account-switcher/account-tile";
 import type { AppShellNavItem } from "@/components/layout/app-shell-nav-item";
 import type { AccountChrome } from "@/lib/navigation/account-switcher-model";
 import { type ClientNavSection, navItemMatches } from "@/lib/navigation/client-nav-model";
+import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
+import { LaxFamilyMenuLinks } from "@auction/marketing-ui/lax-family-menu-links";
 import { Button } from "@auction/ui/lax/button";
+import { Count } from "@auction/ui/lax/count-badge";
 import { Dialog } from "@auction/ui/lax/dialog";
 import { cn } from "@auction/ui/lib/utils";
 import { ChevronsUpDown } from "lucide-react";
@@ -24,9 +27,12 @@ export function currentTabId(tabs: readonly AppShellNavItem[], pathname: string)
   return own?.id ?? MORE_ID;
 }
 
+/** The menu's own lax account entry; the sheet's family links carry that way in. */
+const LAX_ACCOUNT_ID = "lax-account";
+
 /**
  * What More lists: every menu entry that is not already a tab, in the menu's order, with the
- * account entries (Notifications, Bid settings, lax account) last.
+ * account entries (Notifications, Bid settings) last. lax account is left to the family links.
  */
 export function moreSheetSections(
   sections: readonly ClientNavSection[],
@@ -34,7 +40,10 @@ export function moreSheetSections(
 ): ClientNavSection[] {
   const inTabs = new Set(tabs.map((tab) => tab.id));
   const rest = sections
-    .map((section) => ({ ...section, items: section.items.filter((item) => !inTabs.has(item.id)) }))
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => !inTabs.has(item.id) && item.id !== LAX_ACCOUNT_ID),
+    }))
     .filter((section) => section.items.length > 0);
   return [
     ...rest.filter((section) => section.id !== "account"),
@@ -45,11 +54,8 @@ export function moreSheetSections(
 function TabCount({ value }: { value: number }) {
   if (value <= 0) return null;
   return (
-    <span
-      aria-hidden
-      className="absolute -top-2 left-[calc(50%+4px)] inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-lax-ink px-1 text-lax-12 font-semibold text-lax-on-ink tabular-nums"
-    >
-      {value > 99 ? "99+" : value}
+    <span aria-hidden className="absolute -top-2 left-[calc(50%+4px)] inline-flex">
+      <Count value={value} max={99} tone="attention" className="px-1 font-semibold" />
     </span>
   );
 }
@@ -57,7 +63,7 @@ function TabCount({ value }: { value: number }) {
 /**
  * The phone's bottom tabs: the role's own four (or fewer) plus More, 64px with the safe area.
  * The current tab has an ink bar along its top edge. More opens a sheet with the account
- * switcher at the top and the whole menu under it.
+ * switcher at the top, the whole menu under it and the lax family links last.
  */
 export function WorkspaceTabBar({
   tabs,
@@ -65,12 +71,15 @@ export function WorkspaceTabBar({
   account,
   pathname,
   counts,
+  familyLinks,
 }: {
   tabs: readonly AppShellNavItem[];
   sections: readonly ClientNavSection[];
   account: AccountChrome;
   pathname: string;
   counts: WorkspaceNavCounts;
+  /** The other lax products and lax account, which the hidden top bar would show. */
+  familyLinks: readonly LaxFamilyLinkVm[];
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
@@ -166,6 +175,11 @@ export function WorkspaceTabBar({
               onNavigate={() => setMoreOpen(false)}
             />
           </nav>
+          <LaxFamilyMenuLinks
+            links={familyLinks}
+            onNavigate={() => setMoreOpen(false)}
+            className="px-3"
+          />
         </div>
       </Dialog>
       {account.switcher ? (

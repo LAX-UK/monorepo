@@ -2,12 +2,28 @@ import { describe, expect, it } from "vitest";
 import { buildSalesListPageModel } from "./build-sales-list-page-model";
 
 describe("buildSalesListPageModel", () => {
-  it("resolves setup lens with draft status and needsSetup query", () => {
+  it("opens a retired Needs setup link on Drafts with the setup filter", () => {
     const model = buildSalesListPageModel({ lens: "setup" });
-    expect(model.activeLensId).toBe("setup");
-    expect(model.setupLens).toBe(true);
-    expect(model.query.status).toBe("draft");
+    expect(model.activeLensId).toBe("drafts");
+    expect(model.setupFilter).toBe(true);
     expect(model.query.needsSetup).toBe(true);
+    expect(model.hasListFilters).toBe(true);
+  });
+
+  it("does not count a tab as a filter, so an empty tab says what it holds", () => {
+    expect(buildSalesListPageModel({ lens: "live" }).hasListFilters).toBe(false);
+    expect(buildSalesListPageModel({ lens: "live", q: "spring" }).hasListFilters).toBe(true);
+  });
+
+  it("opens the retired Closed and Settled tabs on Ended with their settlement", () => {
+    const closed = buildSalesListPageModel({ lens: "closed", lifecycle: "closed" });
+    expect(closed.activeLensId).toBe("ended");
+    expect(closed.settlementFilter).toBe("to_settle");
+    expect(closed.exportFilters).toMatchObject({
+      staffState: "ended",
+      settlementStatus: "to_settle",
+    });
+    expect(buildSalesListPageModel({ lifecycle: "settled" }).settlementFilter).toBe("settled");
   });
 
   it("counts search and sort in active filter badge", () => {
@@ -22,9 +38,9 @@ describe("buildSalesListPageModel", () => {
       expect(sortOf({})).toBe("startDesc");
       expect(sortOf({ lens: "upcoming" })).toBe("startAsc");
       expect(sortOf({ lens: "live" })).toBe("endAsc");
-      expect(sortOf({ lens: "closed" })).toBe("endDesc");
-      expect(sortOf({ lens: "settled" })).toBe("endDesc");
-      expect(sortOf({ lens: "setup" })).toBe("createdDesc");
+      expect(sortOf({ lens: "ended" })).toBe("endDesc");
+      expect(sortOf({ lens: "cancelled" })).toBe("startDesc");
+      expect(sortOf({ lens: "drafts" })).toBe("createdDesc");
     });
 
     it("follows the sort in the URL over the tab's own", () => {
@@ -45,10 +61,5 @@ describe("buildSalesListPageModel", () => {
       expect(buildSalesListPageModel({ lens: "live" }).exportFilters.sort).toBe("endAsc");
       expect(buildSalesListPageModel({ sort: "startAsc" }).exportFilters.sort).toBe("startAsc");
     });
-  });
-
-  it("provides setup lens empty copy", () => {
-    const model = buildSalesListPageModel({ lens: "setup" });
-    expect(model.salesEmptyDescription).toContain("fully set up");
   });
 });

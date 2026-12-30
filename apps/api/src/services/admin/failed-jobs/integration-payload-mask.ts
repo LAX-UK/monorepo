@@ -1,11 +1,11 @@
 import { type MaskedPayload, maskEmail, maskName, maskPhone, scrubText } from "@auction/queues";
+import { formatMoneyAmount, formatMoneyPence } from "@auction/types";
 
 /** How one allowed field is shown. Personal fields are partly hidden; the rest are kept. */
 type FieldFormat = "text" | "id" | "time" | "email" | "name" | "phone" | "pence" | "pounds";
 
 type AllowedField = { path: string; label: string; format: FieldFormat };
 
-const POUNDS = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
 const VALUE_MAX = 200;
 
 const field = (path: string, label: string, format: FieldFormat = "text"): AllowedField => ({
@@ -134,7 +134,7 @@ const short = (text: string): string => {
 
 function poundsFromDecimal(text: string): string {
   const amount = Number(text);
-  return Number.isFinite(amount) ? POUNDS.format(amount) : short(text);
+  return Number.isFinite(amount) ? formatMoneyAmount(amount) : short(text);
 }
 
 type Rendered = { value: string; masked: boolean };
@@ -148,7 +148,7 @@ const RENDERERS: Readonly<Record<FieldFormat, (value: string | number) => Render
   name: (value) => ({ value: maskName(String(value)), masked: true }),
   phone: (value) => ({ value: maskPhone(String(value)), masked: true }),
   pence: (value) =>
-    typeof value === "number" ? { value: POUNDS.format(value / 100), masked: false } : null,
+    typeof value === "number" ? { value: formatMoneyPence(value), masked: false } : null,
   pounds: (value) => ({ value: poundsFromDecimal(String(value)), masked: false }),
 };
 

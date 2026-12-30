@@ -44,5 +44,9 @@ describe("staffRolesLabel", () => {
   it("names every role, or says there is none", () => {
     expect(staffRolesLabel(["fulfilment", "cataloguer"])).toBe("Cataloguer and Fulfilment");
     expect(staffRolesLabel([])).toBe("No staff role");
+    expect(staffRolesLabel([], "Staff")).toBe("Staff");
+    expect(staffRolesLabel(["finance", "sales_manager", "client_services"])).toBe(
+      "Sales manager, Client services and Finance",
+    );
   });
 });

@@ -552,7 +552,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       });
       expect(prefill.description).not.toContain("T123456");
       await writeToZoho(watch);
-      expect(zohoField(watchId, "LAX_Listing")).toBe("Draft lot in LAX Bid");
+      expect(zohoField(watchId, "LAX_Listing")).toBe("Draft lot in lax bid");
       expect(zohoField(watchId, "Status")).toBe("Available");
       // Review finding 17: the estimate is sent once the lot is published, not while it is a draft.
       expect(zohoField(watchId, "LAX_Estimate")).toBeNull();
@@ -568,12 +568,12 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       );
       await writeToZoho(entries.watch);
       expect(zohoField(watchId, "Status")).toBe("In Auction");
-      expect(zohoField(watchId, "LAX_Listing")).toBe("In a LAX Bid sale — upcoming");
+      expect(zohoField(watchId, "LAX_Listing")).toBe("In a lax bid sale — upcoming");
       expect(zohoField(watchId, "LAX_Estimate")).toBe("£6,000 – £8,000 (sale 14 Dec)");
       expect(zohoField(watchId, "LAX_Consignor")).toBe(`Jane Consignor (LAX client ${partyId})`);
     });
 
-    it("a sold lot shows Sold in LAX Bid, and the estimate is cleared", async () => {
+    it("a sold lot shows Sold in lax bid, and the estimate is cleared", async () => {
       await ownerDb.update(lot).set({ status: "ended" }).where(eq(lot.id, lotIds.watch));
       later(1);
       const sold = await offers.markSold(
@@ -584,7 +584,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       expect(sold.status).toBe("moved");
       await writeToZoho(entries.watch);
       expect(zohoField(watchId, "Status")).toBe("Sold");
-      expect(zohoField(watchId, "LAX_Listing")).toBe("Sold in LAX Bid");
+      expect(zohoField(watchId, "LAX_Listing")).toBe("Sold in lax bid");
       expect(zohoField(watchId, "LAX_Estimate")).toBeNull();
       expect(zohoField(watchId, "LAX_Consignor")).toBe(`Jane Consignor (LAX client ${partyId})`);
       // Item_Type is fixed once a lot exists: a change is held, never applied.

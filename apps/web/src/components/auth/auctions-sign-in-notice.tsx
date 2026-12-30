@@ -6,6 +6,7 @@ import {
   BACK_TO_AUCTIONS_LABEL,
 } from "@/lib/auth/auctions-sign-in-notices";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import Link from "next/link";
 
 type NoticeAction = { href: string; label: string };
@@ -33,7 +34,7 @@ export function AuctionsSignInNotice({
   const back = { href: backToAuctionsHref, label: BACK_TO_AUCTIONS_LABEL };
   const primary = action ?? back;
   return (
-    <main id="main-content">
+    <main id={MAIN_ID} tabIndex={-1}>
       <AuthLayout chrome="task" framed={false} title={title} description={description}>
         <div className="flex flex-col gap-3">
           <ButtonLink Link={Link} href={primary.href} {...TASK_PRIMARY_BUTTON}>

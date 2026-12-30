@@ -18,7 +18,7 @@ export {
   defineStatusMap,
   humanizeStatus,
   statusBadgeVariants,
-} from "../components/ui/status-badge.js";
+} from "./status-badge.js";
 export { DOT_PILL_STATUSES, dotPillStatus, presentDotPill } from "./status-presets.js";
 export { checkFiles, fileMatchesAccept, formatFileLimit } from "./file-dropzone-limits.js";
 export type { FileRejection } from "./file-dropzone-limits.js";

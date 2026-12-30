@@ -72,7 +72,10 @@ describe("POST /api/revalidate", () => {
     );
     expect(response.status).toBe(204);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(cache.revalidateTag.mock.calls).toEqual([["shop:categories"], ["shop:artists"]]);
+    expect(cache.revalidateTag.mock.calls).toEqual([
+      ["shop:categories", { expire: 0 }],
+      ["shop:artists", { expire: 0 }],
+    ]);
   });
 
   it("answers 429 once a caller exceeds the limit", async () => {

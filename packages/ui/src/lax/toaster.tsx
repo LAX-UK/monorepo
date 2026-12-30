@@ -1,10 +1,10 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { Toaster as BaseToaster } from "../components/ui/sonner.js";
 import { cn } from "../lib/utils.js";
 import type { LaxDensity } from "./density.js";
 import { TOAST_DURATION_MS } from "./toast-durations.js";
+import { Toaster as BaseToaster } from "./toaster-primitive.js";
 
 const TEXT_STEP: Record<LaxDensity, string> = { staff: "text-lax-13", client: "text-lax-14" };
 

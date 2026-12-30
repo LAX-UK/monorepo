@@ -3,7 +3,7 @@ import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 
 // Positioning is not under test; the stand-in renders the content open with its classes.
-vi.mock("@auction/ui/components/tooltip", () => ({
+vi.mock("@auction/ui/lax/tooltip-primitives", () => ({
   TooltipProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   TooltipTrigger: ({ children }: { children: React.ReactNode }) => <>{children}</>,

@@ -48,6 +48,11 @@ Import the chart kit from `@auction/staff-ui/charts`. The package root also expo
 (the shared metric cells' comparison), which hides the chart kit's of the same name; the
 `/charts` path carries the chart kit's alone.
 
+A chart an app draws with its own library reads staff tokens and no fixed colours, so it follows
+light and dark: `var(--color-staff-accent)` for the main series (Bid navy, with its lighter dark
+value), `--color-staff-info-dot`, `--color-staff-subtle` and `--color-staff-danger` for the
+others, and `--color-staff-line` for grid and tooltip edges.
+
 ## Finance screens
 
 `src/finance` holds finance screens that more than one admin shows. Import them from
@@ -122,6 +127,11 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
   `loadListRecordPager`, given the list's ordered ids), `OverflowMenu` (disabled reasons and
   shortcuts per action; steps aside while table rows are selected), `CommandPalette`,
   `AccountMenu`, `useStaffShortcut`, `ShortcutsDialog`.
+  The shell's `banner` slot is the one place for a whole-tool bar (impersonation, maintenance):
+  pass a `Notice` there (`tone="danger"`, `quiet` when it carries a countdown), full width and
+  square, and it sits in the page flow above the top bar, so the page needs no padding for it.
+  `formatStaffRoles(labels, platformRole)` builds the account menu's role label and reads as the
+  platform role for someone with no staff role.
 - **Data**: `DataTable` (typed columns; a default sort that only toggles; selection from the
   whole checkbox cell, Shift+click ranges and "Select all N matching"; bulk-action bar; keyboard
   rows; sticky header and a sticky first column, on by default in `ListPage`, that keeps the

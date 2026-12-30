@@ -1,11 +1,13 @@
 import { AccountOnboardingForm } from "@/components/auth/account-onboarding-form";
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { BidClientLockup } from "@/components/layout/bid-client-lockup";
 import { isSafeNextPath } from "@/lib/auth/post-auth-destination";
 import { resolveServerPostAuthDestination } from "@/lib/auth/post-auth-destination.server";
 import { readOnboardingInviteTokenFromStore } from "@/lib/bff/onboarding-invite-cookie.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { resolvePhoneDefaultCountry } from "@/lib/phone/resolve-phone-default-country";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -52,9 +54,10 @@ export default async function AccountOnboardingPage({
   const phoneDefaultCountry = await resolvePhoneDefaultCountry(null);
 
   return (
-    <main id="main-content">
+    <main id={MAIN_ID} tabIndex={-1}>
       <AuthLayout
         chrome="task"
+        lockup={<BidClientLockup />}
         title="Finish setting up your account"
         description="We need a few details before you can bid or sell on lax."
       >

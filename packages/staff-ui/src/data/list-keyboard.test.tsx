@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { DataColumn } from "./types.js";
 
-vi.mock("@auction/ui/components/tooltip", () =>
+vi.mock("@auction/ui/lax/tooltip-primitives", () =>
   import("../test/radix-stubs.js").then((m) => m.tooltip),
 );
 vi.mock("@auction/ui/components/sheet", () =>

@@ -129,6 +129,7 @@ export const BANK_REFUND_COPY = {
   withdrawReasonHelp: "Kept in the audit trail with your name.",
   withdrawSuccess: "Request withdrawn. Its credit note can be asked for again.",
   failureTitle: "Nothing was changed",
+  rateLimited: "Too many attempts. Wait a minute, then approve again.",
   recordTitle: "Record the bank refund",
   recordDescription:
     "Record this once the money has left the bank. It is then recorded in Books against the credit note.",
@@ -232,4 +233,20 @@ export function bankRefundTimeline(refund: DirectBankRefundDetailDto): TimelineE
           ? ("success" as const)
           : ("neutral" as const),
   }));
+}
+
+/**
+ * Whether the API's answer to an approve is final: a refusal the record gave (not the same person,
+ * someone else approved, no longer waiting) cannot change by asking again. A 429 (rate limited) and
+ * a 408 pass with the wait, and a network or server failure has no status: those leave Approve on.
+ */
+export function isFinalRefusal(status: number | undefined): boolean {
+  return (
+    typeof status === "number" && status >= 400 && status < 500 && status !== 408 && status !== 429
+  );
+}
+
+/** The sentence an approve failure shows: the API's own, except a 429, which names the wait. */
+export function approveFailureMessage(result: { error: string; status?: number }): string {
+  return result.status === 429 ? BANK_REFUND_COPY.rateLimited : result.error;
 }

@@ -17,7 +17,6 @@ import { buildCatalogueSort } from "@/lib/catalogue/catalogue-sort";
 import { SHOP_ARTWORKS_VIEW_ROUTE_KEY } from "@/lib/catalogue/catalogue-view";
 import { resolveShopCatalogueView } from "@/lib/catalogue/catalogue-view.server";
 import { loadShopArtBaseUrl } from "@/lib/ecosystem/product-directory.server";
-import { shopPageTitle } from "@/lib/shop-page-title";
 import type { Metadata } from "next";
 
 const CATALOGUE_TITLE = "Editions";
@@ -33,7 +32,7 @@ export async function generateMetadata({
 }: ArtworksIndexPageProps): Promise<Metadata> {
   const state = parseArtworkCatalogueParams(await searchParams);
   return {
-    title: shopPageTitle(CATALOGUE_TITLE),
+    title: CATALOGUE_TITLE,
     description: state.q
       ? `Search results for “${state.q}” in the lax shop catalogue.`
       : CATALOGUE_DESCRIPTION,

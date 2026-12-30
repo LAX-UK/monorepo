@@ -13,6 +13,8 @@ const args = ["dev", "--port", "3020"];
 if (!localStack) {
   args.push("--turbopack");
 } else {
+  // Next 16 defaults to Turbopack; the local stack keeps webpack.
+  args.push("--webpack");
   console.info("[shop] Local stack dev (webpack; SHOP_LOCAL_STACK=1, no --turbopack)");
 }
 

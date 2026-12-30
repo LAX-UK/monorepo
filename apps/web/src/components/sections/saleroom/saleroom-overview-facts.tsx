@@ -1,7 +1,4 @@
-import {
-  BUYER_PREMIUM_CONDITIONS_HREF,
-  CONDITIONS_OF_BUSINESS_LABEL,
-} from "@/lib/lot/buyer-premium-copy";
+import { BUYER_PREMIUM_CONDITIONS_HREF, TERMS_LINK_LABEL } from "@/lib/lot/buyer-premium-copy";
 import { LabelCaps } from "@auction/ui/components/typography";
 import Link from "next/link";
 import type { SaleOverviewVM } from "./view-models";
@@ -83,7 +80,7 @@ export function SaleroomOverviewFacts({ overview }: Props) {
           href={BUYER_PREMIUM_CONDITIONS_HREF}
           className="text-on-surface underline-offset-4 hover:underline"
         >
-          {CONDITIONS_OF_BUSINESS_LABEL}
+          {TERMS_LINK_LABEL}
         </Link>
       </p>
     </div>

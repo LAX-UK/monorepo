@@ -1,7 +1,6 @@
 "use client";
 
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@auction/ui/components/sheet";
-import { TooltipProvider } from "@auction/ui/components/tooltip";
 import {
   Kbd,
   LaxDensityProvider,
@@ -9,6 +8,8 @@ import {
   laxDensityAttributes,
   useReturnFocus,
 } from "@auction/ui/lax";
+import { MAIN_ID, SkipLink } from "@auction/ui/lax/skip-link";
+import { TooltipProvider } from "@auction/ui/lax/tooltip-primitives";
 import { Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import * as React from "react";
 import { confirmDiscardChanges } from "../forms/unsaved-changes.js";
@@ -163,12 +164,7 @@ export function StaffShell({
               // Sticky table headers sit under the top bar and any connectivity banner below it.
               className="min-h-dvh bg-staff-canvas font-staff text-staff-fg [--staff-sticky-top:calc(var(--spacing-staff-top-bar)+var(--connectivity-banner-height,0px))]"
             >
-              <a
-                href="#main-content"
-                className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-staff-sm focus:bg-staff-ink focus:px-3 focus:py-2 focus:text-staff-sm focus:text-staff-on-ink"
-              >
-                Skip to main content
-              </a>
+              <SkipLink />
               {banner}
               <div className="flex">
                 {/* The width switches at once and is never animated (a width transition lays the
@@ -267,7 +263,7 @@ export function StaffShell({
                     </div>
                   </header>
                   <main
-                    id="main-content"
+                    id={MAIN_ID}
                     ref={mainRef}
                     tabIndex={-1}
                     className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-5 pb-16 outline-none md:px-8 md:pt-6"

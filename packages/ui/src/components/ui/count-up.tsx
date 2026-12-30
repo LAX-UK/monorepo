@@ -8,7 +8,7 @@ export type CountUpProps = {
   value: number;
   /** Optional formatter (e.g., currency). Defaults to integer locale string. */
   format?: (n: number) => string;
-  /** Animation duration ms. Defaults to motion-duration-md (320). */
+  /** Animation duration ms. Defaults to --lax-motion-settle (320). */
   durationMs?: number;
   className?: string;
   /** Visually-hidden full announcement (e.g., for non-numeric context). */

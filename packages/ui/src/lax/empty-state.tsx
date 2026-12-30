@@ -1,6 +1,6 @@
 import type * as React from "react";
-import { LaxIllustration, type LaxIllustrationName } from "../components/ui/lax-illustration.js";
 import { cn } from "../lib/utils.js";
+import { LaxIllustration, type LaxIllustrationName } from "./illustration.js";
 
 export type EmptyStateProps = {
   /**

@@ -2,7 +2,7 @@
 
 import { Kbd, ShortcutKeys } from "@auction/ui/lax/kbd";
 import { StatusBadge, type StatusBadgeTone } from "@auction/ui/lax/status-badge";
-import { Count } from "@auction/ui/lax/tabs";
+import { Count } from "@auction/ui/lax/tab-nav";
 import { SheetSection, StateRow } from "./sheet-frame";
 
 /** The badge set by kind of state, as the client and staff tools both show them. */

@@ -1,5 +1,4 @@
 import type { AccountLinksVm, PayoutLaunchLinkVm, StaffPlatformLinkVm } from "./account-links";
-import type { AccountOverviewVm } from "./account-overview.vm";
 import { type AccountSecurityFacts, LOW_BACKUP_CODES_THRESHOLD } from "./account-security-facts";
 
 export type SettingsRowVm = { title: string; subtitle?: string; href: string };
@@ -90,17 +89,4 @@ export function buildLaunchGroups(input: {
     },
   ];
   return groups.filter((group) => group.rows.length > 0);
-}
-
-/** Avatar initials: first and last name initials, else the email's first letter, else none. */
-export function accountInitials(
-  overview: Pick<AccountOverviewVm, "name" | "email">,
-): string | null {
-  const words = overview.name?.split(/\s+/).filter(Boolean) ?? [];
-  const first = words[0]?.[0];
-  if (first) {
-    const last = words.length > 1 ? words[words.length - 1]?.[0] : "";
-    return `${first}${last ?? ""}`.toUpperCase();
-  }
-  return overview.email?.[0]?.toUpperCase() ?? null;
 }

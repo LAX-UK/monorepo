@@ -210,6 +210,7 @@ describe("BidBottomTabBar one bar at a time", () => {
             account={account}
             pathname={path}
             counts={{ needsYou: {}, unread: 0 }}
+            familyLinks={[]}
           />
         </>,
       );

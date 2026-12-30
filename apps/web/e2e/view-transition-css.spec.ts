@@ -19,31 +19,12 @@ const repoRoot = path.resolve(import.meta.dirname, "../../..");
 const read = (file: string) => readFileSync(path.join(repoRoot, file), "utf8");
 
 /** Every product that imports `marketing-header.css` and switches theme with the shared wipe. */
-const APP_STYLES = {
-  "lax bid": "apps/web/src/app/globals.css",
-  "lax shop": "apps/shop/src/app/base.css",
-  "lax art": "apps/art/src/app/base.css",
-} as const;
-type App = keyof typeof APP_STYLES;
+const APPS = ["lax bid", "lax shop", "lax art"] as const;
 
-/** The two app-level motion aliases the theme wipe reads, copied from the app's own stylesheet. */
-function appMotionAliases(app: App): string {
-  const styles = read(APP_STYLES[app]);
-  const lines = ["--motion-duration-xl", "--motion-ease-emphasize"].map((name) => {
-    const match = styles.match(new RegExp(`${name}:\\s*([^;]+);`));
-    if (!match) throw new Error(`${name} is not defined in ${APP_STYLES[app]}`);
-    return `${name}: ${match[1]};`;
-  });
-  return `:root { ${lines.join(" ")} }`;
-}
-
-const cssFor = (app: App) =>
-  [
-    read("packages/branding/public/lax-system.css"),
-    appMotionAliases(app),
-    read("packages/marketing-ui/src/marketing-header.css"),
-  ].join("\n");
-const css = cssFor("lax bid");
+const css = [
+  read("packages/branding/public/lax-system.css"),
+  read("packages/marketing-ui/src/marketing-header.css"),
+].join("\n");
 
 /** The shared theme switch every product's toggle calls, as plain browser JS. */
 function themeHelperScript(): string {
@@ -111,9 +92,9 @@ type ToggleOutcome = Outcome & {
 };
 
 /** Presses a toggle wired to the shared helper, as the Bid, Shop and lax art toggles are. */
-async function pressThemeToggle(page: Page, app: App): Promise<ToggleOutcome> {
+async function pressThemeToggle(page: Page): Promise<ToggleOutcome> {
   await page.setContent(
-    `<!doctype html><html><head><style>${cssFor(app)}</style></head><body>
+    `<!doctype html><html><head><style>${css}</style></head><body>
       <button id="toggle" style="position:fixed;left:20px;top:10px;width:40px;height:40px">Theme</button>
       <main>Page</main></body></html>`,
   );
@@ -227,12 +208,12 @@ test.describe("view transition CSS in the browser @optin", () => {
     expect(root("::view-transition-new(root)")).toBe(200);
   });
 
-  for (const app of Object.keys(APP_STYLES) as App[]) {
+  for (const app of APPS) {
     test(`the ${app} theme toggle plays the circle wipe from the button`, async ({ page }) => {
-      const outcome = await pressThemeToggle(page, app);
+      const outcome = await pressThemeToggle(page);
       const wipe = outcome.animations.find((a) => a.name === "theme-reveal");
       expect(wipe?.pseudo).toBe("::view-transition-new(root)");
-      // `--motion-duration-xl`, the app's alias.
+      // `--lax-motion-reveal-slow`.
       expect(wipe?.duration).toBe(900);
       expect(outcome.elapsedMs).toBeGreaterThan(500);
       // Grown from the button's centre (20 + 40 / 2, 10 + 40 / 2), not the `100% 0` fallback.
@@ -243,7 +224,7 @@ test.describe("view transition CSS in the browser @optin", () => {
 
     test(`the ${app} theme toggle switches at once under reduced motion`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.setContent(`<!doctype html><html><head><style>${cssFor(app)}</style></head>
+      await page.setContent(`<!doctype html><html><head><style>${css}</style></head>
         <body><button id="toggle">Theme</button></body></html>`);
       await page.addScriptTag({ content: themeHelperScript() });
       const result = await page.evaluate(() => {

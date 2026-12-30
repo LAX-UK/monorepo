@@ -1,3 +1,4 @@
+import { formatMoneyPence } from "@auction/types";
 import { parseMoneyToMinorUnits } from "./money-compare.js";
 
 /**
@@ -9,10 +10,8 @@ import { parseMoneyToMinorUnits } from "./money-compare.js";
  *   second person (at or above the threshold);
  * - `positiveLineMinor(lines, family)`: what the lines of one family add above zero.
  */
-const money = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
-
 export function poundsLabel(minor: number): string {
-  return money.format(minor / 100);
+  return formatMoneyPence(minor);
 }
 
 export function minorOfAmount(amount: string): number {

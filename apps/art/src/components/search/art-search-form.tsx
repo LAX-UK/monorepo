@@ -1,9 +1,10 @@
 import { SEARCH_QUERY_MAX_LENGTH } from "@/lib/search/search-params";
 import { MarketingCloseIcon, MarketingSearchIcon } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { Input } from "@auction/ui/components/input";
 import { Button } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { Field } from "@auction/ui/lax/field";
+import { TextInput } from "@auction/ui/lax/input";
 import Link from "next/link";
 
 type ArtSearchFormProps = {
@@ -18,40 +19,43 @@ type ArtSearchFormProps = {
 export function ArtSearchForm({ defaultValue, className }: ArtSearchFormProps) {
   return (
     <form action="/search" method="get" className={cn("flex w-full items-center gap-3", className)}>
-      <div className="relative min-w-0 flex-1">
-        <label htmlFor="art-search-query" className="sr-only">
-          Search artists, artworks, exhibitions and stories
-        </label>
-        <MarketingSearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-        <Input
-          id="art-search-query"
+      <Field
+        label="Search artists, artworks, exhibitions and stories"
+        labelHidden
+        optional
+        quiet
+        id="art-search-query"
+        className="min-w-0 flex-1"
+      >
+        <TextInput
           name="q"
           type="search"
+          size="lg"
           enterKeyHint="search"
           defaultValue={defaultValue}
           maxLength={SEARCH_QUERY_MAX_LENGTH}
           placeholder="Search artist or artwork"
           autoComplete="off"
-          className={cn(
-            "min-h-14 w-full rounded-full border-transparent bg-surface-container pl-12 font-body text-base",
-            defaultValue ? "pr-14" : "pr-5",
-            "[&::-webkit-search-cancel-button]:hidden",
-          )}
+          leading={<MarketingSearchIcon className="text-on-surface-variant" />}
+          trailing={
+            defaultValue ? (
+              <ButtonLink
+                Link={Link}
+                variant="ghost"
+                size="icon-sm"
+                className="-mr-2 rounded-full text-on-surface-variant"
+                href="/search"
+                aria-label="Clear search"
+              >
+                <MarketingCloseIcon />
+              </ButtonLink>
+            ) : undefined
+          }
+          boxClassName="min-h-14 rounded-full border-transparent bg-surface-container px-4"
+          className="font-body text-base"
           data-testid="art-search-input"
         />
-        {defaultValue ? (
-          <ButtonLink
-            Link={Link}
-            variant="ghost"
-            size="icon-lg"
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full text-on-surface-variant"
-            href="/search"
-            aria-label="Clear search"
-          >
-            <MarketingCloseIcon />
-          </ButtonLink>
-        ) : null}
-      </div>
+      </Field>
       <Button variant="primary" size="lg" className="hidden lg:inline-flex" type="submit">
         Search
       </Button>

@@ -7,7 +7,7 @@ import { OverflowMenu } from "../shell/overflow-menu.js";
 import { StaffButton } from "./button.js";
 
 // Positioning is not under test; the stand-in shows the reason on focus like the real tooltip.
-vi.mock("@auction/ui/components/tooltip", async () => {
+vi.mock("@auction/ui/lax/tooltip-primitives", async () => {
   const ReactModule = await import("react");
   const Open = ReactModule.createContext<[boolean, (open: boolean) => void]>([false, () => {}]);
   return {

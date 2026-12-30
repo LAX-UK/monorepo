@@ -5,8 +5,7 @@ import {
 } from "@/components/marketing/marketing-breadcrumb";
 import { SellCtaLink } from "@/components/marketing/sell-cta-link";
 import { SellHeroSignal } from "@/components/marketing/sell/sell-hero-signal";
-import { SELL_A_WORK_LABEL } from "@/lib/marketing/sell-flow-copy";
-import { sellContactHref, sellIntakeHref } from "@/lib/marketing/sell-intake";
+import { SELL_START_LABEL, sellContactHref, sellIntakeHref } from "@/lib/marketing/sell-intake";
 import { SELL_TALK_LABEL } from "@/lib/marketing/sell-landing";
 import type { CoverTitleView } from "@/lib/sell-pages/sell-cover";
 import { MarketingPageTitle } from "@auction/marketing-ui/marketing-page-title";
@@ -25,7 +24,7 @@ type Props = {
   categorySlug?: string | undefined;
   /** Kind of enquiry "Talk to a specialist" opens. */
   contactType?: Parameters<typeof sellContactHref>[0] | undefined;
-  /** Analytics source of the "Sell a work" link. */
+  /** Analytics source of the "Start a submission" link. */
   source: string;
   /** Facts under the lead, such as the next consignment deadline. */
   meta?: readonly string[] | undefined;
@@ -37,7 +36,7 @@ const BREADCRUMB_ON_COVER =
 
 /**
  * The promise of every selling page: the shared page title on the page's cover, the trail, and
- * the one main action ("Sell a work") beside a quieter "Talk to a specialist". A page with no
+ * the one main action ("Start a submission") beside a quieter "Talk to a specialist". A page with no
  * cover, or a cover that cannot load, shows the plain title with the same words and actions.
  */
 export function SellCoverTitle({
@@ -66,7 +65,7 @@ export function SellCoverTitle({
         size="lg"
         className={cn(TITLE_ACTION_CLASS.primary, "max-md:w-full")}
       >
-        {SELL_A_WORK_LABEL}
+        {SELL_START_LABEL}
       </ButtonLink>
       <ButtonLink
         href={sellContactHref(contactType)}

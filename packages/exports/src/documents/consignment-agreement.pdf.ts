@@ -2,6 +2,7 @@ import { finished } from "node:stream/promises";
 import { legalEntityFor, productCopyrightLine } from "@auction/branding";
 import { LONDON_TIME_ZONE, formatLongMoment } from "@auction/datetime";
 import { sellerCommissionTerm } from "@auction/domain";
+import { formatMoneyAmount } from "@auction/types";
 import PDFDocument from "pdfkit";
 
 /** What a consignment agreement document says, already worded for the seller. */
@@ -30,7 +31,7 @@ function money(amount: string | null, currency: string): string {
   if (amount === null) return "To be confirmed";
   const n = Number.parseFloat(amount);
   if (Number.isNaN(n)) return `${amount} ${currency}`;
-  return new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(n);
+  return formatMoneyAmount(n, { currency });
 }
 
 /** The agreement's terms, label and value, in the order the PDF lists them. */

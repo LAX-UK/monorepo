@@ -12,12 +12,12 @@ import { revalidateTag } from "next/cache";
 
 /** Invalidate anonymous catalogue Data Cache tags after publish/admin mutations. */
 export function revalidateCatalogueCache(): void {
-  revalidateTag(CATALOGUE_LOTS_TAG);
-  revalidateTag(CATALOGUE_SALES_TAG);
-  revalidateTag(CATALOGUE_HOME_TAG);
-  revalidateTag(CATALOGUE_ARTISTS_TAG);
-  revalidateTag(CATALOGUE_MEGA_MENU_TAG);
-  revalidateTag(CATALOGUE_PRESS_TAG);
+  revalidateTag(CATALOGUE_LOTS_TAG, { expire: 0 });
+  revalidateTag(CATALOGUE_SALES_TAG, { expire: 0 });
+  revalidateTag(CATALOGUE_HOME_TAG, { expire: 0 });
+  revalidateTag(CATALOGUE_ARTISTS_TAG, { expire: 0 });
+  revalidateTag(CATALOGUE_MEGA_MENU_TAG, { expire: 0 });
+  revalidateTag(CATALOGUE_PRESS_TAG, { expire: 0 });
 }
 
 /**
@@ -25,6 +25,6 @@ export function revalidateCatalogueCache(): void {
  * featured choice and pictures), so a staff save shows on the next page load.
  */
 export function revalidateArtistCatalogueCache(): void {
-  revalidateTag(CATALOGUE_ARTISTS_TAG);
-  revalidateTag(CATALOGUE_MEGA_MENU_TAG);
+  revalidateTag(CATALOGUE_ARTISTS_TAG, { expire: 0 });
+  revalidateTag(CATALOGUE_MEGA_MENU_TAG, { expire: 0 });
 }

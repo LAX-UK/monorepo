@@ -66,6 +66,8 @@ export function buildAuthorizationUrl(input: {
   prompt?: OidcAuthorizePrompt;
   maxAge?: number;
   hostedContext?: HostedContext;
+  /** The visitor's chosen theme, so hosted sign-in opens in it. Only light or dark is sent. */
+  theme?: string | null;
 }): URL {
   const config = bffConfig();
   const href = buildAuthorizeUrl({
@@ -79,6 +81,7 @@ export function buildAuthorizationUrl(input: {
     ...(input.prompt ? { prompt: input.prompt } : {}),
     ...(input.maxAge != null ? { maxAge: input.maxAge } : {}),
     ...(input.hostedContext ? { hostedContext: input.hostedContext } : {}),
+    theme: input.theme ?? null,
   });
   return new URL(href);
 }

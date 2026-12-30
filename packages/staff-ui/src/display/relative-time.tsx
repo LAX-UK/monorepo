@@ -5,7 +5,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@auction/ui/components/tooltip";
+} from "@auction/ui/lax/tooltip-primitives";
 import * as React from "react";
 import { cn } from "../lib/cn.js";
 import { formatStaffDateTime, formatStaffRelative } from "../lib/format.js";

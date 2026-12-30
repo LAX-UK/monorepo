@@ -12,7 +12,7 @@ import {
 } from "./shortcuts.js";
 
 // Positioning tooltips is not under test, and Radix's tooltip needs a provider and a layout.
-vi.mock("@auction/ui/components/tooltip", () => ({
+vi.mock("@auction/ui/lax/tooltip-primitives", () => ({
   TooltipProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   TooltipTrigger: ({ children }: { children: React.ReactNode }) => <>{children}</>,

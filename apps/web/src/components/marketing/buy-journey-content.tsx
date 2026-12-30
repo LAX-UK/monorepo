@@ -1,4 +1,5 @@
 import type { MarketingProcessStep } from "@/components/marketing/marketing-process-steps";
+import { BID_DOCUMENT_NAMES } from "@/lib/legal/bid-document-names";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { Gavel, Truck, UserPlus } from "lucide-react";
 import Link from "next/link";
@@ -13,7 +14,7 @@ export const BUY_JOURNEY_STEPS: readonly MarketingProcessStep[] = [
       <>
         You must be 18 or over and agree to our{" "}
         <Link href="/terms" className={MARKETING_PROSE_LINK}>
-          Conditions of Business
+          {BID_DOCUMENT_NAMES.terms}
         </Link>
         . An identity check may be needed as your bidding grows; complete it when prompted so you
         are ready when a sale opens. Buyer agents are approved for each sale before they bid.

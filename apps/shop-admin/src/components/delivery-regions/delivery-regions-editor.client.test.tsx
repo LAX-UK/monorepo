@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@auction/ui/components/popover", async () =>
   (await import("@/test/radix-stubs")).popoverStub(),
 );
-vi.mock("@auction/ui/components/tooltip", async () =>
+vi.mock("@auction/ui/lax/tooltip-primitives", async () =>
   (await import("@/test/radix-stubs")).tooltipStub(),
 );
 vi.mock("next/navigation", () => ({

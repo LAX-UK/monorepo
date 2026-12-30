@@ -9,6 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { kitFiles, leafModules, moduleOwner, ownerTotals } from "./route-bundle-report-rule.mjs";
+import { readAppManifest } from "./route-js-app-manifest.mjs";
 import { startupSet } from "./route-js-startup-set.mjs";
 
 const arg = (name, fallback) => {
@@ -33,7 +34,7 @@ if (!existsSync(analyzePath)) {
 }
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 const set = startupSet(
-  readJson(path.join(nextDir, "app-build-manifest.json")),
+  readAppManifest(nextDir),
   readJson(path.join(nextDir, "build-manifest.json")),
   route,
 );

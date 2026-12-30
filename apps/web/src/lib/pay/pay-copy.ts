@@ -1,3 +1,4 @@
+import { BID_DOCUMENT_TITLES } from "@/lib/legal/bid-document-names";
 import type { InvoiceLineKind, PayPlanLeftOutReason } from "@auction/types";
 
 /** The names of the lines when several invoices are summed per kind (a single lot shows its own). */
@@ -81,7 +82,7 @@ export const PAY_COPY = {
   opening: "Opening secure payment…",
   underButton: "You finish on a secure payment page. Nothing is charged until you confirm there.",
   conditionsLine: "By paying you complete this purchase under the ",
-  conditionsLink: "Conditions of Business",
+  conditionsLink: BID_DOCUMENT_TITLES.terms,
   conditionsTail: " you accepted when you registered to bid.",
   howYouPay: "How you pay",
   methodCard: "Card",

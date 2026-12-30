@@ -34,7 +34,7 @@ describe("presentWhereItIs", () => {
   it("reads a held artwork with an unpublished listing as a draft on lax.art", () => {
     expect(presentWhereItIs({ entry: held, events: [], laxArt: draft, now: NOW })).toMatchObject({
       key: "draft_lax_art",
-      chip: { label: "Draft on lax.art", marker: "hollow" },
+      chip: { label: "Draft on lax art", marker: "hollow" },
     });
   });
 
@@ -64,7 +64,7 @@ describe("presentWhereItIs", () => {
       laxArt: null,
       now: NOW,
     });
-    expect(place).toMatchObject({ key: "withdrawn", from: "LAX Bid", since: day(2).toISOString() });
+    expect(place).toMatchObject({ key: "withdrawn", from: "lax bid", since: day(2).toISOString() });
   });
 
   it("reads a withdrawn artwork as not offered after 30 days", () => {
@@ -86,7 +86,7 @@ describe("presentWhereItIs", () => {
       laxArt: null,
       now: NOW,
     });
-    expect(place).toMatchObject({ key: "sold", from: "On lax.art", since: day(1).toISOString() });
+    expect(place).toMatchObject({ key: "sold", from: "On lax art", since: day(1).toISOString() });
   });
 
   it("reads a held artwork with a draft lot in LAX Bid as a draft lot, and names the lot", () => {
@@ -95,7 +95,7 @@ describe("presentWhereItIs", () => {
       presentWhereItIs({ entry: held, events: [], laxArt: draft, bidDraft, now: NOW }),
     ).toMatchObject({
       key: "draft_bid_lot",
-      chip: { label: "Draft lot in LAX Bid", marker: "hollow" },
+      chip: { label: "Draft lot in lax bid", marker: "hollow" },
       bidLot: bidDraft,
     });
   });
@@ -106,7 +106,7 @@ describe("presentWhereItIs", () => {
     };
     expect(presentWhereItIs({ entry, events: [], laxArt: null, now: NOW })).toMatchObject({
       key: "bid_sale",
-      chip: { label: "In a LAX Bid sale", marker: "filled" },
+      chip: { label: "In a lax bid sale", marker: "filled" },
       bidLot: { lotId: "lot-9", saleTitle: null },
     });
   });

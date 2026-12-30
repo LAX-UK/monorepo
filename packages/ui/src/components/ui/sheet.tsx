@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * @deprecated Use `Drawer` from `@auction/ui/lax` (packages/ui/src/lax/drawer.tsx), which takes a
+ * side (`left`, `right` or `bottom`), the lax scrim, focus return and the density its shell sets.
+ * This radix side sheet stays only for screens that have not moved over; do not start new ones
+ * on it.
+ */
 import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import * as React from "react";

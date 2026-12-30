@@ -7,6 +7,7 @@ import {
   legalEntityFor,
   legalOperatorSentence,
 } from "@/lib/brand";
+import { BID_DOCUMENT_TITLES } from "@/lib/legal/bid-document-names";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { policyHubPageJsonLd } from "@/lib/seo/jsonld";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
@@ -23,7 +24,7 @@ const CONTROLLER_ADDRESS_LINES = [
 import Link from "next/link";
 
 export const metadata: Metadata = metadataForStatic({
-  title: "Privacy notice",
+  title: BID_DOCUMENT_TITLES.privacy,
   description: `Privacy notice for ${SITE_SEO_NAME} and how personal data is collected, used, and protected.`,
   path: "/privacy",
 });
@@ -237,13 +238,13 @@ export default function PrivacyPage() {
       <script type="application/ld+json" suppressHydrationWarning>
         {policyHubPageJsonLd({
           path: "/privacy",
-          breadcrumbName: "Privacy notice",
-          pageName: "Privacy notice",
+          breadcrumbName: BID_DOCUMENT_TITLES.privacy,
+          pageName: BID_DOCUMENT_TITLES.privacy,
           description: `Privacy notice for ${SITE_SEO_NAME} and how personal data is collected, used, and protected.`,
         })}
       </script>
       <LegalPage
-        title="Privacy notice"
+        title={BID_DOCUMENT_TITLES.privacy}
         toc={[...toc]}
         lastUpdated={formatLegalDocumentDate(
           LEGAL_DOCUMENT_SETS["london-auction-xchange"].privacy.effectiveOn,

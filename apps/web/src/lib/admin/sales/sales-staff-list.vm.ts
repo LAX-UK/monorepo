@@ -5,7 +5,13 @@ import {
   adminSaleSetupHref,
 } from "@/lib/admin/catalog-route-helpers";
 import type { AdminSaleBoardRow } from "@/lib/admin/catalog/sale-table-row";
-import type { SaleLensId } from "@/lib/admin/catalog/sales-lenses";
+import {
+  SALE_LENS_IDS,
+  SALE_SETTLEMENT_FILTERS,
+  SALE_SETTLEMENT_LABELS,
+  type SaleLensId,
+  resolveSaleListView,
+} from "@/lib/admin/catalog/sales-lenses";
 import type { CatalogActiveFilterChip, CatalogSegmentItem } from "@/lib/admin/catalog/types";
 import { panelParamRedirect } from "@/lib/admin/list-record";
 export { lotCountLabel } from "@/lib/admin/sales/sale-state-line";
@@ -86,6 +92,21 @@ export type SalesStaffRowContext = {
   departmentOf?: (categoryId: string) => string | undefined;
 };
 
+/** What a sale with no name is called in the list. */
+export const UNTITLED_SALE = "Untitled sale";
+
+/**
+ * A draft with no title and no lots: a sale somebody started and left. It has nothing to show, so
+ * the list draws it as a plain row: the hatched cover, one line of facts and no notes.
+ */
+export function isJunkDraft(
+  row: Pick<AdminSaleBoardRow, "status" | "title" | "lotCount">,
+): boolean {
+  if (row.status !== "draft" || row.lotCount > 0) return false;
+  const title = row.title.trim();
+  return title === "" || title.toLowerCase() === UNTITLED_SALE.toLowerCase();
+}
+
 export function toSalesStaffRows(
   rows: readonly AdminSaleBoardRow[],
   context: SalesStaffRowContext,
@@ -96,26 +117,28 @@ export function toSalesStaffRows(
     const { facts, state } = staffSaleStateOf(row.staff, row, now);
     const department = row.categoryId ? context.departmentOf?.(row.categoryId) : undefined;
     const atg = saleAtgActionFacts(state, facts, row.atgWhiteLabelUrl, now);
+    const junk = isJunkDraft(row);
+    const line = saleStateLine({
+      state,
+      facts,
+      now,
+      delivery,
+      lotCount: row.lotCount,
+      department,
+      distribution: row.atgDistribution,
+    });
     return {
       ...(row.isTest ? { isTest: true } : {}),
       ...(atg ? { atg } : {}),
       id: row.saleId,
-      title: row.title,
-      coverImageUrl: row.coverImageUrl,
+      title: row.title.trim() === "" ? UNTITLED_SALE : row.title,
+      coverImageUrl: junk ? null : row.coverImageUrl,
       statusCode: row.status,
       status: staffSaleStateStatus(state),
       delivery,
       saleroom: isSaleroomDeliveryMode(row.deliveryMode),
       lotCount: row.lotCount,
-      line: saleStateLine({
-        state,
-        facts,
-        now,
-        delivery,
-        lotCount: row.lotCount,
-        department,
-        distribution: row.atgDistribution,
-      }),
+      line: junk ? { ...line, notes: [] } : line,
       startsAt: row.startTimeIso,
       endsAt: row.endTimeIso,
       addedAt: row.createdAtIso,
@@ -153,6 +176,45 @@ export function salePanelRedirect(current: SalesListSearch): string | null {
   return panelParamRedirect(current, "sale", adminSaleHref);
 }
 
+/**
+ * An old link names its tab or filter in `lens`, `lifecycle` or `status` (Closed, Settled, Needs
+ * setup, a stored status). This is the one place that turns it into the current form, e.g.
+ * `lens=closed` into `lens=ended&settlement=to_settle`; null when the link is already current.
+ */
+export function salesLegacyViewRedirect(current: SalesListSearch): string | null {
+  const firstOf = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+  const lens = firstOf(current.lens).trim().toLowerCase();
+  const legacyLens = lens !== "" && !(SALE_LENS_IDS as readonly string[]).includes(lens);
+  if (!legacyLens && !firstOf(current.lifecycle) && !firstOf(current.status)) return null;
+  const view = resolveSaleListView(current);
+  return salesListHref(current, {
+    lens: view.lens === "all" ? null : view.lens,
+    lifecycle: null,
+    status: null,
+    settlement: view.settlement ?? null,
+    needsSetup: view.needsSetup ? "1" : null,
+  });
+}
+
+/**
+ * A link to a tab. It drops what belongs to the tab the viewer is on (settlement, setup) and the
+ * retired lifecycle and status params; `filters` are the ones the new tab starts with.
+ */
+function tabHref(
+  search: SalesListSearch,
+  lens: SaleLensId,
+  filters: Record<string, string> = {},
+): string {
+  return salesListHref(search, {
+    lens,
+    ...filters,
+    lifecycle: null,
+    status: null,
+    settlement: null,
+    ...(filters.needsSetup ? {} : { needsSetup: null }),
+  });
+}
+
 /** The lifecycle lenses as view tabs, each with its count. */
 export function salesViews(lenses: readonly CatalogSegmentItem[]): StaffDataView[] {
   return lenses.map((lens) => ({
@@ -162,6 +224,11 @@ export function salesViews(lenses: readonly CatalogSegmentItem[]): StaffDataView
     ...(lens.badge !== undefined ? { count: lens.badge } : {}),
   }));
 }
+
+export const SALE_SETTLEMENT_FILTER_OPTIONS = SALE_SETTLEMENT_FILTERS.map((value) => ({
+  value,
+  label: SALE_SETTLEMENT_LABELS[value],
+}));
 
 export const SALE_DELIVERY_FILTERS = [
   { value: "online", label: deliveryModeShortLabel("online") },
@@ -205,6 +272,8 @@ function atgAttentionItems(
       lens: null,
       lifecycle: null,
       status: null,
+      settlement: null,
+      needsSetup: null,
     });
   return waitingAtgAttention(read.attention).map(({ kind, count, saleIds }) => ({
     id: `atg-${kind}`,
@@ -262,7 +331,7 @@ function setupAttentionItem(
     href:
       canSetUp && summary.draftNeedsSetupCount === 1 && saleId
         ? adminSaleSetupHref(saleId)
-        : salesListHref(search, { lens: "setup", lifecycle: null, status: "draft" }),
+        : tabHref(search, "drafts", { needsSetup: "1" }),
     actionLabel: "Finish setup",
     tone: "warning",
   };
@@ -334,7 +403,7 @@ export function salesMetrics(
       {
         id: "live",
         label: "Live",
-        href: salesListHref(search, { lens: "live", lifecycle: "live", status: null }),
+        href: tabHref(search, "live"),
       },
       summary,
       (read) => ({
@@ -346,7 +415,7 @@ export function salesMetrics(
       {
         id: "upcoming",
         label: "Upcoming",
-        href: salesListHref(search, { lens: "upcoming", lifecycle: "upcoming", status: null }),
+        href: tabHref(search, "upcoming"),
       },
       summary,
       (read) => ({
@@ -358,7 +427,7 @@ export function salesMetrics(
       {
         id: "draft",
         label: "Drafts",
-        href: salesListHref(search, { lens: null, lifecycle: null, status: "draft" }),
+        href: tabHref(search, "drafts"),
       },
       summary,
       (read) => ({
@@ -378,12 +447,11 @@ export function salesMetrics(
 
 /**
  * The filters in force beyond the view tab, as chips, the search included so a no-results list
- * names what it looked for. The sort shows in the column headers and the lifecycle in the tabs,
- * so neither repeats as a chip.
+ * names what it looked for. The sort shows in the column headers, so it does not repeat as a chip.
  */
 export function salesFilterChips(chips: readonly CatalogActiveFilterChip[]) {
   return chips
-    .filter((chip) => !["sort", "lens", "lifecycle"].includes(chip.id))
+    .filter((chip) => chip.id !== "sort")
     .map((chip) => ({ id: chip.id, label: chip.label, clearHref: chip.clearHref }));
 }
 
@@ -411,4 +479,34 @@ export function salesRangeSummary(offset: number, shown: number, total: number |
   const range = `${formatStaffNumber(offset + 1)}–${formatStaffNumber(offset + shown)}`;
   if (total === undefined) return `${range} sales`;
   return `${range} of ${formatStaffNumber(total)} ${total === 1 ? "sale" : "sales"}`;
+}
+
+/** What an empty tab says: its own words, and what to offer next. */
+export type SalesEmptyCopy = {
+  title: string;
+  /** A sentence under the title; the Live tab adds the next start after it. */
+  description?: string;
+  /** When the next sale starts (Live tab only); the screen formats it in the viewer's zone. */
+  nextStartsAt?: string;
+  /** Offer New sale here (for staff who may create one). */
+  offersNewSale: boolean;
+};
+
+const EMPTY_TAB_COPY: Record<SaleLensId, Omit<SalesEmptyCopy, "nextStartsAt">> = {
+  all: {
+    title: "No sales yet",
+    description: "Create a sale to group lots for a session or a season.",
+    offersNewSale: true,
+  },
+  drafts: { title: "No drafts.", offersNewSale: false },
+  upcoming: { title: "Nothing scheduled yet.", offersNewSale: true },
+  live: { title: "No sale is live right now.", offersNewSale: false },
+  ended: { title: "No sale has ended yet.", offersNewSale: false },
+  cancelled: { title: "No cancelled sales.", offersNewSale: false },
+};
+
+/** The empty state of a tab. Live names the next start when there is one. */
+export function salesEmptyCopy(lens: SaleLensId, nextSaleStartsAt?: string | null): SalesEmptyCopy {
+  const copy = EMPTY_TAB_COPY[lens];
+  return lens === "live" && nextSaleStartsAt ? { ...copy, nextStartsAt: nextSaleStartsAt } : copy;
 }

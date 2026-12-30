@@ -1,3 +1,4 @@
+import type { CheckoutReturn } from "@/lib/checkout/checkout-return";
 import type { ShopFetchResult } from "@/lib/shop-fetch-result";
 import type { OrderSummary } from "@auction/shop-contracts";
 
@@ -17,6 +18,11 @@ export type CheckoutConfirmationView =
       retryPayment: boolean;
       /** True when the window has closed but a late paid notice may still arrive: poll slowly. */
       slowPoll: boolean;
+      /**
+       * True when the shopper came back without finishing the bank check and the order is still
+       * open: the page is the payment step with a warning, not "processing" and not a thank-you.
+       */
+      bankCheckUnfinished: boolean;
     };
 
 /** A paid notice can land after the window closes; keep treating the order as processing for this long. */
@@ -40,6 +46,7 @@ export function resolveCheckoutConfirmationView(input: {
   orderId: string | undefined;
   orderResult: ShopFetchResult<OrderSummary>;
   now?: Date;
+  checkoutReturn?: CheckoutReturn;
 }): CheckoutConfirmationView {
   if (!input.orderId) {
     return { kind: "missing_order_id" };
@@ -71,11 +78,25 @@ export function resolveCheckoutConfirmationView(input: {
       processing: false,
       retryPayment: true,
       slowPoll: true,
+      bankCheckUnfinished: false,
     };
   }
 
   switch (order.status) {
     case "pending_payment":
+      if (input.checkoutReturn?.kind === "abandoned_bank_check") {
+        // Not paid and not processing: the order and its hold stay, and the shopper pays again.
+        return {
+          kind: "order",
+          order,
+          heading: "Payment not finished",
+          statusMessage: null,
+          processing: false,
+          retryPayment: false,
+          slowPoll: false,
+          bankCheckUnfinished: true,
+        };
+      }
       processing = true;
       heading = "Payment processing";
       statusMessage =
@@ -121,5 +142,6 @@ export function resolveCheckoutConfirmationView(input: {
     processing,
     retryPayment,
     slowPoll: false,
+    bankCheckUnfinished: false,
   };
 }

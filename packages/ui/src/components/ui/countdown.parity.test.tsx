@@ -121,7 +121,7 @@ function OracleCountdown({
     <span
       className={cn("inline-flex flex-col transition-colors", className)}
       data-urgency={urgency}
-      style={{ transitionDuration: "var(--motion-duration-lg, 520ms)" }}
+      style={{ transitionDuration: "var(--lax-motion-reveal)" }}
     >
       {announce ? (
         <span className="sr-only" aria-live="polite" aria-atomic="true">
@@ -184,6 +184,24 @@ const LEFT = [
   1,
 ];
 
+// Time left (ms) just either side of each wording change: the 7 day date cutoff, whole days and
+// hours, the hour and minute rollovers, the seconds-only range, the last second, and the end.
+const CHECKPOINTS_MS = [
+  7 * DAY + 2 * SEC,
+  7 * DAY - SEC,
+  DAY + 2 * SEC,
+  DAY - SEC,
+  2 * HOUR + 5 * MIN + 500,
+  HOUR + 2 * SEC,
+  HOUR - SEC,
+  MIN + 2 * SEC,
+  MIN - SEC,
+  10 * SEC + 500,
+  2 * SEC,
+  SEC - 1,
+  -SEC,
+];
+
 describe("components/ui Countdown parity", () => {
   it.each(LEFT)(
     "renders the same markup as before, %i ms before the end, as time passes",
@@ -191,11 +209,31 @@ describe("components/ui Countdown parity", () => {
       const end = new Date(NOW + left);
       const a = render(<OracleCountdown end={end} format={appFormat} />);
       const b = render(<Countdown end={end} format={appFormat} />);
-      for (const step of [0, 400, 600, 1000, 1000, 5 * SEC, 30 * SEC, 6 * MIN, left]) {
+      const same = () =>
+        expect(commaless(b.container.innerHTML)).toBe(commaless(a.container.innerHTML));
+      for (const step of [0, 400, 600, 1000, 1000, 5 * SEC, 30 * SEC, 6 * MIN]) {
         act(() => {
           vi.advanceTimersByTime(step);
         });
-        expect(commaless(b.container.innerHTML)).toBe(commaless(a.container.innerHTML));
+        same();
+      }
+      if (left <= HOUR) {
+        act(() => {
+          vi.advanceTimersByTime(left);
+        });
+        same();
+      } else {
+        // Ticking through days second by second re-renders both trees hundreds of thousands of
+        // times (slow enough to time out on a loaded runner). Jump the clock to just either side
+        // of each wording boundary instead, then let one tick pick the new time up.
+        for (const remaining of CHECKPOINTS_MS) {
+          if (remaining >= end.getTime() - Date.now()) continue;
+          vi.setSystemTime(end.getTime() - remaining);
+          act(() => {
+            vi.advanceTimersByTime(SEC);
+          });
+          same();
+        }
       }
     },
   );

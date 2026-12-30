@@ -37,6 +37,24 @@ export const listSalesQuerySchema = z.object({
     .refine((arr) => arr == null || arr.every((x) => z.string().uuid().safeParse(x).success), {
       message: "Invalid category ID in categoryIds",
     }),
+  /** Sales filed under these departments (top-level categories), at any depth. */
+  departmentIds: z
+    .string()
+    .optional()
+    .transform((s) => {
+      if (!s?.trim()) return undefined;
+      return [
+        ...new Set(
+          s
+            .split(",")
+            .map((x) => x.trim())
+            .filter(Boolean),
+        ),
+      ];
+    })
+    .refine((arr) => arr == null || arr.every((x) => z.string().uuid().safeParse(x).success), {
+      message: "Invalid department ID in departmentIds",
+    }),
   sort: z
     .enum(["createdDesc", "createdAsc", "startAsc", "startDesc", "endAsc", "endDesc"])
     .optional()
@@ -66,6 +84,11 @@ export const listSalesQuerySchema = z.object({
     ),
   /** Draft sales missing lots, schedule, or onsite venue (admin setup lens). */
   needsSetup: z.enum(["1"]).optional(),
+  /**
+   * Leave out sales flagged as test. The public never sees them anyway; this is for the public
+   * pages a signed-in staff member also opens (Results), where staff would otherwise see them.
+   */
+  excludeTest: z.enum(["1"]).optional(),
   /** Only the sales pinned to the home page, in pin order (at most 3). Public like the rest of the list. */
   pinned: z.enum(["1"]).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),

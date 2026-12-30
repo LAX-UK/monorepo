@@ -1,6 +1,6 @@
 import { NO_ATTENTION } from "@/lib/navigation/client-attention";
 import { buildHeaderAccountMenu } from "@/lib/navigation/header-account-menu.vm";
-import { DropdownMenu, DropdownMenuContent } from "@auction/ui/components/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent } from "@auction/ui/lax/menu-primitives";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 

@@ -1,6 +1,9 @@
 "use client";
 
 import type * as React from "react";
+import { cn } from "../lib/utils.js";
+import { useLayerAttributes } from "./density.js";
+import { ShortcutKeys } from "./kbd.js";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -11,15 +14,12 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "../components/ui/dropdown-menu.js";
-import { cn } from "../lib/utils.js";
-import { useLayerAttributes } from "./density.js";
-import { ShortcutKeys } from "./kbd.js";
+} from "./menu-primitives.js";
 
 /*
- * Menus on the shared Radix wrappers. A menu is a raised surface (8px radius, shadow md, hairline)
- * holding 6px-radius items, 32px tall for staff and 36px for clients; destructive items are red
- * and sit last, after a separator.
+ * Menus on the kit's Radix wrappers (menu-primitives). A menu is a raised surface (8px radius,
+ * shadow md, hairline) holding 6px-radius items, 32px tall for staff and 36px for clients;
+ * destructive items are red and sit last, after a separator.
  */
 
 /**
@@ -47,19 +47,16 @@ export function MenuContent({
       {...layer}
       align={align}
       sideOffset={6}
-      className={cn(
-        "min-w-48 rounded-lax-menu border-lax-line bg-lax-raised p-1 text-lax-fg shadow-lax-md",
-        className,
-      )}
+      className={cn("min-w-48", className)}
       {...props}
     />
   );
 }
 
 const itemClass = [
-  "min-h-lax-control-sm gap-2 rounded-lax-control px-2 py-1.5 font-lax text-lax-ui text-lax-fg",
+  "min-h-lax-control-sm gap-2",
   "in-data-[lax-density=client]:min-h-lax-control-md in-data-[lax-density=client]:gap-x-3 in-data-[lax-density=client]:px-3",
-  "focus:bg-lax-hover data-[highlighted]:bg-lax-hover",
+  "data-[highlighted]:bg-lax-hover",
   "data-[disabled]:text-lax-disabled-fg data-[disabled]:opacity-100",
   "[&>svg]:size-4 [&>svg]:text-lax-muted",
 ].join(" ");

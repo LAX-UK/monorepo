@@ -25,7 +25,7 @@ vi.mock("@/server/application/admin-register-actions.server", () => ({
   resolveRegisterConflict: vi.fn(),
   reopenGallerySale: vi.fn(),
 }));
-vi.mock("@auction/ui/components/dropdown-menu", async () =>
+vi.mock("@auction/ui/lax/menu-primitives", async () =>
   (await import("@/test/radix-stubs")).dropdownMenuStub(),
 );
 vi.mock("sonner", () => ({

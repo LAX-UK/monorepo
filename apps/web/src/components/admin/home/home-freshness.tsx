@@ -1,9 +1,8 @@
 import { formatStaffTime } from "@auction/staff-ui";
-import type * as React from "react";
 
 /**
- * How fresh a block's figures are (H25). Freshness itself (refreshing on focus, every five
- * minutes) arrives with the refresh work; a block already knows how to say it.
+ * How fresh a block's figures are (H25), set by hand where a state is shown on its own (the kit
+ * sheets). On the page a refreshing block works it out itself (`HomeFreshnessCaption`).
  */
 export type HomeFreshness = {
   /** "14:30": shown as "· updated 14:30" once the figures are more than a minute old. */
@@ -21,38 +20,4 @@ export function staleSince(generatedAt: string, now: Date): string | undefined {
   const generated = Date.parse(generatedAt);
   if (Number.isNaN(generated) || now.getTime() - generated <= STALE_AFTER_MS) return undefined;
   return formatStaffTime(generated);
-}
-
-/** A caption with its freshness after it, as the chart cards write it. */
-export function HomeFreshnessCaption({
-  caption,
-  updated,
-  refreshFailed,
-  retry,
-}: {
-  caption: React.ReactNode;
-  updated?: string | undefined;
-  refreshFailed?: { shown: string } | undefined;
-  retry: React.ReactNode;
-}) {
-  if (refreshFailed) {
-    return (
-      <>
-        {caption}
-        <output>
-          {caption ? " · " : ""}
-          Couldn't refresh · showing {refreshFailed.shown} · {retry}
-        </output>
-      </>
-    );
-  }
-  if (updated) {
-    return (
-      <>
-        {caption}
-        {caption ? " · " : ""}updated {updated}
-      </>
-    );
-  }
-  return <>{caption}</>;
 }

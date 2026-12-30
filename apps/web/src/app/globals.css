@@ -42,7 +42,7 @@
 
   /* Semantic aliases (layer 2) */
   --color-ink: var(--color-brand-obsidian);
-  --color-paper: var(--color-brand-light-cream);
+  --color-paper-cream: var(--color-brand-light-cream);
   /* Warm paper, shared with lax.art and Shop (--brand-paper in @auction/branding). */
   --color-surface-paper: var(--brand-paper);
   --color-link: var(--color-brand-midnight);
@@ -233,24 +233,6 @@
   --font-supporting: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   --font-footer-links: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
 
-  /* Motion tokens (F0) — single source of truth for durations + easings.
-     Existing keyframes consume these so the brand "speed and feel" can be
-     tuned in one place. New animations MUST use these tokens — never inline
-     ms or cubic-bezier literals. */
-  --motion-duration-xs: var(--lax-motion-fade);
-  --motion-duration-sm: var(--lax-motion-enter);
-  /* The horizontal rail's scrubber reads it (marketing-horizontal-rail.tsx); it had only its
-     150ms fallback. */
-  --motion-duration-fast: var(--lax-motion-hover);
-  --motion-duration-md: var(--lax-motion-settle);
-  --motion-duration-lg: var(--lax-motion-reveal);
-  --motion-duration-xl: var(--lax-motion-reveal-slow);
-  --motion-duration-2xl: var(--lax-motion-pulse);
-  --motion-duration-pulse: var(--lax-motion-pulse);
-  --motion-ease-standard: var(--lax-ease-out);
-  --motion-ease-emphasize: var(--lax-ease-emphasize);
-  --motion-ease-decelerate: var(--lax-ease-decelerate);
-  --motion-ease-accelerate: var(--lax-ease-in);
   /* Section spacing rhythm (C2) — used by section root padding helpers. */
   --section-spacing: 5rem;
   --section-spacing-tight: 3rem;
@@ -330,7 +312,6 @@
   --header-height-shell: 82px;
   --sidebar-width-expanded: 15.625rem;
   --bottom-nav-height: 64px;
-  --impersonation-banner-height: 3.5rem;
   --shell-gutter-sm: 1rem;
   --shell-gutter-md: 2rem;
   --shell-gutter-lg: 3.5rem;
@@ -356,13 +337,6 @@
   --overlay-border: var(--color-outline-variant);
   --overlay-fg-opaque: var(--color-foreground);
   --overlay-bg-opaque: var(--color-surface);
-}
-
-/* The impersonation bar stacks its text over its buttons below the sm breakpoint, so it is taller there. */
-@media (width < 40rem) {
-  :root {
-    --impersonation-banner-height: 5.75rem;
-  }
 }
 
 /* From 1024px the 36px LAX top bar joins the 72px row, with the hairline (matches `lg:` in site-header). */

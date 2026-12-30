@@ -3,7 +3,7 @@
 import type { AppShellNavItem } from "@/components/layout/app-shell-nav-item";
 import { type ClientNavSection, navItemMatches } from "@/lib/navigation/client-nav-model";
 import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
-import { Count } from "@auction/ui/lax/tabs";
+import { Count } from "@auction/ui/lax/tab-nav";
 import { cn } from "@auction/ui/lib/utils";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";

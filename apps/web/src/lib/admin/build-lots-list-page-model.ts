@@ -1,6 +1,6 @@
 import { countActiveCatalogFilters } from "@/lib/admin/catalog-list-filter-utils";
 import { adminLotListPath } from "@/lib/admin/catalog-routes";
-import { lotActiveLensId, lotLensItems } from "@/lib/admin/catalog/lots-lenses";
+import { LOT_LENS_STATUS, lotActiveLensId, lotLensItems } from "@/lib/admin/catalog/lots-lenses";
 import type { CatalogSegmentItem } from "@/lib/admin/catalog/types";
 import { buildSortHref } from "@/lib/admin/list-sort";
 import { type LotListSortKey, isLotListSortKey } from "@/lib/admin/lots-list-sort";
@@ -26,7 +26,7 @@ export type LotsListSearchParams = {
 
 export function buildLotsListPageModel(
   sp: LotsListSearchParams,
-  _nav: { withdrawalsPending: number },
+  nav: { withdrawalsPending: number },
 ) {
   const activeLens = lotActiveLensId(sp);
   const attentionLens = activeLens === "attention";
@@ -36,8 +36,9 @@ export function buildLotsListPageModel(
   const query = lotsListController.parseQuery({
     ...sp,
     ...(sort ? { sort } : {}),
-    ...(activeLens === "live" ? { status: "active" } : {}),
-    ...(activeLens === "draft" ? { status: "draft" } : {}),
+    ...(activeLens in LOT_LENS_STATUS
+      ? { status: LOT_LENS_STATUS[activeLens as keyof typeof LOT_LENS_STATUS] }
+      : {}),
     ...(activeLens === "ending" ? { status: "active", sort: "endingAsc" } : {}),
     ...(attentionLens ? { status: "draft", needsPhotos: "1" } : {}),
   });
@@ -59,7 +60,7 @@ export function buildLotsListPageModel(
     effectiveStatus && activeLens === "all" ? effectiveStatus : null,
   ]);
 
-  const lenses: CatalogSegmentItem[] = [...lotLensItems(sp)];
+  const lenses: CatalogSegmentItem[] = [...lotLensItems(sp, nav.withdrawalsPending, activeLens)];
 
   const hasListFilters =
     q.trim() !== "" ||

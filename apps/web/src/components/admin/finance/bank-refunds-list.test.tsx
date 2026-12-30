@@ -14,6 +14,7 @@ import {
   WAITING,
   WITHDRAWN,
 } from "@/lib/admin/finance/bank-refunds.fixtures";
+import { BANK_REFUND_COPY } from "@/lib/admin/finance/bank-refunds.vm";
 import type { ActionResult } from "@/lib/forms/form-result";
 import { StaffProductProvider, StaffTooltipProvider } from "@auction/staff-ui";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -155,6 +156,35 @@ describe("BankRefundsList", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain(sentence);
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("lets Approve be pressed again after a 429, and a refusal still switches it off", async () => {
+    const approve = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false as const, error: "Slow down", status: 429 })
+      .mockResolvedValueOnce({ ok: true as const, data: APPROVED });
+    render(
+      wrap(
+        <BankRefundsList
+          {...props([WAITING])}
+          actions={actions({ approve })}
+          startWithApprove={{ refund: WAITING, failure: null }}
+        />,
+      ),
+    );
+    const confirm = screen.getByRole("button", { name: "Approve £4,500.00" });
+    fireEvent.click(confirm);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(BANK_REFUND_COPY.rateLimited);
+    expect(alert.textContent).not.toContain("Slow down");
+    await waitFor(() =>
+      expect(
+        (screen.getByRole("button", { name: "Approve £4,500.00" }) as HTMLButtonElement).disabled,
+      ).toBe(false),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Approve £4,500.00" }));
+    await waitFor(() => expect(approve).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
   it("hands over to the step-up dialog when the API asks for a recent sign-in", async () => {

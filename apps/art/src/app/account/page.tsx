@@ -7,8 +7,8 @@ import { ArtSection } from "@/components/layout/art-section";
 import { composeArtAccountOverviewPage } from "@/lib/account/account-page.composer";
 import { artPrivatePageTitle } from "@/lib/art-private-page-metadata";
 import { artServices } from "@/lib/art-services.server";
-import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
-import { Button } from "@auction/ui/components/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import { Notice } from "@auction/ui/lax/notice";
 
 export const dynamic = "force-dynamic";
 export const metadata = artPrivatePageTitle("Account");
@@ -20,25 +20,28 @@ export default async function ArtAccountOverviewPage() {
       {(vm) => (
         <div className="mx-auto flex max-w-3xl flex-col gap-12">
           {vm.banner ? (
-            // Figma 930:14088: the high-emphasis inverse banner. The lax kit's Notice has no
-            // inverse tone, so this keeps the established Alert treatment.
-            <Alert variant="inverse" data-testid="art-account-banner">
-              <AlertTitle className="text-base">{vm.banner.title}</AlertTitle>
-              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                <p>{vm.banner.description}</p>
-                {vm.banner.action ? (
+            // Figma 930:14088: the high-emphasis inverse banner.
+            <Notice
+              tone="inverse"
+              titleAs="h2"
+              title={vm.banner.title}
+              data-testid="art-account-banner"
+              actions={
+                vm.banner.action ? (
                   // On the inverse banner the secondary takes the banner's text colour for its
                   // label and edge, so it stays legible in both themes.
-                  <Button
-                    asChild
-                    variant="secondaryOutline"
+                  <ButtonLink
+                    variant="secondary"
+                    href={vm.banner.action.href}
                     className="border-current text-current hover:bg-[color-mix(in_srgb,currentColor_14%,transparent)] active:bg-[color-mix(in_srgb,currentColor_22%,transparent)]"
                   >
-                    <a href={vm.banner.action.href}>{vm.banner.action.label}</a>
-                  </Button>
-                ) : null}
-              </AlertDescription>
-            </Alert>
+                    {vm.banner.action.label}
+                  </ButtonLink>
+                ) : null
+              }
+            >
+              {vm.banner.description}
+            </Notice>
           ) : null}
 
           <ArtSection

@@ -1,6 +1,7 @@
 import { fetchPublicMerchandiseProducts } from "@/lib/shop-api.server";
 import { isShopMerchandiseEnabled } from "@/lib/shop-runtime-flags";
 import { formatGbpPence } from "@auction/shop-portal/vm";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -14,7 +15,7 @@ export default async function ShopMerchandisePage() {
   const catalogue = await fetchPublicMerchandiseProducts();
 
   return (
-    <main id="main-content">
+    <main id={MAIN_ID} tabIndex={-1}>
       <h1>Merchandise</h1>
       {catalogue.items.length === 0 ? (
         <p>Merchandise from lax will appear here when catalogue data is available.</p>

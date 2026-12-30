@@ -5,10 +5,10 @@ const site = new URL("https://auctions.lax.bid/");
 const none = new URLSearchParams();
 
 describe("taskBackLinkFor", () => {
-  it("goes back to the gallery from ordinary task pages", () => {
+  it("goes back to lax bid from ordinary task pages", () => {
     expect(taskBackLinkFor("/login", none, site)).toEqual({
       href: "/",
-      label: "Back to gallery",
+      label: "Back to lax bid",
     });
   });
 

@@ -200,7 +200,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .shop-home-browse__icon {
-    transition: transform var(--motion-duration-sm) ease;
+    transition: transform var(--lax-motion-enter) ease;
   }
 
   .shop-home-browse__row:hover .shop-home-browse__icon {
@@ -376,7 +376,7 @@ a.shop-home-trust__line {
   aspect-ratio: 3 / 2;
   margin-bottom: var(--shop-space-3);
   padding: var(--shop-space-8);
-  background: var(--color-paper);
+  background: var(--color-work-mat);
   outline: 2px solid transparent;
   outline-offset: 4px;
   transition: outline-color var(--lax-motion-hover) var(--lax-ease-out);

@@ -1,4 +1,3 @@
-import { LaxLogo } from "@/components/layout/lax-logo";
 import { Surface } from "@auction/ui/components/surface";
 import { DisplayHeading } from "@auction/ui/components/typography";
 import Link from "next/link";
@@ -12,6 +11,12 @@ type AuthLayoutProps = {
   backgroundSrc?: string;
   /** `task` = under `(task)/layout` shell (no bottom browse link; header is back-to-gallery only). */
   chrome?: "standalone" | "task";
+  /**
+   * The lax bid lockup, drawn above the title. The standalone pages pass it; the task pages have it
+   * in the task header, so only the onboarding page (which has no task header) passes it. A slot,
+   * not an import: this layout is also used by client components, which must not carry the artwork.
+   */
+  lockup?: ReactNode;
   /** `false` puts the content on the page itself, with no bordered card (a task page only). */
   framed?: boolean;
 };
@@ -23,6 +28,7 @@ export function AuthLayout({
   backgroundSrc,
   chrome = "standalone",
   framed = true,
+  lockup,
 }: AuthLayoutProps) {
   const isTask = chrome === "task";
 
@@ -49,7 +55,7 @@ export function AuthLayout({
           isTask ? "gap-8 pt-8 sm:pt-12" : "gap-12 pt-16 md:pt-20"
         }`}
       >
-        <LaxLogo variant="auth" className="shrink-0" />
+        {lockup}
         <div className="flex flex-col items-center gap-3 text-center">
           <DisplayHeading as="h1" size="section" className="font-semibold tracking-tight">
             {title}

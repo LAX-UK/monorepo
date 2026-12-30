@@ -1,4 +1,5 @@
 import { PageNotFound } from "@/components/not-found/page-not-found";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 
 /**
  * The 404 for a `notFound()` no nearer boundary catches. It renders in the root layout, without
@@ -6,7 +7,7 @@ import { PageNotFound } from "@/components/not-found/page-not-found";
  */
 export default function NotFound() {
   return (
-    <main id="main-content">
+    <main id={MAIN_ID} tabIndex={-1}>
       <PageNotFound kind="page" belowSiteHeader={false} />
     </main>
   );

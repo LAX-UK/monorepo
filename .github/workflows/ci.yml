@@ -133,6 +133,9 @@ jobs:
       - name: Compositor-only motion
         run: pnpm lint:compositor
 
+      - name: Kit motion literals
+        run: pnpm lint:kit-motion
+
       - name: Route JavaScript budget rule
         run: pnpm lint:route-js-budget
 
@@ -1555,6 +1558,8 @@ jobs:
           curl --fail --silent --show-error --cacert "$FIXTURE_CERT_DIR/cert.pem" -o /dev/null \
             https://test.lax.bid:8443/demo/home-lighthouse/fixture-a.jpg
       - name: Build Bid
+        env:
+          HOME_LIGHTHOUSE_FIXTURES: "1"
         run: >-
           pnpm turbo run build --concurrency=2
           --filter=@auction/api
@@ -1566,6 +1571,8 @@ jobs:
           PORT=3003 pnpm --filter @auction/auth-app start > /tmp/lighthouse-logs/auth.log 2>&1 &
           PORT=3000 NODE_EXTRA_CA_CERTS="$FIXTURE_CERT_DIR/cert.pem" node scripts/ci/start-e2e-web.mjs > /tmp/lighthouse-logs/web.log 2>&1 &
           npx --yes wait-on@8.0.5 http://localhost:3000 http://localhost:3001/health/live http://localhost:3003/health/live --timeout 120000
+      - name: Structured data on Home, a sale and a lot, and the image sitemap
+        run: pnpm --filter @auction/web check:structured-data
       - name: Lighthouse on the home page in each state
         run: |
           CHROME_PATH="$(pnpm --filter @auction/web exec node -e "console.log(require('@playwright/test').chromium.executablePath())" | tail -n 1)" \

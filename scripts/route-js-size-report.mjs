@@ -25,6 +25,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
+import { readAppManifest } from "./route-js-app-manifest.mjs";
 import { isIgnored, pageRoutes } from "./route-js-budget-rule.mjs";
 import { startupSet } from "./route-js-startup-set.mjs";
 
@@ -84,10 +85,10 @@ function listFiles(dir, prefix = "") {
  * same routes; an app without one reports every page route.
  */
 export function appReport({ nextDir, appConfig }) {
-  const appManifestPath = path.join(nextDir, "app-build-manifest.json");
   const buildManifestPath = path.join(nextDir, "build-manifest.json");
-  if (!existsSync(appManifestPath) || !existsSync(buildManifestPath)) return null;
-  const appManifest = readJson(appManifestPath);
+  if (!existsSync(buildManifestPath)) return null;
+  const appManifest = readAppManifest(nextDir);
+  if (!appManifest) return null;
   const buildManifest = readJson(buildManifestPath);
   const files = new Map();
   const fileOf = (file) => {

@@ -1,8 +1,10 @@
-import { AccountSection, EMPTY_STATE, LIST_ROW, ListCard } from "@/components/account-ui";
+import { AccountSection, EMPTY_STATE, LIST_ROW } from "@/components/account-ui";
 import { PORTFOLIO_ROUTES } from "@/server/domain/portfolio-routes";
 import type { PayoutsListVm } from "@/server/domain/selling/selling-payouts.vm";
 import { cn } from "@auction/ui";
+import { ListCard } from "@auction/ui/lax";
 import { EmptyState } from "@auction/ui/lax/empty-state";
+import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import { MONEY, SellingStatus, formatPence } from "./selling-parts";
 
 /** Each payout lax has made or owes, newest first, with what was taken off. */
@@ -57,12 +59,9 @@ export function SellingPayoutsList({ list }: { list: PayoutsListVm }) {
       )}
       <p className="text-sm text-on-surface-variant">
         Payouts also appear with your other lax payments in{" "}
-        <a
-          href={PORTFOLIO_ROUTES.money}
-          className="underline underline-offset-4 hover:text-on-surface"
-        >
+        <InlineTextLink href={PORTFOLIO_ROUTES.money} className="hover:text-on-surface">
           Money
-        </a>
+        </InlineTextLink>
         .
       </p>
     </AccountSection>

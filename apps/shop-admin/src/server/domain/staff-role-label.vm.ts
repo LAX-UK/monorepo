@@ -1,4 +1,5 @@
 import { SHOP_STAFF_ROLES, type ShopStaffRole } from "@auction/shop-domain";
+import { formatStaffRoles } from "@auction/staff-ui";
 
 /** lax admin's role names as staff read them; the same names Bid admin uses for these roles. */
 const ROLE_LABELS: Record<ShopStaffRole, string> = {
@@ -23,14 +24,15 @@ export function staffRoleLabel(role: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
-/** Several roles in role order, as one label: "Catalogue editor, Editor". */
-export function staffRolesLabel(roles: readonly string[]): string {
+/**
+ * Several roles in role order, as one label: "Catalogue editor and Editor". Someone with none
+ * reads as `fallback`, their platform role.
+ */
+export function staffRolesLabel(roles: readonly string[], fallback = "Staff"): string {
   const order = (role: string) => {
     const index = (SHOP_STAFF_ROLES as readonly string[]).indexOf(role);
     return index === -1 ? SHOP_STAFF_ROLES.length : index;
   };
-  return [...new Set(roles)]
-    .sort((a, b) => order(a) - order(b))
-    .map(staffRoleLabel)
-    .join(", ");
+  const labels = [...new Set(roles)].sort((a, b) => order(a) - order(b)).map(staffRoleLabel);
+  return formatStaffRoles(labels, fallback);
 }

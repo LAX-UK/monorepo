@@ -11,7 +11,7 @@ All LAX products: LAX Bid, LAX Shop, lax.art, LAX Account, LAX Admin, Bid admin.
 - Nothing hidden at rest: server HTML and first paint show all indexable content. Hover never hides facts.
 
 ## Tokens (MO1)
-Defined once in `packages/branding/public/lax-system.css`; staff values under the staff kit scope (`packages/staff-ui`). Existing `--motion-*` names in Bid, Shop and lax.art become aliases of these (no visible change).
+Defined once in `packages/branding/public/lax-system.css`; staff values under the staff kit scope (`packages/staff-ui`). The older `--motion-duration-*` and `--motion-ease-*` names in Bid, Shop and lax.art were aliases of these and are retired: every use reads the `--lax-*` token directly (no visible change).
 
 | Token | Public | Staff | Use |
 |---|---|---|---|
@@ -36,11 +36,13 @@ Defined once in `packages/branding/public/lax-system.css`; staff values under th
 | `--lax-ease-pulse` | cubic-bezier(0.4, 0, 0.6, 1) | same | skeleton pulse |
 | `--lax-ease-decelerate` | cubic-bezier(0, 0, 0, 1) | same | editorial reveals |
 
-Editorial tokens are for marketing reveals only, never for controls, menus or dialogs. Bid's, Shop's and lax.art's `--motion-duration-md/lg/xl`, `--motion-ease-decelerate` and `--motion-duration-fast` are aliases of these and of `--lax-motion-hover`.
+Editorial tokens are for marketing reveals only, never for controls, menus or dialogs. Use them by their `--lax-*` names; the old `--motion-*` aliases no longer exist.
 
 Reduced motion at token level (MO13): under `prefers-reduced-motion: reduce`, or the in-app `data-reduce-motion="force-reduce"`, every movement duration above is `0ms`. `--lax-motion-fade`, the skeleton timings and the easings stay; `data-reduce-motion="force-allow"` keeps every timing.
 
 Tailwind's bare `transition-*` default reads these tokens (`packages/ui/src/lax/theme.css`: `--default-transition-duration: var(--lax-motion-hover)`, `--default-transition-timing-function: var(--lax-ease-out)`). Tailwind declares that default on `:root`, so it resolves to the public 150ms there and is inherited as a value: inside the staff scope a bare `transition-*` still runs at 150ms, not the staff 100ms. Giving staff its own default means re-declaring `--default-transition-duration: var(--lax-motion-hover)` in the staff scope, which is a visible change of its own (TCM-20).
+
+Tailwind's own `duration-*` and `ease-*` utilities read the same tokens (`packages/ui/src/lax/theme.css`): `duration-100/150/200/300/500/700` are press, hover, enter, lift, reveal and media; `ease-out` and `ease-in` are `--lax-ease-out` and `--lax-ease-in`; `ease-in-out` is `--lax-ease-pulse`, the nearest symmetric curve. These exist so a leftover class follows the scale (and is instant under reduced motion) until it is renamed; new code names the token utility, `duration-lax-<token>` (press, hover, enter, exit, fade, panel, panel-exit, lift, morph, media, settle, reveal, reveal-slow) and `ease-lax-<out|in|emphasize|decelerate>`. `pnpm lint:kit-motion` (`scripts/check-kit-motion-literals.mjs`) fails on a literal duration, easing or `cubic-bezier` in `packages/ui`, `packages/marketing-ui` and `packages/staff-ui`; motion with no token (the cover's 14s drift) carries a `motion-literal:` comment with the reason.
 
 Distances: card lift 1px, menu 4px, dialog 8px, press scale 0.98, image zoom 1.02. Staff: no lift, no press scale, no zoom, no slide on menus.
 

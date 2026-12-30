@@ -12,14 +12,17 @@ import {
   LaxLockup,
   MarketingBottomBarSpace,
   MarketingFooter,
+  MarketingPageBody,
 } from "@auction/marketing-ui";
-import { ButtonLink } from "@auction/ui/lax/button-link";
+import { MarketingThemeToggle } from "@auction/marketing-ui/theme/marketing-theme-toggle";
+import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { ReactNode } from "react";
-import { AccountAvatarMenu } from "./account-avatar-menu.client";
 import { AccountBottomTabBar } from "./account-bottom-tab-bar.client";
-import { AccountMenuSheet } from "./account-menu-sheet.client";
+import { AccountHeaderEntry } from "./account-header-entry.client";
+import { AccountHomeLink } from "./account-home-link";
 import { AccountNav } from "./account-nav.client";
-import { AccountThemeToggle } from "./account-theme-toggle.client";
+import { AccountPhoneMenu } from "./account-phone-menu.client";
 import type { AccountViewer } from "./account-viewer";
 import { BackToProductLink } from "./back-to-product-link";
 import {
@@ -50,8 +53,8 @@ export type AccountFrameProps = {
 
 /**
  * The shell every page after sign-in wears, in the pattern of the other lax products: the lax top
- * bar, a compact lockup, a theme toggle and the avatar menu across the top, and the menu down the
- * left on desktop (a sheet opened from the header or the tab bar's More on a phone).
+ * bar, the lockup, a theme toggle and the account menu across the top, and the menu down the left
+ * on desktop (the kit's phone menu, opened from the header or the tab bar's More, on a phone).
  */
 export function AccountFrame({
   viewer,
@@ -65,28 +68,19 @@ export function AccountFrame({
 }: AccountFrameProps) {
   const showMenu = viewer !== null && nav.length > 0;
   return (
-    <div className="flex min-h-screen flex-col bg-page-bg">
+    <MarketingPageBody className="flex min-h-screen flex-col bg-page-bg">
       <header className="border-b border-border-hairline bg-surface">
         <div className={`${ACCOUNT_CONTAINER} flex flex-col`}>
           <LaxFamilyBar links={products} />
           <div className={`flex ${ACCOUNT_HEADER_HEIGHT} items-center gap-4`}>
-            <a href="/" className="flex min-h-11 shrink-0 items-center rounded-sm">
-              <LaxLockup kind="account" className="block text-logo-ink h-8 w-auto sm:h-10" />
-            </a>
+            <AccountHomeLink />
             <div className="ml-auto flex items-center gap-1 sm:gap-2">
-              <AccountThemeToggle />
-              {viewer ? (
-                <>
-                  <AccountAvatarMenu viewer={viewer} />
-                  {showMenu ? (
-                    <AccountMenuSheet viewer={viewer} items={nav} products={products} />
-                  ) : null}
-                </>
-              ) : (
-                <ButtonLink href="/api/auth/login?returnTo=/account" variant="primary">
-                  Sign in
-                </ButtonLink>
-              )}
+              {/* With a menu, the toggle moves into the phone menu below lg, as in the other headers. */}
+              <div className={showMenu ? "hidden lg:block" : undefined}>
+                <MarketingThemeToggle />
+              </div>
+              <AccountHeaderEntry viewer={viewer} />
+              {showMenu ? <AccountPhoneMenu items={nav} products={products} /> : null}
             </div>
           </div>
         </div>
@@ -103,7 +97,8 @@ export function AccountFrame({
           </aside>
         ) : null}
         <main
-          id="main"
+          id={MAIN_ID}
+          tabIndex={-1}
           className={`flex w-full min-w-0 flex-1 flex-col ${ACCOUNT_PAGE_GAP} ${ACCOUNT_BODY_PADDING_Y} ${
             showMenu ? PAGE_WIDTH[width] : PAGE_WIDTH.centred
           }`}
@@ -129,7 +124,7 @@ export function AccountFrame({
       <MarketingBottomBarSpace />
       {showMenu ? <AccountBottomTabBar items={nav} /> : null}
       <EssentialCookiesDialog productName={LAX_PRODUCT_NAMES.account} />
-    </div>
+    </MarketingPageBody>
   );
 }
 
@@ -148,18 +143,18 @@ export function AccountFooter({ support }: { support: SupportLinksVm | null }) {
       <p className="m-0">{accountCopyright()}</p>
       {support ? (
         <nav aria-label="Legal and help" className="flex flex-wrap gap-x-6 gap-y-2">
-          <a
+          <InlineTextLink
             href={support.privacyPolicy}
-            className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-on-surface"
+            className="inline-flex min-h-11 items-center hover:text-on-surface"
           >
             {FOOTER_LEGAL.privacy}
-          </a>
-          <a
+          </InlineTextLink>
+          <InlineTextLink
             href={support.helpCentre}
-            className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-on-surface"
+            className="inline-flex min-h-11 items-center hover:text-on-surface"
           >
             Help
-          </a>
+          </InlineTextLink>
         </nav>
       ) : null}
     </footer>

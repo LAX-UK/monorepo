@@ -6,7 +6,7 @@ import { canStartKycVerification, kycInitialPhase } from "@/components/kyc/kyc-c
 import {
   onboardingActions,
   onboardingTextButton,
-} from "@/components/onboarding/buyer-onboarding-shell";
+} from "@/components/onboarding/onboarding-actions";
 import { trackKycOnboarding } from "@/lib/analytics/events";
 import type { KycStatusSummaryDto } from "@/lib/data/dto/dashboard-dtos";
 import { normalizeKycReturnUrl } from "@/lib/kyc";

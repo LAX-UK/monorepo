@@ -1,5 +1,6 @@
 import { workDetailHref } from "@/server/domain/portfolio-routes";
 import type { HoldingRowVm } from "@auction/lax-ecosystem";
+import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import { CurrencyAmounts } from "./portfolio-parts";
 
 export function documentsSummary(
@@ -16,12 +17,12 @@ export function documentsSummary(
 export function WorkTitle({ row }: { row: HoldingRowVm }) {
   return (
     <>
-      <a
+      <InlineTextLink
         href={workDetailHref(row.item)}
-        className="inline-flex min-h-11 items-center font-medium break-words text-on-surface underline underline-offset-4"
+        className="inline-flex min-h-11 items-center font-medium break-words text-on-surface"
       >
         {row.item.title || "Untitled work"}
-      </a>
+      </InlineTextLink>
       {row.item.artist ? (
         <span className="block text-xs text-on-surface-variant">{row.item.artist}</span>
       ) : null}

@@ -27,7 +27,7 @@ export async function setHomeSellingImageAction(
       };
     }
     if (!res.ok) return { ok: false, error: "We couldn't save the picture. Try again." };
-    revalidateTag(CATALOGUE_HOME_TAG);
+    revalidateTag(CATALOGUE_HOME_TAG, { expire: 0 });
     revalidatePath("/admin/settings/home-page");
     revalidatePath("/");
     return { ok: true };

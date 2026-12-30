@@ -1,3 +1,4 @@
+import { BidLogo } from "@/components/layout/bid-logo";
 import { FooterAccountList } from "@/components/layout/footer-account-list";
 import { FooterLink } from "@/components/layout/footer-link";
 import {
@@ -5,7 +6,6 @@ import {
   buildBidFooterColumns,
 } from "@/components/layout/footer-link-groups";
 import { FooterSocials } from "@/components/layout/footer-socials";
-import { LaxLogo } from "@/components/layout/lax-logo";
 import { productCopyrightLine } from "@/lib/brand";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
 import type { LaxProductLinkVm } from "@auction/lax-ecosystem";
@@ -34,7 +34,7 @@ export function SiteFooter({ crossProductLinks = [] }: SiteFooterProps = {}) {
       headingId="bid-footer-heading"
       logo={
         <Link href="/" className={cn("inline-flex", FOCUS_RING)} aria-label="lax bid home">
-          <LaxLogo variant="footer" />
+          <BidLogo variant="footer" />
         </Link>
       }
       columns={columns}

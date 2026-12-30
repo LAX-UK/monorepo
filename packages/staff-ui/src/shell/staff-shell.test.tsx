@@ -33,13 +33,13 @@ vi.mock("@auction/ui/components/dialog", () => ({
   DialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
   DialogDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
 }));
-vi.mock("@auction/ui/components/tooltip", () => ({
+vi.mock("@auction/ui/lax/tooltip-primitives", () => ({
   TooltipProvider: ({ children }: { children: React.ReactNode }) => children,
   Tooltip: ({ children }: { children: React.ReactNode }) => children,
   TooltipTrigger: ({ children }: { children: React.ReactNode }) => children,
   TooltipContent: () => null,
 }));
-vi.mock("@auction/ui/components/dropdown-menu", () => {
+vi.mock("@auction/ui/lax/menu-primitives", () => {
   const Pass = ({ children }: { children?: React.ReactNode }) => <>{children}</>;
   return {
     DropdownMenu: Pass,
@@ -192,7 +192,7 @@ describe("StaffShell", () => {
   it("has one main landmark, a skip link and the active page marked", () => {
     renderShell();
     expect(screen.getByRole("main")).toHaveTextContent("Page body");
-    expect(screen.getByRole("link", { name: "Skip to main content" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute(
       "href",
       "#main-content",
     );

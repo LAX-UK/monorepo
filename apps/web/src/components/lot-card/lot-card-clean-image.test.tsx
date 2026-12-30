@@ -489,27 +489,42 @@ describe("artist page: the same lot card", () => {
 describe("search lot cards: the sale line", () => {
   const inSale = (id: string, saleId: string) =>
     ({ ...catalogLot, id, saleId, lotNumber: 1 }) as unknown as CatalogLotVM;
-  const renderMixed = (saleTitles?: Record<string, string>) =>
+  const lines = {
+    s1: { title: "Winter Evening Sale", date: "9–16 Apr 2026" },
+    s2: { title: "Photographs & Fine Prints", date: "3–9 Nov 2026" },
+  };
+  const renderLots = (saleLines?: typeof lines, lotSaleIds: string[] = ["s1", "s2"]) =>
     render(
       <CatalogLotGridView
-        lots={[inSale("a", "s1"), inSale("b", "s2")]}
+        lots={lotSaleIds.map((saleId, i) => inSale(`lot-${i}`, saleId))}
         currentUserId={null}
         isAuthenticated
         watchedLotIds={[]}
         loginNextPath="/search"
         canParticipate
-        {...(saleTitles ? { saleTitles } : {})}
+        {...(saleLines ? { saleLines } : {})}
       />,
     );
 
-  it("names each lot's sale when the results mix sales", () => {
-    renderMixed({ s1: "Winter Evening Sale", s2: "Photographs & Fine Prints" });
-    expect(screen.getByText("Winter Evening Sale")).toBeInTheDocument();
-    expect(screen.getByText("Photographs & Fine Prints")).toBeInTheDocument();
+  it("names each lot's sale and its dates under the lot title", () => {
+    renderLots(lines);
+    const names = screen.getAllByTestId("lot-card-sale-name");
+    expect(names.map((n) => n.textContent)).toEqual([
+      "Winter Evening Sale · 9–16 Apr 2026",
+      "Photographs & Fine Prints · 3–9 Nov 2026",
+    ]);
+    const head = names[0]?.closest(".lot-card-head");
+    expect(head).not.toBeNull();
+    expect(within(head as HTMLElement).getByRole("heading", { level: 2 })).toBeInTheDocument();
   });
 
-  it("draws no sale line when the results come from one sale", () => {
-    renderMixed();
-    expect(screen.queryByText("Winter Evening Sale")).toBeNull();
+  it("names the sale when every result comes from one sale", () => {
+    renderLots(lines, ["s1", "s1"]);
+    expect(screen.getAllByText(/Winter Evening Sale/)).toHaveLength(2);
+  });
+
+  it("draws no sale line when the sale is not known", () => {
+    renderLots();
+    expect(screen.queryByTestId("lot-card-sale-name")).toBeNull();
   });
 });

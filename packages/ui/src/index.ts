@@ -82,7 +82,6 @@ export type {
   SelectAccessibleName,
   SelectOption,
 } from "./components/ui/labelled-select.js";
-export { Skeleton } from "./components/ui/skeleton.js";
 export {
   Table,
   TableBody,
@@ -111,7 +110,7 @@ export {
   TooltipTrigger,
   TooltipContent,
   TooltipProvider,
-} from "./components/ui/tooltip.js";
+} from "./lax/tooltip-primitives.js";
 export {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -128,7 +127,7 @@ export {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuRadioGroup,
-} from "./components/ui/dropdown-menu.js";
+} from "./lax/menu-primitives.js";
 export {
   Sheet,
   SheetPortal,
@@ -205,8 +204,6 @@ export type {
   SectionNavLinkRenderProps,
   SectionNavProps,
 } from "./components/ui/section-nav.js";
-export { PageSkeleton } from "./components/ui/page-skeleton.js";
-export type { PageSkeletonProps, PageSkeletonVariant } from "./components/ui/page-skeleton.js";
 export { DrawerDetail } from "./components/ui/drawer-detail.js";
 export type { DrawerDetailProps } from "./components/ui/drawer-detail.js";
 export { DateRangePicker } from "./components/ui/date-range-picker.js";
@@ -411,6 +408,7 @@ export type {
 } from "./components/ui/filter-row.js";
 export { ScrollRow } from "./components/ui/scroll-row.js";
 export type { ScrollRowProps } from "./components/ui/scroll-row.js";
+export { ScrollRowWithArrows } from "./components/ui/scroll-row-arrows.js";
 export { SectionTabs } from "./components/ui/section-tabs.js";
 export type { SectionTabItem, SectionTabsProps } from "./components/ui/section-tabs.js";
 export { StickySaveBar } from "./components/ui/sticky-save-bar.js";

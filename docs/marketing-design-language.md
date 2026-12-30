@@ -23,7 +23,7 @@ Canonical brand primitives live in [`packages/branding/src/brand-identity.ts`](.
 | Obsidian Nocturne | `#000000` | `--color-brand-obsidian` | `--color-ink`, `--color-brand-900`, `--color-cta-bg`, `--color-primary` |
 | Midnight Blue | `#091F5B` | `--color-brand-midnight` | `--color-link`, `--color-secondary`, `--color-ring` |
 | Light Gray | `#B8B9C0` | `--color-brand-light-gray` | `--color-brand-200`, borders, muted chrome |
-| Light Cream | `#F2F1DF` | `--color-brand-light-cream` | `--color-paper`, `--color-hero-cream`, `--color-cta-on` |
+| Light Cream | `#F2F1DF` | `--color-brand-light-cream` | `--color-paper-cream`, `--color-hero-cream`, `--color-cta-on` |
 
 **Page shell:** `--color-page-bg` and `--color-background` use `#ffffff` — neutral white, not cream. Reserve light cream for hero bands, email paper, and CTA label colour only.
 
@@ -59,7 +59,7 @@ Load fonts in `apps/web/src/app/layout.tsx` via `next/font/google`. Components M
 - **Display type:** `--text-display-lg`, `--text-display-md`, `--text-display-sm`, `--text-title-section`.
 - **Micro type (labels / chips / eyebrows):** `--text-label-1`, `--text-label-2`, `--text-label-3` (maps to Tailwind utilities in `globals.css`).
 - **Focus:** `FOCUS_RING` = `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring` (midnight brand; from `apps/web/src/lib/marketing/chrome.ts`).
-- **Motion:** `--motion-duration-md`, `--motion-duration-sm`; always pair with `motion-reduce:transition-none` where transitions exist.
+- **Motion:** `--lax-motion-settle`, `--lax-motion-enter`; always pair with `motion-reduce:transition-none` where transitions exist.
 
 ## Aspect ratio matrix (locked)
 

@@ -1,5 +1,6 @@
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { UnsubscribeForm } from "@/components/auth/unsubscribe-form";
+import { BidClientLockup } from "@/components/layout/bid-client-lockup";
 import { getUnsubscribePreview } from "@/lib/data/http/email-unsubscribe.server";
 import { maskEmail } from "@/lib/format/mask-email";
 import { ALERT_ROW_COPY } from "@/lib/notifications/alert-matrix-copy";
@@ -27,6 +28,7 @@ export default async function UnsubscribePage({
   return (
     <div>
       <AuthLayout
+        lockup={<BidClientLockup />}
         title={preview?.essential ? "This email stays on" : "Confirm unsubscribe"}
         description={
           preview?.essential

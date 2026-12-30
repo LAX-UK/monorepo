@@ -66,6 +66,11 @@ const BID_STANDING: Partial<Record<MyBidStatus, WatchedLotStanding>> = {
 
 const ENDED: ReadonlySet<LotStatus> = new Set(["ended", "cancelled", "voided"]);
 
+/** Whether a lot with this status is over, so Watching files it under Ended. */
+export function isEndedLotStatus(status: LotStatus): boolean {
+  return ENDED.has(status);
+}
+
 export type WatchedLotRowVm = {
   lotId: string;
   href: string;

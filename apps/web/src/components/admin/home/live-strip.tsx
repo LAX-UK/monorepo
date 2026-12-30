@@ -14,6 +14,7 @@ import type * as React from "react";
 import { departmentLabel } from "./home-format";
 import { HomePageLink, HomeStateLink } from "./home-link";
 import { HomeRetry } from "./home-retry";
+import { LiveSaleStatus, LiveStripClock } from "./live-strip-clock";
 import { ALL_SALES_HREF } from "./sales-block-model";
 
 /** Where "N more live sales" goes for people with saleroom access. */
@@ -42,6 +43,13 @@ export function toLiveSale(
     cover: row.coverUrl,
     ...(live.firstLotClosesAt ? { firstLotClosesAt: live.firstLotClosesAt } : {}),
     ...(live.lot ? { lot: live.lot } : {}),
+    status: (
+      <LiveSaleStatus
+        lot={live.lot ?? undefined}
+        firstLotClosesAt={live.firstLotClosesAt ?? undefined}
+        closesFrom={closesFrom}
+      />
+    ),
     ...(sold !== undefined ? { sold } : {}),
     bids: live.bids,
     bidders: live.bidders,
@@ -107,13 +115,15 @@ export function LiveStrip({
       />
     );
   }
+  const sales = toLiveSales(load.data.rows, showHammer, now);
+  // The strip's one clock: every row counts from it (H25).
+  const closesAt = sales.flatMap((sale) =>
+    !sale.lot && sale.firstLotClosesAt ? [sale.firstLotClosesAt] : [],
+  );
   return (
-    <LiveSaleBanner
-      sales={toLiveSales(load.data.rows, showHammer, now)}
-      totalLive={load.data.liveSales}
-      {...links}
-      {...common}
-    />
+    <LiveStripClock serverNowMs={now.getTime()} closesAt={closesAt}>
+      <LiveSaleBanner sales={sales} totalLive={load.data.liveSales} {...links} {...common} />
+    </LiveStripClock>
   );
 }
 

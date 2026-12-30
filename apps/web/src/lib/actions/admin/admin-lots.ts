@@ -101,7 +101,8 @@ export async function adminUpdateLotMarketingDetailsResultAction(
     }
     // The estimate, description and condition report show on the lot page and its sale's cards.
     const lot = await getAdminLotById(id).catch(() => null);
-    for (const tag of publicTagsForAdminLotEdit(id, [lot?.saleId])) revalidateTag(tag);
+    for (const tag of publicTagsForAdminLotEdit(id, [lot?.saleId]))
+      revalidateTag(tag, { expire: 0 });
     revalidatePath("/admin/lots");
     revalidatePath(`/admin/lots/${id}`);
     revalidatePath("/", "layout");

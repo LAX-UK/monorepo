@@ -45,7 +45,7 @@ vi.mock("@auction/ui/components/dialog", async (importOriginal) => ({
   DialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
   DialogDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
 }));
-vi.mock("@auction/ui/components/tooltip", () => ({
+vi.mock("@auction/ui/lax/tooltip-primitives", () => ({
   TooltipProvider: ({ children }: { children: React.ReactNode }) => children,
   Tooltip: ({ children }: { children: React.ReactNode }) => children,
   TooltipTrigger: ({ children }: { children: React.ReactNode }) => children,

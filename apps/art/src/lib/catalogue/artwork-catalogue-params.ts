@@ -1,4 +1,3 @@
-import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { formatGbpPence } from "@auction/shop-portal/vm";
 
 export type CatalogActiveFilterChip = {
@@ -66,7 +65,7 @@ export const ARTWORK_MEDIUM_LANDINGS = [
     path: "/paintings",
     objectType: "painting",
     title: "Paintings",
-    metaTitle: artPageTitle("Paintings for Sale"),
+    metaTitle: "Paintings for Sale",
     metaDescription:
       "Original paintings for sale from emerging and established artists, available to view at lax art in London.",
   },
@@ -74,7 +73,7 @@ export const ARTWORK_MEDIUM_LANDINGS = [
     path: "/sculptures",
     objectType: "sculpture",
     title: "Sculptures",
-    metaTitle: artPageTitle("Sculptures for Sale"),
+    metaTitle: "Sculptures for Sale",
     metaDescription: "Contemporary sculpture for sale from artists represented by lax art, London.",
   },
 ] as const satisfies readonly ArtworkMediumLanding[];

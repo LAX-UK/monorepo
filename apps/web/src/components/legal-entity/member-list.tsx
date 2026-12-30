@@ -1,7 +1,7 @@
 "use client";
 
 import { LeaveOrganisationDialog } from "@/components/organisation-team/leave-organisation-dialog";
-import { ListNoResults } from "@/components/workspace/list-states";
+import { ListEmpty, ListNoResults } from "@/components/workspace/list-states";
 import { updateMemberRoleAction } from "@/lib/legal-entity/member-management.actions";
 import type { MemberRowView } from "@/lib/legal-entity/member-row.vm";
 import {
@@ -20,7 +20,7 @@ import type { LegalEntityMemberRole } from "@auction/types";
 import { RecordList } from "@auction/ui/components/record-row";
 import { ListSearch } from "@auction/ui/lax/list-toolbar";
 import { SelectMenu } from "@auction/ui/lax/select-menu";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ChangeRoleDialog } from "./members/change-role-dialog";
 import { MemberRow } from "./members/member-row";
 import { RemoveMemberDialog } from "./members/remove-member-dialog";
@@ -30,6 +30,8 @@ type Props = {
   legalEntityId: string;
   organisationName: string;
   rows: readonly MemberRowView[];
+  /** The primary action of the empty state (Invite members); left out when the viewer cannot invite. */
+  inviteAction?: ReactNode;
 };
 
 type OpenDialog =
@@ -51,7 +53,7 @@ function withEntry<T>(map: Readonly<Record<string, T>>, key: string, value: T | 
  * success toast and Undo once the server agrees. A dialog opens after the row's menu
  * has closed, so the menu handing focus back never closes it.
  */
-export function MemberList({ legalEntityId, organisationName, rows }: Props) {
+export function MemberList({ legalEntityId, organisationName, rows, inviteAction }: Props) {
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<MemberRoleFilter>("all");
   const [shown, setShown] = useState<Record<string, LegalEntityMemberRole>>({});
@@ -122,7 +124,14 @@ export function MemberList({ legalEntityId, organisationName, rows }: Props) {
         </div>
       ) : null}
 
-      {visible.length === 0 && filtering ? (
+      {present.length === 0 ? (
+        <ListEmpty
+          illustration="plinth"
+          title="No members yet"
+          description={`Invite colleagues so they can bid, pay or sell for ${organisationName}.`}
+          {...(inviteAction ? { actions: inviteAction } : {})}
+        />
+      ) : visible.length === 0 && filtering ? (
         <ListNoResults
           query={query.trim()}
           onClear={() => {

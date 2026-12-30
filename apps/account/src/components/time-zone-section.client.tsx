@@ -15,8 +15,8 @@ import {
   toTimeZonePreferenceVm,
 } from "@/server/domain/account-time-zone.vm";
 import { deviceTimeZone } from "@auction/datetime";
-import { Skeleton } from "@auction/ui";
 import { Button, Notice } from "@auction/ui/lax";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 import {
   type SavedZone,
   ZoneChoiceFields,
@@ -165,8 +165,8 @@ function ZoneRow({
           </>
         ) : (
           <div aria-busy="true" className="mt-1 grid gap-2">
-            <Skeleton className="h-5 w-48" />
-            <Skeleton className="h-4 w-full max-w-sm" />
+            <Skeleton className="h-5 w-48 rounded-md bg-surface-container-high" />
+            <Skeleton className="h-4 w-full max-w-sm rounded-md bg-surface-container-high" />
           </div>
         )}
       </div>

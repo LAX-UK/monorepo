@@ -18,7 +18,7 @@ export const COLORS = {
   ink: BRAND_COLORS.obsidian,
   /** `--color-page-bg` — neutral web shell (not brand cream) */
   pageBg: "#ffffff",
-  /** `--color-paper` — warm brand paper for email */
+  /** `--color-paper-cream` — the brand cream, as paper for email */
   paper: BRAND_COLORS.lightCream,
   /** `--color-surface-container-lowest` */
   surface: "#ffffff",

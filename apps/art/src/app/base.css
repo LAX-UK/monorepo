@@ -137,9 +137,9 @@
   --color-hero-panel-cta: var(--color-hero-panel-ink);
   /* lax.art's own slower editorial duration (Q3; 900ms, longer than the 650ms it replaces), and the panel is never hidden: it is drawn from the
      server HTML and the first paint, and only settles up into place (MO15). */
-  --art-hero-panel-duration: var(--motion-duration-xl);
+  --art-hero-panel-duration: var(--lax-motion-reveal-slow);
   --animate-art-hero-panel-in: art-hero-panel-in var(--art-hero-panel-duration)
-    var(--motion-ease-emphasize) both;
+    var(--lax-ease-emphasize) both;
   --animate-art-hero-drift: art-hero-drift 18s ease-in-out infinite alternate;
   --text-display-sm: clamp(1.125rem, 2vw, 1.375rem);
   /* Labels are sentence case with normal tracking (marketing-sentence-case.css). */
@@ -182,15 +182,6 @@
   --section-spacing-tight: 3rem;
   --section-spacing-loose: 7.5rem;
   --art-page-gutter: 1rem;
-  --motion-duration-sm: var(--lax-motion-enter);
-  /* The horizontal rail's scrubber reads it (marketing-horizontal-rail.tsx); it had only its
-     150ms fallback. */
-  --motion-duration-fast: var(--lax-motion-hover);
-  --motion-duration-md: var(--lax-motion-settle);
-  --motion-duration-lg: var(--lax-motion-reveal);
-  --motion-duration-xl: var(--lax-motion-reveal-slow);
-  --motion-ease-emphasize: var(--lax-ease-emphasize);
-  --motion-ease-decelerate: var(--lax-ease-decelerate);
 }
 
 /* Header: a 56px row on phones, a 72px row from 768px, plus the 36px LAX top bar from 1024px
@@ -250,21 +241,6 @@ body {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-
-.art-skip-link {
-  position: absolute;
-  left: -9999px;
-  top: 0;
-  z-index: 100;
-  padding: 0.5rem 1rem;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.art-skip-link:focus {
-  left: 1rem;
-  top: 1rem;
 }
 
 html {

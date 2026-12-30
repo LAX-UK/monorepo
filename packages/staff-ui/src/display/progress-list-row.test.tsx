@@ -167,3 +167,19 @@ describe("ProgressList toolbar", () => {
     expect(screen.queryByRole("button", { name: "Filter" })).toBeNull();
   });
 });
+
+describe("ProgressListRow reference", () => {
+  it("shows the sale's short ID after the dates, with the full ID as its tooltip", () => {
+    renderRow({ reference: { short: "1a2b3c4d", full: "1a2b3c4d-0000-4000-8000-000000000000" } });
+    const id = screen.getByText("ID 1a2b3c4d");
+    expect(id).toHaveAttribute("title", "1a2b3c4d-0000-4000-8000-000000000000");
+    expect(id.parentElement).toHaveTextContent(
+      "Watches · Opens Thu 24 Dec · In 3 days · ID 1a2b3c4d",
+    );
+  });
+
+  it("draws no ID when none is given", () => {
+    renderRow();
+    expect(screen.queryByText(/^ID /)).toBeNull();
+  });
+});

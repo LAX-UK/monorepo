@@ -8,7 +8,6 @@ import { MenuAccountList } from "@/components/layout/account-switcher/menu-accou
 import { appShellRoleMeta } from "@/components/layout/app-shell-role-meta";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { PersonAvatar } from "@/components/ui/person-avatar";
 import { useClickOutside } from "@/hooks/use-click-outside";
 import { useEscapeKey } from "@/hooks/use-escape-key";
 import type { SessionUser } from "@/lib/data/contracts";
@@ -16,6 +15,8 @@ import { accountButtonView } from "@/lib/navigation/account-button.vm";
 import type { AccountChrome } from "@/lib/navigation/account-switcher-model";
 import type { AppShellRole } from "@/lib/shell/session-user-shell-role";
 import { shellRolePillLabel } from "@/lib/shell/shell-role-pill-label";
+import { accountMenuLabel } from "@auction/marketing-ui/account-display-name";
+import { LaxAvatar } from "@auction/marketing-ui/lax-avatar";
 import { Button } from "@auction/ui/lax/button";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { cn } from "@auction/ui/lib/utils";
@@ -120,6 +121,11 @@ export function ShellUserMenu({ user, role, account = null }: ShellUserMenuProps
   // The bar names the person by first name only, so it is never clipped mid-surname; the menu
   // itself shows the full name.
   const firstName = user.name.trim().split(/\s+/)[0] || user.email;
+  const person = {
+    displayName: user.name,
+    email: user.email,
+    ...(user.image ? { avatarUrl: user.image } : {}),
+  };
   const roleMeta = appShellRoleMeta[role];
   const rolePillLabel = shellRolePillLabel(user);
   const isClient = role === "client";
@@ -148,7 +154,7 @@ export function ShellUserMenu({ user, role, account = null }: ShellUserMenuProps
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={MENU_ID}
-        aria-label={accountView ? accountView.label : "Account menu"}
+        aria-label={accountMenuLabel(displayName)}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={onTriggerKeyDown}
       >
@@ -156,11 +162,7 @@ export function ShellUserMenu({ user, role, account = null }: ShellUserMenuProps
           <DesktopAccountFace view={accountView} user={user} open={open} />
         ) : (
           <>
-            <PersonAvatar
-              src={user.image}
-              name={displayName}
-              initials={personInitials(user.name, user.email)}
-            />
+            <LaxAvatar person={person} />
             <span className="hidden max-w-[10rem] truncate font-label text-sm font-medium text-on-surface lg:inline">
               {firstName}
             </span>

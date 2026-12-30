@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { baseSecurityHeaders } from "@auction/http-headers/security-headers";
 import { resolveSentryOrg } from "@auction/observability";
+import { keepNextLinkPassable } from "@auction/observability/next-link";
 import { optimizedPackageImports } from "@auction/observability/next-package-imports";
 import { addSizeBuildDeterminism } from "@auction/observability/next-size-build";
 import { withSentryConfig } from "@sentry/nextjs";
@@ -37,6 +38,7 @@ const nextConfig: NextConfig = {
   webpack(config, { isServer, dev }) {
     // CI size-measurement builds only: settles webpack ties in a fixed order (see the plugin).
     addSizeBuildDeterminism(config, { isServer, dev });
+    keepNextLinkPassable(config, { isServer });
     if (!isServer && !dev) addEmptyStateChunk(config);
     return config;
   },
@@ -77,7 +79,7 @@ const nextConfig: NextConfig = {
 const EMPTY_STATE_MODULES = [
   /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]lax[\\/](?:empty-state|route-error-state|button-link|button|button-variants|tooltip)\.(?:js|tsx?)$/,
   /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/](?:lax[\\/]error-copy|lib[\\/]use-report-once)\.(?:js|ts)$/,
-  /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]components[\\/]ui[\\/]lax-illustration\.(?:js|tsx?)$/,
+  /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]lax[\\/]illustration\.(?:js|tsx?)$/,
   /[\\/]packages[\\/]marketing-ui[\\/](?:dist|src)[\\/]marketing-status-state\.(?:js|tsx)$/,
   // What they import that every page already loads with its frame: `cn` and the focus ring.
   /[\\/]packages[\\/]ui[\\/](?:dist|src)[\\/]lib[\\/]utils\.(?:js|ts)$/,

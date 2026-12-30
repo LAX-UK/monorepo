@@ -55,7 +55,7 @@ export function ReplyDraftSaveStatus({
       {status === "idle" ? null : (
         <p
           data-reply-draft-status={status}
-          className={`inline-flex items-center gap-1.5 text-staff-sm ${
+          className={`inline-flex min-h-5 items-center gap-1.5 text-staff-sm leading-5 ${
             status === "not_saved" ? "font-medium text-staff-warning-fg" : "text-staff-muted"
           }`}
         >
@@ -68,7 +68,7 @@ export function ReplyDraftSaveStatus({
         </p>
       )}
       {status === "not_saved" && !refused ? (
-        <p data-reply-draft-note className="basis-full text-staff-sm text-staff-muted">
+        <p data-reply-draft-note className="basis-full text-staff-sm leading-5 text-staff-muted">
           {draft.notSavedNote}
         </p>
       ) : null}
@@ -88,23 +88,25 @@ export function ReplyPresenceLine({ text }: { text: string | null }) {
   return (
     <span
       data-reply-presence
-      className="flex items-center gap-1.5 text-staff-sm leading-5 text-staff-muted"
+      className="flex min-w-0 items-center justify-end gap-1.5 text-staff-sm leading-5 text-staff-muted"
     >
       <PenLine aria-hidden className="size-4 shrink-0" />
-      <span>{text}</span>
+      <span className="min-w-0 truncate" title={text}>
+        {text}
+      </span>
     </span>
   );
 }
 
 /**
  * The composer's label row: the label on the left, the presence line right-aligned on the same
- * row (under the label when the row is narrow). The text box is named by the `Field` it sits in,
+ * row (cut short with an ellipsis when the row is narrow). The text box is named by the `Field` it sits in,
  * whose own label is for assistive technology only; the words here are for the eye, hidden from
  * assistive technology so the box is named once, and a click on them still focuses the box. The
  * presence line is a polite status outside the box's name. The status region is always on the
- * page, so a colleague arriving is announced. The row is 20px tall (`min-h-5`) and the label, the
- * status region and the presence line all use a 20px line height, so the row, the label and the
- * text box below do not move when a presence line appears or goes (on the one-row layout).
+ * page, so a colleague arriving is announced. The row is always one 20px line (`h-5`): the label keeps its
+ * width and the presence line takes the rest, cut with an ellipsis (the whole text is its title),
+ * so the text box below never moves when a presence line appears or goes, at any width.
  */
 export function ReplyLabelRow({
   label,
@@ -117,15 +119,15 @@ export function ReplyLabelRow({
   controlId: string;
 }) {
   return (
-    <div className="flex min-h-5 flex-wrap items-center justify-between gap-x-4 gap-y-0.5">
+    <div className="flex h-5 items-center justify-between gap-x-4">
       <label
         aria-hidden
         htmlFor={controlId}
-        className="text-lax-ui leading-5 font-medium text-lax-fg"
+        className="shrink-0 text-lax-ui leading-5 font-medium text-lax-fg"
       >
         {label}
       </label>
-      <output aria-live="polite" className="ml-auto min-w-0 text-staff-sm leading-5">
+      <output aria-live="polite" className="ml-auto block min-w-0 text-staff-sm leading-5">
         <ReplyPresenceLine text={presence} />
       </output>
     </div>

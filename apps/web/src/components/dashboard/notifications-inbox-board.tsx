@@ -26,7 +26,7 @@ import { FilterSheet, ListToolbar } from "@auction/ui/lax/list-toolbar";
 import { NativeSelect } from "@auction/ui/lax/native-select";
 import { Notice } from "@auction/ui/lax/notice";
 import { SelectionBar } from "@auction/ui/lax/selection-bar";
-import type { TabNavItem } from "@auction/ui/lax/tabs";
+import type { TabNavItem } from "@auction/ui/lax/tab-nav";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { NeedsActionRow } from "./notifications/needs-action-row";

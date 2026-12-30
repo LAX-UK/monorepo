@@ -195,4 +195,76 @@ describe("resolveCheckoutConfirmationView", () => {
       expect(view({ status: "paid" })).toMatchObject({ processing: false, retryPayment: false });
     });
   });
+
+  describe("an unfinished bank check on the way back", () => {
+    const abandoned = { kind: "abandoned_bank_check" } as const;
+    const returned = (order: Partial<OrderSummary>, checkoutReturn = abandoned) =>
+      resolveCheckoutConfirmationView({
+        orderId: paidOrder.orderId,
+        orderResult: { status: "ok", data: { ...paidOrder, paidAt: null, ...order } },
+        checkoutReturn,
+      });
+
+    it("keeps an open order unpaid, not processing, and flags the warning", () => {
+      expect(returned({ status: "pending_payment" })).toMatchObject({
+        kind: "order",
+        heading: "Payment not finished",
+        bankCheckUnfinished: true,
+        processing: false,
+        retryPayment: false,
+        slowPoll: false,
+        statusMessage: null,
+        order: { status: "pending_payment", paidAt: null },
+      });
+    });
+
+    it("never turns the return into a paid order", () => {
+      const result = returned({ status: "pending_payment" });
+      expect(result).toMatchObject({ order: { status: "pending_payment" } });
+      expect(result).not.toMatchObject({ heading: "Thank you" });
+    });
+
+    it("lets a real paid notice win over the address bar", () => {
+      expect(returned({ status: "paid", paidAt: paidOrder.paidAt })).toMatchObject({
+        heading: "Thank you",
+        bankCheckUnfinished: false,
+      });
+    });
+
+    it("leaves a cancelled or expired order on its own message", () => {
+      expect(returned({ status: "cancelled" })).toMatchObject({
+        heading: "Order cancelled",
+        bankCheckUnfinished: false,
+      });
+      expect(returned({ status: "expired" })).toMatchObject({
+        heading: "Checkout expired",
+        bankCheckUnfinished: false,
+      });
+    });
+
+    it("hands a lapsed window to the slow check for a late paid notice", () => {
+      const result = resolveCheckoutConfirmationView({
+        orderId: paidOrder.orderId,
+        orderResult: {
+          status: "ok",
+          data: {
+            ...paidOrder,
+            status: "pending_payment",
+            paidAt: null,
+            checkoutExpiresAt: "2026-01-01T12:00:00.000Z",
+          },
+        },
+        now: new Date("2026-01-01T13:00:00.000Z"),
+        checkoutReturn: abandoned,
+      });
+      expect(result).toMatchObject({ slowPoll: true, bankCheckUnfinished: false });
+    });
+
+    it("keeps the usual processing view when the return says nothing", () => {
+      expect(returned({ status: "pending_payment" }, { kind: "none" } as never)).toMatchObject({
+        processing: true,
+        bankCheckUnfinished: false,
+      });
+    });
+  });
 });

@@ -44,7 +44,7 @@ vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn() }),
   Toaster: () => null,
 }));
-vi.mock("@auction/ui/components/dropdown-menu", async () =>
+vi.mock("@auction/ui/lax/menu-primitives", async () =>
   (await import("@/test/radix-stubs")).dropdownMenuStub(),
 );
 vi.mock("@auction/ui/components/popover", async () =>

@@ -31,7 +31,7 @@ vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn() }),
   Toaster: () => null,
 }));
-vi.mock("@auction/ui/components/dropdown-menu", async () =>
+vi.mock("@auction/ui/lax/menu-primitives", async () =>
   (await import("@/test/radix-stubs")).dropdownMenuStub(),
 );
 vi.mock("@auction/ui/components/popover", async () =>
@@ -121,7 +121,7 @@ describe("the staff list", () => {
     expect(within(rowOf("Theo Marsh")).getByText("Access removed")).toBeInTheDocument();
     expect(within(rowOf("Sam Lee")).getByText("Operations")).toBeInTheDocument();
     expect(
-      within(rowOf("Eleanor Pereira")).getByText("Catalogue editor, Editor"),
+      within(rowOf("Eleanor Pereira")).getByText("Catalogue editor and Editor"),
     ).toBeInTheDocument();
   });
 
@@ -145,11 +145,11 @@ describe("the staff list", () => {
   it("shows a person's roles in the row, with the ones that end, and no panel", () => {
     renderList();
     const row = rowOf("Eleanor Pereira");
-    expect(within(row).getByText("Catalogue editor, Editor")).toBeInTheDocument();
+    expect(within(row).getByText("Catalogue editor and Editor")).toBeInTheDocument();
     expect(within(row).getByText("Editor until Mon 30 Nov")).toBeInTheDocument();
     expect(within(row).queryByRole("button", { name: /role/i })).toBeNull();
     expect(row).not.toHaveClass("cursor-pointer");
-    fireEvent.click(within(row).getByText("Catalogue editor, Editor"));
+    fireEvent.click(within(row).getByText("Catalogue editor and Editor"));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

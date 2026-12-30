@@ -166,7 +166,7 @@ describe("composeArtworksPage", () => {
 describe("composeArtworksPageMetadata", () => {
   it("canonicalises landing media to their legacy URL with their own copy", () => {
     expect(composeArtworksPageMetadata({ objectType: "sculpture", sort: "priceAsc" })).toEqual({
-      title: "Sculptures for Sale · lax art",
+      title: "Sculptures for Sale",
       description: expect.stringContaining("sculpture"),
       canonical: "/sculptures",
     });
@@ -174,7 +174,7 @@ describe("composeArtworksPageMetadata", () => {
 
   it("keeps every other view on /artworks, prints included: prints are lax shop's", () => {
     expect(composeArtworksPageMetadata({ type: "edition" })).toEqual({
-      title: "Artworks · lax art",
+      title: "Artworks",
       canonical: "/artworks",
     });
     expect(composeArtworksPageMetadata({ objectType: "print" }).canonical).toBe("/artworks");

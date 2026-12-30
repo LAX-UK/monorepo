@@ -1,4 +1,5 @@
 import { InfoSection } from "@/components/marketing/info/info-section";
+import { BID_DOCUMENT_NAMES } from "@/lib/legal/bid-document-names";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import Link from "next/link";
 
@@ -10,7 +11,7 @@ export function BuyFeesSection() {
       <p>
         VAT, shipping, insurance and other charges may apply under our{" "}
         <Link href="/terms" className={MARKETING_PROSE_LINK}>
-          Conditions of Business
+          {BID_DOCUMENT_NAMES.terms}
         </Link>{" "}
         and are invoiced separately.
       </p>

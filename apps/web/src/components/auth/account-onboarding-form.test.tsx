@@ -50,7 +50,7 @@ describe("AccountOnboardingForm", () => {
       "#onboarding-last-name",
     );
     expect(
-      screen.getByRole("link", { name: "You must accept the Conditions of Business" }),
+      screen.getByRole("link", { name: "You must accept the Conditions of business" }),
     ).toHaveAttribute("href", "#onboarding-accept-terms");
     expect(document.title).toBe("Error: Finish setting up your account");
     expect(submitAccountOnboarding).not.toHaveBeenCalled();
@@ -79,7 +79,7 @@ describe("AccountOnboardingForm", () => {
     const terms = screen.getByRole("checkbox");
     expect(terms).toHaveAttribute("id", "onboarding-accept-terms");
     expect(terms).toHaveAttribute("aria-invalid", "true");
-    expect(terms).toHaveAccessibleDescription("You must accept the Conditions of Business");
+    expect(terms).toHaveAccessibleDescription("You must accept the Conditions of business");
   });
 
   it("draws the terms box as the lax Checkbox, 20px under client density with an ink fill (CSW-18)", () => {

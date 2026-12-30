@@ -32,7 +32,7 @@ import { Field } from "@auction/ui/lax/field";
 import { FilterSheet, ListToolbar, ShowingCount, SortMenu } from "@auction/ui/lax/list-toolbar";
 import { NativeSelect } from "@auction/ui/lax/native-select";
 import { Notice } from "@auction/ui/lax/notice";
-import type { TabNavItem } from "@auction/ui/lax/tabs";
+import type { TabNavItem } from "@auction/ui/lax/tab-nav";
 import { X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";

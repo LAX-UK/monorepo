@@ -24,8 +24,10 @@ export async function getAdminSalesList(
     status?: Sale["status"];
     q?: string;
     deliveryMode?: Sale["deliveryMode"];
-    settlementStatus?: "settled" | "unsettled";
+    settlementStatus?: "settled" | "unsettled" | "to_settle" | "by_hand";
     categoryId?: string;
+    /** Sales filed under these departments (top-level categories), at any depth. */
+    departmentIds?: readonly string[];
     limit?: number;
     offset?: number;
     sort?: SaleListSortKey;
@@ -45,6 +47,7 @@ export async function getAdminSalesList(
   if (params.deliveryMode) qs.set("deliveryMode", params.deliveryMode);
   if (params.settlementStatus) qs.set("settlementStatus", params.settlementStatus);
   if (params.categoryId) qs.set("categoryId", params.categoryId);
+  if (params.departmentIds?.length) qs.set("departmentIds", params.departmentIds.join(","));
   if (params.sort) qs.set("sort", params.sort);
   if (params.needsSetup) qs.set("needsSetup", "1");
   if (params.staffState) qs.set("staffState", params.staffState);

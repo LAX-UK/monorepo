@@ -9,7 +9,7 @@
  * the panel's copies here leaves it untouched.
  */
 
-import { DropdownMenuItem } from "@auction/ui/components/dropdown-menu";
+import { DropdownMenuItem } from "@auction/ui/lax/menu-primitives";
 import Link from "next/link";
 import type { MarketingAccountMenuLink } from "../marketing-account-menu.js";
 

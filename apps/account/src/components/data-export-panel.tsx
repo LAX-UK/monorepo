@@ -6,7 +6,8 @@ import {
 } from "@auction/identity-contracts";
 import { cn } from "@auction/ui";
 import { Button, ButtonLink, InlineTextLink, Notice } from "@auction/ui/lax";
-import { CARD, CARD_PADDING, ListCard, ListCardRow, SECTION_TITLE } from "./account-ui";
+import { ListCard } from "@auction/ui/lax";
+import { CARD, CARD_PADDING, ListCardRow, SECTION_TITLE } from "./account-ui";
 import { DataExportReadyActions } from "./data-export-ready-actions.client";
 import { RequestDataExportButton } from "./data-export-request-button.client";
 import { RefreshOnFocus } from "./refresh-on-focus.client";

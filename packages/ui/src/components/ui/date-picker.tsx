@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * @deprecated Use `DateInput` (and `TimeInput`) from `@auction/ui/lax`
+ * (packages/ui/src/lax/date-input.tsx): a typed date with a calendar to pick from, and no time zone
+ * of its own. This picker stays only for screens that have not moved over; do not start new ones
+ * on it.
+ */
 import { CalendarIcon } from "lucide-react";
 import * as React from "react";
 

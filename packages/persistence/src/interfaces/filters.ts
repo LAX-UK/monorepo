@@ -69,9 +69,16 @@ export type ListSalesFilter = {
   categoryIds?: string[] | undefined;
   /** Case-insensitive substring on title (staff lists). */
   q?: string | undefined;
+  /**
+   * Staff lists: `q` also matches the ATG auction id, the reference sent to ATG and the name of
+   * the sale's department. Never set for the public, whose search is the title only.
+   */
+  searchStaffFields?: boolean | undefined;
+  /** Staff lists: sales filed under these departments (top-level categories), at any depth. */
+  departmentIds?: string[] | undefined;
   deliveryMode?: Sale["deliveryMode"] | undefined;
   /** Applies to ended sales — filters by buyer payment settlement on sold lots. */
-  settlementStatus?: "settled" | "unsettled" | undefined;
+  settlementStatus?: "settled" | "unsettled" | "to_settle" | "by_hand" | undefined;
   /**
    * Draft sales missing lots or onsite venue details. Sales ATG owns or still holds are left out:
    * their catalogue is set up on ATG's side.

@@ -1,7 +1,11 @@
 import { ShopOrderLines, ShopOrderTotals } from "@/components/account/shop-order-lines";
+import { CheckoutBankCheckNotice } from "@/components/checkout/checkout-bank-check-notice.client";
 import { CheckoutConfirmationPoller } from "@/components/checkout/checkout-confirmation-poller.client";
 import { GuestAccountOffer } from "@/components/checkout/guest-account-offer";
-import { ShopCheckoutSteps } from "@/components/checkout/shop-checkout-steps";
+import {
+  type ShopCheckoutStep,
+  ShopCheckoutSteps,
+} from "@/components/checkout/shop-checkout-steps";
 import { ShopOrderConfirmation } from "@/components/checkout/shop-order-confirmation";
 import { ShopCatalogueStateRetryButton } from "@/components/home/shop-catalogue-state-retry.client";
 import { ShopCommercePageShell } from "@/components/shop-commerce-page-shell";
@@ -15,6 +19,11 @@ import {
 } from "@/lib/account/shop-orders.vm";
 import { resolveCheckoutConfirmationView } from "@/lib/checkout-confirmation-state";
 import { loadCheckoutDeliveryTimes } from "@/lib/checkout/checkout-delivery.server";
+import {
+  type CheckoutReturn,
+  type CheckoutReturnParams,
+  parseCheckoutReturn,
+} from "@/lib/checkout/checkout-return";
 import { fetchCurrentGuestOrder } from "@/lib/checkout/guest-order.server";
 import { GUEST_ORDER_INVOICE_PATH, GUEST_ORDER_PATH } from "@/lib/checkout/guest-order.vm";
 import { buildOrderConfirmationVm } from "@/lib/checkout/order-confirmation.vm";
@@ -32,17 +41,25 @@ import type { ReactNode } from "react";
 export const metadata = shopPrivatePageMetadata;
 
 type ConfirmationPageProps = {
-  searchParams: Promise<{ orderId?: string }>;
+  searchParams: Promise<{ orderId?: string } & CheckoutReturnParams>;
 };
 
-function ConfirmationRouteShell({ title, children }: { title: string; children: ReactNode }) {
+function ConfirmationRouteShell({
+  title,
+  step = "Confirmation",
+  children,
+}: {
+  title: string;
+  step?: ShopCheckoutStep;
+  children: ReactNode;
+}) {
   return (
     <MarketingDetailShell shellClassName="shop-page shop-page--confirmation">
       <ShopCommercePageShell
         header={{ title, breadcrumbs: shopPageWayfinding.confirmation.breadcrumbs }}
         contentClassName="shop-confirmation"
       >
-        <ShopCheckoutSteps current="Confirmation" />
+        <ShopCheckoutSteps current={step} />
         {children}
       </ShopCommercePageShell>
     </MarketingDetailShell>
@@ -52,6 +69,7 @@ function ConfirmationRouteShell({ title, children }: { title: string; children: 
 export default async function CheckoutConfirmationPage({ searchParams }: ConfirmationPageProps) {
   const params = await searchParams;
   const orderId = params.orderId;
+  const checkoutReturn = parseCheckoutReturn(params);
   const returnTo = orderId
     ? `/checkout/confirmation?orderId=${encodeURIComponent(orderId)}`
     : "/checkout/confirmation";
@@ -64,7 +82,13 @@ export default async function CheckoutConfirmationPage({ searchParams }: Confirm
       guest.view.state === "valid" &&
       guest.view.order.orderId === orderId
     ) {
-      return <GuestConfirmation order={guest.view.order} email={guest.view.email} />;
+      return (
+        <GuestConfirmation
+          order={guest.view.order}
+          email={guest.view.email}
+          checkoutReturn={checkoutReturn}
+        />
+      );
     }
   }
   const gate = gateShopAuthenticatedRoute(viewer, returnTo);
@@ -89,7 +113,7 @@ export default async function CheckoutConfirmationPage({ searchParams }: Confirm
   }
 
   const orderResult = orderId ? await fetchShopOrder(orderId) : { status: "empty" as const };
-  const view = resolveCheckoutConfirmationView({ orderId, orderResult });
+  const view = resolveCheckoutConfirmationView({ orderId, orderResult, checkoutReturn });
 
   if (view.kind === "missing_order_id") {
     return (
@@ -187,7 +211,11 @@ export default async function CheckoutConfirmationPage({ searchParams }: Confirm
 
   const order = view.order;
   return (
-    <ConfirmationRouteShell title={view.heading}>
+    <ConfirmationRouteShell
+      title={view.heading}
+      step={view.bankCheckUnfinished ? "Payment" : "Confirmation"}
+    >
+      {view.bankCheckUnfinished ? <CheckoutBankCheckNotice orderId={order.orderId} /> : null}
       <CheckoutConfirmationPoller
         active={view.processing}
         slow={view.slowPoll}
@@ -219,7 +247,15 @@ export default async function CheckoutConfirmationPage({ searchParams }: Confirm
 }
 
 /** The confirmation a guest sees: the same order, with its guest links and the account offer. */
-function GuestConfirmation({ order, email }: { order: OrderSummary; email: string }) {
+function GuestConfirmation({
+  order,
+  email,
+  checkoutReturn,
+}: {
+  order: OrderSummary;
+  email: string;
+  checkoutReturn: CheckoutReturn;
+}) {
   if (order.status === "paid") {
     const confirmation = buildOrderConfirmationVm({
       order,
@@ -238,11 +274,14 @@ function GuestConfirmation({ order, email }: { order: OrderSummary; email: strin
   const view = resolveCheckoutConfirmationView({
     orderId: order.orderId,
     orderResult: { status: "ok", data: order },
+    checkoutReturn,
   });
   const heading = view.kind === "order" ? view.heading : shopPageWayfinding.confirmation.title;
   const statusMessage = view.kind === "order" ? view.statusMessage : null;
+  const bankCheckUnfinished = view.kind === "order" && view.bankCheckUnfinished;
   return (
-    <ConfirmationRouteShell title={heading}>
+    <ConfirmationRouteShell title={heading} step={bankCheckUnfinished ? "Payment" : "Confirmation"}>
+      {bankCheckUnfinished ? <CheckoutBankCheckNotice orderId={order.orderId} /> : null}
       <CheckoutConfirmationPoller
         active={view.kind === "order" && view.processing}
         slow={view.kind === "order" && view.slowPoll}

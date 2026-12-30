@@ -1,6 +1,7 @@
 import type { DeletionPageVm } from "@/server/domain/account-deletion.vm";
 import { ButtonLink, Notice } from "@auction/ui/lax";
-import { ListCard, ListCardRow, SECTION_TITLE } from "./account-ui";
+import { ListCard } from "@auction/ui/lax";
+import { ListCardRow, SECTION_TITLE } from "./account-ui";
 import { CancelDeletionButton } from "./cancel-deletion-button.client";
 import { DeleteAccountForm } from "./delete-account-form.client";
 import { withProductNames } from "./product-name";

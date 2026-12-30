@@ -12,6 +12,11 @@ import { CLIENT_ROUTES } from "@/lib/navigation/client-routes";
 import { notify } from "@/lib/ui/notify";
 import { type TopicReach, type WatchingAlertReach, reachLabel } from "@/lib/watching/alert-reach";
 import { artistAlertSummary } from "@/lib/watching/artist-alert";
+import { clearedEndedMessage } from "@/lib/watching/clear-ended";
+import {
+  clearEndedWatchedLotsAction,
+  restoreWatchedLotsAction,
+} from "@/lib/watching/clear-ended.actions";
 import {
   type AlertAccess,
   needsOthersConfirmation,
@@ -40,7 +45,7 @@ import { Button } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { ListToolbar, ShowingCount, SortMenu } from "@auction/ui/lax/list-toolbar";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
-import type { TabNavItem } from "@auction/ui/lax/tabs";
+import type { TabNavItem } from "@auction/ui/lax/tab-nav";
 import { cn } from "@auction/ui/lib/utils";
 import { Lock } from "lucide-react";
 import Link from "next/link";
@@ -128,11 +133,15 @@ export function WatchingView({
 
   const clearEnded = () =>
     start(async () => {
-      const results = await Promise.all(ended.map((lot) => removeWatchlistLot(lot.lotId)));
-      const removed = results.filter(Boolean).length;
-      if (removed === ended.length)
-        notify.success(`${removed === 1 ? "1 ended lot" : `${removed} ended lots`} removed`);
-      else notify.error("Some ended lots couldn't be removed. Try again in a moment.");
+      const result = await clearEndedWatchedLotsAction().catch(() => null);
+      if (result?.ok) {
+        notify.action(clearedEndedMessage(result.removed.length), {
+          actionLabel: "Undo",
+          onAction: () => {
+            void restoreWatchedLotsAction(result.removed).then(() => router.refresh());
+          },
+        });
+      } else notify.error("Some ended lots couldn't be removed. Try again in a moment.");
       refresh();
     });
   const stopWatching = (lot: WatchedLotRowVm) =>

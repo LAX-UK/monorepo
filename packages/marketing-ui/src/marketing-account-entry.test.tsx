@@ -1,4 +1,4 @@
-import { DropdownMenuItem } from "@auction/ui/components/dropdown-menu";
+import { DropdownMenuItem } from "@auction/ui/lax/menu-primitives";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { cutAccountEntryName } from "./account-entry-name.js";
@@ -218,6 +218,27 @@ describe("MarketingAccountEntry shared menu", () => {
     const names = screen.getAllByRole("menuitem").map((item) => item.textContent);
     expect(names).toEqual(["lax account", "Sign out"]);
     expect(screen.queryByText("lax products")).toBeNull();
+  });
+
+  it("leaves the lax account row out where the host product is lax account", () => {
+    render(
+      <MarketingAccountEntry
+        viewer={viewer}
+        {...SIGNED_OUT}
+        menu={{ laxAccountHref: null, logoutHref: "/logout" }}
+      />,
+    );
+    open(screen.getByRole("button", { name: "Account menu, Ana Silva" }));
+    const names = screen.getAllByRole("menuitem").map((item) => item.textContent);
+    expect(names).toEqual(["Sign out"]);
+  });
+
+  it("shows the avatar alone below 768px on request, still named", () => {
+    render(<MarketingAccountEntry viewer={viewer} {...SIGNED_OUT} avatarOnlyOnPhone />);
+    const button = screen.getByRole("button", { name: "Account menu, Ana Silva" });
+    expect(button.className).toContain("max-md:min-w-11");
+    expect(screen.getByTestId("account-entry-name").className).toContain("max-md:hidden");
+    expect(button.querySelector("svg")?.getAttribute("class")).toContain("max-md:hidden");
   });
 
   it("signs out by posting the sign-out form", () => {

@@ -20,6 +20,7 @@ import {
 } from "@auction/ui/components/table";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { EmptyState } from "@auction/ui/lax/empty-state";
+import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import { TextLink } from "@auction/ui/lax/text-link";
 import {
   CELL,
@@ -247,12 +248,9 @@ export function SellingSales({ page }: { page: SalesPageVm }) {
       )}
       <p className="text-sm text-on-surface-variant">
         Every payment across lax, including what you pay, is in{" "}
-        <a
-          href={PORTFOLIO_ROUTES.money}
-          className="underline underline-offset-4 hover:text-on-surface"
-        >
+        <InlineTextLink href={PORTFOLIO_ROUTES.money} className="hover:text-on-surface">
           Money
-        </a>
+        </InlineTextLink>
         .
       </p>
     </>

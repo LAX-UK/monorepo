@@ -2,7 +2,7 @@ import { buildListHref } from "@/lib/admin/admin-list-params";
 import { adminLotEditHref, adminLotHref } from "@/lib/admin/catalog-route-helpers";
 import { adminLotListPath } from "@/lib/admin/catalog-routes";
 import type { AdminLotTableRow } from "@/lib/admin/catalog/lot-table-row";
-import { lotLensHref } from "@/lib/admin/catalog/lots-lenses";
+import { type LotLensId, lotLensHref } from "@/lib/admin/catalog/lots-lenses";
 import type { CatalogActiveFilterChip, CatalogSegmentItem } from "@/lib/admin/catalog/types";
 import { panelParamRedirect } from "@/lib/admin/list-record";
 import type { SaleSegment } from "@/lib/admin/sales/sale-state-line";
@@ -153,7 +153,7 @@ export function toLotsStaffRows(
 /** Status filter, as the lots API understands it. */
 export const LOT_STATUS_FILTERS = [
   { value: "draft", label: "Draft" },
-  { value: "scheduled", label: "Scheduled" },
+  { value: "scheduled", label: "Upcoming" },
   { value: "active", label: "Live" },
   { value: "ended", label: "Ended" },
   { value: "cancelled", label: "Withdrawn" },
@@ -205,6 +205,57 @@ export function lotsTeamViews(): TeamView[] {
       sort: "hammerDesc",
     }),
   ];
+}
+
+/** What an empty lots tab says: its own words, as the Sales tabs do. */
+export type LotsEmptyCopy = { title: string; description: string; offersNewLot: boolean };
+
+const EMPTY_TAB_COPY: Record<LotLensId, LotsEmptyCopy> = {
+  all: {
+    title: "No lots yet",
+    description: "Create the first draft lot, then add its photos and assign a seller.",
+    offersNewLot: true,
+  },
+  draft: { title: "No drafts.", description: "A new lot starts here.", offersNewLot: true },
+  upcoming: {
+    title: "Nothing is upcoming.",
+    description: "Lots on a sale that has not started appear here.",
+    offersNewLot: false,
+  },
+  live: {
+    title: "No lot is live right now.",
+    description: "Lots open for bidding appear here.",
+    offersNewLot: false,
+  },
+  ended: {
+    title: "No lot has ended yet.",
+    description: "Lots appear here once their sale has closed.",
+    offersNewLot: false,
+  },
+  withdrawn: {
+    title: "No withdrawn lots.",
+    description: "Lots taken out of their sale appear here.",
+    offersNewLot: false,
+  },
+  ending: {
+    title: "No lot is ending soon.",
+    description: "Live lots that close in the next 72 hours appear here.",
+    offersNewLot: false,
+  },
+  attention: {
+    title: "No draft lots are missing photos.",
+    description: "Drafts without photos appear here.",
+    offersNewLot: false,
+  },
+  withdrawals: {
+    title: "No withdrawal requests",
+    description: "When a seller asks to withdraw a lot, the lot appears here for a decision.",
+    offersNewLot: false,
+  },
+};
+
+export function lotsEmptyCopy(lens: LotLensId): LotsEmptyCopy {
+  return EMPTY_TAB_COPY[lens];
 }
 
 /** Work waiting on the catalogue desk, each linking to the view that holds it. */

@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveSentryOrg } from "@auction/observability";
+import { keepNextLinkPassable } from "@auction/observability/next-link";
 import { optimizedPackageImports } from "@auction/observability/next-package-imports";
 import { addSizeBuildDeterminism } from "@auction/observability/next-size-build";
 import { staffKitPageExtensions } from "@auction/observability/next-staff-kit";
@@ -104,6 +105,10 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 30,
+    // Next 16 refuses to optimise a picture whose host resolves to a loopback address. Only the CI
+    // home-page Lighthouse run sets this: it serves its fixture pictures from test.lax.bid mapped
+    // to 127.0.0.1. Never set it in a deployed build.
+    ...(process.env.HOME_LIGHTHOUSE_FIXTURES === "1" ? { dangerouslyAllowLocalIP: true } : {}),
     // Tailwind breakpoints + 2x retina ceiling; omit 2048/3840 (no container that wide).
     deviceSizes: [640, 768, 1024, 1280, 1536, 1920],
     imageSizes: [16, 32, 48, 64, 96, 128, 192, 256, 384],
@@ -153,6 +158,7 @@ const nextConfig: NextConfig = {
   webpack(config, { isServer, dev }) {
     // CI size-measurement builds only: settles webpack ties in a fixed order (see the plugin).
     addSizeBuildDeterminism(config, { isServer, dev });
+    keepNextLinkPassable(config, { isServer });
     if (!isServer && !dev) {
       lowerSharedChunkSize(config);
       addShellRoutesChunk(config);
@@ -225,7 +231,7 @@ const ROUTE_ERROR_MODULES = [
   /[\\/]apps[\\/]web[\\/]src[\\/]components[\\/]app[\\/]app-route-error\.tsx$/,
   /[\\/]apps[\\/]web[\\/]src[\\/]lib[\\/](?:auth[\\/]session-lookup-error|observability[\\/]use-report-route-error)\.ts$/,
   /[\\/]packages[\\/]ui[\\/]dist[\\/]lax[\\/](?:route-error-state|error-copy|button-link|empty-state)\.js$/,
-  /[\\/]packages[\\/]ui[\\/]dist[\\/](?:lib[\\/]use-report-once|components[\\/]ui[\\/]lax-illustration)\.js$/,
+  /[\\/]packages[\\/]ui[\\/]dist[\\/](?:lib[\\/]use-report-once|lax[\\/]illustration)\.js$/,
   /[\\/]packages[\\/]branding[\\/]dist[\\/]product-names\.js$/,
 ];
 
@@ -239,7 +245,7 @@ const ROUTE_ERROR_MODULES = [
  * chunk ships them once.
  */
 const KIT_PRIMITIVE_MODULES = [
-  /[\\/]packages[\\/]ui[\\/]dist[\\/]lax[\\/](?:button|button-variants|density|styles|tooltip)\.js$/,
+  /[\\/]packages[\\/]ui[\\/]dist[\\/]lax[\\/](?:button|button-variants|density|styles|tooltip|tooltip-primitives)\.js$/,
   /[\\/]packages[\\/]ui[\\/]dist[\\/](?:components[\\/]ui[\\/]tooltip|lib[\\/]utils)\.js$/,
 ];
 

@@ -2,14 +2,14 @@
 
 import { MoreHorizontal } from "lucide-react";
 import { useId } from "react";
-import { cn } from "../../lib/utils.js";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "./dropdown-menu.js";
+} from "../../lax/menu-primitives.js";
+import { cn } from "../../lib/utils.js";
 
 /**
  * The colours a row menu is drawn in: the menu surface, the surface of the item under focus, and

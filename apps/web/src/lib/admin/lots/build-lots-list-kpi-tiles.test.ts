@@ -7,7 +7,16 @@ describe("buildLotsListKpiTiles", () => {
     const tiles = buildLotsListKpiTiles({
       summary: {
         ...EMPTY_ADMIN_LOTS_LIST_SUMMARY,
-        lensCounts: { all: 30, live: 3, draft: 12, ending: 2, attention: 1 },
+        lensCounts: {
+          all: 30,
+          draft: 12,
+          upcoming: 4,
+          live: 3,
+          ended: 10,
+          withdrawn: 1,
+          ending: 2,
+          attention: 1,
+        },
         liveCount: 3,
         draftCount: 12,
         publishedCount: 4,

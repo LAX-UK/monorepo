@@ -13,10 +13,10 @@ import { SheetSection, StateRow } from "./sheet-frame";
 /** The chips as `@auction/artwork-register-contracts` defines them. */
 const CHIPS = {
   notOffered: { label: "Not offered", tone: "neutral", marker: "hollow" },
-  draftLaxArt: { label: "Draft on lax.art", tone: "info", marker: "hollow" },
-  laxArt: { label: "On lax.art", tone: "success", marker: "filled" },
-  draftLot: { label: "Draft lot in LAX Bid", tone: "info", marker: "hollow" },
-  bidSale: { label: "In a LAX Bid sale", tone: "info", marker: "filled" },
+  draftLaxArt: { label: "Draft on lax art", tone: "info", marker: "hollow" },
+  laxArt: { label: "On lax art", tone: "success", marker: "filled" },
+  draftLot: { label: "Draft lot in lax bid", tone: "info", marker: "hollow" },
+  bidSale: { label: "In a lax bid sale", tone: "info", marker: "filled" },
   privateSale: { label: "In a private sale", tone: "info", marker: "filled" },
   withdrawn: { label: "Withdrawn", tone: "warning", marker: "filled" },
   sold: { label: "Sold", tone: "neutral", marker: "check" },
@@ -100,7 +100,7 @@ export function SheetWhereItIs() {
           />
           <WhereItIsSection
             chip={CHIPS.draftLaxArt}
-            lead="Draft on lax.art"
+            lead="Draft on lax art"
             trail=" · created Wed 4 Nov by Lena Hart"
             note="Buyers can't see it until it is published."
             actions={openOnLaxArt}
@@ -115,14 +115,14 @@ export function SheetWhereItIs() {
           />
           <WhereItIsSection
             chip={CHIPS.draftLot}
-            lead="Draft lot in LAX Bid"
+            lead="Draft lot in lax bid"
             trail=" · Winter Modern and Contemporary, lot 14"
             note="The lax art draft stays a draft."
             actions={openLot}
           />
           <WhereItIsSection
             chip={CHIPS.bidSale}
-            lead="In a LAX Bid sale"
+            lead="In a lax bid sale"
             trail=" · Winter Modern and Contemporary, lot 14"
             note="Bidding opens Thu 26 Nov, 18:00 GMT."
             actions={openLot}

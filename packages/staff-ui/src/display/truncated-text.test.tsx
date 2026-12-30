@@ -4,7 +4,7 @@ import { TruncatedText } from "./truncated-text.js";
 
 // Radix positions its tooltip on every frame in the test runtime, which takes seconds per test.
 // This stand-in keeps the contract under test: the trigger asks to open and the component decides.
-vi.mock("@auction/ui/components/tooltip", async () => {
+vi.mock("@auction/ui/lax/tooltip-primitives", async () => {
   const React = await import("react");
   const Context = React.createContext<{ open: boolean; ask: (open: boolean) => void }>({
     open: false,

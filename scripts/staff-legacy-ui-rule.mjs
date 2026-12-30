@@ -31,3 +31,49 @@ export function legacyUiViolation(app, rel, text) {
   if (!rule?.applies(rel) || !rule.pattern.test(text)) return null;
   return rule.message;
 }
+
+/**
+ * The public-site `@auction/ui/lax` controls in Bid admin. Admin screens use the same controls
+ * through `@auction/staff-ui` (`Notice`, `StaffButton` and the rest), so a direct import is a
+ * screen that skipped the kit. It is a ratchet: files that import it today are listed in
+ * `staff-legacy-ui-allowlist.json`; a new file may not, and an entry goes as soon as its file
+ * stops importing it. Tests are exempt.
+ */
+const LAX_IMPORT = /["']@auction\/ui\/lax(?:\/[^"']*)?["']/;
+
+/** Whether the file is Bid admin source that the lax-import ratchet covers. */
+export function isRatchetedAdminFile(rel) {
+  return (
+    BID_ADMIN_DIRS.some((dir) => rel.startsWith(`${dir}/`)) &&
+    !/\.test\.tsx?$/.test(rel) &&
+    /\.tsx?$/.test(rel)
+  );
+}
+
+/**
+ * Violations of the lax-import ratchet, as messages.
+ * @param {ReadonlyArray<{ rel: string, text: string }>} files Bid admin files, rel to src
+ * @param {readonly string[]} allowed files allowed to import it today
+ */
+export function laxImportViolations(files, allowed) {
+  const allowedSet = new Set(allowed);
+  const importing = new Set(
+    files.filter((f) => isRatchetedAdminFile(f.rel) && LAX_IMPORT.test(f.text)).map((f) => f.rel),
+  );
+  const messages = [];
+  for (const rel of [...importing].sort()) {
+    if (!allowedSet.has(rel)) {
+      messages.push(
+        `${rel}: imports @auction/ui/lax — use the same control from @auction/staff-ui (new files may not)`,
+      );
+    }
+  }
+  for (const rel of [...allowedSet].sort()) {
+    if (!importing.has(rel)) {
+      messages.push(
+        `staff-legacy-ui-allowlist.json: "${rel}" no longer imports @auction/ui/lax — remove the entry`,
+      );
+    }
+  }
+  return messages;
+}

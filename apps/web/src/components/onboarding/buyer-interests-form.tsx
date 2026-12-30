@@ -3,7 +3,7 @@
 import { INITIAL_BUYER_INTERESTS_ACTION_STATE } from "@/app/(task)/onboarding/interests/action-state";
 import { completeBuyerInterests } from "@/app/(task)/onboarding/interests/actions";
 import { trackBuyerInterestsSubmission } from "@/components/onboarding/buyer-onboarding-analytics";
-import { onboardingActions } from "@/components/onboarding/buyer-onboarding-shell";
+import { onboardingActions } from "@/components/onboarding/onboarding-actions";
 import { MediaImage } from "@/components/ui/media-image";
 import type { FullBuyerOnboardingSource } from "@/lib/kyc/buyer-onboarding";
 import { BUYER_INTERESTS } from "@/lib/onboarding/buyer-interest-manifest";

@@ -1,6 +1,6 @@
 "use client";
 
-import { TooltipProvider } from "@auction/ui/components/tooltip";
+import { TooltipProvider } from "@auction/ui/lax/tooltip-primitives";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import * as React from "react";
 import { Skeleton } from "../display/states.js";
@@ -1042,8 +1042,10 @@ export function DataTable<T>({
                                 <div
                                   className={cn(
                                     "min-w-0 flex-1 text-staff-sm font-medium text-staff-fg",
-                                    // A title that wraps (truncate: false) is not cut by the slot.
-                                    titleColumn?.truncate !== false && "truncate",
+                                    // The title wraps to two lines before it is cut. A column that
+                                    // wraps its own title (truncate: false) is not cut by the slot.
+                                    titleColumn?.truncate !== false &&
+                                      "line-clamp-2 whitespace-normal break-words",
                                   )}
                                 >
                                   {titleColumn

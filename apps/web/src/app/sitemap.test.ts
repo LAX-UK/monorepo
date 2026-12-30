@@ -1,3 +1,4 @@
+import { validateSitemapXml } from "@/lib/seo/structured-data-check/validate";
 // Deliberate: pins the real XML Next renders (escaping included); if a Next upgrade moves this, update the path.
 import { resolveSitemap } from "next/dist/build/webpack/loaders/metadata/resolve-route-data";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -76,6 +77,7 @@ describe("sitemap lot images", () => {
       ]),
     );
     expect(locs).toHaveLength(4);
+    expect(validateSitemapXml(xml).errors).toEqual([]);
     expect(xml).not.toContain("a-2.jpg");
     expect(locs.every((loc) => loc?.startsWith("https://"))).toBe(true);
     expect(xml).toContain('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');

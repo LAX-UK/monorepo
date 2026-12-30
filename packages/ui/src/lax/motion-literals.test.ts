@@ -10,12 +10,6 @@ import { describe, expect, it } from "vitest";
  */
 const SRC = join(import.meta.dirname, "..");
 
-/** Progress bars that still animate width; the kit ProgressBar replaces them (plan 3.4 PR 3). */
-const PENDING_PROGRESS_BAR = new Set([
-  "components/ui/progress-ring.tsx",
-  "components/ui/wizard-progress.tsx",
-]);
-
 const LITERAL =
   /(?<![\w-])(?:duration-(?:\d+|\[\d[^\]]*\])|ease-(?:in|out|in-out|linear))(?![\w-])/g;
 
@@ -38,7 +32,6 @@ describe("kit motion literals", () => {
     const offenders: string[] = [];
     for (const file of sources(SRC)) {
       const path = relative(SRC, file).split(sep).join("/");
-      if (PENDING_PROGRESS_BAR.has(path)) continue;
       for (const match of stripComments(readFileSync(file, "utf8")).matchAll(LITERAL)) {
         offenders.push(`${path}: ${match[0]}`);
       }
@@ -72,5 +65,48 @@ describe("the kit theme's transition default", () => {
     const theme = readFileSync(join(SRC, "lax/theme.css"), "utf8");
     expect(theme).toMatch(/--default-transition-duration:\s*var\(--lax-motion-hover\);/);
     expect(theme).toMatch(/--default-transition-timing-function:\s*var\(--lax-ease-out\);/);
+  });
+});
+
+describe("the kit theme's duration and easing utilities", () => {
+  const theme = readFileSync(join(SRC, "lax/theme.css"), "utf8");
+
+  it("map Tailwind's numbered durations and easings to the LAX tokens", () => {
+    for (const [name, token] of [
+      ["--transition-duration-100", "--lax-motion-press"],
+      ["--transition-duration-150", "--lax-motion-hover"],
+      ["--transition-duration-200", "--lax-motion-enter"],
+      ["--transition-duration-300", "--lax-motion-lift"],
+      ["--transition-duration-500", "--lax-motion-reveal"],
+      ["--transition-duration-700", "--lax-motion-media"],
+      ["--ease-out", "--lax-ease-out"],
+      ["--ease-in", "--lax-ease-in"],
+      ["--ease-in-out", "--lax-ease-pulse"],
+    ] as const) {
+      expect(theme).toContain(`${name}: var(${token});`);
+    }
+  });
+
+  it("name a utility for every motion duration and the shared easings", () => {
+    for (const step of [
+      "press",
+      "hover",
+      "enter",
+      "exit",
+      "fade",
+      "panel",
+      "panel-exit",
+      "lift",
+      "morph",
+      "media",
+      "settle",
+      "reveal",
+      "reveal-slow",
+    ]) {
+      expect(theme).toContain(`--transition-duration-lax-${step}: var(--lax-motion-${step});`);
+    }
+    for (const ease of ["out", "in", "emphasize", "decelerate"]) {
+      expect(theme).toContain(`--ease-lax-${ease}: var(--lax-ease-${ease});`);
+    }
   });
 });

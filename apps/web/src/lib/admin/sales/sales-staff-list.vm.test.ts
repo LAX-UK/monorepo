@@ -7,10 +7,13 @@ import { describe, expect, it } from "vitest";
 import {
   SALES_LOAD_ERROR_FILTERS_KEPT,
   SALE_DELIVERY_FILTERS,
+  isJunkDraft,
   lotCountLabel,
   salePanelRedirect,
   salesAttention,
+  salesEmptyCopy,
   salesFilterChips,
+  salesLegacyViewRedirect,
   salesMetrics,
   salesRangeSummary,
   salesSortHref,
@@ -69,6 +72,43 @@ describe("sales staff list view model", () => {
       departmentOf: (id) => (id === "cat_watches" ? "Watches" : undefined),
     });
     expect(sale?.line.facts[0]?.text).toBe("Watches");
+  });
+
+  describe("junk drafts", () => {
+    const junk: AdminSaleBoardRow = {
+      ...row,
+      status: "draft",
+      title: "Untitled sale",
+      lotCount: 0,
+      coverImageUrl: "https://example.test/stale.jpg",
+    };
+
+    it("spots a draft with no title and no lots", () => {
+      expect(isJunkDraft(junk)).toBe(true);
+      expect(isJunkDraft({ ...junk, title: "  " })).toBe(true);
+      expect(isJunkDraft({ ...junk, title: "untitled sale" })).toBe(true);
+    });
+
+    it("leaves a titled draft, a draft with lots and any other state alone", () => {
+      expect(isJunkDraft({ ...junk, title: "Autumn Contemporary" })).toBe(false);
+      expect(isJunkDraft({ ...junk, lotCount: 2 })).toBe(false);
+      expect(isJunkDraft({ ...junk, status: "scheduled" })).toBe(false);
+    });
+
+    it("gives the row the placeholder cover, a name and a one-line fact line", () => {
+      const [sale] = toSalesStaffRows([{ ...junk, title: "" }], context);
+      expect(sale?.coverImageUrl).toBeNull();
+      expect(sale?.title).toBe("Untitled sale");
+      expect(sale?.line.notes).toEqual([]);
+    });
+
+    it("keeps the cover of a sale that is not junk", () => {
+      const [sale] = toSalesStaffRows(
+        [{ ...row, coverImageUrl: "https://example.test/a.jpg" }],
+        context,
+      );
+      expect(sale?.coverImageUrl).toBe("https://example.test/a.jpg");
+    });
   });
 
   it("marks test sales so the list can badge them", () => {
@@ -144,7 +184,7 @@ describe("sales staff list view model", () => {
     );
     expect(setup?.count).toBe(2);
     expect(setup?.label).toBe("draft sales need setup");
-    expect(setup?.href).toBe("/admin/sales?lens=setup&status=draft");
+    expect(setup?.href).toBe("/admin/sales?lens=drafts&needsSetup=1");
   });
 
   describe("the setup item says what is missing", () => {
@@ -185,12 +225,12 @@ describe("sales staff list view model", () => {
       const one = setupOf({ draftNeedsSetupCount: 1, draftSetup: reasons(1, 0, "sale_9") });
       expect(one?.href).toBe("/admin/sales/sale_9/setup");
       const many = setupOf({ draftNeedsSetupCount: 2, draftSetup: reasons(2, 0) });
-      expect(many?.href).toBe("/admin/sales?lens=setup&status=draft");
+      expect(many?.href).toBe("/admin/sales?lens=drafts&needsSetup=1");
     });
 
     it("links one sale to the list for staff who may not open setup", () => {
       const one = setupOf({ draftNeedsSetupCount: 1, draftSetup: reasons(1, 0, "sale_9") }, false);
-      expect(one?.href).toBe("/admin/sales?lens=setup&status=draft");
+      expect(one?.href).toBe("/admin/sales?lens=drafts&needsSetup=1");
     });
 
     it("reads a summary without setup reasons as none", () => {
@@ -200,12 +240,12 @@ describe("sales staff list view model", () => {
         draftNeedsSetupCount: 2,
       } as AdminSalesListSummary);
       expect(item?.label).toBe("draft sales need setup");
-      expect(item?.href).toBe("/admin/sales?lens=setup&status=draft");
+      expect(item?.href).toBe("/admin/sales?lens=drafts&needsSetup=1");
     });
 
     it("falls back to the list when the one sale is not known", () => {
       const one = setupOf({ draftNeedsSetupCount: 1, draftSetup: reasons(1, 0) });
-      expect(one?.href).toBe("/admin/sales?lens=setup&status=draft");
+      expect(one?.href).toBe("/admin/sales?lens=drafts&needsSetup=1");
     });
 
     it("says the count could not be loaded when there is no summary", () => {
@@ -349,21 +389,20 @@ describe("sales staff list view model", () => {
 
     it("still links the counts to their tabs when there is no summary", () => {
       const live = salesMetrics({}, null).find((metric) => metric.id === "live");
-      expect(live?.href).toBe("/admin/sales?lens=live&lifecycle=live");
+      expect(live?.href).toBe("/admin/sales?lens=live");
     });
 
     it("links each count to the tab that lists the same sales", () => {
-      expect(card("live")?.href).toBe("/admin/sales?lens=live&lifecycle=live");
-      expect(card("upcoming")?.href).toBe("/admin/sales?lens=upcoming&lifecycle=upcoming");
-      expect(card("draft")?.href).toBe("/admin/sales?status=draft");
+      expect(card("live")?.href).toBe("/admin/sales?lens=live");
+      expect(card("upcoming")?.href).toBe("/admin/sales?lens=upcoming");
+      expect(card("draft")?.href).toBe("/admin/sales?lens=drafts");
       expect(card("hammer")?.href).toBeUndefined();
     });
   });
 
-  it("keeps the search as a chip and leaves the sort and lifecycle to their own controls", () => {
+  it("keeps the search as a chip and leaves the sort to the column headers", () => {
     const chips = salesFilterChips([
       { id: "q", label: "Search: autumn", clearHref: "/admin/sales" },
-      { id: "lifecycle", label: "Lifecycle: Live", clearHref: "/admin/sales" },
       { id: "deliveryMode", label: "Delivery: Onsite", clearHref: "/admin/sales" },
     ]);
     expect(chips.map((chip) => chip.id)).toEqual(["q", "deliveryMode"]);
@@ -373,9 +412,12 @@ describe("sales staff list view model", () => {
     expect(salesSortState(undefined, "all")).toEqual({ columnId: "starts", direction: "desc" });
     expect(salesSortState(undefined, "upcoming")).toEqual({ columnId: "starts", direction: "asc" });
     expect(salesSortState(undefined, "live")).toEqual({ columnId: "ends", direction: "asc" });
-    expect(salesSortState(undefined, "closed")).toEqual({ columnId: "ends", direction: "desc" });
-    expect(salesSortState(undefined, "settled")).toEqual({ columnId: "ends", direction: "desc" });
-    expect(salesSortState(undefined, "setup")).toEqual({ columnId: "added", direction: "desc" });
+    expect(salesSortState(undefined, "ended")).toEqual({ columnId: "ends", direction: "desc" });
+    expect(salesSortState(undefined, "cancelled")).toEqual({
+      columnId: "starts",
+      direction: "desc",
+    });
+    expect(salesSortState(undefined, "drafts")).toEqual({ columnId: "added", direction: "desc" });
   });
 
   it("shows the order the URL names over the tab's own, and ignores one it does not know", () => {
@@ -393,8 +435,8 @@ describe("sales staff list view model", () => {
     expect(click("ends", "desc", "all")).toBe("/admin/sales?sort=endDesc");
     expect(click("ends", "asc", "live")).toBe("/admin/sales");
     expect(click("ends", "desc", "live")).toBe("/admin/sales?sort=endDesc");
-    expect(click("added", "asc", "setup")).toBe("/admin/sales?sort=createdAsc");
-    expect(click("added", "desc", "setup")).toBe("/admin/sales");
+    expect(click("added", "asc", "drafts")).toBe("/admin/sales?sort=createdAsc");
+    expect(click("added", "desc", "drafts")).toBe("/admin/sales");
   });
 
   it("returns to the first page when the sort changes", () => {
@@ -433,5 +475,50 @@ describe("sales staff list view model", () => {
     );
     expect(salePanelRedirect({ sale: "sale_1", success: "Saved" })).toBe("/admin/sales/sale_1");
     expect(salePanelRedirect({ lens: "live" })).toBeNull();
+  });
+});
+
+describe("salesLegacyViewRedirect", () => {
+  it("moves old links to the current form", () => {
+    expect(salesLegacyViewRedirect({ lens: "closed" })).toBe(
+      "/admin/sales?lens=ended&settlement=to_settle",
+    );
+    expect(salesLegacyViewRedirect({ lifecycle: "settled" })).toBe(
+      "/admin/sales?lens=ended&settlement=settled",
+    );
+    expect(salesLegacyViewRedirect({ lens: "setup" })).toBe(
+      "/admin/sales?lens=drafts&needsSetup=1",
+    );
+    expect(salesLegacyViewRedirect({ status: "scheduled", q: "abc" })).toBe(
+      "/admin/sales?q=abc&lens=upcoming",
+    );
+  });
+
+  it("leaves current links alone", () => {
+    expect(salesLegacyViewRedirect({ lens: "ended", settlement: "settled" })).toBeNull();
+    expect(salesLegacyViewRedirect({ lens: "drafts", needsSetup: "1" })).toBeNull();
+    expect(salesLegacyViewRedirect({})).toBeNull();
+  });
+});
+
+describe("salesEmptyCopy", () => {
+  it("gives each tab its own words", () => {
+    expect(salesEmptyCopy("live").title).toBe("No sale is live right now.");
+    expect(salesEmptyCopy("upcoming")).toMatchObject({
+      title: "Nothing scheduled yet.",
+      offersNewSale: true,
+    });
+    expect(salesEmptyCopy("drafts").title).toBe("No drafts.");
+    expect(salesEmptyCopy("ended").title).toBe("No sale has ended yet.");
+    expect(salesEmptyCopy("cancelled").title).toBe("No cancelled sales.");
+    expect(salesEmptyCopy("all").title).toBe("No sales yet");
+  });
+
+  it("adds the next start to the Live tab only, and only when there is one", () => {
+    expect(salesEmptyCopy("live", "2026-12-20T10:00:00.000Z").nextStartsAt).toBe(
+      "2026-12-20T10:00:00.000Z",
+    );
+    expect(salesEmptyCopy("live", null).nextStartsAt).toBeUndefined();
+    expect(salesEmptyCopy("upcoming", "2026-12-20T10:00:00.000Z").nextStartsAt).toBeUndefined();
   });
 });

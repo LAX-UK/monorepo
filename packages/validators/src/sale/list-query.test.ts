@@ -52,3 +52,32 @@ describe("listSalesQuerySchema ids", () => {
     expect(listSalesQuerySchema.safeParse({ pinned: "0" }).success).toBe(false);
   });
 });
+
+describe("listSalesQuerySchema departmentIds", () => {
+  const a = "11111111-1111-4111-8111-111111111111";
+  const b = "22222222-2222-4222-8222-222222222222";
+
+  it("reads a comma list of ids once each", () => {
+    expect(listSalesQuerySchema.parse({ departmentIds: `${a},${b},${a}` }).departmentIds).toEqual([
+      a,
+      b,
+    ]);
+    expect(listSalesQuerySchema.parse({}).departmentIds).toBeUndefined();
+  });
+
+  it("rejects anything that is not an id", () => {
+    expect(listSalesQuerySchema.safeParse({ departmentIds: `${a},watches` }).success).toBe(false);
+  });
+});
+
+describe("listSalesQuerySchema excludeTest", () => {
+  it("accepts 1 to leave test sales out, and is off when absent", () => {
+    expect(listSalesQuerySchema.parse({ excludeTest: "1" }).excludeTest).toBe("1");
+    expect(listSalesQuerySchema.parse({}).excludeTest).toBeUndefined();
+  });
+
+  it("rejects anything else", () => {
+    expect(listSalesQuerySchema.safeParse({ excludeTest: "0" }).success).toBe(false);
+    expect(listSalesQuerySchema.safeParse({ excludeTest: "yes" }).success).toBe(false);
+  });
+});

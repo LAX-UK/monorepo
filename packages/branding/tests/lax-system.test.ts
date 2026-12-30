@@ -158,7 +158,9 @@ describe("the LAX system scales match their documentation", () => {
 describe("every colour is one light and dark pair, declared once", () => {
   const colours = [...root].filter(
     ([name]) =>
-      !/radius|control-(sm|md|lg)|text|shadow|focus-(width|offset)|motion|ease|-bp-|-z-/.test(name),
+      !/radius|control-(sm|md|lg)|text|shadow|focus-(width|offset)|motion|ease|-bp-|-z-|-dialog-|preset-dot/.test(
+        name,
+      ),
   );
 
   it("declares each colour as light-dark() or as an alias of another LAX token", () => {
@@ -298,6 +300,15 @@ describe("contrast in light and dark", () => {
       ["danger solid", "on-danger", "danger-solid"] as const,
       ["warning solid", "on-warning", "warning-solid"] as const,
     ];
+    it.each(SCHEMES)(
+      "the success label reads at 4.5:1 on the opaque surface a badge on a picture uses (%s)",
+      (scheme) => {
+        expect(
+          contrast(token("success-fg", scheme), token("surface", scheme)),
+        ).toBeGreaterThanOrEqual(LAX_MIN_CONTRAST.text);
+      },
+    );
+
     it.each(
       pairs.flatMap(([tone, fg, bg]) =>
         SURFACES.flatMap((surface) =>

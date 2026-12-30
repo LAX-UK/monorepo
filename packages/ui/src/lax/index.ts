@@ -30,6 +30,7 @@ export {
   tooltipClass,
 } from "./styles.js";
 export { Kbd, ShortcutKeys } from "./kbd.js";
+export { MAIN_ID, SkipLink } from "./skip-link.js";
 export { shortcutKeyCaps } from "./shortcut-key-caps.js";
 export { KeyboardShortcutsDialog } from "./shortcuts-dialog.js";
 export type {
@@ -76,7 +77,7 @@ export {
   SegmentedControl,
   SegmentedLinks,
   TabNav,
-} from "./tabs.js";
+} from "./tab-nav.js";
 export { FilterChip, FilterChipLink, RemovableFilterChip } from "./filter-chip.js";
 export { filterChipClass } from "./filter-chip-class.js";
 export type {
@@ -84,11 +85,11 @@ export type {
   FilterChipProps,
   RemovableFilterChipProps,
 } from "./filter-chip.js";
-export { Tabs } from "./tab-panels.js";
-export type { TabPanelItem } from "./tab-panels.js";
+export { Tabs } from "./tabs.js";
+export type { TabPanelItem } from "./tabs.js";
 export { formatCount, formatExactCount } from "./count.js";
 export { fitViewTabs } from "./tabs-fit.js";
-export type { CountTone, SegmentOption, TabNavItem } from "./tabs.js";
+export type { CountTone, SegmentOption, TabNavItem } from "./tab-nav.js";
 export { Meter } from "./meter.js";
 export type { MeterProps } from "./meter.js";
 export { ProgressBar } from "./progress-bar.js";
@@ -151,13 +152,13 @@ export {
   defineStatusMap,
   humanizeStatus,
   statusBadgeVariants,
-} from "../components/ui/status-badge.js";
+} from "./status-badge.js";
 export type {
   StatusBadgeProps,
   StatusBadgeShape,
   StatusBadgeTone,
   StatusPresentation,
-} from "../components/ui/status-badge.js";
+} from "./status-badge.js";
 export { Dialog, DialogClose } from "./dialog.js";
 export type { DialogPlacement, DialogProps } from "./dialog.js";
 export { Drawer, DrawerDescription, DrawerTitle } from "./drawer.js";
@@ -221,6 +222,9 @@ export type {
   RecordRowMediaProps,
   RecordRowProps,
 } from "./record-row.js";
+export { CardHeader } from "./card-header.js";
+export { ListCard } from "./list-card.js";
+export { SettingsGroup } from "./settings-group.js";
 export { Surface } from "./surface.js";
 export type { SurfaceProps } from "./surface.js";
 export { Stepper, StepperProgress } from "./stepper.js";

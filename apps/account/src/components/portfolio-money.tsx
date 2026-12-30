@@ -43,6 +43,7 @@ import {
   TableRow,
 } from "@auction/ui/components/table";
 import { EmptyState } from "@auction/ui/lax/empty-state";
+import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { Fragment } from "react";
 import { FilterToolbar } from "./filter-toolbar.client";
@@ -60,12 +61,9 @@ function EntryLink({ entry }: { entry: LaxMoneyEntryV1 }) {
   const href = safeDeepLink(entry.href);
   if (!href) return <span className="text-on-surface-variant">No link</span>;
   return (
-    <a
-      href={href}
-      className="inline-flex min-h-11 items-center rounded-sm whitespace-nowrap underline underline-offset-4"
-    >
+    <InlineTextLink href={href} className="inline-flex min-h-11 items-center whitespace-nowrap">
       Open in {PRODUCT_LABELS[moneyProductOf(entry)]}
-    </a>
+    </InlineTextLink>
   );
 }
 

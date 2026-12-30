@@ -13,6 +13,7 @@ import type { ITelephoneBidBookingRepository } from "@auction/persistence/interf
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { ILotRepository, ISaleRepository } from "@auction/persistence/interfaces";
 import type { TelephoneBidBooking } from "@auction/types";
+import { formatMoneyAmount } from "@auction/types";
 import { isSaleroomDeliveryMode } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import {
@@ -213,15 +214,9 @@ export async function getBookingForSaleOrErr(
   return found;
 }
 
-const POUNDS = new Intl.NumberFormat("en-GB", {
-  style: "currency",
-  currency: "GBP",
-  maximumFractionDigits: 2,
-});
-
 function pounds(amount: string): string {
   const value = Number.parseFloat(amount);
-  return POUNDS.format(value).replace(/\.00$/, "");
+  return formatMoneyAmount(value, { maximumFractionDigits: 2 }).replace(/\.00$/, "");
 }
 
 /** Where a booking's limit applies: one lot, several lots, or the whole sale (no lots named). */

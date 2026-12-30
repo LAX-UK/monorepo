@@ -44,7 +44,7 @@ vi.mock("sonner", () => ({
 vi.mock("@auction/ui/components/popover", async () =>
   (await import("@/test/radix-stubs")).popoverStub(),
 );
-vi.mock("@auction/ui/components/dropdown-menu", async () =>
+vi.mock("@auction/ui/lax/menu-primitives", async () =>
   (await import("@/test/radix-stubs")).dropdownMenuStub(),
 );
 

@@ -6,7 +6,7 @@ import {
 import { lotCardGridAction } from "@/components/lot-card/lot-card-action";
 import { LotCardBidderState } from "@/components/lot-card/lot-card-bidder-state";
 import { LotCardFigures } from "@/components/lot-card/lot-card-figures";
-import { LotCardSaleLine } from "@/components/lot-card/lot-card-sale-line";
+import { LotCardSaleName } from "@/components/lot-card/lot-card-sale-name";
 import { LotListRow } from "@/components/marketing/lot-list-row";
 import { catalogLotCardExtras } from "@/components/marketing/lot-quick-look/catalog-lot-card-extras";
 import { LotStatusBadge } from "@/components/marketing/lot-status-badge";
@@ -26,6 +26,7 @@ import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { lotCatalogHref } from "@/lib/marketing/catalog-links";
 import { MARKETING_CATALOG_LIST_SHELL } from "@/lib/marketing/chrome";
+import type { SearchSaleLine } from "@/lib/marketing/search-sale-lines";
 import { lotImagePreview } from "@/lib/media/lot-image-preview";
 import { LOT_CARD_GRID_SLOTS } from "@/lib/media/overlay-slot-presets";
 import { lotStatusBadgeProps } from "@/lib/presenters/lot-status-badge-props";
@@ -49,15 +50,18 @@ export type CatalogLotViewsProps = {
   treatments?: LotMediaTreatmentIndex;
   /** Optional query params to preserve catalogue context (e.g. `view=list`). */
   catalogLinkParams?: CatalogLinkParams;
-  /**
-   * Sale title by sale id, set only when the lots come from more than one sale: each card then
-   * names its sale under its figures, the way the home lots section does.
-   */
-  saleTitles?: Readonly<Record<string, string>>;
+  /** The sale's title and dates by sale id: each result names its sale under its lot title. */
+  saleLines?: Readonly<Record<string, SearchSaleLine>>;
 };
 
 function resolveLotHref(lot: CatalogLotVM, catalogLinkParams?: CatalogLinkParams): string {
   return catalogLinkParams ? lotCatalogHref(lot, catalogLinkParams) : lotPath(lot);
+}
+
+/** The sale line under a result's title; none when the lot's sale is unknown. */
+function saleNameFor(lot: CatalogLotVM, saleLines: CatalogLotViewsProps["saleLines"]) {
+  const line = lot.saleId ? saleLines?.[lot.saleId] : undefined;
+  return line ? <LotCardSaleName title={line.title} date={line.date} /> : null;
 }
 
 function lotSubtitle(lot: CatalogLotVM): string | null {
@@ -125,7 +129,7 @@ function CatalogLotCard({
   canParticipate,
   treatments,
   catalogLinkParams,
-  saleTitles,
+  saleLines,
   sizes,
 }: CatalogLotCardProps) {
   const href = resolveLotHref(lot, catalogLinkParams);
@@ -139,7 +143,7 @@ function CatalogLotCard({
     canParticipate,
   });
   const status = <LotStatusOverlay lot={lot} />;
-  const saleTitle = lot.saleId ? saleTitles?.[lot.saleId] : undefined;
+  const sale = saleNameFor(lot, saleLines);
   return (
     <AdaptiveMediaFrame
       src={lot.images[0]}
@@ -174,13 +178,13 @@ function CatalogLotCard({
         save={extras.save}
         quickLook={extras.quickLook}
         subtitle={lotSubtitle(lot)}
+        saleLine={sale}
         meta={
           <>
             <LotCardFigures
               estimate={lotEstimateLine(lot)}
               model={lotCardLineModel(lot, new Date())}
             />
-            {saleTitle ? <LotCardSaleLine title={saleTitle} /> : null}
             <LotCardBidderState lotId={lot.id} lotHref={href} lotTitle={lot.title} />
           </>
         }
@@ -238,6 +242,7 @@ export function CatalogLotListView({
   watchedLotIds,
   loginNextPath,
   catalogLinkParams,
+  saleLines,
 }: CatalogLotViewsProps) {
   return (
     <div className={MARKETING_CATALOG_LIST_SHELL}>
@@ -273,6 +278,7 @@ export function CatalogLotListView({
                         {subtitle}
                       </p>
                     ) : null}
+                    {saleNameFor(a, saleLines)}
                   </div>
                 }
                 trailing={

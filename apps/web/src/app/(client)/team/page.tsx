@@ -2,10 +2,11 @@ import { DashboardSliceErrorAlert } from "@/components/dashboard/dashboard-slice
 import { MemberList } from "@/components/legal-entity/member-list";
 import { InvitesClosed } from "@/components/legal-entity/members/invites-closed";
 import { AccessRequestsPanel } from "@/components/organisation-team/access-requests-panel";
+import { InviteMembersButton } from "@/components/organisation-team/invite-members-dialog";
 import { WorkspaceTabNoAccess } from "@/components/organisation-team/workspace-tab-no-access";
 import { requireAuthenticatedUser } from "@/lib/auth/guards.server";
 import { buildDashboardSliceFailure } from "@/lib/dashboard/dashboard-fetch-errors";
-import { memberViewOnlyReason } from "@/lib/legal-entity/member-controls.vm";
+import { inviteRoleOptions, memberViewOnlyReason } from "@/lib/legal-entity/member-controls.vm";
 import { memberRowViews } from "@/lib/legal-entity/member-row.vm";
 import { teamHref } from "@/lib/navigation/client-routes";
 import { requireTeamTab } from "@/lib/navigation/team-tabs";
@@ -81,6 +82,7 @@ export default async function TeamMembersPage() {
       ? Object.fromEntries(lastActive.members.map((m) => [m.userId, m.lastActiveOn]))
       : undefined,
   });
+  const inviteRoles = invitesClosed ? [] : inviteRoleOptions(changeActor);
   const askRows = requests ? accessRequestRows(requests, user.id) : [];
 
   return (
@@ -90,7 +92,20 @@ export default async function TeamMembersPage() {
         <InvitesClosed refusalCode={invitesClosed.code} organisationName={acting.displayName} />
       ) : null}
       {askRows.length > 0 ? <AccessRequestsPanel legalEntityId={acting.id} rows={askRows} /> : null}
-      <MemberList legalEntityId={acting.id} organisationName={acting.displayName} rows={rows} />
+      <MemberList
+        legalEntityId={acting.id}
+        organisationName={acting.displayName}
+        rows={rows}
+        inviteAction={
+          inviteRoles.length > 0 ? (
+            <InviteMembersButton
+              legalEntityId={acting.id}
+              organisationName={acting.displayName}
+              roleOptions={inviteRoles}
+            />
+          ) : undefined
+        }
+      />
     </div>
   );
 }

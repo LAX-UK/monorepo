@@ -1,3 +1,7 @@
+import {
+  SALE_SETTLEMENT_LABELS,
+  type SaleSettlementFilter,
+} from "@/lib/admin/catalog/sales-lenses";
 import type { CatalogActiveFilterChip } from "@/lib/admin/catalog/types";
 import { type SearchParams, omitParamsHref } from "@/lib/admin/filter-chips/shared";
 import { SALE_LIST_SORT_LABELS, isSaleListSortKey } from "@/lib/admin/sales-list-sort";
@@ -11,33 +15,17 @@ export function buildSalesActiveFilterChips(
   sp: SearchParams,
   ctx: {
     q?: string;
-    status?: string;
     deliveryMode?: string;
-    lifecycle?: string;
+    /** The departments filtered by, with the names the chip shows. */
+    departments?: ReadonlyArray<{ id: string; name: string }>;
+    settlement?: SaleSettlementFilter;
     sort?: string;
-    activeLensId?: string;
-    lensOwnedLifecycle?: boolean;
-    setupLens?: boolean;
+    setupFilter?: boolean;
     atgAttention?: AtgAttentionKind;
   },
 ): CatalogActiveFilterChip[] {
   const chips: CatalogActiveFilterChip[] = [];
   const base = "/admin/sales";
-
-  const SALE_STATUS_LABELS: Record<string, string> = {
-    draft: "Draft",
-    scheduled: "Scheduled",
-    active: "Live",
-    closed: "Closed",
-    cancelled: "Cancelled",
-  };
-
-  const LIFECYCLE_LABELS: Record<string, string> = {
-    upcoming: "Upcoming",
-    live: "Live",
-    closed: "Closed",
-    settled: "Settled",
-  };
 
   if (ctx.q?.trim()) {
     chips.push({
@@ -46,24 +34,20 @@ export function buildSalesActiveFilterChips(
       clearHref: omitParamsHref(base, sp, ["q"]),
     });
   }
-  if (ctx.setupLens) {
+  if (ctx.setupFilter) {
     chips.push({
-      id: "lens",
-      label: "Lens: Needs setup",
-      clearHref: omitParamsHref(base, sp, ["lens", "needsSetup", "status"]),
-    });
-  } else if (ctx.lifecycle?.trim() && ctx.activeLensId === "all") {
-    chips.push({
-      id: "lifecycle",
-      label: `Lifecycle: ${LIFECYCLE_LABELS[ctx.lifecycle] ?? ctx.lifecycle}`,
-      clearHref: omitParamsHref(base, sp, ["lifecycle", "lens"]),
+      id: "needsSetup",
+      label: "Needs setup",
+      // A retired Needs setup link names the filter in `lens`; clearing it returns to Drafts.
+      clearHref: omitParamsHref(base, { ...sp, lens: "drafts" }, ["needsSetup", "status"]),
     });
   }
-  if (ctx.status?.trim() && !ctx.setupLens) {
+  if (ctx.settlement) {
     chips.push({
-      id: "status",
-      label: `Status: ${SALE_STATUS_LABELS[ctx.status] ?? ctx.status}`,
-      clearHref: omitParamsHref(base, sp, ["status"]),
+      id: "settlement",
+      label: `Settlement: ${SALE_SETTLEMENT_LABELS[ctx.settlement]}`,
+      // A retired Closed or Settled link names the filter in `lens`; clearing it returns to Ended.
+      clearHref: omitParamsHref(base, { ...sp, lens: "ended" }, ["settlement", "lifecycle"]),
     });
   }
   if (ctx.deliveryMode?.trim()) {
@@ -74,6 +58,13 @@ export function buildSalesActiveFilterChips(
       clearHref: omitParamsHref(base, sp, ["delivery"]),
     });
   }
+  if (ctx.departments && ctx.departments.length > 0) {
+    chips.push({
+      id: "department",
+      label: `Department: ${ctx.departments.map((d) => d.name).join(", ")}`,
+      clearHref: omitParamsHref(base, sp, ["department"]),
+    });
+  }
   if (ctx.atgAttention) {
     chips.push({
       id: "atgAttention",
@@ -81,7 +72,7 @@ export function buildSalesActiveFilterChips(
       clearHref: omitParamsHref(base, sp, ["atg_attention"]),
     });
   }
-  if (ctx.sort && !ctx.lensOwnedLifecycle) {
+  if (ctx.sort) {
     chips.push({
       id: "sort",
       label: `Sort: ${isSaleListSortKey(ctx.sort) ? SALE_LIST_SORT_LABELS[ctx.sort] : ctx.sort}`,

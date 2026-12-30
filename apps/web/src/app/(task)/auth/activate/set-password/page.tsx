@@ -7,6 +7,7 @@ import { isSafeNextPath } from "@/lib/auth/safe-next-path";
 import { getServerHasPassword } from "@/lib/data/http/password-status.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
@@ -44,7 +45,7 @@ export default async function ActivateSetPasswordPage({
 
   return (
     <Suspense fallback={<AuthRouteLoading />}>
-      <main id="main-content">
+      <main id={MAIN_ID} tabIndex={-1}>
         <AuthLayout
           chrome="task"
           title="Set a password"

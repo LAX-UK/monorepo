@@ -711,7 +711,7 @@ describe("composeEditorialPage metadata", () => {
     });
     const result = await composeEditorialPage(services, "about-us");
     if (result.status !== "ok") throw new Error("expected ok");
-    expect(result.data.metaTitle).toBe("About us · lax art");
+    expect(result.data.metaTitle).toBe("About us");
     expect(result.data.metaDescription).toBe(paragraph);
   });
 
@@ -729,7 +729,7 @@ describe("composeEditorialPage metadata", () => {
     });
     const result = await composeEditorialPage(services, "about-us");
     if (result.status !== "ok") throw new Error("expected ok");
-    expect(result.data.metaTitle).toBe("About lax art | London Gallery");
+    expect(result.data.metaTitle).toEqual({ absolute: "About lax art | London Gallery" });
     expect(result.data.metaDescription).toBe("Our story.");
   });
 });

@@ -4,7 +4,6 @@ import { ArtSearchForm } from "@/components/search/art-search-form";
 import { ArtSearchResults } from "@/components/search/art-search-results";
 import { artServices } from "@/lib/art-services.server";
 import { composeSearchPage } from "@/lib/search/search-page.composer";
-import { artPageTitle } from "@/lib/seo/seo-metadata";
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import { cn } from "@auction/ui";
 import type { Metadata } from "next";
@@ -14,7 +13,7 @@ type SearchPageProps = {
 };
 
 export const metadata: Metadata = {
-  title: artPageTitle("Search"),
+  title: "Search",
   robots: { index: false, follow: true },
 };
 
