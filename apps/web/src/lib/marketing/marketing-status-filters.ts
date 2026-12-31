@@ -1,7 +1,8 @@
 import type { SearchEndingWindow } from "@/lib/marketing/parse-search-params";
+import type { SaleroomCatalogStatusFilter } from "@/lib/marketing/saleroom-status-filter";
 import type { LotStatus, SaleStatus } from "@auction/types";
 
-export type SaleroomCatalogStatus = "all" | "live" | "upcoming" | "ended" | "withdrawn";
+export type SaleroomCatalogStatus = "all" | SaleroomCatalogStatusFilter;
 
 /** Filter chip copy for lot status (search). Keys align with API `LotStatus`. */
 export const LOT_STATUS_FILTER_LABELS: Partial<Record<LotStatus, string>> = {

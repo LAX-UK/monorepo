@@ -2,6 +2,7 @@ import {
   type SaleroomCatalogStatus,
   saleroomCatalogFilterLabel,
 } from "@/lib/marketing/marketing-status-filters";
+import { parseSaleroomStatusFilter } from "@/lib/marketing/saleroom-status-filter";
 
 export type { SaleroomCatalogStatus };
 
@@ -27,7 +28,7 @@ export function saleroomStatusOptions(withdrawnLotCount: number, active: Saleroo
 }
 
 export function parseSaleroomCatalogStatus(raw: string | null | undefined): SaleroomCatalogStatus {
-  return SALEROOM_CATALOG_STATUS_OPTIONS.find((option) => option.value === raw)?.value ?? "all";
+  return parseSaleroomStatusFilter(raw) ?? "all";
 }
 
 export function buildSaleroomStatusHref(

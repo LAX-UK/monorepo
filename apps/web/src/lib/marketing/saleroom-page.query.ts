@@ -3,9 +3,9 @@ import {
   parseSaleroomCatalogSort,
 } from "@/lib/marketing/saleroom-catalog-sort";
 import {
-  type SaleroomCatalogStatus,
-  parseSaleroomCatalogStatus,
-} from "@/lib/marketing/saleroom-catalog-status";
+  type SaleroomCatalogStatusFilter,
+  parseSaleroomStatusFilter,
+} from "@/lib/marketing/saleroom-status-filter";
 import { parseUrlLayoutView } from "@/lib/preferences/resolve-layout-view";
 import { salePath, slugify } from "@/lib/seo/url";
 import type { Sale } from "@auction/types";
@@ -13,7 +13,7 @@ import { appendMarketingPassthroughParams } from "@auction/validators";
 
 export const SALEROOM_CATALOG_PAGE_SIZE = 40;
 
-export type SaleroomCatalogStatusFilter = Exclude<SaleroomCatalogStatus, "all">;
+export type { SaleroomCatalogStatusFilter };
 
 export type SaleroomPageQuery = {
   pageRaw: string | undefined;
@@ -43,8 +43,7 @@ export function parseSaleroomPageQuery(
   const pageRaw = firstSearchParam(sp.page);
   const catalogSearch = (firstSearchParam(sp.q) ?? "").trim();
   const catalogSort = parseSaleroomCatalogSort(firstSearchParam(sp.sort));
-  const status = parseSaleroomCatalogStatus(firstSearchParam(sp.status));
-  const statusFilter = status === "all" ? null : status;
+  const statusFilter = parseSaleroomStatusFilter(firstSearchParam(sp.status));
   const isCatalogLoadAll = pageRaw === "all" || catalogSearch !== "" || statusFilter != null;
   const pageNum = isCatalogLoadAll ? 1 : parsePage(pageRaw);
   const urlView = parseUrlLayoutView(firstSearchParam(sp.view));
