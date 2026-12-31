@@ -285,7 +285,16 @@ const signedKb = (bytes) => (bytes > 0 ? `+${kb(bytes)}` : kb(bytes));
 /** The Markdown the job summary shows, and the console prints. */
 export function renderMarkdown(
   result,
-  { base, head, reason, heading = "Route JS: base vs head", requireUnchanged = false, labels = [], pr = null, exceptions = [] },
+  {
+    base,
+    head,
+    reason,
+    heading = "Route JS: base vs head",
+    requireUnchanged = false,
+    labels = [],
+    pr = null,
+    exceptions = [],
+  },
 ) {
   const lines = [
     `### ${heading}`,
@@ -368,8 +377,8 @@ export function renderMarkdown(
     exceptionWaived.length > 0
       ? "No route grew beyond the waived exception routes, and no route is new."
       : waived.length > 0
-      ? "No route grew beyond the waived gzip-only noise, and no route is new."
-      : "No route grew and no route is new.";
+        ? "No route grew beyond the waived gzip-only noise, and no route is new."
+        : "No route grew and no route is new.";
   if (reason) {
     lines.push(
       any
@@ -395,10 +404,7 @@ export function selfCheckFailures(result) {
   return result.changedCount + differing + result.onlyBase.length + result.onlyHead.length;
 }
 
-export function main(
-  argv,
-  { env = process.env, log = console.log, exceptions: injected } = {},
-) {
+export function main(argv, { env = process.env, log = console.log, exceptions: injected } = {}) {
   let args;
   let base;
   let head;
