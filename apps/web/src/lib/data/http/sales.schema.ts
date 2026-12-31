@@ -5,6 +5,7 @@ import { saleSchema } from "@/lib/data/http/sale.schema";
 import { parseResultsSummary, parseSaleListRowApiPayload } from "@/lib/sale-list-row";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import type { SaleResultsSummary } from "@auction/domain";
+import { publicSaleStatus } from "@auction/domain/sale-public-state";
 import type { Lot, Sale } from "@auction/types";
 import { z } from "zod";
 
@@ -21,6 +22,13 @@ export type SaleShell = {
   resultsSummary: SaleResultsSummary | null;
   /** Lots open for bidding now, counted by the API; absent when unknown (never read as zero). */
   openLotCount?: number;
+  /**
+   * The status the public is shown (`publicSaleStatus`). Every surface reads this one, so it can
+   * differ from `sale.status`: a sale that is over with every lot withdrawn reads as cancelled.
+   */
+  publicStatus: Sale["status"];
+  /** Withdrawn lots across the whole sale; they are left out of its lot total. */
+  withdrawnLotCount: number;
 };
 
 /** What the catalogue shows of a withdrawn lot: its number and title, nothing else. */
@@ -88,6 +96,9 @@ export const saleShellDataSchema = z
     viewer: viewerStateSchema.optional(),
     resultsSummary: z.unknown().optional(),
     openLotCount: z.unknown().optional(),
+    lotTally: z
+      .object({ total: z.number().int().min(0), withdrawn: z.number().int().min(0) })
+      .optional(),
   })
   .transform((data): SaleShell => {
     const sale = atgPublicSale(saleSchema.parse(data.sale));
@@ -102,8 +113,10 @@ export const saleShellDataSchema = z
       ...(data.viewer ? { viewer: data.viewer } : {}),
       resultsSummary,
       ...openLotCount,
+      publicStatus: data.lotTally ? publicSaleStatus(sale, data.lotTally, new Date()) : sale.status,
+      withdrawnLotCount: data.lotTally?.withdrawn ?? 0,
     };
-  }) as z.ZodType<SaleShell>;
+  }) as z.ZodType<SaleShell, z.ZodTypeDef, unknown>;
 
 function toWithdrawnRow(value: unknown): WithdrawnCatalogueRow | null {
   const row = toObjectRecord(value);

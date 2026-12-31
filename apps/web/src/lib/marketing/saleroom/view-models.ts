@@ -35,8 +35,10 @@ export type SaleHeroVM = {
   external?: { lotsLabel: string | null };
   shareUrl: string;
   itemsLabel: string;
-  /** Lots in the sale, withdrawn included. */
+  /** Lots the sale offers, withdrawn ones left out. */
   lotCount: number;
+  /** "1 withdrawn", when some are. */
+  withdrawnNote?: string | null;
   /** The sale's format in words: "Online", "In the room" or "In the room and online". */
   formatLabel: string;
   /** Where it happens; null for an online sale, whose format says so. */

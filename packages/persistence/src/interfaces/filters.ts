@@ -103,6 +103,8 @@ export type ListSalesFilter = {
   includeAtgOwnedDrafts?: boolean | undefined;
   /** Public lists: leave out test sales, so counts and pages never include them. */
   excludeTestSales?: boolean | undefined;
+  /** Public lists: leave out sales the public reads as cancelled because every lot is withdrawn. */
+  excludeCancelledByWithdrawal?: boolean | undefined;
   limit: number;
   offset: number;
   sort?: ListSalesSort | undefined;

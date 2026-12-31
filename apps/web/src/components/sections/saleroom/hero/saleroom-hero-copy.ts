@@ -57,16 +57,30 @@ export function resolveHeroCountdownEnd(
   return null;
 }
 
+/** A hero figure: its label, its value and, rarely, a quiet note beside the value. */
+export type SaleroomHeroStat = readonly [label: string, value: string, note?: string];
+
 export function buildSaleroomHeroStats(
   hero: Pick<
     SaleHeroVM,
-    "itemsLabel" | "lotCount" | "estimatedTotalLabel" | "registeredBidderCount" | "external"
+    | "itemsLabel"
+    | "lotCount"
+    | "withdrawnNote"
+    | "estimatedTotalLabel"
+    | "registeredBidderCount"
+    | "external"
   >,
-): readonly (readonly [string, string])[] {
+): readonly SaleroomHeroStat[] {
   // A sale announced before its lots are online has no count worth showing; a sale run on ATG
   // already shows its count beside the state pill.
-  const stats: (readonly [string, string])[] =
-    hero.lotCount > 0 && !hero.external ? [["Total lots", hero.itemsLabel]] : [];
+  const stats: SaleroomHeroStat[] =
+    hero.lotCount > 0 && !hero.external
+      ? [
+          hero.withdrawnNote
+            ? ["Total lots", hero.itemsLabel, hero.withdrawnNote]
+            : ["Total lots", hero.itemsLabel],
+        ]
+      : [];
   if (hero.estimatedTotalLabel) {
     stats.push(["Est. total", hero.estimatedTotalLabel]);
   }

@@ -112,6 +112,8 @@ export class SaleListReadService implements ISaleListReadService {
           ? { status: resolved.status, statuses: undefined }
           : {}),
       // The staff state buckets include drafts, so only staff may filter by them.
+      // A list of real results (`excludeTestSales`) leaves them out for staff too.
+      ...(!canPreview || filter.excludeTestSales ? { excludeCancelledByWithdrawal: true } : {}),
       ...(canPreview
         ? // Staff search the ATG ids and department name too; the public finds a sale by title.
           { searchStaffFields: true }

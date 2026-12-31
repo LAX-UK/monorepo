@@ -224,15 +224,16 @@ describe("the phone bar offers exactly the hero's primary action", () => {
     expect(bar?.href).not.toBe("/register");
   });
 
-  it.each(["ended", "cancelled", "voided"] as const)(
-    "a %s sale offers no register anywhere, and its results in the bar",
-    (status) => {
-      viewer = SIGNED_OUT_SALE_VIEWER;
-      const { hero, bar } = renderBoth({ status });
-      expect(hero).toBeNull();
-      expect(bar).toEqual({ label: "View results", href: "#catalog" });
-    },
-  );
+  it.each([
+    ["ended", "View results"],
+    ["cancelled", "View lots"],
+    ["voided", "View results"],
+  ] as const)("a %s sale offers no register anywhere, only %s in the bar", (status, label) => {
+    viewer = SIGNED_OUT_SALE_VIEWER;
+    const { hero, bar } = renderBoth({ status });
+    expect(hero).toBeNull();
+    expect(bar).toEqual({ label, href: "#catalog" });
+  });
 
   it("says You're registered in the hero from the viewer's one registered flag", () => {
     viewer = { ...registeredAgent, myRegistrations: [] };

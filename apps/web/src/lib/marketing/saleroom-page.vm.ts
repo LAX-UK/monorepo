@@ -49,7 +49,11 @@ import {
   mapSaleToPressCoverageVM,
 } from "@/lib/marketing/saleroom/mappers";
 import { atgOverviewHasContent } from "@/lib/marketing/saleroom/overview-content";
-import { type ResultsBandVM, buildResultsBand } from "@/lib/marketing/saleroom/results-band";
+import {
+  CANCELLED_SALE_BAND,
+  type ResultsBandVM,
+  buildResultsBand,
+} from "@/lib/marketing/saleroom/results-band";
 import {
   type CataloguePreparingVM,
   type SalePageState,
@@ -64,10 +68,12 @@ import type {
   SaleOverviewVM,
 } from "@/lib/marketing/saleroom/view-models";
 import { toDayMediaSlides } from "@/lib/media/day-media-slides";
+import { formatSaleLotTotalLabel } from "@/lib/sale-list-row";
 import type { PublicSaleroomSessionStatus } from "@/lib/saleroom/public-session-status";
 import { salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import type { LotMediaTreatmentIndex } from "@auction/domain";
+import { countableLotCount } from "@auction/domain/sale-public-state";
 import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
 import { showResultsLabel } from "@auction/marketing-ui/filter-sheet-results-label";
 import type { Lot, Sale } from "@auction/types";
@@ -208,7 +214,14 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
     treatments,
   } = input;
   const now = input.now ?? new Date();
-  const bundle = shell;
+  // The page presents the sale by its public status; what the page is (`pageState`) still follows
+  // the stored one, so a sale cancelled by withdrawal keeps its catalogue.
+  const bundle =
+    shell.publicStatus === shell.sale.status
+      ? shell
+      : { ...shell, sale: { ...shell.sale, status: shell.publicStatus } };
+  const isCancelled = bundle.sale.status === "cancelled";
+  const offeredLotCount = countableLotCount(lotsPage.total, shell.withdrawnLotCount);
   const atgState = atgCatalogState(bundle.sale);
   /** Badges, timers and filters only; bidding and registration gates keep `bundle.sale`. */
   const displaySale = atgDisplaySale(bundle.sale, now);
@@ -230,7 +243,8 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
   const coverBlurDataURL = bundle.sale.coverImageAssets?.[0]?.blurDataURL ?? null;
 
   const heroBase = mapSaleToHeroVM(displaySale, {
-    totalLots: lotsPage.total,
+    totalLots: offeredLotCount,
+    withdrawnLots: shell.withdrawnLotCount,
     shareUrl,
     now,
     ...(liveLotsCount > 0 ? { liveLotsCount } : {}),
@@ -323,7 +337,7 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
   const catalogueRows = mergeCatalogueRows(lotVMs, withdrawnRows, query.catalogSort);
   const shownCount = catalogueRows.length;
   const pageState = resolveSalePageState({
-    status: bundle.sale.status,
+    status: shell.sale.status,
     lotCount: lotsPage.total,
   });
   const hang =
@@ -331,12 +345,14 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
       ? buildSaleHang({
           sale: bundle.sale,
           lots: hangLots,
-          lotCount: lotsPage.total,
+          lotCount: offeredLotCount,
           status: displaySale.status,
           now,
         })
       : null;
-  const resultsBand = buildResultsBand(shell.resultsSummary, lotsPage.items);
+  const resultsBand = isCancelled
+    ? CANCELLED_SALE_BAND
+    : buildResultsBand(shell.resultsSummary, lotsPage.items);
 
   const isAuthenticated = viewer.isAuthenticated;
   const telephoneSale =
@@ -405,8 +421,8 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
       ? `${shownCount} matching · first ${SALE_CATALOG_LOAD_ALL_CAP} of ${lotsPage.total} lots`
       : `First ${SALE_CATALOG_LOAD_ALL_CAP} of ${lotsPage.total} lots`
     : hasCatalogNarrowing && shownCount !== lotsPage.total
-      ? `${shownCount} matching · ${lotsPage.total} in sale`
-      : `${lotsPage.total} lots`;
+      ? `${shownCount} matching · ${offeredLotCount} in sale`
+      : formatSaleLotTotalLabel(offeredLotCount, shell.withdrawnLotCount);
 
   return {
     sale: bundle.sale,
@@ -427,7 +443,8 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
     catalogueRows,
     catalogueLiveReads,
     pageState,
-    controls: catalogueControls(lotsPage.total),
+    // Nothing in a cancelled sale can be filtered or sorted: its lots are all withdrawn.
+    controls: catalogueControls(isCancelled ? 0 : lotsPage.total),
     statusCounts: input.statusCounts ?? null,
     resultsBand,
     hang,

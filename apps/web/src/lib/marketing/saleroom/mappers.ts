@@ -16,7 +16,7 @@ import type {
 } from "@/lib/marketing/saleroom/view-models";
 import { lotImagePreview } from "@/lib/media/lot-image-preview";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
-import { formatSaleLotsLabel } from "@/lib/sale-list-row";
+import { formatSaleLotsLabel, formatWithdrawnNote } from "@/lib/sale-list-row";
 import { saleVenueLabel } from "@/lib/sale-location-label";
 import { resolveSaleStreamContext } from "@/lib/sale-stream-policy";
 import { getSaleTypePresentation } from "@/lib/sale-type-presentation";
@@ -141,6 +141,8 @@ export function mapSaleToHeroVM(
   sale: Sale,
   opts: {
     totalLots: number;
+    /** Withdrawn lots, named beside the total that leaves them out. */
+    withdrawnLots?: number;
     shareUrl: string;
     now: Date;
     /** Optional precomputed live lot count (used by the hero kicker). */
@@ -180,6 +182,7 @@ export function mapSaleToHeroVM(
     shareUrl: opts.shareUrl,
     itemsLabel: formatSaleLotsLabel(opts.totalLots),
     lotCount: opts.totalLots,
+    withdrawnNote: formatWithdrawnNote(opts.withdrawnLots ?? 0),
     formatLabel: getSaleTypePresentation(sale.deliveryMode).label,
     placeLabel: saleVenueLabel(sale),
     dateLine,

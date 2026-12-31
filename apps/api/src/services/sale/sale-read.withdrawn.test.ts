@@ -181,3 +181,19 @@ describe("public sale detail open lot count", () => {
     expect(detail?.data).not.toHaveProperty("openLotCount");
   });
 });
+
+describe("public sale detail lot tally", () => {
+  it("tallies every lot of the sale, so the page can leave withdrawn ones out of its total", async () => {
+    const detail = await getSaleDetailForPublicApi(deps(sale(), lots), "s1", undefined);
+    expect(detail?.data.lotTally).toEqual({ total: 4, withdrawn: 1 });
+  });
+
+  it("sends none for a cancelled sale's notice", async () => {
+    const detail = await getSaleDetailForPublicApi(
+      deps(sale({ status: "cancelled" }), lots),
+      "s1",
+      undefined,
+    );
+    expect(detail?.data).not.toHaveProperty("lotTally");
+  });
+});
