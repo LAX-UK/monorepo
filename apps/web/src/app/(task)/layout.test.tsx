@@ -10,6 +10,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(search),
 }));
 
+vi.mock("@/lib/analytics/consent/context", () => ({
+  useConsent: () => ({ openPreferences: vi.fn() }),
+}));
+
 afterEach(() => {
   pathname = "/login";
   search = "";
@@ -30,6 +34,30 @@ describe("TaskLayout", () => {
     expect(screen.queryByRole("link", { name: "Back to gallery" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Browse catalogue" })).not.toBeInTheDocument();
     expect(screen.getByText("Page content")).toBeInTheDocument();
+  });
+
+  it("ends the page with the compact footer", () => {
+    render(
+      <TaskLayout>
+        <p>Page content</p>
+      </TaskLayout>,
+    );
+
+    const footer = screen.getByRole("contentinfo");
+    expect(footer).toHaveTextContent("London Auction Xchange");
+    expect(screen.getByRole("link", { name: "Help" })).toHaveAttribute("href", "/faq");
+  });
+
+  it("lines the footer up with the task page column", () => {
+    render(
+      <TaskLayout>
+        <p>Page content</p>
+      </TaskLayout>,
+    );
+
+    const column = screen.getByRole("contentinfo").parentElement;
+    expect(column?.className).toContain("max-w-[var(--auth-column,528px)]");
+    expect(column?.className).toContain("px-6");
   });
 
   it("sets the client density for every kit control on a task page", () => {

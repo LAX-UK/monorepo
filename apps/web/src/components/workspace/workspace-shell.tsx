@@ -49,6 +49,8 @@ export type WorkspaceShellProps = {
   topSlot?: ReactNode;
   /** The lax bid lockup for the top bar. */
   lockup: ReactNode;
+  /** The compact footer, at the end of the page's scrolling column and above the phone tabs. */
+  footer?: ReactNode;
   /** On a phone, the avatar opens the account sheet rather than the person menu. */
   accountSheetFromAvatar?: boolean;
   children: ReactNode;
@@ -65,6 +67,7 @@ function WorkspaceFrame({
   banner,
   topSlot,
   lockup,
+  footer,
   accountSheetFromAvatar = false,
   children,
 }: WorkspaceShellProps) {
@@ -135,6 +138,7 @@ function WorkspaceFrame({
             {banner ? <div className="mb-6 space-y-4 empty:hidden">{banner}</div> : null}
             {children}
           </div>
+          {footer ? <div className="px-4 lg:px-10">{footer}</div> : null}
         </main>
       </div>
       {tabs.length > 0 && !hideBottomTabBar ? (
