@@ -47,9 +47,24 @@ function soldLotMissingSettledPayment() {
   )`;
 }
 
+/**
+ * `publicSaleStatus` (domain) reading a sale as cancelled, as a list condition: it is over, it has
+ * lots, and every one of them is withdrawn. Lists filter in SQL so their pages stay full.
+ */
+function saleCancelledByWithdrawal() {
+  const lotOfSale = sql`select 1 from ${lot} l where l.sale_id = ${sale.id} and l.deleted_at is null`;
+  return sql`((
+      ${sale.status} = 'ended'
+      or (${sale.status} in ('scheduled', 'active') and ${sale.endTime} <= now())
+    )
+    and exists (${lotOfSale})
+    and not exists (${lotOfSale} and l.status <> 'cancelled'))`;
+}
+
 function listWhere(input: Omit<ListSalesFilter, "limit" | "offset" | "sort">) {
   const conditions = [saleNotDeleted()];
   if (input.excludeTestSales) conditions.push(eq(sale.isTest, false));
+  if (input.excludeCancelledByWithdrawal) conditions.push(sql`not ${saleCancelledByWithdrawal()}`);
   // An empty status list matches nothing (like an empty saleIds), never "any status".
   const statuses = input.statuses ? input.statuses : input.status ? [input.status] : undefined;
   if (statuses && statuses.length === 0) {

@@ -72,7 +72,12 @@ const baseLot: Lot = {
   },
 };
 
-const shell: SaleShell = { sale: baseSale, resultsSummary: null };
+const shell: SaleShell = {
+  sale: baseSale,
+  resultsSummary: null,
+  publicStatus: baseSale.status,
+  withdrawnLotCount: 0,
+};
 
 const lotsPage: SaleLotsPage = {
   items: [baseLot],
@@ -181,6 +186,9 @@ function build(input: {
   resultsSummary?: SaleShell["resultsSummary"];
   openLotCount?: number;
   now?: Date;
+  publicStatus?: SaleShell["publicStatus"];
+  withdrawnLotCount?: number;
+  query?: Partial<Parameters<typeof buildSaleroomPageVM>[0]["query"]>;
 }) {
   const sale = { ...baseSale, ...input.sale };
   const lots = input.lots ?? [baseLot];
@@ -189,6 +197,8 @@ function build(input: {
     shell: {
       sale,
       resultsSummary: input.resultsSummary ?? null,
+      publicStatus: input.publicStatus ?? sale.status,
+      withdrawnLotCount: input.withdrawnLotCount ?? withdrawn.length,
       ...(input.openLotCount !== undefined ? { openLotCount: input.openLotCount } : {}),
     },
     lotsPage: {
@@ -201,7 +211,7 @@ function build(input: {
     },
     filteredLots: lots,
     secondary,
-    query,
+    query: { ...query, ...input.query },
     layoutView: "grid",
     viewer: SIGNED_OUT_SALE_VIEWER,
     registeredBidderCount: null,
@@ -379,14 +389,14 @@ describe("sale hero lot counts", () => {
   const lotsIn = (statuses: Lot["status"][]): Lot[] =>
     statuses.map((status, i) => ({ ...baseLot, id: `lot-${i + 1}`, lotNumber: i + 1, status }));
 
-  it("takes the lots open for bids from the API, apart from the total, which includes withdrawn rows", () => {
+  it("takes the lots open for bids from the API, apart from the total, which leaves out withdrawn lots", () => {
     const vm = build({
       lots: lotsIn(["active", "ended"]),
       withdrawn: [{ id: "w6", lotNumber: 6, title: "Winter orchard" }],
       openLotCount: 4,
     });
     expect(vm.heroVM.liveLotsCount).toBe(4);
-    expect(vm.heroVM.lotCount).toBe(3);
+    expect(vm.heroVM.lotCount).toBe(2);
   });
 
   it("shows the API's count when the page holds part of a long catalogue", () => {
@@ -469,5 +479,90 @@ describe("sale hero of a sale run on ATG", () => {
         .showOverview,
     ).toBe(true);
     expect(build({}).showOverview).toBe(true);
+  });
+});
+
+describe("buildSaleroomPageVM with withdrawn lots", () => {
+  const ended = { status: "ended" } as const;
+  const lot = (n: number): Lot => ({ ...baseLot, id: `lot-${n}`, lotNumber: n, status: "ended" });
+  const gone = (n: number) => ({ id: `w-${n}`, lotNumber: n, title: `Withdrawn work ${n}` });
+  const range = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+  it("leaves withdrawn lots out of the total and names them beside it", () => {
+    const vm = build({ sale: ended, lots: range(1, 10).map(lot), withdrawn: [gone(11)] });
+    expect(vm.heroVM).toMatchObject({
+      lotCount: 10,
+      itemsLabel: "10 lots",
+      withdrawnNote: "1 withdrawn",
+    });
+    expect(vm.countLabel).toBe("10 lots · 1 withdrawn");
+    expect(vm.catalogueRows).toHaveLength(11);
+    expect(vm.displayStatus).toBe("ended");
+  });
+
+  it("counts withdrawn lots across the whole sale, not the page held", () => {
+    const vm = build({ lots: [lot(1)], total: 24, withdrawnLotCount: 3 });
+    expect(vm.heroVM.itemsLabel).toBe("21 lots");
+    expect(vm.heroVM.withdrawnNote).toBe("3 withdrawn");
+  });
+
+  it("says nothing about withdrawals when there are none", () => {
+    const vm = build({ lots: [lot(1)] });
+    expect(vm.heroVM).toMatchObject({ itemsLabel: "1 lot", withdrawnNote: null });
+    expect(vm.countLabel).toBe("1 lot");
+  });
+
+  it("reads one offered and one withdrawn lot", () => {
+    const vm = build({ sale: ended, lots: [lot(1)], withdrawn: [gone(2)] });
+    expect(vm.countLabel).toBe("1 lot · 1 withdrawn");
+  });
+
+  it("presents a sale with every lot withdrawn as cancelled, keeping its catalogue", () => {
+    const vm = build({
+      sale: ended,
+      publicStatus: "cancelled",
+      lots: [],
+      withdrawn: range(1, 14).map(gone),
+      resultsSummary: {
+        state: "final",
+        lotCount: 0,
+        soldCount: 0,
+        currency: "GBP",
+        totalWithPremium: "0.00",
+        topLot: null,
+        topLots: [],
+        soldAtLaxAuctions: false,
+        endedAt: "2026-06-01T21:00:00.000Z",
+      },
+    });
+    expect(vm.sale.status).toBe("cancelled");
+    expect(vm.displayStatus).toBe("cancelled");
+    expect(vm.heroVM.status).toBe("cancelled");
+    expect(vm.overviewVM.status).toBe("cancelled");
+    expect(vm.pageState).toBe("catalogue");
+    expect(vm.resultsBand).toMatchObject({
+      state: "cancelled",
+      title: "This sale was cancelled.",
+    });
+    expect(vm.catalogueRows).toHaveLength(14);
+    expect(vm.countLabel).toBe("14 withdrawn lots");
+    expect(vm.controls).toEqual({ toolbar: false, search: false });
+    expect(vm.hang).toBeNull();
+    expect(vm.registerToBidSale).toBe(false);
+    expect(vm.telephoneSale).toBe(false);
+  });
+});
+
+describe("buildSaleroomPageVM filtered to withdrawn lots", () => {
+  it("shows only the withdrawn rows", () => {
+    const vm = build({
+      lots: [],
+      total: 3,
+      withdrawn: [{ id: "w2", lotNumber: 2, title: "Winter orchard" }],
+      query: { statusFilter: "withdrawn", isCatalogLoadAll: true },
+    });
+    expect(vm.catalogueRows.map((row) => [row.kind, row.key])).toEqual([["withdrawn", "w2"]]);
+    expect(vm.resultCountLabel).toContain("1");
   });
 });

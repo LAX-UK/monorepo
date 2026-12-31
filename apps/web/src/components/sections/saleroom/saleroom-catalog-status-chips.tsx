@@ -1,10 +1,10 @@
 "use client";
 
 import {
-  SALEROOM_CATALOG_STATUS_OPTIONS,
   type SaleroomCatalogStatus,
   buildSaleroomStatusHref,
   parseSaleroomCatalogStatus,
+  saleroomStatusOptions,
 } from "@/lib/marketing/saleroom-catalog-status";
 import type { SaleroomStatusCounts } from "@/lib/marketing/saleroom-status-counts";
 import { FilterChipLink } from "@auction/ui/lax/filter-chip";
@@ -21,6 +21,8 @@ export type SaleroomCatalogStatusChipsProps = {
   className?: string;
   /** Lots per status, shown in the strip; null (or left out) when they could not be counted. */
   counts?: SaleroomStatusCounts | null;
+  /** Withdrawn lots in the sale; the "Withdrawn" option is offered only when there are some. */
+  withdrawnLotCount?: number;
   /** Called after a status link is selected (e.g. close mobile sheet). */
   onSelect?: () => void;
 };
@@ -30,16 +32,18 @@ export function SaleroomCatalogStatusChips({
   layout = "strip",
   className,
   counts = null,
+  withdrawnLotCount = 0,
   onSelect,
 }: SaleroomCatalogStatusChipsProps) {
   const params = useSearchParams();
   const searchParams = new URLSearchParams(params?.toString() ?? "");
   const active = parseSaleroomCatalogStatus(searchParams.get("status"));
+  const options = saleroomStatusOptions(withdrawnLotCount, active);
 
   if (layout === "list") {
     return (
       <nav aria-label="Lot status" className={cn("flex flex-col gap-2", className)}>
-        {SALEROOM_CATALOG_STATUS_OPTIONS.map((option) => (
+        {options.map((option) => (
           <FilterChipLink
             key={option.value}
             href={buildSaleroomStatusHref(basePath, option.value, searchParams)}
@@ -62,7 +66,7 @@ export function SaleroomCatalogStatusChips({
       activeId={active}
       Link={Link}
       scroll={false}
-      items={SALEROOM_CATALOG_STATUS_OPTIONS.map((option) => ({
+      items={options.map((option) => ({
         id: option.value,
         label: option.label,
         href: buildSaleroomStatusHref(basePath, option.value, searchParams),

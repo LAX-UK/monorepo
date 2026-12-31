@@ -29,7 +29,8 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   if (!shell) {
     return metadataForNotFound("Sale not found");
   }
-  if (shell.sale.status === "cancelled") {
+  // A cancelled sale keeps its address but stays out of search engines.
+  if (shell.publicStatus === "cancelled") {
     return metadataForNotFound(`${shell.sale.title} was cancelled`);
   }
   return metadataForSale(shell.sale, {

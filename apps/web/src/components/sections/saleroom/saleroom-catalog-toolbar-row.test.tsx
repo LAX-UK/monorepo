@@ -17,6 +17,7 @@ const baseProps = {
   resultCountLabel: "Show 24 lots",
   controls: { toolbar: true, search: true },
   statusCounts: null,
+  withdrawnLotCount: 0,
 };
 
 describe("SaleroomCatalogToolbarRow", () => {
@@ -110,7 +111,7 @@ describe("SaleroomCatalogToolbarRow", () => {
     render(
       <SaleroomCatalogToolbarRow
         {...baseProps}
-        statusCounts={{ all: 24, live: 4, upcoming: 12, ended: 8 }}
+        statusCounts={{ all: 24, live: 4, upcoming: 12, ended: 8, withdrawn: 0 }}
       />,
     );
 

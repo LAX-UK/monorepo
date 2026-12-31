@@ -22,8 +22,6 @@ function endFactLabelForStatus(status: SaleOverviewVM["status"]): string {
   switch (status) {
     case "ended":
       return "Ended";
-    case "cancelled":
-      return "Cancelled";
     case "voided":
       return "Voided";
     case "active":
@@ -37,6 +35,8 @@ function endFactLabelForStatus(status: SaleOverviewVM["status"]): string {
 export function SaleroomOverviewFacts({ overview }: Props) {
   const showStarts = overview.status === "scheduled";
   const endFactLabel = endFactLabelForStatus(overview.status);
+  // A cancelled sale did not close, so no date is given as its end.
+  const showEnd = overview.status !== "cancelled";
 
   return (
     <div className="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-7 dark:bg-surface-container-low/40">
@@ -45,7 +45,7 @@ export function SaleroomOverviewFacts({ overview }: Props) {
       </h2>
       <dl className="grid grid-cols-1 gap-0">
         {showStarts ? <Fact label="Starts" value={overview.startLabel} /> : null}
-        <Fact label={endFactLabel} value={overview.endLabel} />
+        {showEnd ? <Fact label={endFactLabel} value={overview.endLabel} /> : null}
         {overview.previewLabel ? <Fact label="Preview" value={overview.previewLabel} /> : null}
         <Fact label="Format" value={overview.formatLabel} />
         <Fact label="Buyer's premium" value={overview.buyerPremiumLabel} />

@@ -22,7 +22,12 @@ type Props = {
   explainerContext?: SaleFormatExplainerContext | undefined;
 };
 
-const LIFECYCLE_STATUSES: ReadonlyArray<SaleHeroVM["status"]> = ["active", "scheduled", "ended"];
+const LIFECYCLE_STATUSES: ReadonlyArray<SaleHeroVM["status"]> = [
+  "active",
+  "scheduled",
+  "ended",
+  "cancelled",
+];
 
 /**
  * What the sale is, in three plain lines: one status badge, the format with its place, and the

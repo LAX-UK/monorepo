@@ -2,6 +2,7 @@ import {
   type SaleroomCatalogStatus,
   saleroomCatalogFilterLabel,
 } from "@/lib/marketing/marketing-status-filters";
+import { parseSaleroomStatusFilter } from "@/lib/marketing/saleroom-status-filter";
 
 export type { SaleroomCatalogStatus };
 
@@ -13,11 +14,21 @@ export const SALEROOM_CATALOG_STATUS_OPTIONS: ReadonlyArray<{
   { label: saleroomCatalogFilterLabel("live"), value: "live" },
   { label: saleroomCatalogFilterLabel("upcoming"), value: "upcoming" },
   { label: saleroomCatalogFilterLabel("ended"), value: "ended" },
+  { label: saleroomCatalogFilterLabel("withdrawn"), value: "withdrawn" },
 ];
 
+/**
+ * The options a sale offers. "Withdrawn" appears only when the sale has withdrawn lots, or when it
+ * is the filter being viewed, so a shared link never loses its option.
+ */
+export function saleroomStatusOptions(withdrawnLotCount: number, active: SaleroomCatalogStatus) {
+  return SALEROOM_CATALOG_STATUS_OPTIONS.filter(
+    (option) => option.value !== "withdrawn" || withdrawnLotCount > 0 || active === "withdrawn",
+  );
+}
+
 export function parseSaleroomCatalogStatus(raw: string | null | undefined): SaleroomCatalogStatus {
-  if (raw === "live" || raw === "upcoming" || raw === "ended") return raw;
-  return "all";
+  return parseSaleroomStatusFilter(raw) ?? "all";
 }
 
 export function buildSaleroomStatusHref(

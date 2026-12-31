@@ -12,8 +12,17 @@ export type ResultsStat = {
 
 /** What the results band at the top of an ended sale shows. */
 export type ResultsBandVM =
+  | { state: "cancelled"; title: string; detail: string; link: { label: string; href: string } }
   | { state: "finalising"; title: string; detail: string }
   | { state: "final"; heading: string; stats: ResultsStat[]; footnote: string };
+
+/** Takes the place of the results of a sale that did not take place. */
+export const CANCELLED_SALE_BAND: ResultsBandVM = {
+  state: "cancelled",
+  title: "This sale was cancelled.",
+  detail: "Its lots have been withdrawn.",
+  link: { label: "View the calendar", href: "/sales" },
+};
 
 type TopLotSource = Pick<Lot, "id" | "title" | "lotNumber">;
 

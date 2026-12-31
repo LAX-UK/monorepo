@@ -27,15 +27,28 @@ function Stat({ stat }: { stat: ResultsStat }) {
 
 /**
  * The results of an ended sale, at the top of its page. The figures come from the server, so a
- * half-loaded catalogue never produces a total; until they are final a notice says so instead.
+ * half-loaded catalogue never produces a total; until they are final a notice says so instead. A
+ * cancelled sale has no results, so a notice takes their place.
  */
 export function SaleroomResultsBand({ band }: { band: ResultsBandVM }) {
   return (
     <section
-      aria-label="Sale results"
+      aria-label={band.state === "cancelled" ? "Sale status" : "Sale results"}
       className={cn(MARKETING_PAGE_SHELL, "pb-0 pt-[var(--section-spacing-tight)]")}
     >
-      {band.state === "finalising" ? (
+      {band.state === "cancelled" ? (
+        <Notice
+          title={band.title}
+          titleAs="h2"
+          actions={
+            <TextLink Link={Link} href={band.link.href}>
+              {band.link.label}
+            </TextLink>
+          }
+        >
+          {band.detail}
+        </Notice>
+      ) : band.state === "finalising" ? (
         <Notice title={band.title}>{band.detail}</Notice>
       ) : (
         <div className="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-6 md:p-7 dark:bg-surface-container-low/40">

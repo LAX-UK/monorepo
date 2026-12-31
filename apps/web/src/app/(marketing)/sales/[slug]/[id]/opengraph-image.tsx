@@ -1,8 +1,10 @@
 import { SITE_NAME } from "@/lib/brand";
 import { OG_BRAND } from "@/lib/brand/og-colors";
 import { getPublicSaleLotsPage, getPublicSaleShell } from "@/lib/data/http/public-catalogue.server";
+import { formatSaleLotsLabel } from "@/lib/sale-list-row";
 import { formatOgDateTime } from "@/lib/seo/og-date-format";
 import { renderOgJpeg } from "@/lib/seo/og-image-response";
+import { countableLotCount } from "@auction/domain/sale-public-state";
 
 export const runtime = "nodejs";
 export const size = { width: 1200, height: 630 };
@@ -38,8 +40,8 @@ export default async function Image({ params }: Props) {
     if (shell) {
       title = shell.sale.title;
       dateLabel = formatOgDateTime(shell.sale.endTime);
-      const count = firstPage?.total ?? 0;
-      lots = `${count} lot${count === 1 ? "" : "s"}`;
+      const count = countableLotCount(firstPage?.total ?? 0, shell.withdrawnLotCount);
+      lots = count > 0 ? formatSaleLotsLabel(count) : "";
     }
   } catch {
     /* fall through to defaults */

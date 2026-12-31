@@ -1,3 +1,4 @@
+import { type SaleLotTally, tallySaleLots } from "@auction/domain";
 import type { ISaleRepository } from "@auction/persistence/interfaces";
 import type { Lot, Sale, StaffRoles, WithdrawnLotView } from "@auction/types";
 import {
@@ -65,6 +66,8 @@ export async function getSaleDetailForPublicApi(
     viewer: { isFollowing: boolean };
     /** Lots open for bidding now, counted from the sale's loaded lots; set for a live sale only. */
     openLotCount?: number;
+    /** Every lot of the sale and how many are withdrawn, whatever page or viewer. */
+    lotTally?: SaleLotTally;
   };
 } | null> {
   const bundle = await getByIdWithLots(deps, saleId);
@@ -112,6 +115,7 @@ export async function getSaleDetailForPublicApi(
       lots: visibleLots,
       viewer: { isFollowing },
       ...(openLotCount !== undefined ? { openLotCount } : {}),
+      ...(cancelledNotice ? {} : { lotTally: tallySaleLots(bundle.lots) }),
     },
   };
 }

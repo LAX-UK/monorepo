@@ -3,11 +3,11 @@
 import { MarketingFilterSheet } from "@/components/marketing/marketing-filter-sheet";
 import { MarketingFilterTrigger } from "@/components/marketing/marketing-filter-trigger";
 import {
-  SALEROOM_CATALOG_STATUS_OPTIONS,
   buildSaleroomClearStatusHref,
   buildSaleroomStatusHref,
   countActiveSaleroomStatusFilters,
   parseSaleroomCatalogStatus,
+  saleroomStatusOptions,
 } from "@/lib/marketing/saleroom-catalog-status";
 import type { SaleroomStatusCounts } from "@/lib/marketing/saleroom-status-counts";
 import { MarketingFilterCheckboxRow } from "@auction/marketing-ui/marketing-filter-checkbox-row";
@@ -19,6 +19,7 @@ export type SaleroomCatalogFilterSheetProps = {
   resultCountLabel: string;
   /** Lots per status; null when they could not be counted. */
   statusCounts: SaleroomStatusCounts | null;
+  withdrawnLotCount: number;
   /** Open on mount: the trigger was pressed while this sheet was still being fetched. */
   defaultOpen?: boolean;
 };
@@ -28,6 +29,7 @@ export function SaleroomCatalogFilterSheet({
   basePath,
   resultCountLabel,
   statusCounts,
+  withdrawnLotCount,
   defaultOpen = false,
 }: SaleroomCatalogFilterSheetProps) {
   const [open, setOpen] = useState(defaultOpen);
@@ -53,8 +55,9 @@ export function SaleroomCatalogFilterSheet({
     >
       <fieldset className="m-0 min-w-0 border-0 p-0">
         <legend className="mb-1 font-label text-xs text-on-surface-variant">Lot status</legend>
-        {SALEROOM_CATALOG_STATUS_OPTIONS.filter((option) => option.value !== "all").map(
-          (option) => {
+        {saleroomStatusOptions(withdrawnLotCount, status)
+          .filter((option) => option.value !== "all")
+          .map((option) => {
             const active = status === option.value;
             const count = option.value === "all" ? undefined : statusCounts?.[option.value];
             return (
@@ -73,8 +76,7 @@ export function SaleroomCatalogFilterSheet({
                 }}
               />
             );
-          },
-        )}
+          })}
       </fieldset>
     </MarketingFilterSheet>
   );

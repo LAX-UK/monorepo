@@ -16,8 +16,8 @@ const STATUS_OF_LOT: Partial<Record<Lot["status"], Exclude<SaleroomCatalogStatus
  * Lots per status for the lot-status options, with the search applied but not the status itself,
  * so each option says how many lots choosing it would give. The sale's lots are counted in memory,
  * so this answers only when the page holds every lot of the sale; otherwise it returns null and
- * the options show no counts rather than counts for one page. "All" also counts the withdrawn lots
- * the catalogue lists at their number, so it matches what the unfiltered view shows.
+ * the options show no counts rather than counts for one page. Withdrawn lots are listed at their
+ * number, so they have their own count and are part of "All".
  */
 export function countSaleroomStatuses(
   lots: readonly Lot[],
@@ -29,7 +29,7 @@ export function countSaleroomStatuses(
 ): SaleroomStatusCounts | null {
   if (!options.holdsWholeCatalogue) return null;
   const needle = options.catalogSearch.trim().toLowerCase();
-  const counts: SaleroomStatusCounts = { all: 0, live: 0, upcoming: 0, ended: 0 };
+  const counts: SaleroomStatusCounts = { all: 0, live: 0, upcoming: 0, ended: 0, withdrawn: 0 };
   const seen = new Set<string>();
   for (const lot of lots) {
     if (seen.has(lot.id)) continue;
@@ -39,9 +39,10 @@ export function countSaleroomStatuses(
     const status = STATUS_OF_LOT[lot.status];
     if (status) counts[status] += 1;
   }
-  counts.all += withdrawnRowsFor(options.withdrawn ?? [], {
+  counts.withdrawn = withdrawnRowsFor(options.withdrawn ?? [], {
     statusFilter: null,
     catalogSearch: options.catalogSearch,
   }).length;
+  counts.all += counts.withdrawn;
   return counts;
 }
