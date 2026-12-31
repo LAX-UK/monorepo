@@ -381,6 +381,13 @@ the exact gzip start-up JavaScript of each page route in the PR against the same
 both built in that job, in the same checkout path, with the same settings. It is how a reviewer
 tells real growth from noise.
 
+A motion or perf PR's real growth may be waived only by an owner-approved entry in
+`scripts/route-js-no-growth-exceptions.json`: one entry per PR number, with a reason, the approval
+date and, per route (`<app> <route>`), a gzip byte cap. A grown route is waived only when the PR has
+an entry, the route is listed and its growth is within the cap; a new route, an unlisted route or
+growth above the cap still fails. Entries are never a general bypass, and budgets and baselines are
+still never raised.
+
 The staff kit sheets (`kit/page.kit.tsx` in `apps/web` and `apps/shop-admin`) are not part of these
 builds: they are routes only in `next dev` and when `LAX_STAFF_KIT_PAGES=1` (set for the test images
 only; `ROUTE_JS_SIZE_BUILD=1` overrides it off), so they cannot move any other route's size.

@@ -1,0 +1,15 @@
+[
+  {
+    "pr": 2446,
+    "reason": "Accessibility fix: in-page scrolls jump instead of gliding under reduced motion. Adds a tiny shared helper and no animation.",
+    "approved": "2026-12-31",
+    "routes": {
+      "apps/web /(marketing)/sales/[slug]/[id]/page": 100,
+      "apps/web /(client)/selling/consignments/[id]/edit/page": 100,
+      "apps/web /(client)/selling/new/page": 100,
+      "apps/web /(marketing)/press/page": 100,
+      "apps/web /(marketing)/lot/[slug]/[id]/page": 100,
+      "apps/web /(marketing)/search/page": 100
+    }
+  }
+]

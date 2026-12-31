@@ -8,6 +8,7 @@ import {
   main as compareMain,
   compareReports,
   isMotionSource,
+  loadExceptions,
   noGrowthReason,
   parseLabels,
   renderMarkdown,
@@ -400,4 +401,74 @@ test("main: the route-js-gzip-noise label waives gzip-only growth and nothing el
     console.error = original;
   }
   assert.match(errors.join("\n"), /report version 1, expected 2: .*no raw sizes/);
+});
+
+test("main: the one-PR exception list waives only listed routes within the byte cap", () => {
+  const dir = path.join(root, "exceptions");
+  mkdirSync(dir, { recursive: true });
+  const basePath = path.join(dir, "base.json");
+  const headPath = path.join(dir, "head.json");
+  const logs = [];
+  const exceptions = [
+    {
+      pr: 2446,
+      reason: "owner approved",
+      approved: "2026-12-31",
+      routes: { "apps/web /a/page": 100, "apps/web /b/page": 100 },
+    },
+  ];
+  const run = (env) => {
+    logs.length = 0;
+    return compareMain(["--base", basePath, "--head", headPath], {
+      env: { PR_TITLE: "Card motion", ...env },
+      log: (line) => logs.push(line),
+      exceptions,
+    });
+  };
+  const write = (file, routes) => writeFileSync(file, JSON.stringify(report(routes)));
+  write(basePath, { "/a/page": r(1000), "/b/page": r(2000), "/c/page": r(300) });
+
+  // Listed PR and routes, growth within the cap: passes and says why.
+  write(headPath, { "/a/page": r(1096), "/b/page": r(2100), "/c/page": r(300) });
+  assert.equal(run({ PR_NUMBER: "2446" }), 0);
+  assert.match(logs.join("\n"), /waived by the one-PR exception for #2446: owner approved/);
+
+  // Over the cap fails.
+  write(headPath, { "/a/page": r(1101), "/b/page": r(2000), "/c/page": r(300) });
+  assert.equal(run({ PR_NUMBER: "2446" }), 1);
+
+  // An unlisted route fails.
+  write(headPath, { "/a/page": r(1010), "/b/page": r(2000), "/c/page": r(301) });
+  assert.equal(run({ PR_NUMBER: "2446" }), 1);
+
+  // A new route fails, even beside waived growth.
+  write(headPath, { "/a/page": r(1010), "/b/page": r(2000), "/c/page": r(300), "/d/page": r(5) });
+  assert.equal(run({ PR_NUMBER: "2446" }), 1);
+
+  // Another PR number, or none, gets no waiver.
+  write(headPath, { "/a/page": r(1010), "/b/page": r(2000), "/c/page": r(300) });
+  assert.equal(run({ PR_NUMBER: "2447" }), 1);
+  assert.equal(run({}), 1);
+  assert.equal(run({ PR_NUMBER: "2446" }), 0);
+});
+
+test("the checked-in exception list has well-formed entries", () => {
+  const list = loadExceptions();
+  assert.deepEqual(
+    list.map((entry) => entry.pr),
+    [2446],
+  );
+  for (const entry of list) {
+    assert.match(entry.approved, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(entry.reason.length > 0);
+    for (const [key, cap] of Object.entries(entry.routes)) {
+      assert.match(key, /^apps\/[\w-]+ \//);
+      assert.ok(Number.isInteger(cap) && cap > 0 && cap <= 100);
+    }
+  }
+  // Other PRs get no entry, so nothing changes for them.
+  assert.equal(
+    list.some((entry) => entry.pr !== 2446),
+    false,
+  );
 });
