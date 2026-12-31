@@ -448,6 +448,21 @@ describe("the alerts pictures", () => {
     expect(srcsOf(withResults(input))).toEqual(["/img/s2.jpg", "/img/s1.jpg"]);
   });
 
+  it("between seasons, uses the sold works in the sales-list preview when no full read was made", () => {
+    const lots = [
+      soldLot("s1", "500"),
+      soldLot("s2", "900"),
+      soldLot("s3", "700"),
+      soldLot("s4", "300"),
+    ];
+    const input = source({ sales: [endedSale], soldCounts: { past: 4 } });
+    input.rows = [saleListRow(endedSale, lots, 4)];
+    const withBand = withResults(input);
+    expect(withBand.state.state).toBe("betweenSeasons");
+    expect(withBand.lotsBySale.size).toBe(0);
+    expect(srcsOf(withBand)).toEqual(["/img/s2.jpg", "/img/s3.jpg", "/img/s1.jpg"]);
+  });
+
   it("with no results, shows live lots then upcoming lots, in catalogue order", () => {
     const input = source({
       sales: [live, next],
