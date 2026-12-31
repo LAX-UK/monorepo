@@ -1,6 +1,7 @@
 "use client";
 
 import { AppRouteError } from "@/components/app/app-route-error";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 
 export default function ErrorPage({
   error,
@@ -10,7 +11,7 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   return (
-    <main id="main-content" className="min-h-[60vh]">
+    <main id={MAIN_ID} tabIndex={-1} className="min-h-[60vh]">
       <AppRouteError error={error} reset={reset} />
     </main>
   );

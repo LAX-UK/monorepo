@@ -198,6 +198,10 @@
       "types": "./dist/lax-family-bar.d.ts",
       "default": "./dist/lax-family-bar.js"
     },
+    "./lax-family-menu-links": {
+      "types": "./dist/lax-family-menu-links.d.ts",
+      "default": "./dist/lax-family-menu-links.js"
+    },
     "./lax-lockup": {
       "types": "./dist/lax-lockup.d.ts",
       "default": "./dist/lax-lockup.js"
@@ -209,6 +213,10 @@
     "./legal/legal-document": {
       "types": "./dist/legal/legal-document.d.ts",
       "default": "./dist/legal/legal-document.js"
+    },
+    "./legal/legal-document-names": {
+      "types": "./dist/legal/legal-document-names.d.ts",
+      "default": "./dist/legal/legal-document-names.js"
     },
     "./legal/legal-hub": {
       "types": "./dist/legal/legal-hub.d.ts",
@@ -229,6 +237,10 @@
     "./marketing-account-entry": {
       "types": "./dist/marketing-account-entry.d.ts",
       "default": "./dist/marketing-account-entry.js"
+    },
+    "./account-display-name": {
+      "types": "./dist/account-display-name.d.ts",
+      "default": "./dist/account-display-name.js"
     },
     "./lax-avatar": {
       "types": "./dist/lax-avatar.d.ts",

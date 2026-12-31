@@ -1,3 +1,4 @@
+import { BID_DOCUMENT_NAMES } from "@/lib/legal/bid-document-names";
 import {
   type BuyerPremiumSaleTerms,
   type BuyersPremiumTerms,
@@ -14,11 +15,11 @@ import type { BuyerPremiumSchedule, BuyerPremiumSource, Lot, Sale } from "@aucti
  * policies or input schemas), because the quick look loads this in the browser on every page.
  */
 
-/** Where the Conditions of business (clause 11 sets the standard premium) live. */
+/** Where the terms (clause 11 sets the standard premium) live. */
 export const BUYER_PREMIUM_CONDITIONS_HREF = "/terms";
 
-/** The one name every link to those Conditions uses, wherever the premium is mentioned. */
-export const CONDITIONS_OF_BUSINESS_LABEL = "Conditions of business";
+/** The one name every link to those terms uses, wherever the premium is mentioned. */
+export const TERMS_LINK_LABEL = BID_DOCUMENT_NAMES.terms;
 
 export type BuyerPremiumCopy = {
   /** "15% up to £500,000, then 10% on the part above" or "20% on the hammer". */

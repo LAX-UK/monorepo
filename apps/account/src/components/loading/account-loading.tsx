@@ -10,6 +10,7 @@ import {
   type PageWidth,
 } from "@/components/shell/page-layout";
 import { MARKETING_PAGE_GUTTER_X } from "@auction/branding";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import { PageSkeleton } from "@auction/ui/lax/page-skeleton";
 import { Skeleton } from "@auction/ui/lax/skeleton";
 import type { ReactNode } from "react";
@@ -182,7 +183,8 @@ function AccountFrameSkeleton({ width, children }: { width: PageWidth; children:
           </div>
         </div>
         <main
-          id="main"
+          id={MAIN_ID}
+          tabIndex={-1}
           className={`flex w-full min-w-0 flex-1 flex-col ${ACCOUNT_PAGE_GAP} ${ACCOUNT_BODY_PADDING_Y} ${PAGE_WIDTH[width]}`}
         >
           {children}

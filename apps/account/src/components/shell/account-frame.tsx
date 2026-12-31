@@ -12,15 +12,17 @@ import {
   LaxLockup,
   MarketingBottomBarSpace,
   MarketingFooter,
+  MarketingPageBody,
 } from "@auction/marketing-ui";
+import { MarketingThemeToggle } from "@auction/marketing-ui/theme/marketing-theme-toggle";
 import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { ReactNode } from "react";
 import { AccountBottomTabBar } from "./account-bottom-tab-bar.client";
 import { AccountHeaderEntry } from "./account-header-entry.client";
 import { AccountHomeLink } from "./account-home-link";
 import { AccountNav } from "./account-nav.client";
 import { AccountPhoneMenu } from "./account-phone-menu.client";
-import { AccountThemeToggle } from "./account-theme-toggle.client";
 import type { AccountViewer } from "./account-viewer";
 import { BackToProductLink } from "./back-to-product-link";
 import {
@@ -66,7 +68,7 @@ export function AccountFrame({
 }: AccountFrameProps) {
   const showMenu = viewer !== null && nav.length > 0;
   return (
-    <div className="flex min-h-screen flex-col bg-page-bg">
+    <MarketingPageBody className="flex min-h-screen flex-col bg-page-bg">
       <header className="border-b border-border-hairline bg-surface">
         <div className={`${ACCOUNT_CONTAINER} flex flex-col`}>
           <LaxFamilyBar links={products} />
@@ -75,7 +77,7 @@ export function AccountFrame({
             <div className="ml-auto flex items-center gap-1 sm:gap-2">
               {/* With a menu, the toggle moves into the phone menu below lg, as in the other headers. */}
               <div className={showMenu ? "hidden lg:block" : undefined}>
-                <AccountThemeToggle />
+                <MarketingThemeToggle />
               </div>
               <AccountHeaderEntry viewer={viewer} />
               {showMenu ? <AccountPhoneMenu items={nav} products={products} /> : null}
@@ -95,7 +97,8 @@ export function AccountFrame({
           </aside>
         ) : null}
         <main
-          id="main"
+          id={MAIN_ID}
+          tabIndex={-1}
           className={`flex w-full min-w-0 flex-1 flex-col ${ACCOUNT_PAGE_GAP} ${ACCOUNT_BODY_PADDING_Y} ${
             showMenu ? PAGE_WIDTH[width] : PAGE_WIDTH.centred
           }`}
@@ -121,7 +124,7 @@ export function AccountFrame({
       <MarketingBottomBarSpace />
       {showMenu ? <AccountBottomTabBar items={nav} /> : null}
       <EssentialCookiesDialog productName={LAX_PRODUCT_NAMES.account} />
-    </div>
+    </MarketingPageBody>
   );
 }
 

@@ -1,12 +1,14 @@
-import { personInitials } from "@/components/layout/account-menu/person-initials";
-import { PersonAvatar } from "@/components/ui/person-avatar";
 import type { SessionUser } from "@/lib/data/contracts";
 import type { AccountButtonView } from "@/lib/navigation/account-button.vm";
+import type { MarketingHeaderTone } from "@auction/marketing-ui/header/header-chrome-tone";
+import { LaxAvatar } from "@auction/marketing-ui/lax-avatar";
 import { AccountTile } from "./account-tile";
 
 type Props = {
   view: AccountButtonView;
   user: Pick<SessionUser, "name" | "email" | "image">;
+  /** The header sits on a dark hero. */
+  tone?: MarketingHeaderTone;
 };
 
 /**
@@ -14,7 +16,7 @@ type Props = {
  * the person's initials as a badge, the person's own account as their round avatar. The phone
  * and desktop buttons share it, so round is a person and square an organisation in both.
  */
-export function AccountButtonMark({ view, user }: Props) {
+export function AccountButtonMark({ view, user, tone = "on-light" }: Props) {
   // The badge hangs 10px off the tile's right and 6px below it, so it stays inside the 44px bar and clear of the initials; the right margin (10px)
   // keeps that overhang inside the button, so it never reaches the control beside it.
   if (view.kind === "organisation") {
@@ -31,11 +33,13 @@ export function AccountButtonMark({ view, user }: Props) {
     );
   }
   return (
-    <PersonAvatar
-      src={user.image}
-      name={user.name.trim() || user.email}
-      initials={personInitials(user.name, user.email)}
-      className="size-8"
+    <LaxAvatar
+      person={{
+        displayName: user.name,
+        email: user.email,
+        ...(user.image ? { avatarUrl: user.image } : {}),
+      }}
+      tone={tone}
     />
   );
 }

@@ -1,5 +1,6 @@
 import { MARKETING_PAGE_SHELL } from "@auction/branding";
 import { cn } from "@auction/ui";
+import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { ReactNode } from "react";
 
 export type AccountAreaProps = {
@@ -20,7 +21,8 @@ export function AccountArea({ subNav, banner, children, className }: AccountArea
     <>
       {subNav}
       <main
-        id="main-content"
+        id={MAIN_ID}
+        tabIndex={-1}
         className={cn(MARKETING_PAGE_SHELL, "pt-6 pb-16 md:pt-10 md:pb-22", className)}
       >
         {/* A banner may render nothing until it has something to say: the gap goes with it. */}

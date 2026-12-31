@@ -171,6 +171,7 @@ export { LaxMark, type LaxMarkKind, type LaxMarkProps } from "./lax-mark.js";
 export { LaxLogo, type LaxLogoProps } from "./lax-logo.js";
 export { MarketingHero, type MarketingHeroProps } from "./marketing-hero.js";
 export { MarketingViewAllLink } from "./marketing-view-all-link.js";
+export { MarketingPageBody, type MarketingPageBodyProps } from "./marketing-page-body.js";
 export { MarketingPageShell, type MarketingPageShellProps } from "./marketing-page-shell.js";
 export {
   MarketingCatalogHubShell,
@@ -744,10 +745,12 @@ export {
 export { formatLegalDate } from "./legal/legal-date.js";
 export {
   LEGAL_DOCUMENT_NAMES,
+  LEGAL_DOCUMENT_TITLES,
   type LegalDocumentKind,
   type LegalDocumentNames,
   legalDocumentNameInSentence,
   legalDocumentNamesFor,
+  legalDocumentTitlesFor,
 } from "./legal/legal-document-names.js";
 export { LegalEntityDetails, type LegalEntityDetailsProps } from "./legal/legal-entity-details.js";
 export { LegalHub, type LegalHubLink, type LegalHubProps } from "./legal/legal-hub.js";

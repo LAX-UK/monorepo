@@ -32,7 +32,7 @@ const LEFT_ORGANISATION_NAME = "Crowley Fine Art Ltd";
 const NEVER_MEMBER_ORGANISATION_ID = "20000000-0000-4000-8000-000000000003";
 const NEVER_MEMBER_ORGANISATION_NAME = "Crowley Arts Foundation";
 
-/** The top-right account button: "Account menu" alone, "Your accounts, …" with an organisation. */
+/** The top-right account button on a desktop, "Account menu, {name}"; on a phone with an organisation, "Your accounts, …". */
 const accountMenuButton = (page: Page) =>
   page.getByRole("button", { name: /^(account menu|your accounts)/i });
 const workspaceSwitcher = (page: Page) => page.getByTestId("account-switcher");
@@ -291,7 +291,7 @@ test.describe("account switching on the production build @roles", () => {
     await page.goto("/about");
     const button = accountMenuButton(page);
     await expect(button).toBeVisible({ timeout: 30_000 });
-    await expect(button).toHaveAccessibleName(/^Your accounts, .+, Personal$/);
+    await expect(button).toHaveAccessibleName(/^Account menu, /);
     await expect(button).toContainText("Personal");
 
     // Switching there opens the workspace, whose top-right button shows the organisation's tile
@@ -301,14 +301,11 @@ test.describe("account switching on the production build @roles", () => {
       timeout: 30_000,
     });
     await page.goto("/home");
-    await expect(accountMenuButton(page)).toHaveAccessibleName(
-      `Your accounts, acting as ${organisation.name}`,
-      { timeout: 30_000 },
-    );
+    await expect(accountMenuButton(page)).toContainText(organisation.name, { timeout: 30_000 });
     await accountMenuButton(page).click();
     await page.getByTestId("switch-account-personal").click();
     await expect(workspaceSwitcher(page)).toHaveCount(0, { timeout: 30_000 });
-    await expect(accountMenuButton(page)).toHaveAccessibleName(/^Your accounts, .+, Personal$/);
+    await expect(accountMenuButton(page)).toHaveAccessibleName(/^Account menu, /);
 
     // A record link that opens the other account says so and offers the way back. It is a link on
     // this site, as a record page sends it: same-origin, so no confirmation.
@@ -323,7 +320,7 @@ test.describe("account switching on the production build @roles", () => {
     await expect(toast).toContainText("This record belongs to the organisation.");
     await toast.getByRole("button", { name: "Back to Personal" }).click();
     await expect(workspaceSwitcher(page)).toHaveCount(0, { timeout: 30_000 });
-    await expect(accountMenuButton(page)).toHaveAccessibleName(/^Your accounts, .+, Personal$/);
+    await expect(accountMenuButton(page)).toHaveAccessibleName(/^Account menu, /);
 
     // Any other link into the account (an email's ?account=, an invitation) opens it without a
     // record to explain: the same toast and way back, but no sentence about a record.

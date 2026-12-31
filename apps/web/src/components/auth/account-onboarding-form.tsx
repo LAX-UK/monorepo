@@ -13,6 +13,7 @@ import { submitAccountOnboarding } from "@/lib/auth/services/account-onboarding.
 import { SIGN_UP_PERSONA_OPTIONS } from "@/lib/auth/sign-up-persona-options";
 import { SITE_SHORT_NAME } from "@/lib/brand";
 import { useErrorPageTitle } from "@/lib/forms/use-form-error-summary";
+import { BID_DOCUMENT_TITLES } from "@/lib/legal/bid-document-names";
 import { RadioCardGroup } from "@auction/ui/components/radio-card-group";
 import { Button } from "@auction/ui/lax/button";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
@@ -141,11 +142,11 @@ export function AccountOnboardingForm({
       <RHFCheckboxField control={form.control} name="acceptTerms" id={FIELD_IDS.acceptTerms}>
         I agree to {SITE_SHORT_NAME}{" "}
         <Link href="/terms" className={AUTH_INLINE_LINK}>
-          Conditions of Business
+          {BID_DOCUMENT_TITLES.terms}
         </Link>
         . I confirm that I have read and understood the{" "}
         <Link href="/privacy" className={AUTH_INLINE_LINK}>
-          Privacy Notice
+          {BID_DOCUMENT_TITLES.privacy}
         </Link>{" "}
         and I am 18 or over.
       </RHFCheckboxField>

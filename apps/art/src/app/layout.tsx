@@ -21,7 +21,11 @@ import {
   laxViewport,
   productTitleTemplate,
 } from "@auction/branding";
-import { EssentialCookiesDialog, MarketingBottomBarSpace } from "@auction/marketing-ui";
+import {
+  EssentialCookiesDialog,
+  MarketingBottomBarSpace,
+  MarketingPageBody,
+} from "@auction/marketing-ui";
 import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
 import { MarketingThemeScript } from "@auction/marketing-ui/theme/marketing-theme-script";
 import { CatalogueImageProvider } from "@auction/shop-portal/react";
@@ -31,6 +35,7 @@ import Link from "next/link";
 import { montserrat, outfit } from "./fonts";
 import "./base.css";
 import "./footer.css";
+import { MAIN_ID, SkipLink } from "@auction/ui/lax/skip-link";
 
 const SITE_DESCRIPTION = "London Art Exchange — gallery originals and enquiry-led sales.";
 
@@ -77,42 +82,42 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <CatalogueImageProvider viewer="art" origins={loadArtCatalogueImageOrigins()}>
           <ArtViewerChromeProvider guest={artGuestViewerState()}>
             <ArtSmoothScroll>
-              <a href="#main-content" className="art-skip-link">
-                Skip to content
-              </a>
+              <SkipLink />
               <MarketingOfflineBanner probePath="/health/live" />
-              <ArtViewerHeader
-                productLinks={chrome.productLinks}
-                familyLinks={chrome.familyLinks}
-                headerNav={chrome.headerNav}
-              />
-              <main
-                id="main-content"
-                tabIndex={-1}
-                className="min-h-[calc(100dvh-var(--header-height))] pb-12 pt-[calc(var(--header-height)+env(safe-area-inset-top,0px))] outline-none"
-              >
-                {children}
-              </main>
-              <ArtFooter vm={chrome.footer} />
-              {/* The one place content reserves the docked tab bar's height (--lax-bottom-bar-space). */}
-              <MarketingBottomBarSpace />
-              <ArtViewerBottomBar />
-              {measurementId ? (
-                <ArtAnalyticsConsent
-                  measurementId={measurementId}
-                  cookiePolicyLinked={chrome.linkablePolicies.includes("cookies")}
+              <MarketingPageBody>
+                <ArtViewerHeader
+                  productLinks={chrome.productLinks}
+                  familyLinks={chrome.familyLinks}
+                  headerNav={chrome.headerNav}
                 />
-              ) : (
-                <EssentialCookiesDialog
-                  productName={LAX_PRODUCT_NAMES.art}
-                  cookieDocument={
-                    chrome.linkablePolicies.includes("cookies")
-                      ? { href: "/legal/cookies", product: "art" }
-                      : undefined
-                  }
-                  Link={Link}
-                />
-              )}
+                <main
+                  id={MAIN_ID}
+                  tabIndex={-1}
+                  className="min-h-[calc(100dvh-var(--header-height))] pb-12 pt-[calc(var(--header-height)+env(safe-area-inset-top,0px))] outline-none"
+                >
+                  {children}
+                </main>
+                <ArtFooter vm={chrome.footer} />
+                {/* The one place content reserves the docked tab bar's height (--lax-bottom-bar-space). */}
+                <MarketingBottomBarSpace />
+                <ArtViewerBottomBar />
+                {measurementId ? (
+                  <ArtAnalyticsConsent
+                    measurementId={measurementId}
+                    cookiePolicyLinked={chrome.linkablePolicies.includes("cookies")}
+                  />
+                ) : (
+                  <EssentialCookiesDialog
+                    productName={LAX_PRODUCT_NAMES.art}
+                    cookieDocument={
+                      chrome.linkablePolicies.includes("cookies")
+                        ? { href: "/legal/cookies", product: "art" }
+                        : undefined
+                    }
+                    Link={Link}
+                  />
+                )}
+              </MarketingPageBody>
             </ArtSmoothScroll>
           </ArtViewerChromeProvider>
         </CatalogueImageProvider>

@@ -165,7 +165,6 @@ export function SignedInAccount({
         }}
         {...(accountView
           ? {
-              triggerLabel: accountView.label,
               triggerContent: (
                 <DesktopAccountFace
                   view={accountView}

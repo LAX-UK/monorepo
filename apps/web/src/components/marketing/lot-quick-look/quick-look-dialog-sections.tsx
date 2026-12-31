@@ -1,10 +1,7 @@
 import { viewerIntent } from "@/components/artwork-viewer/viewer-intent";
 import { MediaImage } from "@/components/ui/media-image";
 import type { LotPageView } from "@/lib/lot-page/build-lot-page-view";
-import {
-  BUYER_PREMIUM_CONDITIONS_HREF,
-  CONDITIONS_OF_BUSINESS_LABEL,
-} from "@/lib/lot/buyer-premium-copy";
+import { BUYER_PREMIUM_CONDITIONS_HREF, TERMS_LINK_LABEL } from "@/lib/lot/buyer-premium-copy";
 import { Button } from "@auction/ui/lax/button";
 import { Skeleton } from "@auction/ui/lax/skeleton";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
@@ -334,7 +331,7 @@ export function QuickLookMetaPanel({
                 onClick={onCtaNavigate}
                 className="whitespace-nowrap"
               >
-                {CONDITIONS_OF_BUSINESS_LABEL}
+                {TERMS_LINK_LABEL}
               </TextLink>
             </p>
           ) : null}

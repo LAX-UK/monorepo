@@ -380,3 +380,9 @@ export * from "./data-request-dates.js";
 export * from "./data-requests.js";
 export * from "./legal-documents.js";
 export { HOSTED_CONTEXTS, type HostedContext, parseHostedContext } from "./hosted-context.js";
+export {
+  HOSTED_THEME_PARAM,
+  HOSTED_THEMES,
+  type HostedThemeHint,
+  parseHostedThemeHint,
+} from "./hosted-theme.js";

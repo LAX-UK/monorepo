@@ -192,7 +192,7 @@ describe("StaffShell", () => {
   it("has one main landmark, a skip link and the active page marked", () => {
     renderShell();
     expect(screen.getByRole("main")).toHaveTextContent("Page body");
-    expect(screen.getByRole("link", { name: "Skip to main content" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute(
       "href",
       "#main-content",
     );

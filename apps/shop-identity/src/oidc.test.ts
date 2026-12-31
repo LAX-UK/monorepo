@@ -136,6 +136,28 @@ describe("buildAuthorizeUrl", () => {
   });
 });
 
+describe("buildAuthorizeUrl theme hint", () => {
+  const discovery = resolveOidcDiscovery("https://auth.example.test");
+  const base = {
+    discovery,
+    clientId: "lax-shop-web",
+    redirectUri: "https://shop.example.test/auth/callback",
+    params: generateOAuthLoginParams(),
+  };
+
+  it("passes light or dark on to hosted sign-in", () => {
+    expect(new URL(buildAuthorizeUrl({ ...base, theme: "dark" })).searchParams.get("theme")).toBe(
+      "dark",
+    );
+  });
+
+  it("leaves any other value off the request", () => {
+    for (const theme of ["system", "<b>", "", null]) {
+      expect(new URL(buildAuthorizeUrl({ ...base, theme })).searchParams.has("theme")).toBe(false);
+    }
+  });
+});
+
 describe("validateOAuthState", () => {
   it("accepts matching state and rejects mismatches", () => {
     expect(validateOAuthState("abc", "abc")).toBe(true);
