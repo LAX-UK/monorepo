@@ -494,6 +494,10 @@
       "types": "./dist/motion/index.d.ts",
       "default": "./dist/motion/index.js"
     },
+    "./motion/scroll-behavior": {
+      "types": "./dist/motion/scroll-behavior.d.ts",
+      "default": "./dist/motion/scroll-behavior.js"
+    },
     "./filter-sheet-copy": {
       "types": "./dist/filter-sheet-copy.d.ts",
       "default": "./dist/filter-sheet-copy.js"
