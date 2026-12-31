@@ -27,7 +27,7 @@ test.describe("sell funnel smoke @journey", () => {
     await expect(page.getByRole("heading", { name: /sell with lax bid/i, level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: /how it works/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /fees in plain words/i })).toBeVisible();
-    const sellLinks = page.getByRole("link", { name: /^sell a work$/i });
+    const sellLinks = page.getByRole("link", { name: /^start a submission$/i });
     await expect(sellLinks.first()).toHaveAttribute("href", /^\/selling\/new/);
   });
 
@@ -75,7 +75,7 @@ test.describe("sell funnel smoke @journey", () => {
     const res = await page.goto("/sell/estate");
     expect(res?.ok()).toBeTruthy();
     await expect(page.getByRole("heading", { name: /estate & collections/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: /^sell a work$/i }).first()).toHaveAttribute(
+    await expect(page.getByRole("link", { name: /^start a submission$/i }).first()).toHaveAttribute(
       "href",
       /^\/selling\/new/,
     );
