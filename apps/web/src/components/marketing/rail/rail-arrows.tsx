@@ -1,5 +1,6 @@
 "use client";
 
+import { scrollBehavior } from "@auction/marketing-ui/motion/scroll-behavior";
 import { Button } from "@auction/ui/lax/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -22,10 +23,6 @@ function readEdges(el: HTMLElement): Edges {
     atStart: el.scrollLeft <= 1,
     atEnd: el.scrollLeft >= max - 1,
   };
-}
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
 /**
@@ -56,7 +53,7 @@ export function RailArrows({ targetId, noun }: Props) {
       if (!el) return;
       el.scrollBy({
         left: direction * el.clientWidth * 0.9,
-        behavior: prefersReducedMotion() ? "auto" : "smooth",
+        behavior: scrollBehavior(),
       });
     },
     [targetId],

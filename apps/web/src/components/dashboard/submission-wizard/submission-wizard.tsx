@@ -35,6 +35,7 @@ import {
 } from "@/lib/marketing/sell-flow-copy";
 import { HideBottomTabBarWhileMounted } from "@/lib/shell/shell-chrome-context";
 import { evaluateSubmissionQuality } from "@auction/domain";
+import { scrollBehavior } from "@auction/marketing-ui/motion/scroll-behavior";
 import { Form } from "@auction/ui/components/form";
 import { Surface } from "@auction/ui/components/surface";
 import type { WizardProgressStep } from "@auction/ui/components/wizard-progress";
@@ -196,7 +197,7 @@ export function SubmissionWizardView({
             '[aria-invalid="true"], [role="button"]',
           );
           control?.focus({ preventScroll: true });
-          control?.scrollIntoView({ block: "center", behavior: "smooth" });
+          control?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
         });
       }
     }

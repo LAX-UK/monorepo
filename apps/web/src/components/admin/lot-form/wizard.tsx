@@ -28,6 +28,7 @@ import {
   buildAdminLotFormSchema,
 } from "@/lib/forms/schemas/admin-lot-form";
 import { validateWizardStep } from "@/lib/forms/validate-wizard-step";
+import { scrollBehavior } from "@auction/marketing-ui/motion/scroll-behavior";
 import { FormActions, FormErrorSummary, Notice, StaffButton } from "@auction/staff-ui";
 import {
   type ArtistProfile,
@@ -116,7 +117,9 @@ export function AdminLotForm({
         : tabValue === "sale"
           ? "lot-edit-sale"
           : "lot-edit-catalogue";
-    document.getElementById(sectionId)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    document
+      .getElementById(sectionId)
+      ?.scrollIntoView?.({ behavior: scrollBehavior(), block: "start" });
   };
   const [formDirty, setFormDirty] = useState(false);
   /** Each failed submit or Continue, so the error summary takes focus only then. */

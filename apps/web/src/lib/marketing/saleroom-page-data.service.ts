@@ -7,6 +7,7 @@ import {
   getPublicSaleShell,
 } from "@/lib/data/http/public-catalogue.server";
 import type { GetSaleLotsPageParams, SaleLotsPage, SaleShell } from "@/lib/data/http/sales.types";
+import { saleroomFacetToLotStatuses } from "@/lib/marketing/marketing-status-filters";
 import type { SaleroomCatalogSort } from "@/lib/marketing/saleroom-catalog-sort";
 import type { SaleroomCatalogStatusFilter } from "@/lib/marketing/saleroom-page.query";
 import type { Category, Lot, Sale } from "@auction/types";
@@ -183,13 +184,13 @@ export class SaleroomPageDataService {
     },
   ): Lot[] {
     const searchNeedle = options.catalogSearch.toLowerCase();
+    // Withdrawn lots are not among these (they are listed as rows), so that filter matches none.
+    const statuses = options.statusFilter ? saleroomFacetToLotStatuses(options.statusFilter) : null;
     const accumulatedLotIds = new Set<string>();
     return lots.filter((lot) => {
       if (accumulatedLotIds.has(lot.id)) return false;
       accumulatedLotIds.add(lot.id);
-      if (options.statusFilter === "live" && lot.status !== "active") return false;
-      if (options.statusFilter === "upcoming" && lot.status !== "scheduled") return false;
-      if (options.statusFilter === "ended" && lot.status !== "ended") return false;
+      if (statuses && !statuses.includes(lot.status)) return false;
       if (searchNeedle && !lot.title.toLowerCase().includes(searchNeedle)) return false;
       return true;
     });

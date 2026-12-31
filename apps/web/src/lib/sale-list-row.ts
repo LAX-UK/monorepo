@@ -28,6 +28,19 @@ export function formatSaleLotsLabel(count: number): string {
   return `${count} lot${count === 1 ? "" : "s"}`;
 }
 
+/** "1 withdrawn", beside a lot total that leaves withdrawn lots out; null when none are. */
+export function formatWithdrawnNote(count: number): string | null {
+  return count > 0 ? `${count} withdrawn` : null;
+}
+
+/** A sale's lot total for people: the lots on offer, with any withdrawn ones named beside them. */
+export function formatSaleLotTotalLabel(offered: number, withdrawn: number): string {
+  if (offered === 0 && withdrawn > 0) {
+    return `${withdrawn} withdrawn lot${withdrawn === 1 ? "" : "s"}`;
+  }
+  return [formatSaleLotsLabel(offered), formatWithdrawnNote(withdrawn)].filter(Boolean).join(" · ");
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }

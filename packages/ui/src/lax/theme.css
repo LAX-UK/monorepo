@@ -277,6 +277,29 @@ main[tabindex="-1"]:focus {
   }
 }
 
+/* A button drawn as the text around it: it takes the font, colour and size of its parent (or of a
+   link class beside it) and keeps only the button's behaviour. For a footer action that sits among
+   anchors, such as cookie settings. Important on purpose: it must win over the button variant's own
+   text, padding and hover fill whatever order the stylesheets land in. */
+@utility lax-text-button {
+  height: auto;
+  width: fit-content;
+  justify-content: flex-start;
+  gap: 0;
+  padding-inline: 0 !important;
+  text-align: start !important;
+  font: inherit !important;
+  color: inherit !important;
+  transition: none;
+  &:hover,
+  &:active {
+    background-color: transparent !important;
+  }
+  &:hover {
+    color: var(--color-on-surface, currentColor) !important;
+  }
+}
+
 /* Interaction overlays, painted over whatever the base colour is, so hover, pressed and selected
    read the same on white, on a sunken row or on a tinted badge. */
 @utility lax-overlay-hover {

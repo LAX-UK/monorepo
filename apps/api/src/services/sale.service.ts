@@ -1,3 +1,4 @@
+import type { SaleLotTally } from "@auction/domain";
 import type {
   IPublicLotResultReader,
   ISaleChannelReader,
@@ -133,6 +134,7 @@ export class SaleService implements ISaleService {
       lots: PublicCatalogueLot[];
       viewer: { isFollowing: boolean };
       openLotCount?: number;
+      lotTally?: SaleLotTally;
     };
   } | null> {
     return getSaleDetailForPublicApi(this.deps, saleId, viewerUserId, viewer);

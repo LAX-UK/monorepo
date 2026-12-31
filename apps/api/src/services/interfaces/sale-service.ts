@@ -1,3 +1,4 @@
+import type { SaleLotTally } from "@auction/domain";
 import type { ISaleRepository } from "@auction/persistence/interfaces";
 import type { Lot, Sale, StaffRoles, WithdrawnLotView } from "@auction/types";
 import type {
@@ -44,6 +45,7 @@ export interface ISaleReadService {
       viewer: { isFollowing: boolean };
       /** Lots open for bidding now, counted in the database; set for a live sale only. */
       openLotCount?: number;
+      lotTally?: SaleLotTally;
     };
   } | null>;
 

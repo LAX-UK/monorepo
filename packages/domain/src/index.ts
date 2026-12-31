@@ -2003,3 +2003,9 @@ export {
   type PageTitleFit,
   type PageTitleSize,
 } from "./page-title-fit.js";
+export {
+  type SaleLotTally,
+  countableLotCount,
+  publicSaleStatus,
+  tallySaleLots,
+} from "./sale-public-state.js";

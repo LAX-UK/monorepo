@@ -130,7 +130,7 @@ export function SaleMobileSummaryBar({
           <span className="sr-only">{saleTitle}</span>
         </div>
         <Button variant="secondary" size="lg" asChild>
-          <Link href="#catalog">View results</Link>
+          <Link href="#catalog">{status === "cancelled" ? "View lots" : "View results"}</Link>
         </Button>
       </MarketingStickyBidBar>
     );

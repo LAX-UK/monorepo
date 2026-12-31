@@ -155,7 +155,7 @@ export async function loadSaleroomDetailPage(input: {
   });
 
   const jsonLdText = buildSaleroomPageJsonLd({
-    sale: shell.sale,
+    sale: vm.sale,
     basePath: vm.basePath,
     lotVMs: vm.lotVMs,
     dayGalleryVM: vm.dayGalleryVM,

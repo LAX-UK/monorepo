@@ -67,6 +67,33 @@ describe("SaleListReadService", () => {
   });
 });
 
+describe("SaleListReadService sales cancelled by withdrawal", () => {
+  async function filterFor(
+    filter: { excludeTestSales?: boolean },
+    viewer?: { role: string; staffRoles: ["cataloguer"] },
+  ) {
+    const saleRepo = { list: vi.fn(async () => []) };
+    const svc = new SaleListReadService(saleRepo as never, {} as never, {} as never, {} as never);
+    await svc.listForPublicApi({ limit: 20, offset: 0, ...filter }, viewer);
+    return saleRepo.list.mock.calls[0]?.at(0);
+  }
+  const staff = { role: "staff", staffRoles: ["cataloguer" as const] as ["cataloguer"] };
+
+  it("leaves them out of public lists", async () => {
+    expect(await filterFor({})).toMatchObject({ excludeCancelledByWithdrawal: true });
+  });
+
+  it("leaves them out of a staff read of real results", async () => {
+    expect(await filterFor({ excludeTestSales: true }, staff)).toMatchObject({
+      excludeCancelledByWithdrawal: true,
+    });
+  });
+
+  it("keeps them in staff lists", async () => {
+    expect(await filterFor({}, staff)).not.toHaveProperty("excludeCancelledByWithdrawal");
+  });
+});
+
 describe("SaleListReadService results summaries", () => {
   it("attaches the summary of each visible sale and null when it has none", async () => {
     const ended = { ...sale("s-ended"), status: "ended" } as Sale;

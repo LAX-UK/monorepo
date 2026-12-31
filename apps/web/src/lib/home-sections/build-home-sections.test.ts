@@ -9,7 +9,7 @@ import {
 import { type SaleListRow, saleListRow } from "@/lib/sale-list-row";
 import { DEPARTMENTS, resolveHomeState } from "@auction/domain";
 import type { Category } from "@auction/types";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const now = new Date("2026-11-02T12:00:00.000Z");
 
@@ -401,6 +401,14 @@ describe("the alerts pictures", () => {
       sections: [...input.state.sections, "alerts"],
     },
   });
+  const media = "https://media.example.test";
+  const staffPictureUrl = (slug: string | undefined) => `${media}/staff/${slug}.jpg`;
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_MEDIA_BASE_URL", media);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
   const srcsOf = (input: HomeSectionsSource) =>
     buildHomeSections(input).alerts?.thumbnails.map((t) => t.src);
   const lotOf = (id: string, saleId: string, over: Parameters<typeof hangLot>[0] = {}) =>
@@ -446,6 +454,21 @@ describe("the alerts pictures", () => {
       lotsBySale: new Map([["past", [soldLot("s1", "500"), soldLot("s2", "900")]]]),
     });
     expect(srcsOf(withResults(input))).toEqual(["/img/s2.jpg", "/img/s1.jpg"]);
+  });
+
+  it("between seasons, uses the sold works in the sales-list preview when no full read was made", () => {
+    const lots = [
+      soldLot("s1", "500"),
+      soldLot("s2", "900"),
+      soldLot("s3", "700"),
+      soldLot("s4", "300"),
+    ];
+    const input = source({ sales: [endedSale], soldCounts: { past: 4 } });
+    input.rows = [saleListRow(endedSale, lots, 4)];
+    const withBand = withResults(input);
+    expect(withBand.state.state).toBe("betweenSeasons");
+    expect(withBand.lotsBySale.size).toBe(0);
+    expect(srcsOf(withBand)).toEqual(["/img/s2.jpg", "/img/s3.jpg", "/img/s1.jpg"]);
   });
 
   it("with no results, shows live lots then upcoming lots, in catalogue order", () => {
@@ -518,7 +541,7 @@ describe("the alerts pictures", () => {
 
   it("with nothing else, shows the department pictures", () => {
     const input = source({ sales: [next], categories: departmentCovers });
-    expect(srcsOf(input)).toEqual(DEPARTMENTS.slice(0, 3).map((d) => `staff/${d.slug}.jpg`));
+    expect(srcsOf(input)).toEqual(DEPARTMENTS.slice(0, 3).map((d) => staffPictureUrl(d.slug)));
   });
 
   it("fills from results, then upcoming lots, then departments, without repeats", () => {
@@ -534,7 +557,7 @@ describe("the alerts pictures", () => {
     expect(srcsOf(withResults(input))).toEqual([
       "/img/s1.jpg",
       "/img/n1.jpg",
-      `staff/${DEPARTMENTS[0]?.slug}.jpg`,
+      staffPictureUrl(DEPARTMENTS[0]?.slug),
     ]);
   });
 

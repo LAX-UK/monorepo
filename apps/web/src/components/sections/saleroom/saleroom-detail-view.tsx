@@ -169,6 +169,7 @@ export function SaleroomDetailView({ vm, jsonLdText, explainerContext }: Saleroo
                   resultCountLabel={vm.resultCountLabel}
                   controls={vm.controls}
                   statusCounts={vm.statusCounts}
+                  withdrawnLotCount={vm.shell.withdrawnLotCount}
                 />
                 {vm.catalogSearchFilterCapped ? (
                   <p className="mb-4 text-sm text-on-surface-variant">

@@ -38,6 +38,7 @@ const props = {
   basePath: "/sales/foo/123",
   resultCountLabel: "Show 24 lots",
   statusCounts: null,
+  withdrawnLotCount: 0,
 };
 
 // The tests share the module cache and run in order: before the chunk arrives, after it arrives.

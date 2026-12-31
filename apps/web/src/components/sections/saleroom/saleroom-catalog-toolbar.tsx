@@ -8,8 +8,16 @@ type Props = {
   basePath: string;
   /** Lots per status; null when they could not be counted. */
   statusCounts: SaleroomStatusCounts | null;
+  withdrawnLotCount: number;
 };
 
-export function SaleroomCatalogToolbar({ basePath, statusCounts }: Props) {
-  return <SaleroomCatalogStatusChips basePath={basePath} layout="strip" counts={statusCounts} />;
+export function SaleroomCatalogToolbar({ basePath, statusCounts, withdrawnLotCount }: Props) {
+  return (
+    <SaleroomCatalogStatusChips
+      basePath={basePath}
+      layout="strip"
+      counts={statusCounts}
+      withdrawnLotCount={withdrawnLotCount}
+    />
+  );
 }
