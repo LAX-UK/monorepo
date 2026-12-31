@@ -36,4 +36,3 @@ export type {
   SmoothScrollEngineFactory,
 } from "./smooth-scroll/engine.js";
 export { CountUpInView, type CountUpInViewProps } from "./count-up-in-view.js";
-export { scrollBehavior } from "./scroll-behavior.js";

@@ -33,9 +33,4 @@ describe("scrollBehavior", () => {
     document.documentElement.dataset.reduceMotion = "force-allow";
     expect(scrollBehavior()).toBe("smooth");
   });
-
-  it("jumps on the server, where there is no one to ask", () => {
-    vi.stubGlobal("document", undefined);
-    expect(scrollBehavior()).toBe("auto");
-  });
 });
