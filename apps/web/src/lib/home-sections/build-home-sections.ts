@@ -214,13 +214,13 @@ const departments: Builder<"departments"> = (source) => {
  */
 function alertPictureSources(source: HomeSectionsSource): AlertPictureSource[] {
   const bandId = source.state.resultsBandSaleIds[0];
-  const sold = soldOrder(bandId ? (source.lotsBySale.get(bandId) ?? []) : []);
+  const sold = soldOrder(bandId ? lotsOf(source, bandId) : []);
   const { liveSaleIds, leadSaleId, comingUpSaleIds } = source.state;
   const openSaleIds = [...new Set([...liveSaleIds, leadSaleId, ...comingUpSaleIds])];
   const open = openSaleIds.flatMap((id) => {
     const sale = id ? rowOf(source, id)?.sale : undefined;
     if (!sale) return [];
-    const lots = openSaleLots(source).get(sale.id) ?? [];
+    const lots = openSaleLots(source).get(sale.id) ?? rowOf(source, sale.id)?.lots ?? [];
     return [
       catalogueOrder(
         lots.filter((lot) => isPreviewableLot(lot, sale)),
