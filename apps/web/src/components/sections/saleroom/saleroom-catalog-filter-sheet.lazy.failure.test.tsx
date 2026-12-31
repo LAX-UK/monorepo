@@ -30,6 +30,7 @@ describe("LazySaleroomCatalogFilterSheet when the sheet could not be fetched", (
         basePath="/sales/foo/123"
         resultCountLabel="Show 24 lots"
         statusCounts={null}
+        withdrawnLotCount={0}
       />,
     );
     await waitFor(() => expect(chunk.loads).toBe(1), { timeout: 5000 });

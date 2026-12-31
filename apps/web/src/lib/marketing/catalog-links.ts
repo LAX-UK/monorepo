@@ -1,5 +1,7 @@
 import { firstString } from "@/lib/admin/admin-list-params";
 import { artistDirectoryWithQuery } from "@/lib/artists/directory-url";
+import { parseSaleroomCatalogStatus } from "@/lib/marketing/saleroom-catalog-status";
+import type { SaleroomCatalogStatusFilter } from "@/lib/marketing/saleroom-page.query";
 import type { CatalogLayoutView } from "@/lib/preferences/view-cookie";
 import { artistPath, lotPath, salePath } from "@/lib/seo/url";
 
@@ -64,9 +66,9 @@ export function searchCatalogBackHref(
   return mergeCatalogQueryParams("/search", view && view !== "grid" ? { view } : undefined);
 }
 
-function parseSaleroomStatusFilter(raw: string | undefined): "live" | "upcoming" | "ended" | null {
-  if (raw === "live" || raw === "upcoming" || raw === "ended") return raw;
-  return null;
+function parseSaleroomStatusFilter(raw: string | undefined): SaleroomCatalogStatusFilter | null {
+  const status = parseSaleroomCatalogStatus(raw);
+  return status === "all" ? null : status;
 }
 
 /** Resolve lot link carry params from lot detail query string. */
@@ -119,7 +121,7 @@ export function lotCatalogBackHref(
 /** Params to carry when linking from a saleroom catalogue to lot detail. */
 export function saleroomLotLinkParams(
   layoutView: CatalogLayoutView,
-  statusFilter: "live" | "upcoming" | "ended" | null,
+  statusFilter: SaleroomCatalogStatusFilter | null,
 ): CatalogLinkParams {
   const params: CatalogLinkParams = { from: "sale" };
   if (layoutView !== "grid") params.view = layoutView;
@@ -135,10 +137,8 @@ export function saleCatalogBackHref(
   const qs = new URLSearchParams();
   const view = firstString(searchParams.view);
   if (view && view !== "grid") qs.set("view", view);
-  const status = firstString(searchParams.status);
-  if (status === "live" || status === "upcoming" || status === "ended") {
-    qs.set("status", status);
-  }
+  const status = parseSaleroomStatusFilter(firstString(searchParams.status));
+  if (status) qs.set("status", status);
   return mergeCatalogQueryParams(salePath(sale), qs);
 }
 

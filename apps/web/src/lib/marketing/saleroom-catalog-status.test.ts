@@ -12,6 +12,7 @@ describe("parseSaleroomCatalogStatus", () => {
     expect(parseSaleroomCatalogStatus("live")).toBe("live");
     expect(parseSaleroomCatalogStatus("upcoming")).toBe("upcoming");
     expect(parseSaleroomCatalogStatus("ended")).toBe("ended");
+    expect(parseSaleroomCatalogStatus("withdrawn")).toBe("withdrawn");
   });
 
   it("defaults to all for missing or unknown values", () => {

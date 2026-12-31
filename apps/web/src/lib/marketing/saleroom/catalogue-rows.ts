@@ -33,8 +33,8 @@ export function withdrawnRowsFor(
   rows: readonly WithdrawnCatalogueRow[],
   narrowing: { statusFilter: string | null; catalogSearch: string },
 ): WithdrawnRowVM[] {
-  // A status chip names a lot's state; a withdrawn lot has none of them.
-  if (narrowing.statusFilter) return [];
+  // Every other status names a state a withdrawn lot does not have.
+  if (narrowing.statusFilter && narrowing.statusFilter !== "withdrawn") return [];
   const needle = narrowing.catalogSearch.trim().toLowerCase();
   return rows
     .filter((row) => !needle || row.title.toLowerCase().includes(needle))

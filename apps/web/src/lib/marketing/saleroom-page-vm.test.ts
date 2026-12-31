@@ -188,6 +188,7 @@ function build(input: {
   now?: Date;
   publicStatus?: SaleShell["publicStatus"];
   withdrawnLotCount?: number;
+  query?: Partial<Parameters<typeof buildSaleroomPageVM>[0]["query"]>;
 }) {
   const sale = { ...baseSale, ...input.sale };
   const lots = input.lots ?? [baseLot];
@@ -210,7 +211,7 @@ function build(input: {
     },
     filteredLots: lots,
     secondary,
-    query,
+    query: { ...query, ...input.query },
     layoutView: "grid",
     viewer: SIGNED_OUT_SALE_VIEWER,
     registeredBidderCount: null,
@@ -550,5 +551,18 @@ describe("buildSaleroomPageVM with withdrawn lots", () => {
     expect(vm.hang).toBeNull();
     expect(vm.registerToBidSale).toBe(false);
     expect(vm.telephoneSale).toBe(false);
+  });
+});
+
+describe("buildSaleroomPageVM filtered to withdrawn lots", () => {
+  it("shows only the withdrawn rows", () => {
+    const vm = build({
+      lots: [],
+      total: 3,
+      withdrawn: [{ id: "w2", lotNumber: 2, title: "Winter orchard" }],
+      query: { statusFilter: "withdrawn", isCatalogLoadAll: true },
+    });
+    expect(vm.catalogueRows.map((row) => [row.kind, row.key])).toEqual([["withdrawn", "w2"]]);
+    expect(vm.resultCountLabel).toContain("1");
   });
 });

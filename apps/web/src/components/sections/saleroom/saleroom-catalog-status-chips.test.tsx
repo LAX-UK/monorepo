@@ -65,7 +65,7 @@ describe("SaleroomCatalogStatusChips", () => {
       <SaleroomCatalogStatusChips
         basePath="/sales/foo/123"
         layout="strip"
-        counts={{ all: 19, live: 2, upcoming: 10, ended: 5 }}
+        counts={{ all: 19, live: 2, upcoming: 10, ended: 5, withdrawn: 2 }}
       />,
     );
 
@@ -85,10 +85,30 @@ describe("SaleroomCatalogStatusChips", () => {
       <SaleroomCatalogStatusChips
         basePath="/sales/foo/123"
         layout="list"
-        counts={{ all: 19, live: 2, upcoming: 10, ended: 5 }}
+        counts={{ all: 19, live: 2, upcoming: 10, ended: 5, withdrawn: 2 }}
       />,
     );
 
     expect(screen.getByRole("link", { name: "Live" })).toHaveClass("w-full");
+  });
+
+  it("offers Withdrawn with its count only when the sale has withdrawn lots", () => {
+    searchParams = new URLSearchParams();
+    const counts = { all: 24, live: 0, upcoming: 0, ended: 21, withdrawn: 3 };
+
+    const { rerender } = render(
+      <SaleroomCatalogStatusChips
+        basePath="/sales/foo/123"
+        counts={counts}
+        withdrawnLotCount={3}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Withdrawn 3 lots" })).toHaveAttribute(
+      "href",
+      "/sales/foo/123?status=withdrawn",
+    );
+
+    rerender(<SaleroomCatalogStatusChips basePath="/sales/foo/123" withdrawnLotCount={0} />);
+    expect(screen.queryByRole("link", { name: /Withdrawn/ })).toBeNull();
   });
 });

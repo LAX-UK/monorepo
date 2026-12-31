@@ -28,6 +28,7 @@ type Props = {
   controls: CatalogueControls;
   /** Lots per status; null when they could not be counted. */
   statusCounts: SaleroomStatusCounts | null;
+  withdrawnLotCount: number;
 };
 
 export function SaleroomCatalogToolbarRow({
@@ -37,6 +38,7 @@ export function SaleroomCatalogToolbarRow({
   resultCountLabel,
   controls,
   statusCounts,
+  withdrawnLotCount,
 }: Props) {
   const params = useSearchParams();
   const sortValue = params?.get("sort") ?? "lot";
@@ -61,6 +63,7 @@ export function SaleroomCatalogToolbarRow({
               basePath={basePath}
               resultCountLabel={resultCountLabel}
               statusCounts={statusCounts}
+              withdrawnLotCount={withdrawnLotCount}
             />
           }
           filters={
@@ -68,7 +71,11 @@ export function SaleroomCatalogToolbarRow({
               aria-label="Catalog filters"
               className="space-y-0 border-0 md:border-0 md:pr-0"
             >
-              <SaleroomCatalogToolbar basePath={basePath} statusCounts={statusCounts} />
+              <SaleroomCatalogToolbar
+                basePath={basePath}
+                statusCounts={statusCounts}
+                withdrawnLotCount={withdrawnLotCount}
+              />
             </MarketingFilterSidebar>
           }
           sort={
