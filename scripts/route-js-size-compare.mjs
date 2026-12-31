@@ -15,12 +15,20 @@
  * example an inlined base64 blob) is real transfer growth and still fails. Real growth and new
  * routes are never waived.
  *
+ * A second, narrower waiver is the checked-in list `route-js-no-growth-exceptions.json`: an
+ * owner-approved entry for one PR number names the routes (`<app> <route>`) that PR may grow and a
+ * gzip byte cap for each. A grown route is waived only when this PR has an entry, the route is
+ * listed and its growth is within the cap. New routes, unlisted routes and growth above the cap
+ * still fail. It is per PR and never a general bypass.
+ *
  * Usage: node scripts/route-js-size-compare.mjs --base <base.json> --head <head.json>
  *                                               [--title <pr title>] [--labels <a,b>]
+ *                                               [--pr <number>]
  *                                               [--changed-files <file>] [--heading <text>]
  *                                               [--require-unchanged]
  *   --title, --labels   the pull request's title and labels; default PR_TITLE and PR_LABELS
  *                       (labels as a JSON array or comma-separated)
+ *   --pr                the pull request number; default PR_NUMBER (looks up the exception list)
  *   --changed-files     a file listing the paths the PR changes, one per line
  *   --heading           the table heading (default "Route JS: base vs head")
  *   --require-unchanged the CI self-check: both reports come from the same commit, so any changed,
@@ -45,6 +53,12 @@ export const GZIP_NOISE_LABEL = "route-js-gzip-noise";
 
 /** The most gzip growth, in bytes, the gzip-noise label can waive on one route (observed: 1-4 B). */
 export const GZIP_NOISE_MAX_BYTES = 16;
+
+/** The owner-approved per-PR exception list (see the file header). */
+export const EXCEPTIONS_FILE = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "route-js-no-growth-exceptions.json",
+);
 
 /** A label or a title word that marks motion or performance work. */
 export const NO_GROWTH_PATTERN = /\b(motion|perf|performance)\b/i;
@@ -71,6 +85,7 @@ export function parseArgs(argv, env = {}) {
     head: null,
     title: env.PR_TITLE ?? "",
     labels: env.PR_LABELS ?? "",
+    pr: env.PR_NUMBER ?? "",
     changedFiles: null,
     heading: "Route JS: base vs head",
     requireUnchanged: false,
@@ -86,6 +101,7 @@ export function parseArgs(argv, env = {}) {
     else if (arg === "--head") args.head = value();
     else if (arg === "--title") args.title = value();
     else if (arg === "--labels") args.labels = value();
+    else if (arg === "--pr") args.pr = value();
     else if (arg === "--changed-files") args.changedFiles = value();
     else if (arg === "--heading") args.heading = value();
     else if (arg === "--require-unchanged") args.requireUnchanged = true;
@@ -116,6 +132,26 @@ export function parseLabels(text) {
     .split(",")
     .map((label) => label.trim())
     .filter(Boolean);
+}
+
+/** The PR number as a positive integer, or `null` when absent. A malformed value is a usage error. */
+export function parsePr(text) {
+  const trimmed = String(text ?? "").trim();
+  if (!trimmed) return null;
+  if (!/^[1-9]\d*$/.test(trimmed)) throw new UsageError(`PR number is not a number: ${trimmed}`);
+  return Number(trimmed);
+}
+
+/** The exception list: an array of `{ pr, reason, approved, routes }`. */
+export function loadExceptions(file = EXCEPTIONS_FILE) {
+  let list;
+  try {
+    list = JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    throw new UsageError(`cannot read the route exception list: ${error.message}`);
+  }
+  if (!Array.isArray(list)) throw new UsageError("the route exception list must be an array");
+  return list;
 }
 
 /** Changed paths from a file with one path per line (blank lines ignored). */
@@ -216,6 +252,32 @@ export function splitWaived(grown, { labels = [] } = {}) {
   return { waived, failing };
 }
 
+/**
+ * Splits grown routes against the owner-approved exception for this PR: waived only when the PR
+ * has an entry, the route (`<app> <route>`) is listed and its gzip growth is within the cap.
+ */
+export function splitException(grown, { pr = null, exceptions = [] } = {}) {
+  const entry = pr === null ? undefined : exceptions.find((item) => item.pr === pr);
+  if (!entry) return { waived: [], failing: grown, entry: null };
+  const waived = grown.filter((row) => {
+    const cap = entry.routes?.[`${row.app} ${row.route}`];
+    return Number.isFinite(cap) && row.deltaBytes <= cap;
+  });
+  return { waived, failing: grown.filter((row) => !waived.includes(row)), entry };
+}
+
+/** Gzip-noise waiver first, then the per-PR exception, for the grown routes of a strict PR. */
+export function splitGrown(grown, { labels = [], pr = null, exceptions = [] } = {}) {
+  const noise = splitWaived(grown, { labels });
+  const exception = splitException(noise.failing, { pr, exceptions });
+  return {
+    waived: noise.waived,
+    exceptionWaived: exception.waived,
+    entry: exception.entry,
+    failing: exception.failing,
+  };
+}
+
 const kb = (bytes) => (bytes / 1024).toFixed(2);
 const signedBytes = (bytes) => (bytes > 0 ? `+${bytes}` : String(bytes));
 const signedKb = (bytes) => (bytes > 0 ? `+${kb(bytes)}` : kb(bytes));
@@ -223,7 +285,16 @@ const signedKb = (bytes) => (bytes > 0 ? `+${kb(bytes)}` : kb(bytes));
 /** The Markdown the job summary shows, and the console prints. */
 export function renderMarkdown(
   result,
-  { base, head, reason, heading = "Route JS: base vs head", requireUnchanged = false, labels = [] },
+  {
+    base,
+    head,
+    reason,
+    heading = "Route JS: base vs head",
+    requireUnchanged = false,
+    labels = [],
+    pr = null,
+    exceptions = [],
+  },
 ) {
   const lines = [
     `### ${heading}`,
@@ -270,9 +341,9 @@ export function renderMarkdown(
     );
     return lines.join("\n");
   }
-  const { waived, failing } = reason
-    ? splitWaived(result.grown, { labels })
-    : { waived: [], failing: result.grown };
+  const { waived, exceptionWaived, entry, failing } = reason
+    ? splitGrown(result.grown, { labels, pr, exceptions })
+    : { waived: [], exceptionWaived: [], entry: null, failing: result.grown };
   const grownText = `${failing.length} route(s) grew`;
   const addedText = result.added.length > 0 ? ` and ${result.added.length} route(s) are new` : "";
   const any = failing.length + result.added.length > 0;
@@ -290,10 +361,24 @@ export function renderMarkdown(
     }
     lines.push("");
   }
+  if (exceptionWaived.length > 0) {
+    lines.push(
+      `${exceptionWaived.length} route(s) grew and are waived by the one-PR exception for #${entry.pr}: ${entry.reason}`,
+      "",
+    );
+    for (const row of exceptionWaived) {
+      lines.push(
+        `- \`${row.route}\` (${row.app}): gzip ${signedBytes(row.deltaBytes)} B, cap ${entry.routes[`${row.app} ${row.route}`]} B (approved ${entry.approved}).`,
+      );
+    }
+    lines.push("");
+  }
   const noGrowth =
-    waived.length > 0
-      ? "No route grew beyond the waived gzip-only noise, and no route is new."
-      : "No route grew and no route is new.";
+    exceptionWaived.length > 0
+      ? "No route grew beyond the waived exception routes, and no route is new."
+      : waived.length > 0
+        ? "No route grew beyond the waived gzip-only noise, and no route is new."
+        : "No route grew and no route is new.";
   if (reason) {
     lines.push(
       any
@@ -319,13 +404,17 @@ export function selfCheckFailures(result) {
   return result.changedCount + differing + result.onlyBase.length + result.onlyHead.length;
 }
 
-export function main(argv, { env = process.env, log = console.log } = {}) {
+export function main(argv, { env = process.env, log = console.log, exceptions: injected } = {}) {
   let args;
   let base;
   let head;
   let reason;
+  let pr;
+  let exceptions;
   try {
     args = parseArgs(argv, env);
+    pr = parsePr(args.pr);
+    exceptions = injected ?? (pr === null ? [] : loadExceptions());
     reason = noGrowthReason({
       title: args.title,
       labels: parseLabels(args.labels),
@@ -354,6 +443,8 @@ export function main(argv, { env = process.env, log = console.log } = {}) {
     heading,
     requireUnchanged,
     labels,
+    pr,
+    exceptions,
   });
   log(markdown);
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${markdown}\n`);
@@ -374,9 +465,9 @@ export function main(argv, { env = process.env, log = console.log } = {}) {
     }
     return selfCheckFailures(result) > 0 ? 1 : 0;
   }
-  const { waived, failing } = reason
-    ? splitWaived(result.grown, { labels })
-    : { waived: [], failing: result.grown };
+  const { waived, exceptionWaived, entry, failing } = reason
+    ? splitGrown(result.grown, { labels, pr, exceptions })
+    : { waived: [], exceptionWaived: [], entry: null, failing: result.grown };
   if (labels.includes(GZIP_NOISE_LABEL)) {
     for (const row of failing) {
       if (reason && row.rawDeltaBytes === null) {
@@ -389,6 +480,11 @@ export function main(argv, { env = process.env, log = console.log } = {}) {
   for (const row of waived) {
     log(
       `::notice title=Route JS gzip noise::${row.app} ${row.route} grew by ${row.deltaBytes} bytes gzip with raw bytes unchanged or smaller; waived by the ${GZIP_NOISE_LABEL} label`,
+    );
+  }
+  for (const row of exceptionWaived) {
+    log(
+      `::notice title=Route JS exception::${row.app} ${row.route} grew by ${row.deltaBytes} bytes gzip; waived by the one-PR exception for #${entry.pr}: ${entry.reason}`,
     );
   }
   for (const row of failing) {

@@ -1253,7 +1253,7 @@ jobs:
             exit $?
           fi
           node scripts/route-js-size-compare.mjs --base "$RUNNER_TEMP/route-js-base.json" --head "$RUNNER_TEMP/route-js-head.json" \
-            --changed-files "$changed"
+            --changed-files "$changed" --pr "$PR_NUMBER"
 
       # Self-check of the table, for PRs that change what a size build depends on (this workflow,
       # turbo.json, the measuring scripts, an app's next.config, the toolchain or the lockfile):

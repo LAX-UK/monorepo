@@ -10,3 +10,22 @@ export async function openRecordPage(page: Page, rowLink: Locator, url: RegExp):
   await rowLink.click();
   await page.waitForURL(url);
 }
+
+/**
+ * The first list row that has a link. An empty tab renders its empty-state message in the table
+ * body, so the first row alone may have no link; skip checks look for a real record row.
+ */
+export function firstRowWithLink(page: Page): Locator {
+  return page
+    .locator("table tbody tr")
+    .filter({ has: page.getByRole("link") })
+    .first();
+}
+
+/** The first list row that has a selection checkbox (see firstRowWithLink). */
+export function firstRowWithCheckbox(page: Page): Locator {
+  return page
+    .locator("table tbody tr")
+    .filter({ has: page.getByRole("checkbox") })
+    .first();
+}
