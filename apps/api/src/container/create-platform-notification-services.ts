@@ -6,11 +6,13 @@ import {
   laxAccountPageUrl,
   resolveLaxAccountOrigin,
 } from "@auction/lax-ecosystem/lax-account-origin";
+import { emailTemplateIsSent } from "@auction/persistence/lib";
 import {
   DrizzleBidMembershipReader,
   DrizzleBidRepository,
   DrizzleClosingSoonEmailLotRepository,
   DrizzleInvoiceDetailsRepository,
+  DrizzlePartnerClosingTodayReader,
   DrizzleRecipientZoneReader,
   DrizzleSaleRepository,
   DrizzleWatchlistReminderRepository,
@@ -27,6 +29,10 @@ import { RedisUserNotificationPublisher } from "../infrastructure/redis-user-not
 import { WebPushSender } from "../infrastructure/web-push.sender.js";
 import { WhatsappNotificationChannel } from "../infrastructure/whatsapp-notification.channel.js";
 import { createAppLogger, createBaseLogger } from "../lib/logger.js";
+import {
+  notificationSettingsUrl,
+  notificationUnsubscribeUrl,
+} from "../lib/notification-email-links.js";
 import { recordMoneyPathEvent } from "../middleware/metrics.js";
 import { ClosingSoonEmailPlanner } from "../services/closing-soon/closing-soon-email.planner.js";
 import type { IPushSender } from "../services/interfaces/push.js";
@@ -37,6 +43,7 @@ import { NotificationOutboxProcessor } from "../services/notification-outbox.pro
 import { NotificationOutboxService } from "../services/notification-outbox.service.js";
 import { NotificationDispatcher } from "../services/notification.dispatcher.js";
 import { NotificationService } from "../services/notification.service.js";
+import { PartnerClosingTodayEmailJob } from "../services/partner-closing-today/partner-closing-today-email.job.js";
 import { QuietHoursChecker } from "../services/quiet-hours.checker.js";
 import { StableSigningPolicy } from "../services/signed-url-policy.js";
 import type { ContainerInfra } from "./create-infra.js";
@@ -49,6 +56,7 @@ export type ContainerPlatformNotificationServices = {
   notificationDispatcher: NotificationDispatcher;
   notificationOutboxService: NotificationOutboxService;
   notificationOutboxProcessor: NotificationOutboxProcessor;
+  partnerClosingTodayEmails: PartnerClosingTodayEmailJob;
 };
 
 export type CreatePlatformNotificationServicesInput = {
@@ -100,17 +108,26 @@ export function createPlatformNotificationServices(
     notificationPreferenceRepository,
     notificationAccountMuteRepository,
   );
+  const recipientZones = new DrizzleRecipientZoneReader(input.db);
+  const changeZoneUrl = laxAccountPageUrl(
+    resolveLaxAccountOrigin(env.LAX_ACCOUNT_PUBLIC_ORIGIN, env.NODE_ENV),
+    "timeZone",
+  );
+  // The picture sits in an inbox for days, so its link outlasts the usual short signature.
+  const emailImages = new MediaUrlResolver(
+    infra.objectStorage,
+    env.STORAGE_READ_MODE,
+    new StableSigningPolicy(Math.max(env.SIGNED_GET_TTL_SEC, 86_400)),
+  );
+  const closingSoonLedger = new DrizzleClosingSoonEmailLotRepository(input.db);
   const emailChannel = new EmailNotificationChannel(
     emailService,
     userRepo,
     env.WEB_ORIGIN,
     env.EMAIL_UNSUBSCRIBE_SECRET,
     new DrizzleInvoiceDetailsRepository(input.db),
-    new DrizzleRecipientZoneReader(input.db),
-    laxAccountPageUrl(
-      resolveLaxAccountOrigin(env.LAX_ACCOUNT_PUBLIC_ORIGIN, env.NODE_ENV),
-      "timeZone",
-    ),
+    recipientZones,
+    changeZoneUrl,
     new PaymentInvoiceDetailsReader({
       invoices: repos.bidInvoiceRepository,
       lots: repos.lotRepo,
@@ -133,13 +150,8 @@ export function createPlatformNotificationServices(
       sales: new DrizzleSaleRepository(input.db),
       bids: new DrizzleBidRepository(input.db),
       reminders: new DrizzleWatchlistReminderRepository(input.db),
-      // The picture sits in an inbox for days, so its link outlasts the usual short signature.
-      images: new MediaUrlResolver(
-        infra.objectStorage,
-        env.STORAGE_READ_MODE,
-        new StableSigningPolicy(Math.max(env.SIGNED_GET_TTL_SEC, 86_400)),
-      ),
-      sent: new DrizzleClosingSoonEmailLotRepository(input.db),
+      images: emailImages,
+      sent: closingSoonLedger,
       // The dispatcher's own mute reader: one rule for who is silenced.
       mutes: notificationAccountMuteRepository,
       // The dispatcher's own delivery rule, so a reminder's email is judged the way it is delivered.
@@ -163,7 +175,37 @@ export function createPlatformNotificationServices(
     notificationDispatcher,
   );
 
+  const partnerClosingTodayEmails = new PartnerClosingTodayEmailJob({
+    enabled: () => emailTemplateIsSent("partner-closing-today"),
+    watches: new DrizzlePartnerClosingTodayReader(input.db),
+    told: closingSoonLedger,
+    sales: new DrizzleSaleRepository(input.db),
+    lots: repos.lotRepo,
+    users: userRepo,
+    zones: recipientZones,
+    reminders: new DrizzleWatchlistReminderRepository(input.db),
+    delivery: deliveryPolicy,
+    emailChannel,
+    email: emailService,
+    images: emailImages,
+    links: {
+      webBaseUrl: env.WEB_ORIGIN,
+      partnerSiteUrl: env.ATG_WHITE_LABEL_BASE_URL ?? null,
+      changeZoneUrl,
+      manageUrl: notificationSettingsUrl(env.WEB_ORIGIN),
+      unsubscribeUrl: (userId, type) =>
+        notificationUnsubscribeUrl({
+          webBaseUrl: env.WEB_ORIGIN,
+          secret: env.EMAIL_UNSUBSCRIBE_SECRET,
+          userId,
+          type,
+        }),
+    },
+    signInWithAccount: env.ATG_SSO_LINKS_ENABLED,
+  });
+
   return {
+    partnerClosingTodayEmails,
     userNotificationPublisher,
     notificationService,
     notificationDispatcher,

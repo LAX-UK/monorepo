@@ -10,10 +10,9 @@ import type {
 import { emailTemplateIsSent, notificationTypeToTemplate } from "@auction/persistence/lib";
 import { lotPath } from "@auction/types";
 import {
-  OPT_OUT_TYPES,
-  type OptOutType,
-  createUnsubscribeToken,
-} from "../lib/email-unsubscribe-token.js";
+  notificationSettingsUrl,
+  notificationUnsubscribeUrl,
+} from "../lib/notification-email-links.js";
 import type { ClosingSoonEmailPlanner } from "../services/closing-soon/closing-soon-email.planner.js";
 import type {
   INotificationChannel,
@@ -33,8 +32,6 @@ import { paymentInvoiceVars } from "./payment-invoice-vars.js";
 
 /** Where a person goes with a question about an unpaid purchase. */
 const SUPPORT_EMAIL = "support@lax.bid";
-
-const OPT_OUTABLE: ReadonlySet<string> = new Set(OPT_OUT_TYPES);
 
 /** The first word of a person's name, for "Hi Maya"; `null` when there is none. */
 function firstName(name: string): string | null {
@@ -495,9 +492,8 @@ export class EmailNotificationChannel implements INotificationChannel {
     });
   }
 
-  /** Settings, Alerts: where email preferences are managed. */
   private manageUrl(): string {
-    return `${this.baseUrl()}/settings#alerts`;
+    return notificationSettingsUrl(this.apiBaseUrl);
   }
 
   private officialOnlyClock(): RecipientClock {
@@ -530,19 +526,11 @@ export class EmailNotificationChannel implements INotificationChannel {
   }
 
   private unsubscribeUrl(userId: string, type: string): string {
-    const base = this.apiBaseUrl.replace(/\/$/, "");
-    const token = createUnsubscribeToken(
-      OPT_OUTABLE.has(type)
-        ? {
-            scope: "type",
-            userId,
-            notificationType: type as OptOutType,
-          }
-        : { scope: "global", userId },
-      this.unsubscribeSecret,
-    );
-    // One address for the body link and the List-Unsubscribe header: a GET opens the page, and a
-    // mail app's one-click POST (RFC 8058) unsubscribes.
-    return `${base}/unsubscribe/one-click?t=${encodeURIComponent(token)}`;
+    return notificationUnsubscribeUrl({
+      webBaseUrl: this.apiBaseUrl,
+      secret: this.unsubscribeSecret,
+      userId,
+      type,
+    });
   }
 }

@@ -213,3 +213,23 @@ time to bid again.", the card shows `Your bid £1,250 (outbid)`, and the button 
 | Q4 | Tell people when a close is extended after the email? | No second email (D7). |
 | Q5 | Include people who bid and were outbid long ago? | Yes, like the in-app alert. |
 | Q6 | Dark email styling? | Not in this work; follow the shared layout (D10). |
+
+## Sales on ATG: "Closing starts today"
+
+The hour-before email above never covers a lot in a sale on ATG: LAX knows neither its live close
+nor anyone's bids there. Watchers of those lots get a separate email instead, approved in
+[atg-watch-follow.md](atg-watch-follow.md) (AW6 and C4).
+
+| Rule | Behaviour |
+| --- | --- |
+| Who | People watching at least one lot of a publicly listed timed ATG sale, one email per person per sale. |
+| When | From 09:00 UK time on the day the sale's first lot closes, until closing starts. Never earlier or later. |
+| Switch and mutes | The Ending soon email switch, through the dispatcher's delivery rule. Quiet hours do not hold email. |
+| Own reminder | A lot whose "1 day before" reminder email reaches the person is left out. |
+| Left out | Withdrawn or already ended lots, live (auctioneer-run) auctions, sales no longer on public sale. |
+| Once only | Outbox key `partner_closing_today:{sale}:{user}`, and one `closing_soon_email_lot` row per lot told. |
+| Run | The watched-lot reminder tick, every 5 minutes. |
+
+**Switching it on:** set `PARTNER_CLOSING_TODAY_EMAIL_ON` to `true` in
+`packages/domain/src/partner-closing-today.ts` and release. That starts the email and adds its line
+to the Ending soon setting. While it is `false` nothing is read, sent or recorded.

@@ -12,6 +12,7 @@ const names = [
   "lot-withdrawal-declined-notice",
   "watched-lot-reminder",
   "lot-closing-soon",
+  "partner-closing-today",
   "sale-registration-decision-notice",
   "bidding-limit-changed-notice",
   "sale-cancelled-notice",
@@ -112,6 +113,31 @@ type BiddingTemplateVars = {
     zoneNote?: ZoneNote | null;
   };
   /**
+   * The morning a sale on the partner platform starts closing, to people watching its lots. One
+   * email per person per sale. Not sent until it is switched on.
+   */
+  "partner-closing-today": {
+    userName?: string | null;
+    saleTitle: string;
+    /** The sale's page on lax bid. */
+    saleUrl: string;
+    /** The sale's page on the partner's site, where the button goes. */
+    partnerSaleUrl: string;
+    /** When the first lot closes, as "19:00" UK time. */
+    ukTime: string;
+    /** The same moment with the recipient's own time; given only when their zone differs. */
+    closesFrom?: EmailMoment | null;
+    zoneNote?: ZoneNote | null;
+    /** The watched lots in this sale (up to 5), in lot order; at least one. */
+    lots: PartnerClosingTodayLot[];
+    /** Watched lots of the sale left out of the list. */
+    moreCount?: number;
+    /** Adds the sign-in sentence, where signing in there with the lax account works. */
+    signInWithAccount?: boolean;
+    unsubscribeUrl: string;
+    manageUrl?: string | null;
+  };
+  /**
    * About an hour before a timed lot closes. One lot gets the full layout; two or more are a
    * list. Not sent yet.
    */
@@ -128,6 +154,17 @@ type BiddingTemplateVars = {
     /** Where the person manages email preferences (Settings, Alerts). */
     manageUrl?: string | null;
   };
+};
+
+/** One watched lot in the "Closing starts today" email. */
+export type PartnerClosingTodayLot = {
+  lotTitle: string;
+  lotNumber: number | null;
+  /** The lot's page on lax bid. */
+  lotUrl: string;
+  imageUrl?: string | null;
+  /** "Estimate £2,000 to £3,000", or the starting price. */
+  priceLine: string;
 };
 
 /** Where a person stands on a lot, read when the email is built. */
@@ -164,6 +201,7 @@ export const biddingTemplates = {
     "lot-withdrawal-declined-notice": "live",
     "watched-lot-reminder": "live",
     "lot-closing-soon": "live",
+    "partner-closing-today": "live",
   },
 } satisfies TemplateDomainSlice<BiddingTemplateName, BiddingTemplateVars>;
 

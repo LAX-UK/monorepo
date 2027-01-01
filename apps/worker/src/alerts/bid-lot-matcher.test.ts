@@ -1,10 +1,11 @@
 import type { NewMatch } from "@auction/alerts";
 import { matchSnapshotSchema } from "@auction/alerts";
+import { lotPriceLine } from "@auction/domain";
 import { SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
 import type { AlertableLot, ArtistWatcher, SearchWatcher } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import { BidLotMatcher } from "./bid-lot-matcher.js";
-import { artistCriteriaLine, lotPriceLine } from "./lot-snapshot.js";
+import { artistCriteriaLine } from "./lot-snapshot.js";
 
 const NOW = new Date("2026-11-03T10:00:00Z");
 

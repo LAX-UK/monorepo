@@ -1,5 +1,5 @@
 import type { MatchSnapshot } from "@auction/alerts";
-import type { ArtistAlertCriteria } from "@auction/domain";
+import { type ArtistAlertCriteria, lotPriceLine } from "@auction/domain";
 import { salePlatformWords } from "@auction/domain/sale-words";
 import type { AlertableLot } from "@auction/persistence/interfaces";
 import { artistPath, formatMoneyAmount, lotPath } from "@auction/types";
@@ -11,15 +11,6 @@ function money(amount: string, currency = "GBP"): string {
     currency,
     maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
   });
-}
-
-/** "Estimate £2,000 to £3,000", or the start price when the lot has no estimate. */
-export function lotPriceLine(lot: AlertableLot): string {
-  if (lot.estimate) {
-    const { low, high, currency } = lot.estimate;
-    return `Estimate ${money(low, currency)} to ${money(high, currency)}`;
-  }
-  return `Starting at ${money(lot.startingPrice)}`;
 }
 
 /** What an email shows about a lot, whichever alert it matched. */
