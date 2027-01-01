@@ -1,5 +1,8 @@
 import { isSafeNextPath } from "@/lib/auth/post-auth-destination";
-import { HOSTED_SIGN_IN_REASON_PARAM, type HostedSignInReason } from "@auction/identity-contracts";
+import {
+  HOSTED_SIGN_IN_REASON_PARAM,
+  type HostedSignInReason,
+} from "@auction/identity-contracts/hosted-sign-in-reason";
 
 export type HostedLoginStartIntent = "signup" | "reauth" | "sell";
 

@@ -37,6 +37,10 @@
       "types": "./dist/auctions-bidder-profile.d.ts",
       "default": "./dist/auctions-bidder-profile.js"
     },
+    "./hosted-sign-in-reason": {
+      "types": "./dist/hosted-sign-in-reason.d.ts",
+      "default": "./dist/hosted-sign-in-reason.js"
+    },
     "./cookie-names": {
       "types": "./dist/cookie-names.d.ts",
       "default": "./dist/cookie-names.js"
