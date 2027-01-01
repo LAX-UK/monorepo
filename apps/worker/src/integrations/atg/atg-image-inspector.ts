@@ -6,7 +6,7 @@ export type AtgImageFacts = {
   error: string | null;
 };
 
-/** Port for checking an image before ATG is asked to fetch it. */
+/** Port for checking what the media origin serves at an image URL. */
 export interface AtgImageInspector {
   inspect(url: string): Promise<AtgImageFacts>;
 }
