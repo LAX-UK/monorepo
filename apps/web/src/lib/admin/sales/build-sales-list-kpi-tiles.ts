@@ -37,7 +37,7 @@ export function buildSalesListKpiTiles({
     buildSnapshotKpiTile("Draft sales", summary.draftCount, periodDays, {
       compareHint: `${summary.draftNeedsSetupCount} need setup`,
       semanticTone: summary.draftNeedsSetupCount > 0 ? "warning" : "default",
-      trendTone: "lot-orange",
+      trendTone: "warning",
     }),
     buildSnapshotKpiTile("Completed sales", summary.completedCount, periodDays, {
       compareHint: `${summary.lensCounts.ended} ended`,
@@ -45,7 +45,7 @@ export function buildSalesListKpiTiles({
     }),
     buildTrendKpiTile("Total hammer value", salesHammerTrend, periodDays, {
       formatValue: () => formatMoney(summary.totalHammerValue),
-      trendTone: "accent-gold",
+      trendTone: "product-accent",
     }),
   ];
 }

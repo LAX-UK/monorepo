@@ -4,6 +4,7 @@ import {
   loadBidDesignSystem,
   loadDesignSystem,
   paletteRaised,
+  retiredColourNames,
   tokenApps,
   unresolvedColourUtilities,
 } from "./check-colour-utilities.mjs";
@@ -95,6 +96,24 @@ describe("paletteRaised (--no-palette)", () => {
         { "apps/web/src/a.tsx": { brandScale: 1 }, "apps/web/src/c.tsx": { pxText: 2 } },
         baseline,
       ),
+      [],
+    );
+  });
+});
+
+describe("retiredColourNames", () => {
+  it("finds the retired tokens, utilities and tone names once each", () => {
+    assert.deepEqual(
+      retiredColourNames(
+        'color: var(--color-lot-orange); class="bg-accent-gold/10 text-accent-gold" tone: "accent-blue"',
+      ),
+      ["lot-orange", "accent-gold", "accent-blue"],
+    );
+  });
+
+  it("leaves the product accent, the live accent and longer words alone", () => {
+    assert.deepEqual(
+      retiredColourNames("--color-product-accent --brand-accent-bid-on-dark accent-live golden"),
       [],
     );
   });

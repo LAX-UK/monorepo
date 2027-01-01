@@ -34,7 +34,7 @@ export const COLORS = {
   borderSoft: "#ededef",
   /** `--color-link` / `--color-brand-midnight` */
   link: BRAND_COLORS.midnight,
-  /** `--color-accent-gold` — functional auction accent, not brand primary */
+  /** The dot in the email header only. No interface uses gold. */
   gold: "#d4af37",
   /** `--color-live-red` */
   red: "#e83030",

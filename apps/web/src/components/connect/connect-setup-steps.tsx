@@ -25,7 +25,7 @@ function StepIcon({ state }: { state: StepState }) {
     <Circle
       className={cn(
         "size-4 shrink-0",
-        state === "current" ? "text-lot-orange" : "text-on-surface-variant/50",
+        state === "current" ? "text-on-surface" : "text-on-surface-variant/50",
       )}
       aria-hidden
     />

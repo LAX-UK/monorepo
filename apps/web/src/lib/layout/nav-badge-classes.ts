@@ -2,14 +2,14 @@ import type { NavBadgeTone } from "@/lib/shell/contracts";
 import { cn } from "@auction/ui/lib/utils";
 
 const TONE_CLASS: Record<NavBadgeTone, string> = {
-  default: "bg-lot-orange text-lax-on-danger",
+  default: "bg-product-accent text-on-primary",
   warning: "bg-warning text-on-warning",
   danger: "bg-error text-on-error",
   live: "bg-live-red text-lax-on-danger",
 };
 
 const DOT_TONE_CLASS: Record<NavBadgeTone, string> = {
-  default: "bg-lot-orange",
+  default: "bg-product-accent",
   warning: "bg-warning",
   danger: "bg-error",
   live: "bg-live-red",

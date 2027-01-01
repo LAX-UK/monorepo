@@ -8,9 +8,3 @@ export const BACK_LINK_CLASS =
   "text-on-surface-variant underline-offset-4 hover:text-on-surface hover:underline";
 
 export const EYEBROW_CLASS = "font-label text-xs font-semibold text-on-surface-variant";
-
-export function accentHeroBorderClass(track: AccentTrack = "buying"): string {
-  if (track === "selling") return "border-lot-orange/30";
-  if (track === "live") return "border-live-red/30";
-  return "border-border-hairline";
-}

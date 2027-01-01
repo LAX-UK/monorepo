@@ -28,15 +28,13 @@ describe("DashboardDetailHeader back link and eyebrow", () => {
     expect(link.className).toContain("hover:text-on-surface");
     const eyebrow = screen.getByText("Consignment");
     for (const el of [link, eyebrow]) {
-      expect(el.className).not.toMatch(/lot-orange|live-red|accent-buying|text-link|uppercase/);
+      expect(el.className).not.toMatch(/live-red|text-link|uppercase/);
     }
     expect(eyebrow).toHaveClass("text-on-surface-variant", "text-xs");
   });
 
   it("passes 4.5:1 on the page and on the header in light and dark", () => {
     const contrast = createTokenContrast();
-    // The orange it replaces measured 3.2:1 on white.
-    expect(contrast("lot-orange", "surface", "light")).toBeCloseTo(3.19, 1);
     for (const theme of ["light", "dark"] as const) {
       for (const bg of ["surface", "shell-page-bg"]) {
         expect(contrast("on-surface-variant", bg, theme)).toBeGreaterThanOrEqual(4.5);

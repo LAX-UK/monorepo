@@ -10,7 +10,8 @@
  *
  * `--no-palette` runs a second check instead: Tailwind palette scales (`slate-500`), the older
  * `brand-NNN` scale and `white`/`black` utilities may not appear outside the kit-adoption baseline
- * (scripts/kit-adoption-baseline.json), in any app. Counts may only go down.
+ * (scripts/kit-adoption-baseline.json), in any app. Counts may only go down. It also fails on the
+ * retired gold, blue and orange accent names, in the apps' and shared packages' source and CSS.
  */
 import { existsSync, readdirSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
@@ -51,12 +52,10 @@ export const COLOUR_UTILITY_ROOTS = new Set([
 
 /**
  * Strings Tailwind's scanner reads as colour utilities that are never used as classes: tab ids
- * ("to-pay"), prose ("a to-do list"), a hotkey helper word ("text-entry") and the KPI `trendTone`
- * prop value "accent-gold", which the kit maps to `text-accent-gold` itself. LAX Admin adds the
+ * ("to-pay"), prose ("a to-do list") and a hotkey helper word ("text-entry"). LAX Admin adds the
  * "from-zoho-*" and "to-print" tab and filter ids.
  */
 export const NOT_CLASSES = new Set([
-  "accent-gold",
   "from-zoho-all",
   "from-zoho-decisions",
   "from-zoho-locations",
@@ -93,11 +92,23 @@ export function unresolvedColourUtilities(designSystem, candidates) {
   return unresolved;
 }
 
-async function sourceFiles(dir, out = []) {
+/**
+ * Accent colours that left the palette: each product has one accent, and statuses use the shared
+ * `--lax-*` tones. Covers the token, the utility and a tone name that would map to one.
+ */
+const RETIRED_COLOUR =
+  /(?<![a-z])(?:accent-(?:gold|blue|brand|buying|selling)|lot-orange)(?![a-z])/g;
+
+/** The retired colour names that appear in `content`. */
+export function retiredColourNames(content) {
+  return [...new Set(content.match(RETIRED_COLOUR) ?? [])];
+}
+
+async function sourceFiles(dir, out = [], match = /\.tsx?$/) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) await sourceFiles(full, out);
-    else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) out.push(full);
+    if (entry.isDirectory()) await sourceFiles(full, out, match);
+    else if (match.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) out.push(full);
   }
   return out;
 }
@@ -154,7 +165,33 @@ export function paletteRaised(current, baseline) {
   return out.sort();
 }
 
+/** `file: name` for each retired colour in any app's or shared package's `src`. */
+async function retiredColourUses() {
+  const uses = [];
+  for (const group of ["apps", "packages"]) {
+    for (const entry of readdirSync(path.join(REPO_ROOT, group), { withFileTypes: true })) {
+      const src = path.join(REPO_ROOT, group, entry.name, "src");
+      if (!entry.isDirectory() || !existsSync(src)) continue;
+      for (const file of await sourceFiles(src, [], /\.(tsx?|css)$/)) {
+        for (const name of retiredColourNames(await readFile(file, "utf8"))) {
+          uses.push(`${path.relative(REPO_ROOT, file)}: ${name}`);
+        }
+      }
+    }
+  }
+  return uses.sort();
+}
+
 async function noPalette() {
+  const retired = await retiredColourUses();
+  if (retired.length > 0) {
+    console.error("Retired gold, blue and orange colours are back:");
+    for (const use of retired) console.error(`  ${use}`);
+    console.error(
+      "Use the product accent, or a status tone such as text-warning-on-surface or bg-lax-live-dot.",
+    );
+    process.exit(1);
+  }
   const { scan } = await import("../../../scripts/check-kit-adoption.mjs");
   const baseline = JSON.parse(
     await readFile(path.join(REPO_ROOT, "scripts/kit-adoption-baseline.json"), "utf8"),

@@ -61,7 +61,7 @@
 
 .shop-header__account-status-icon {
   display: inline-flex;
-  color: var(--color-lot-orange);
+  color: var(--lax-warning-fg);
 }
 
 .shop-header__account-status-label {

@@ -36,7 +36,7 @@ export function buildLotsListKpiTiles({
     buildSnapshotKpiTile("Drafts", summary.draftCount, periodDays, {
       compareHint: `${summary.needsAttentionCount} need attention`,
       semanticTone: summary.needsAttentionCount > 0 ? "warning" : "default",
-      trendTone: "lot-orange",
+      trendTone: "warning",
     }),
     buildTrendKpiTile("Ended", lotsEndedTrend, periodDays, {
       formatValue: () => String(summary.endedCount),

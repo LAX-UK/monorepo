@@ -119,9 +119,8 @@ export const STATUS_TAG_VARIANT: Record<DotStatusPillTone, StatusTagVariant> = {
   accent: {
     shell: iconShell("bg-brand-light-cream", "text-brand-900"),
     iconColor: "text-brand-900",
-    iconBg: "bg-accent-gold",
-    // Gold is light in both themes, so the glyph stays ink.
-    glyphColor: "text-brand-900",
+    iconBg: "bg-brand-900",
+    glyphColor: "text-brand-light-cream",
     glyph: "info",
     useIcon: true,
   },

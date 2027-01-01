@@ -26,7 +26,6 @@ html.dark {
   --color-logo-ink: var(--color-brand-light-cream);
   --color-surface-container-high: #383a39;
   --color-surface-container-low: #2d2f2e;
-  --color-on-primary-fixed-variant: var(--color-accent-gold);
   --color-primary: var(--brand-paper);
   --color-outline: var(--color-brand-light-gray);
   --color-on-secondary-fixed-variant: #e0e0e0;
@@ -47,7 +46,6 @@ html.dark {
   --color-on-tertiary-fixed: #e3e2e2;
   --color-tertiary-fixed: #2e3131;
   --color-primary-container: color-mix(in srgb, var(--color-brand-midnight) 35%, black);
-  --color-primary-fixed-dim: color-mix(in srgb, var(--color-accent-gold) 55%, black);
   --color-secondary-container: color-mix(in srgb, var(--color-brand-midnight) 25%, black);
   --color-on-primary-container: var(--color-brand-light-cream);
   --color-inverse-surface: #e4e2de;
@@ -59,7 +57,6 @@ html.dark {
   --color-surface-variant: #444746;
   --color-on-primary-fixed: var(--color-brand-light-cream);
   --color-secondary-fixed-dim: #7a7878;
-  --color-primary-fixed: color-mix(in srgb, var(--color-accent-gold) 25%, black);
   --color-on-primary: var(--color-brand-obsidian);
   --color-surface: #1a1c1c;
   --color-on-tertiary: #ffffff;
@@ -128,11 +125,11 @@ html.dark {
 @keyframes bidPriceBump {
   0% {
     transform: scale(1.04);
-    color: var(--color-accent-gold);
+    color: var(--lax-display-good-note);
   }
   100% {
     transform: scale(1);
-    color: var(--color-primary);
+    color: var(--lax-display-fg);
   }
 }
 
