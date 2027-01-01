@@ -380,7 +380,17 @@ function LotsList({
       {...(lot.href ? { href: lot.href, linkAs: Link } : {})}
       leading={<WatchedLotThumb lot={lot} />}
       title={lot.title}
-      meta={[lot.lotLabel, lot.saleTitle, lot.moment, reminderRowLabel(lot.reminder)]}
+      meta={[
+        lot.lotLabel,
+        lot.saleTitle,
+        // When it opens or closes wraps on a phone rather than losing its end.
+        lot.moment ? (
+          <span key="moment" className="whitespace-normal">
+            {lot.moment}
+          </span>
+        ) : null,
+        reminderRowLabel(lot.reminder),
+      ]}
       figures={lot.figure ? [lot.figure] : []}
       figureFoot={lot.partnerLink ? <PartnerLink lot={lot} link={lot.partnerLink} /> : null}
       aligned
