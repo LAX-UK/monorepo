@@ -24,7 +24,6 @@
   --color-brand-ink: var(--brand-ink);
   --color-brand-light-gray: var(--brand-light-gray);
   --color-brand-light-cream: var(--brand-light-cream);
-  --color-accent-gold: var(--brand-accent-gold);
   --color-page-bg: #ffffff;
   --color-background: #ffffff;
   --color-surface: #ffffff;
@@ -59,13 +58,12 @@
   --color-on-error: #ffffff;
   --color-error-container: #ffdad6;
   --color-on-error-container: #410002;
-  --color-lot-orange: #e17100;
   --color-live-red: #e83030;
   --color-success: var(--lax-success-fg);
   --color-success-container: oklch(0.94 0.06 145);
   --color-on-success-container: #0b3d1a;
-  --color-info: #2f62cf;
-  --color-info-container: #e4f2ff;
+  --color-info: var(--lax-info-dot);
+  --color-info-container: var(--lax-info-bg);
   --color-warning: oklch(0.48 0.14 55);
   --color-warning-container: oklch(0.94 0.06 85);
   --color-info-on-surface: var(--status-info-ink);
@@ -275,13 +273,6 @@ html.dark {
   --color-live-red: #ff6b6b;
   --color-success-container: oklch(0.28 0.06 145);
   --color-on-success-container: #c8efd4;
-  --color-accent-blue: #2b7fff;
-  --color-info: color-mix(in srgb, var(--color-accent-blue) 50%, white);
-  --color-info-container: color-mix(
-    in srgb,
-    var(--color-accent-blue) 25%,
-    var(--color-surface-container)
-  );
   --color-warning: oklch(0.78 0.12 85);
   --color-warning-container: oklch(0.28 0.06 85);
   --color-info-on-surface: var(--status-info-ink-on-dark);

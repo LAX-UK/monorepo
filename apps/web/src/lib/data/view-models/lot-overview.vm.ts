@@ -161,7 +161,7 @@ export function buildLotOverviewViewModel(input: {
         label: "Current bid",
         value: currentBidValue,
         compareHint: `${metrics?.bidCount ?? bidCount ?? 0} bids`,
-        trendTone: "accent-gold",
+        trendTone: "product-accent",
       },
       trends,
       "hammer",

@@ -12,6 +12,8 @@ const read = (file: string) => readFileSync(path.join(SRC_DIR, file), "utf8");
 const globals = read("app/globals.css");
 const dark = read("styles/tokens-dark.css");
 const lax = read("../../../packages/branding/public/lax-system.css");
+/** The kit's saleroom projector colours (`--lax-display-*`), a scheme of its own. */
+const display = read("../../../packages/ui/src/lax/display-scheme.css");
 
 /** Tokens Bid takes from the LAX system, and the token each one reads. */
 const SHARED: Readonly<Record<string, string>> = {
@@ -64,7 +66,9 @@ describe("Bid reads the LAX system layer", () => {
   it("only reads LAX tokens the layer defines", () => {
     const refs = [...`${globals}\n${dark}`.matchAll(/var\((--lax-[\w-]+)\)/g)].map((m) => m[1]);
     expect(refs.length).toBeGreaterThanOrEqual(Object.keys(SHARED).length);
-    for (const ref of refs) expect(lax, ref).toContain(`${ref}:`);
+    for (const ref of refs) {
+      expect(ref?.startsWith("--lax-display-") ? display : lax, ref).toContain(`${ref}:`);
+    }
   });
 });
 

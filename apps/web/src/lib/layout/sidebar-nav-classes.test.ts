@@ -13,10 +13,15 @@ describe("sidebar nav classes", () => {
 });
 
 describe("nav badge classes", () => {
-  it("uses the lax on-danger token (white in both schemes) for text on solid tones", () => {
-    expect(navBadgeClassName("default")).toContain("text-lax-on-danger");
+  it("uses the lax on-danger token (white in both schemes) for text on the live tone", () => {
     expect(navBadgeClassName("live")).toContain("text-lax-on-danger");
-    expect(navBadgeClassName("default")).not.toContain("text-white");
+    expect(navBadgeClassName("live")).not.toContain("text-white");
     expect(navBadgeDotClassName("live")).toContain("bg-live-red");
+  });
+
+  it("draws the default badge and dot in the product accent", () => {
+    expect(navBadgeClassName("default")).toContain("bg-product-accent");
+    expect(navBadgeClassName("default")).toContain("text-on-primary");
+    expect(navBadgeDotClassName("default")).toContain("bg-product-accent");
   });
 });

@@ -3,13 +3,12 @@ import type { KpiTileLike } from "@auction/staff-ui";
 /** The sparkline tones a KPI tile can ask for; the tile renderer maps each to a colour. */
 export type KpiTrendTone =
   | "primary"
-  | "lot-orange"
+  | "warning"
   | "live-red"
   | "secondary"
   | "product-accent"
   | "info"
   | "success"
-  | "accent-gold"
   | "muted";
 
 /**

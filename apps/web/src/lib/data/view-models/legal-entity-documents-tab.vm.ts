@@ -28,7 +28,7 @@ export function buildLegalEntityDocumentsKpiTiles(
       label: "Pending review",
       value: String(pending),
       compareHint: pending > 0 ? "Needs staff action" : "Queue clear",
-      trendTone: pending > 0 ? "accent-gold" : "muted",
+      trendTone: pending > 0 ? "warning" : "muted",
     },
     {
       id: "approved",

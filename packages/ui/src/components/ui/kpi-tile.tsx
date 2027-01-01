@@ -4,13 +4,12 @@ import { Sparkline } from "./sparkline.js";
 
 export type KpiTileTone =
   | "primary"
-  | "lot-orange"
+  | "warning"
   | "live-red"
   | "secondary"
   | "product-accent"
   | "info"
   | "success"
-  | "accent-gold"
   | "muted";
 
 /** Semantic emphasis for dashboard KPI rows (v3). */
@@ -68,7 +67,7 @@ const deltaArrow: Record<KpiDeltaDirection, string> = {
 const semanticToneClass: Record<KpiTileSemanticTone, string> = {
   default: "border-border-hairline bg-surface-container-lowest",
   emphasis: "border-primary/30 bg-primary-container/10",
-  warning: "border-lot-orange/35 bg-lot-orange/5",
+  warning: "border-warning-on-surface/35 bg-warning-container/40",
   danger: "border-live-red/35 bg-live-red/5",
 };
 
@@ -89,7 +88,7 @@ function formatStructuredDelta(
 const dashboardSemanticToneClass: Record<KpiTileSemanticTone, string> = {
   default: "border-shell-stroke bg-surface-container-lowest shadow-[var(--shadow-rest)]",
   emphasis: "border-info/30 bg-info-container/30 shadow-[var(--shadow-rest)]",
-  warning: "border-lot-orange/35 bg-warning-container/40 shadow-[var(--shadow-rest)]",
+  warning: "border-warning-on-surface/35 bg-warning-container/40 shadow-[var(--shadow-rest)]",
   danger: "border-live-red/35 bg-danger-container/40 shadow-[var(--shadow-rest)]",
 };
 
