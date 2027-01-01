@@ -1,5 +1,6 @@
-// @vitest-environment jsdom
 import { laxStaffAccess } from "@/server/domain/lax-staff-access";
+// @vitest-environment jsdom
+import { pinClock } from "@/test/pin-clock";
 import type {
   AdminArtworkConsignor,
   AdminArtworkConsignorAgreement,
@@ -99,6 +100,8 @@ function show(state: State, capabilities = KEEPER) {
 }
 
 const loaded = (consignor: AdminArtworkConsignor): State => ({ kind: "loaded", consignor });
+
+pinClock();
 
 beforeEach(() => {
   vi.clearAllMocks();
