@@ -1,5 +1,5 @@
 import { type AtgGateway, AtgGatewayError } from "./atg-gateway.js";
-import { type AtgImageInspector, atgImageProblem } from "./atg-image-inspector.js";
+import type { AtgImagePreparer } from "./atg-image-preparer.js";
 import {
   AtgMappingError,
   bidLockedFieldsHash,
@@ -18,6 +18,9 @@ import type {
   AtgSyncConfig,
 } from "./atg-types.js";
 
+/** An image ATG does not have yet, at the address it should download. */
+type PendingImage = { name: string; url: string };
+
 /** Some lots failed with transient errors; the job should be retried. */
 export class AtgPartialSyncError extends Error {
   constructor(
@@ -32,7 +35,7 @@ export class AtgPartialSyncError extends Error {
 export type AtgLotSyncerDeps = {
   gateway: AtgGateway;
   store: AtgSyncStore;
-  imageInspector: AtgImageInspector;
+  imagePreparer: AtgImagePreparer;
   config: AtgSyncConfig;
   now?: () => Date;
 };
@@ -48,14 +51,14 @@ const BID_LOCKED_MESSAGE =
 export class AtgLotSyncer {
   private readonly gateway: AtgGateway;
   private readonly store: AtgSyncStore;
-  private readonly imageInspector: AtgImageInspector;
+  private readonly imagePreparer: AtgImagePreparer;
   private readonly config: AtgSyncConfig;
   private readonly now: () => Date;
 
   constructor(deps: AtgLotSyncerDeps) {
     this.gateway = deps.gateway;
     this.store = deps.store;
-    this.imageInspector = deps.imageInspector;
+    this.imagePreparer = deps.imagePreparer;
     this.config = deps.config;
     this.now = deps.now ?? (() => new Date());
   }
@@ -165,7 +168,7 @@ export class AtgLotSyncer {
     let outcome: "created" | "updated" | "unchanged" = "unchanged";
     let current = link;
 
-    await this.assertImagesAccepted(lot, current);
+    const images = await this.prepareImages(lot, current);
     // Locked fields are re-sent unchanged rather than omitted: UpdateLot replacement semantics
     // are unconfirmed, and a rejected request is safer than a silently cleared field.
     if (
@@ -208,7 +211,7 @@ export class AtgLotSyncer {
       outcome = "updated";
     }
 
-    await this.sendImages(lot, current);
+    await this.sendImages(lot, current, images);
     await this.store.updateLotLink(lot.id, {
       payloadHash: hash,
       lockedFieldsHash: lockedHash,
@@ -218,30 +221,41 @@ export class AtgLotSyncer {
     return outcome;
   }
 
-  /** Checks images not yet on ATG before any lot write, so failures name the lot and image. */
-  private async assertImagesAccepted(lot: AtgLotSnapshot, link: AtgLotLink | undefined) {
+  /**
+   * Readies the images not yet on ATG before any lot write, so failures name the lot and image.
+   */
+  private async prepareImages(
+    lot: AtgLotSnapshot,
+    link: AtgLotLink | undefined,
+  ): Promise<PendingImage[]> {
     const sent = new Set(link?.imageNames ?? []);
+    const pending: PendingImage[] = [];
     const problems: string[] = [];
-    for (const [index, url] of resolveLotImageUrls(lot, this.config).entries()) {
-      if (sent.has(gapImageName(index))) continue;
-      const problem = atgImageProblem(await this.imageInspector.inspect(url));
-      if (problem) problems.push(`image ${index + 1} ${problem}`);
+    for (const [index, source] of resolveLotImageUrls(lot, this.config).entries()) {
+      const name = gapImageName(index);
+      if (sent.has(name)) continue;
+      const prepared = await this.imagePreparer.prepare(source);
+      if ("problem" in prepared) problems.push(`image ${index + 1} ${prepared.problem}`);
+      else pending.push({ name, url: prepared.url });
     }
     if (problems.length > 0) {
       throw new AtgMappingError(`ATG can't take this lot's images: ${problems.join("; ")}`);
     }
+    return pending;
   }
 
   /**
    * ATG exposes no image IDs to remove, so images are append-only: a position already sent is
    * never re-sent (replacements/reorders in LAX are not propagated).
    */
-  private async sendImages(lot: AtgLotSnapshot, link: AtgLotLink): Promise<void> {
+  private async sendImages(
+    lot: AtgLotSnapshot,
+    link: AtgLotLink,
+    images: PendingImage[],
+  ): Promise<void> {
     const sent = [...link.imageNames];
     try {
-      for (const [index, url] of resolveLotImageUrls(lot, this.config).entries()) {
-        const name = gapImageName(index);
-        if (sent.includes(name)) continue;
+      for (const { name, url } of images) {
         await this.gateway.addLotImageUrl({ LotId: link.atgLotId, ImageName: name, Url: url });
         sent.push(name);
       }

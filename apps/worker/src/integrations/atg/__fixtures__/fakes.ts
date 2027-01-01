@@ -7,7 +7,7 @@ import type {
   AtgRemoteLot,
   AtgSaleResult,
 } from "../atg-gateway.js";
-import type { AtgImageFacts, AtgImageInspector } from "../atg-image-inspector.js";
+import type { AtgImagePreparer, AtgPreparedImage } from "../atg-image-preparer.js";
 import type { AtgAuctionLinkPatch, AtgLotLinkPatch, AtgSyncStore } from "../atg-sync-store.js";
 import type {
   AtgAuctionLink,
@@ -26,14 +26,15 @@ import { testRemoteAuction } from "./atg-snapshots.js";
 
 type GatewayCall = { op: keyof AtgGateway; arg: unknown };
 
-/** Every image is a small JPG unless `facts` says otherwise for its URL. */
-export class FakeAtgImageInspector implements AtgImageInspector {
-  readonly facts = new Map<string, AtgImageFacts>();
-  readonly inspected: string[] = [];
+/** Every image is ready as stored unless `problems` names its URL. */
+export class FakeAtgImagePreparer implements AtgImagePreparer {
+  readonly problems = new Map<string, string>();
+  readonly prepared: string[] = [];
 
-  async inspect(url: string): Promise<AtgImageFacts> {
-    this.inspected.push(url);
-    return this.facts.get(url) ?? { contentType: "image/jpeg", bytes: 200_000, error: null };
+  async prepare(url: string): Promise<AtgPreparedImage> {
+    this.prepared.push(url);
+    const problem = this.problems.get(url);
+    return problem ? { problem } : { url };
   }
 }
 

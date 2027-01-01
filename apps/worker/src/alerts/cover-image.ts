@@ -1,4 +1,5 @@
 import sharp from "sharp";
+import { storageKeyOf } from "../lib/media-key.js";
 
 /**
  * The width of the cover picture an email links to: a little over the 532 pixels it is shown at,
@@ -14,18 +15,6 @@ const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
  */
 export function emailCoverKey(sourceKey: string): string {
   return `${sourceKey.replace(/\.[A-Za-z0-9]+$/, "")}.email-${EMAIL_COVER_WIDTH}.jpg`;
-}
-
-/**
- * The storage key behind a cover value: a key as stored, or an address on our own media host.
- * Null for a picture on any other host, which the email does not fetch.
- */
-export function storageKeyOf(value: string, mediaBaseUrl: string): string | null {
-  const key = value.trim();
-  if (!key) return null;
-  if (!/^https?:\/\//i.test(key)) return key.replace(/^\/+/, "");
-  const base = `${mediaBaseUrl.replace(/\/+$/, "")}/`;
-  return key.startsWith(base) ? key.slice(base.length) || null : null;
 }
 
 /**
