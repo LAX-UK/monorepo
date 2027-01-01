@@ -44,3 +44,21 @@ describe("auth-entry-intent", () => {
     expect(authorizeParamsForEntry(entry)).toEqual({});
   });
 });
+
+describe("auth-entry-intent sign-in reason", () => {
+  it("passes a listed reason on and keeps the return path", () => {
+    const entry = resolveHostedAuthEntry(
+      new URLSearchParams("next=%2Faccount&sign_in_reason=session_expired"),
+    );
+    expect(entry.nextPath).toBe("/account");
+    expect(authorizeParamsForEntry(entry)).toEqual({ signInReason: "session_expired" });
+  });
+
+  it("ignores an unknown reason, and gives none to a re-check or sign-up", () => {
+    const params = (query: string) =>
+      authorizeParamsForEntry(resolveHostedAuthEntry(new URLSearchParams(query)));
+    expect(params("sign_in_reason=anything")).toEqual({});
+    expect(params("sign_in_reason=session_expired&intent=reauth")).toEqual({ prompt: "login" });
+    expect(params("sign_in_reason=session_expired&intent=signup")).toEqual({ prompt: "create" });
+  });
+});

@@ -1,4 +1,9 @@
-import { HOSTED_THEME_PARAM, parseHostedThemeHint } from "@auction/identity-contracts";
+import {
+  HOSTED_SIGN_IN_REASON_PARAM,
+  HOSTED_THEME_PARAM,
+  type HostedSignInReason,
+  parseHostedThemeHint,
+} from "@auction/identity-contracts";
 import type { OidcAuthorizePrompt } from "./authorize-prompt.js";
 
 export function buildAuthorizeUrl(input: {
@@ -25,6 +30,10 @@ export function buildAuthorizeUrl(input: {
    */
   reauthReason?: string;
   /**
+   * Why the person has to sign in again, so the hosted page can say so. It changes wording only.
+   */
+  signInReason?: HostedSignInReason;
+  /**
    * The theme the visitor chose on this product ("light" or "dark"), so hosted sign-in opens in
    * it. Anything else is left off the request.
    */
@@ -42,6 +51,7 @@ export function buildAuthorizeUrl(input: {
   if (input.loginHint) url.searchParams.set("login_hint", input.loginHint);
   if (input.hostedContext) url.searchParams.set("hosted_context", input.hostedContext);
   if (input.reauthReason) url.searchParams.set("reauth_reason", input.reauthReason);
+  if (input.signInReason) url.searchParams.set(HOSTED_SIGN_IN_REASON_PARAM, input.signInReason);
   const theme = parseHostedThemeHint(input.theme);
   if (theme) url.searchParams.set(HOSTED_THEME_PARAM, theme);
   url.searchParams.set("state", input.state);

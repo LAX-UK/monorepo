@@ -590,3 +590,26 @@ describe("create-account naming (CSW-111)", () => {
     expect(signUp).not.toContain("Create lax account");
   });
 });
+
+describe("hosted sign-in reason notice", () => {
+  const authorize =
+    "response_type=code&client_id=lax-bid-web&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fauth%2Fcallback%2Flax-bid-web&state=s&nonce=n&code_challenge=c&code_challenge_method=S256";
+
+  it("says the session timed out, once, above the form", () => {
+    const html = buildHostedLoginHtml(
+      hostedAuthViewFromSearch(`${authorize}&sign_in_reason=session_expired`),
+    );
+    expect(html.match(/class="notice" role="status"/g)).toHaveLength(1);
+    expect(html).toContain("Your session timed out.");
+    expect(html).toContain("Sign in again to continue.");
+    expect(html.indexOf("Your session timed out.")).toBeLessThan(html.indexOf('id="login-form"'));
+  });
+
+  it("shows nothing without a reason, or for an unknown one, and never echoes it", () => {
+    for (const search of [authorize, `${authorize}&sign_in_reason=zzz-unlisted`]) {
+      const html = buildHostedLoginHtml(hostedAuthViewFromSearch(search));
+      expect(html).not.toContain('class="notice"');
+      expect(html).not.toContain("zzz-unlisted");
+    }
+  });
+});

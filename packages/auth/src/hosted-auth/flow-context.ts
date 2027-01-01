@@ -1,13 +1,16 @@
 import {
   ACCOUNT_STEP_UP_REASON_PARAM,
   type AccountStepUpReason,
+  HOSTED_SIGN_IN_REASON_PARAM,
   HOSTED_THEME_PARAM,
   type HostedContext,
+  type HostedSignInReason,
   REGISTERED_OIDC_CLIENTS,
   REGISTERED_OIDC_CLIENT_IDS,
   type RegisteredOidcClientId,
   parseAccountStepUpReason,
   parseHostedContext,
+  parseHostedSignInReason,
   parseHostedThemeHint,
 } from "@auction/identity-contracts";
 
@@ -47,13 +50,18 @@ export function appendOidcAuthorizeParams(
     const value = source.get(key);
     if (value) target.searchParams.set(key, value);
   }
-  carryThemeHint(target.searchParams, source);
+  carryListedHints(target.searchParams, source);
 }
 
-/** The product's theme hint travels on with the request, only as "light" or "dark". */
-function carryThemeHint(target: URLSearchParams, source: URLSearchParams): void {
+/**
+ * The product's wording hints travel on with the request only as listed words: the theme as
+ * "light" or "dark", and why the person has to sign in again. Anything else is dropped.
+ */
+function carryListedHints(target: URLSearchParams, source: URLSearchParams): void {
   const theme = parseHostedThemeHint(source.get(HOSTED_THEME_PARAM));
   if (theme) target.set(HOSTED_THEME_PARAM, theme);
+  const reason = parseHostedSignInReason(source.get(HOSTED_SIGN_IN_REASON_PARAM));
+  if (reason) target.set(HOSTED_SIGN_IN_REASON_PARAM, reason);
 }
 
 export type HostedAuthProduct = "shop" | "art" | "bid" | "shop-admin" | "account" | "unknown";
@@ -80,6 +88,11 @@ export type HostedAuthFlow = {
    * none was given or the word is not on the list: the page then says it in general terms.
    */
   reauthReason: AccountStepUpReason | null;
+  /**
+   * Why the person has to sign in again, from a fixed list and only on an authorize request that
+   * can resume. Never set on a re-check, which words itself.
+   */
+  signInReason: HostedSignInReason | null;
 };
 
 /** Only a plausible email is used as a hint; anything else is ignored. */
@@ -127,6 +140,7 @@ function emptyFlow(): HostedAuthFlow {
     context: null,
     reauth: false,
     reauthReason: null,
+    signInReason: null,
   };
 }
 
@@ -166,7 +180,7 @@ export function parseHostedAuthFlow(
       const value = searchParams.get(key);
       if (value) continuation.set(key, value);
     }
-    carryThemeHint(continuation, searchParams);
+    carryListedHints(continuation, searchParams);
   }
 
   const continuationQuery = continuation.toString();
@@ -189,6 +203,10 @@ export function parseHostedAuthFlow(
     reauthReason: reauth
       ? parseAccountStepUpReason(reauthRequest.get(ACCOUNT_STEP_UP_REASON_PARAM))
       : null,
+    signInReason:
+      canResume && !reauth
+        ? parseHostedSignInReason(searchParams.get(HOSTED_SIGN_IN_REASON_PARAM))
+        : null,
   };
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  appendOidcAuthorizeParams,
   hostedSignUpRequested,
   normalizeAuthorizePromptForCreate,
   parseHostedAuthFlow,
@@ -223,5 +224,65 @@ describe("parseHostedAuthFlow re-check kept by the OIDC provider", () => {
     const url = new URLSearchParams(accountAuthorize);
     const kept = new URLSearchParams({ ...accountAuthorize, reauth_reason: "change_password" });
     expect(parseHostedAuthFlow(url, kept).reauthReason).toBe("sign_out_devices");
+  });
+});
+
+describe("parseHostedAuthFlow sign-in reason", () => {
+  const bidAuthorize = (extra: Record<string, string> = {}) =>
+    new URLSearchParams({
+      response_type: "code",
+      client_id: "lax-bid-web",
+      redirect_uri: "http://localhost:3000/api/auth/callback/lax-bid-web",
+      scope: "openid profile email",
+      state: "state-bid",
+      nonce: "nonce-bid",
+      code_challenge: "challenge",
+      code_challenge_method: "S256",
+      sign_in_reason: "session_expired",
+      ...extra,
+    });
+
+  it("reads a listed reason and carries it on the authorize request", () => {
+    const flow = parseHostedAuthFlow(bidAuthorize());
+    expect(flow.signInReason).toBe("session_expired");
+    expect(flow.authorizeResumePath).toContain("sign_in_reason=session_expired");
+    expect(flow.authorizeResumePath).toContain("state=state-bid");
+  });
+
+  it("ignores any other word", () => {
+    expect(
+      parseHostedAuthFlow(bidAuthorize({ sign_in_reason: "Your account is locked" })).signInReason,
+    ).toBeNull();
+  });
+
+  it("ignores a reason on a request that cannot resume", () => {
+    const direct = new URLSearchParams("client_id=lax-bid-web&sign_in_reason=session_expired");
+    expect(parseHostedAuthFlow(direct).signInReason).toBeNull();
+    const elsewhere = bidAuthorize({ redirect_uri: "https://evil.example/callback" });
+    expect(parseHostedAuthFlow(elsewhere).signInReason).toBeNull();
+  });
+
+  it("leaves a re-check to word itself", () => {
+    const flow = parseHostedAuthFlow(
+      bidAuthorize({
+        client_id: "lax-account-web",
+        redirect_uri: "http://localhost:3040/api/auth/callback",
+        prompt: "login",
+      }),
+    );
+    expect(flow.reauth).toBe(true);
+    expect(flow.signInReason).toBeNull();
+  });
+});
+
+describe("appendOidcAuthorizeParams sign-in reason", () => {
+  it("carries a listed reason and drops any other word", () => {
+    const carried = (reason: string) => {
+      const target = new URL("https://auth.test/two-factor/setup");
+      appendOidcAuthorizeParams(target, new URLSearchParams({ sign_in_reason: reason }));
+      return target.searchParams.get("sign_in_reason");
+    };
+    expect(carried("session_expired")).toBe("session_expired");
+    expect(carried("anything else")).toBeNull();
   });
 });

@@ -36,6 +36,7 @@ const DARK_TOKENS = `
     --color-cta-on: ${t.obsidian};
     --color-error: ${t.errorOnDark};
     --color-success: ${t.successOnDark};
+    --color-info: ${t.darkInfoDot};
     --color-ring: ${t.darkText};
     --color-disabled-fg: ${t.darkDisabledFg};
     --color-disabled-bg: ${t.darkDisabledBg};
@@ -89,6 +90,7 @@ ${fontFace("Outfit", HOSTED_FONT_FILES.outfit)}
   --color-cta-on: ${t.white};
   --color-error: ${t.errorOnLight};
   --color-success: ${t.successOnLight};
+  --color-info: ${t.infoDot};
   --color-ring: ${t.text};
   --color-disabled-fg: ${t.disabledFg};
   --color-disabled-bg: ${t.disabledBg};
@@ -413,6 +415,39 @@ h1 {
 .social-actions {
   display: grid;
   gap: 1.5rem;
+}
+
+/* The kit's client info Notice: a 12px card with a hairline, 16px of padding and a blue icon. */
+.notice {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: var(--font-supporting);
+  font-size: 0.875rem;
+  line-height: 1.4286;
+}
+
+.notice-icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+  color: var(--color-info);
+}
+
+.notice-title,
+.notice-detail {
+  margin: 0;
+}
+
+.notice-title {
+  font-weight: 600;
+}
+
+.notice-detail {
+  margin-top: 0.125rem;
 }
 
 /* Fields: lax account's field style (label above a 44px box with a 3:1 edge). */

@@ -1,7 +1,12 @@
 import "server-only";
 
 import { isSafeNextPath } from "@/lib/auth/post-auth-destination";
-import type { HostedContext } from "@auction/identity-contracts";
+import {
+  HOSTED_SIGN_IN_REASON_PARAM,
+  type HostedContext,
+  type HostedSignInReason,
+  parseHostedSignInReason,
+} from "@auction/identity-contracts";
 import { AUCTIONS_SIGN_IN_BID_PATH } from "@auction/identity-contracts/auctions-sign-in";
 import type { OidcAuthorizePrompt } from "@auction/identity-rp";
 
@@ -15,12 +20,16 @@ export type HostedAuthEntry = {
   nextPath: string;
   inviteToken?: string;
   forceLoginPrompt: boolean;
+  /** Why the person has to sign in again; a word from the fixed list only. */
+  signInReason?: HostedSignInReason;
 };
 
 export type AuthorizePromptParams = {
   prompt?: OidcAuthorizePrompt;
   /** Tells the hosted page why the person is here, so it can say so. */
   hostedContext?: HostedContext;
+  /** Tells the hosted page why the person has to sign in again. */
+  signInReason?: HostedSignInReason;
 };
 
 export function resolveHostedAuthEntry(searchParams: URLSearchParams): HostedAuthEntry {
@@ -34,6 +43,7 @@ export function resolveHostedAuthEntry(searchParams: URLSearchParams): HostedAut
   const inviteRaw = searchParams.get("invite")?.trim();
   const inviteToken = inviteRaw && inviteRaw.length >= 16 ? inviteRaw : undefined;
   const forceLoginPrompt = searchParams.get("switch") === "1" || reauth;
+  const signInReason = parseHostedSignInReason(searchParams.get(HOSTED_SIGN_IN_REASON_PARAM));
   return {
     screen,
     funnel,
@@ -41,6 +51,7 @@ export function resolveHostedAuthEntry(searchParams: URLSearchParams): HostedAut
     nextPath,
     forceLoginPrompt,
     ...(inviteToken ? { inviteToken } : {}),
+    ...(signInReason ? { signInReason } : {}),
   };
 }
 
@@ -59,7 +70,7 @@ export function authorizeParamsForEntry(entry: HostedAuthEntry): AuthorizePrompt
   const context = hostedContext ? { hostedContext } : {};
   if (entry.reauth || entry.forceLoginPrompt) return { prompt: "login", ...context };
   if (entry.screen === "signup") return { prompt: "create", ...context };
-  return context;
+  return { ...context, ...(entry.signInReason ? { signInReason: entry.signInReason } : {}) };
 }
 
 export function pendingIntentForStorage(entry: HostedAuthEntry): StoredAuthEntryIntent | undefined {
