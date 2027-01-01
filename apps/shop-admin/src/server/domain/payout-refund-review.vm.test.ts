@@ -1,3 +1,4 @@
+import { pinClock } from "@/test/pin-clock";
 import { adjustment, notStatedAdjustment, review } from "@/test/refund-review-fixtures";
 import { describe, expect, it } from "vitest";
 import {
@@ -30,6 +31,8 @@ import {
 } from "./payout-refund-review.vm";
 
 const ID = "a1000000-1111-4222-8333-444455556666";
+
+pinClock();
 
 describe("the proposed split", () => {
   it("starts from the default the rules proposed", () => {
