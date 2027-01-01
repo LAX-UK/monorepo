@@ -19,7 +19,9 @@ import { CornerDownLeft, LoaderCircle } from "lucide-react";
 import * as React from "react";
 import { staffCommandClass, staffCommandItemClass } from "../forms/command-styles.js";
 import { useStaffLayer } from "../lib/staff-layer.js";
+import { StaffButton } from "../primitives/button.js";
 import type { StaffCommand, StaffCommandSearch } from "./types.js";
+import { useRecordSearch } from "./use-record-search.js";
 
 /** Opens on ⌘K (Ctrl+K on Windows and Linux) from anywhere in the shell. */
 export function useCommandPaletteShortcut(onToggle: () => void) {
@@ -62,6 +64,29 @@ export function commandSearchCopy(searchesRecords: boolean) {
       };
 }
 
+/** Said in place of "no results": the records were not searched, and pages still are. */
+function RecordSearchFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-wrap items-center justify-between gap-2 px-2 py-2 text-staff-sm text-staff-fg"
+    >
+      <span>Records couldn’t be searched.</span>
+      <StaffButton
+        variant="secondary"
+        size="sm"
+        onClick={onRetry}
+        // Enter would otherwise open the highlighted result instead of pressing this button.
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.stopPropagation();
+        }}
+      >
+        Try again
+      </StaffButton>
+    </div>
+  );
+}
+
 /**
  * Search and jump anywhere: pages from the nav, actions, and live record search when the app
  * provides it. A modal dialog with a labelled combobox; arrows move, Enter opens, Escape closes
@@ -86,39 +111,11 @@ export function CommandPalette({
   const staffLayer = useStaffLayer();
   const [query, setQuery] = React.useState("");
   const returnFocus = useReturnFocus(open);
-  const [results, setResults] = React.useState<readonly StaffCommand[]>([]);
-  const [loading, setLoading] = React.useState(false);
+  const { results, loading, failed, retry } = useRecordSearch(search, open ? query : "");
 
   React.useEffect(() => {
     if (!open) setQuery("");
   }, [open]);
-
-  React.useEffect(() => {
-    const trimmed = query.trim();
-    if (!search || !open || trimmed.length < 2) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    const timer = window.setTimeout(() => {
-      search(trimmed)
-        .then((found) => {
-          if (!cancelled) setResults(found);
-        })
-        .catch(() => {
-          if (!cancelled) setResults([]);
-        })
-        .finally(() => {
-          if (!cancelled) setLoading(false);
-        });
-    }, 180);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [search, open, query]);
 
   const run = (command: StaffCommand) => {
     onOpenChange(false);
@@ -145,9 +142,12 @@ export function CommandPalette({
             aria-label={copy.label}
           />
           <CommandList className="max-h-[min(420px,60vh)] p-1.5">
-            <CommandEmpty className="px-3 py-8 text-center text-staff-sm text-staff-muted">
-              {loading ? "Searching…" : `No results for “${query.trim()}”.`}
-            </CommandEmpty>
+            {loading || failed ? null : (
+              <CommandEmpty className="px-3 py-8 text-center text-staff-sm text-staff-muted">
+                {`No results for “${query.trim()}”.`}
+              </CommandEmpty>
+            )}
+            {failed ? <RecordSearchFailed onRetry={retry} /> : null}
             {loading ? (
               <div className="flex items-center gap-2 px-2 py-2 text-staff-xs text-staff-muted">
                 <LoaderCircle aria-hidden className="size-3.5 animate-spin" />

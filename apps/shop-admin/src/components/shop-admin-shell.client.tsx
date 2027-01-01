@@ -1,5 +1,6 @@
 "use client";
 
+import { searchAdminRecords } from "@/server/application/admin-record-search.server";
 import type { AdminNavGroup, AdminNavIcon } from "@/server/domain/admin-nav.vm";
 import {
   AccountMenu,
@@ -48,6 +49,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { recordCommandSearch } from "./record-search.client";
 
 const ICONS: Record<AdminNavIcon, LucideIcon> = {
   overview: LayoutDashboard,
@@ -83,6 +85,9 @@ const ICONS: Record<AdminNavIcon, LucideIcon> = {
 };
 
 const NextLink: StaffLinkComponent = Link;
+
+/** Record search in ⌘K, over the lists this person may open. */
+const searchRecords = recordCommandSearch(searchAdminRecords, ICONS);
 
 function toStaffNav(groups: AdminNavGroup[]): StaffNavGroup[] {
   return groups.map((group) => ({
@@ -136,6 +141,7 @@ export function ShopAdminShell({
       pathname={usePathname()}
       Link={NextLink}
       navigate={navigate}
+      search={searchRecords}
       defaultCollapsed={defaultCollapsed}
       commands={[
         {
