@@ -1,11 +1,11 @@
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
+import { storageKeyOf } from "../lib/media-key.js";
 import {
   EMAIL_COVER_WIDTH,
   createEmailCoverUrls,
   emailCoverKey,
   renderEmailCover,
-  storageKeyOf,
 } from "./cover-image.js";
 
 const media = "https://media.lax.bid";

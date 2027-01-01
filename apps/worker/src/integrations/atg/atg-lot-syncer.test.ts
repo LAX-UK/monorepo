@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { testAtgConfig, testLot, testSale } from "./__fixtures__/atg-snapshots.js";
 import {
   FakeAtgGateway,
-  FakeAtgImageInspector,
+  FakeAtgImagePreparer,
   InMemoryAtgSyncStore,
 } from "./__fixtures__/fakes.js";
 import { AtgGatewayError } from "./atg-gateway.js";
@@ -14,17 +14,17 @@ const AUCTION_ID = "atg-auction-1";
 describe("AtgLotSyncer", () => {
   let gateway: FakeAtgGateway;
   let store: InMemoryAtgSyncStore;
-  let images: FakeAtgImageInspector;
+  let images: FakeAtgImagePreparer;
   let syncer: AtgLotSyncer;
 
   beforeEach(() => {
     gateway = new FakeAtgGateway();
     store = new InMemoryAtgSyncStore();
-    images = new FakeAtgImageInspector();
+    images = new FakeAtgImagePreparer();
     syncer = new AtgLotSyncer({
       gateway,
       store,
-      imageInspector: images,
+      imagePreparer: images,
       config: testAtgConfig,
       now: () => NOW,
     });
@@ -92,7 +92,7 @@ describe("AtgLotSyncer", () => {
     const retitling = new AtgLotSyncer({
       gateway,
       store,
-      imageInspector: images,
+      imagePreparer: images,
       config: { ...testAtgConfig, artistPlacement: "title_and_description" },
       now: () => NOW,
     });
@@ -107,11 +107,7 @@ describe("AtgLotSyncer", () => {
   });
 
   it("names the image that ATG can't take before writing the lot", async () => {
-    images.facts.set("https://media.example/a.jpg", {
-      contentType: "image/png",
-      bytes: 100,
-      error: null,
-    });
+    images.problems.set("https://media.example/a.jpg", "must be a JPG, PNG or WebP (is image/gif)");
 
     const { summary, failures } = await syncer.syncLots(
       testSale({ lots: [testLot({ images: ["a.jpg"] })] }),
@@ -121,7 +117,7 @@ describe("AtgLotSyncer", () => {
 
     expect(summary.failed).toBe(1);
     expect(failures[0]).toBe(
-      "Lot 1: ATG can't take this lot's images: image 1 must be a JPG (is image/png)",
+      "Lot 1: ATG can't take this lot's images: image 1 must be a JPG, PNG or WebP (is image/gif)",
     );
     expect(gateway.ops()).toEqual([]);
   });
