@@ -138,7 +138,7 @@ describe("Try again", () => {
   it("tells a person to have the accountant reopen the period first for a locked period", () => {
     const copy = tryAgainCopy({ reference: "LAX-BID-INV-01hx3", lockedPeriod: true });
     expect(copy.description).toContain("accountant has closed");
-    expect(copy.description).toContain("reopen it");
+    expect(copy.description).toContain("reopen the period");
   });
 
   it("heads the locked-period explanation with how many documents it covers", () => {

@@ -8,6 +8,7 @@ import {
   ACCOUNTING_PRODUCT_LABELS,
   ACCOUNTING_QUEUE_TABS,
   ACCOUNTING_QUEUE_TAB_LABELS,
+  type AccountingDateMove,
   type AccountingDocumentState,
   type AccountingParkReason,
   type AccountingPartFundedTransfer,
@@ -20,7 +21,12 @@ import {
 } from "@auction/types";
 import type { StatusPresentation } from "@auction/ui/lax";
 import type { DataView as StaffDataView } from "../data/toolbar.js";
-import { formatStaffDateTime, formatStaffMoney, formatStaffNumber } from "../lib/format.js";
+import {
+  formatStaffDateTime,
+  formatStaffDateWithYear,
+  formatStaffMoney,
+  formatStaffNumber,
+} from "../lib/format.js";
 
 export type AccountingSearch = Record<string, string | string[] | undefined>;
 
@@ -122,6 +128,18 @@ export function accountingBooksCell(
   return row.books.url ? { kind: "link", label, href: row.books.url } : { kind: "text", label };
 }
 
+/** Two days as staff read them, and the later one's calendar key for the request. */
+export type AccountingDatePair = { from: string; to: string; toKey: string };
+
+/** A calendar day read at midday UTC, the same day in London whatever the season. */
+function calendarDay(key: string): string {
+  return formatStaffDateWithYear(`${key}T12:00:00Z`);
+}
+
+function datePair(move: AccountingDateMove | null): AccountingDatePair | null {
+  return move ? { from: calendarDay(move.from), to: calendarDay(move.to), toKey: move.to } : null;
+}
+
 /** One document as the list shows it; plain data, so it crosses to the client as is. */
 export type AccountingStaffRow = {
   id: string;
@@ -144,6 +162,10 @@ export type AccountingStaffRow = {
   canTryAgain: boolean;
   /** The person may ask to release this parked document; the API checks its reason is settled. */
   canRelease: boolean;
+  /** "Book on today's date" is offered: the day it is dated now and today, as staff read them. */
+  bookToday: AccountingDatePair | null;
+  /** Staff moved its booked date: the day it was made for and the day it is booked on. */
+  redated: AccountingDatePair | null;
   /** Kept out of Books until the accountant or a person decides; released, never tried again. */
   parked: AccountingParkReason | null;
   /** A payment's invoices, each with what it takes ("£120.00"); empty for other documents. */
@@ -187,6 +209,8 @@ export function toAccountingStaffRows(rows: readonly AccountingQueueRow[]): Acco
       rehearsal: row.targetMode === "dry_run",
       canTryAgain: row.canTryAgain,
       canRelease: row.canRelease,
+      bookToday: datePair(row.bookToday),
+      redated: datePair(row.redated),
       parked: row.parked,
       appliedTo: row.appliedTo.map((applied) => ({
         reference: applied.reference,
@@ -266,6 +290,54 @@ export function tryAgainCopy(row: Pick<AccountingStaffRow, "reference" | "locked
     description: row.lockedPeriod ? `${ACCOUNTING_LOCKED_PERIOD_TEXT} ${same}` : same,
     confirmLabel: "Try again",
   };
+}
+
+/** The one name of the action, on the row, in the menu, the sheet and the confirm button. */
+export const BOOK_TODAY_LABEL = "Book on today's date";
+
+/** Documents with a due date, which moves with the date when it would fall before it. */
+const WITH_DUE_DATE: ReadonlySet<string> = new Set([
+  ACCOUNTING_DOCUMENT_TYPE_LABELS.invoice,
+  ACCOUNTING_DOCUMENT_TYPE_LABELS.bill,
+]);
+
+/** The confirm dialog for booking a locked-period refusal on today's date. */
+export function bookTodayCopy(
+  row: Pick<AccountingStaffRow, "reference" | "documentType" | "bookToday">,
+): {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  dates: { label: string; value: string }[];
+} {
+  const due = WITH_DUE_DATE.has(row.documentType)
+    ? " A due date earlier than the new date moves to it."
+    : row.documentType === ACCOUNTING_DOCUMENT_TYPE_LABELS.credit_note
+      ? " A refund recorded with it is dated the new date too."
+      : "";
+  return {
+    title: `Book ${row.reference} on today's date?`,
+    description: `It goes to Books again as the same document, under the same lax reference, with the same amounts.${due}`,
+    confirmLabel: BOOK_TODAY_LABEL,
+    dates: row.bookToday
+      ? [
+          { label: "Dated now", value: row.bookToday.from },
+          { label: "New date", value: row.bookToday.to },
+        ]
+      : [],
+  };
+}
+
+/** What the person is told once it is in. */
+export function bookTodayToast(
+  outcome: AccountingTryAgainOutcome,
+  reference: string,
+  /** Today as staff read it. */
+  date: string,
+): string {
+  return outcome === "requeued"
+    ? `${reference} is queued for Books, dated ${date}`
+    : `${reference} was already queued`;
 }
 
 /**
