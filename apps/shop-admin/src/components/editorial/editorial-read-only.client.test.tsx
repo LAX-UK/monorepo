@@ -139,7 +139,7 @@ describe("editorial lists for Read-only", () => {
     expect(row.getByRole("menuitem", { name: "View" })).toBeInTheDocument();
     expect(row.getByRole("link", { name: "Summer Show" })).toHaveAttribute(
       "href",
-      `/editorial/exhibitions/${ID}`,
+      `/editorial/exhibitions/${ID}?list=via%3Deditorial%252Fexhibitions`,
     );
   });
 

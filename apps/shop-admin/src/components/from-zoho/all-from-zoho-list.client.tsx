@@ -1,6 +1,6 @@
 "use client";
 
-import { artworkCell } from "@/components/from-zoho/from-zoho-list.client";
+import { artworkCell, useQueueRecordHref } from "@/components/from-zoho/from-zoho-list.client";
 import {
   FROM_ZOHO_DESCRIPTION,
   FROM_ZOHO_TITLE,
@@ -64,8 +64,8 @@ const CONSIGNOR_COLUMN: DataColumn<AdminRegisterAllItem> = {
     ),
 };
 
+/** Every column after the artwork, which links through the list's own address. */
 const COLUMNS: DataColumn<AdminRegisterAllItem>[] = [
-  { id: "artwork", header: "Artwork", mobile: "title", cell: artworkCell },
   {
     id: "where",
     header: "Where it is",
@@ -139,7 +139,13 @@ export function AllFromZohoList({
   locations?: readonly AdminStockLocation[] | null;
 }) {
   const { pending, navigate, ListLink, views } = useQueueFrame(query, page.counts, unlinked);
-  const { actionsFor, dialogs } = useRegisterRowActions({ navigate, zohoUrlTemplate, bidAdminUrl });
+  const recordHref = useQueueRecordHref(query);
+  const { actionsFor, dialogs } = useRegisterRowActions({
+    navigate,
+    zohoUrlTemplate,
+    bidAdminUrl,
+    recordHref,
+  });
   const links = pageLinks(query, page);
   const artistName = page.artists.find((artist) => artist.code === query.artist)?.name;
   const placeLabel = page.places.find((place) => place.value === query.place)?.label;
@@ -149,9 +155,17 @@ export function AllFromZohoList({
   // shop-api sends consignors only to people who can read consignor agreements.
   const consignors = page.consignors;
   const consignorOptions = consignors ? consignorFilterOptions(consignors) : [];
-  const columns = useMemo(
-    () => (consignors ? COLUMNS : COLUMNS.filter((column) => column.id !== CONSIGNOR_COLUMN.id)),
-    [consignors],
+  const columns = useMemo<DataColumn<AdminRegisterAllItem>[]>(
+    () => [
+      {
+        id: "artwork",
+        header: "Artwork",
+        mobile: "title",
+        cell: (row) => artworkCell(row, recordHref(row.registerId)),
+      },
+      ...(consignors ? COLUMNS : COLUMNS.filter((column) => column.id !== CONSIGNOR_COLUMN.id)),
+    ],
+    [consignors, recordHref],
   );
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [moving, setMoving] = useState<AdminRegisterAllItem[] | null>(null);
@@ -288,7 +302,7 @@ export function AllFromZohoList({
           // Sorted by the server across every page; the order is in the URL so Back keeps it.
           sort: zohoAllSortState(query),
           onSortChange: (next) => navigate(zohoAllSortHref(query, next)),
-          onRowOpen: (row) => navigate(`/from-zoho/${row.registerId}`),
+          onRowOpen: (row) => navigate(recordHref(row.registerId)),
           rowActions: {
             label: (row) => `Actions for ${row.title}`,
             actions: (row) => actionsFor(row, row.whereItIs.key === "not_offered"),

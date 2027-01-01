@@ -28,8 +28,11 @@ export function useRegisterRowActions({
   navigate,
   zohoUrlTemplate,
   bidAdminUrl,
+  recordHref = registerRecordHref,
 }: {
   navigate: (href: string) => void;
+  /** Where Open goes: the record, remembering the queue it was opened from. */
+  recordHref?: (registerId: string) => string;
   zohoUrlTemplate: string | null;
   bidAdminUrl: string | null;
 }) {
@@ -47,7 +50,7 @@ export function useRegisterRowActions({
           id: "open",
           label: "Open",
           icon: PanelRight,
-          onSelect: () => navigate(registerRecordHref(row.registerId)),
+          onSelect: () => navigate(recordHref(row.registerId)),
         },
         ...(mayOffer && canOffer
           ? [
@@ -92,7 +95,7 @@ export function useRegisterRowActions({
         },
       ];
     },
-    [canOffer, canOfferAtAuction, navigate, zohoUrlTemplate],
+    [canOffer, canOfferAtAuction, navigate, zohoUrlTemplate, recordHref],
   );
 
   const dialogs: ReactNode = (

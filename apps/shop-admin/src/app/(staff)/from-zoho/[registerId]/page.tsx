@@ -5,12 +5,14 @@ import {
 } from "@/components/artwork-consignor/consignor-section";
 import { FromZohoRecord } from "@/components/from-zoho/from-zoho-record.client";
 import { RecordLoading } from "@/components/loading/record-loading";
+import { RecordTrailProvider } from "@/components/records/record-trail.client";
 import {
   LocationPanelSection,
   LocationPanelSkeleton,
 } from "@/components/stock-location/location-panel-section";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { loadBidAdminUrl } from "@/server/application/load-bid-admin-url";
+import { loadRecordTrail } from "@/server/application/load-record-trail";
 import { loadZohoFailedJobsHref } from "@/server/application/load-zoho-failed-jobs-href";
 import { getShopAdminContainer } from "@/server/container";
 import { presentZohoMirror } from "@/server/domain/zoho-mirror.vm";
@@ -35,17 +37,20 @@ export default function FromZohoRecordPage(props: Parameters<typeof FromZohoReco
 
 async function FromZohoRecordBody({
   params,
+  searchParams,
 }: {
   params: Promise<{ registerId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { registerId } = await params;
   // The Zoho badge is read beside the record, not after it; a failed read leaves the badge out.
-  const [result, mirror, session] = await Promise.all([
+  const [result, mirror, session, trail] = await Promise.all([
     fetchAdminJson<AdminRegisterDetail>(`artwork-register/${registerId}`),
     fetchAdminJson<AdminZohoMirrorStatus>(
       `zoho-mirror/status?entity=artwork&id=${encodeURIComponent(registerId)}`,
     ),
     loadAdminSession(),
+    loadRecordTrail("register", registerId, searchParams),
   ]);
   if (result.status === "unauthorized" || session.status === "unauthorized") redirect("/login");
   if (result.status === "not_found") notFound();
@@ -63,28 +68,33 @@ async function FromZohoRecordBody({
     failedJobsHref: mirrorStatus?.state === "failed" ? await loadZohoFailedJobsHref() : null,
   });
   return (
-    <FromZohoRecord
-      detail={result.data}
-      zohoMirror={zohoMirror}
-      bidAdminUrl={await loadBidAdminUrl()}
-      zohoUrl={zohoProductUrl(
-        getShopAdminContainer().config.crmRecordUrlTemplate,
-        result.data.zohoProductId,
-        result.data.zohoModule,
-      )}
-      locationPanel={
-        <Suspense fallback={<LocationPanelSkeleton />}>
-          <LocationPanelSection registerId={result.data.registerId} title={result.data.title} />
-        </Suspense>
-      }
-      consignorPanel={
-        // Who consigned a work is recorded for originals; a print is LAX's own edition.
-        result.data.kind === "original" && canReadConsignor ? (
-          <Suspense fallback={<ConsignorSectionSkeleton />}>
-            <ConsignorSectionLoader registerId={result.data.registerId} title={result.data.title} />
+    <RecordTrailProvider trail={trail}>
+      <FromZohoRecord
+        detail={result.data}
+        zohoMirror={zohoMirror}
+        bidAdminUrl={await loadBidAdminUrl()}
+        zohoUrl={zohoProductUrl(
+          getShopAdminContainer().config.crmRecordUrlTemplate,
+          result.data.zohoProductId,
+          result.data.zohoModule,
+        )}
+        locationPanel={
+          <Suspense fallback={<LocationPanelSkeleton />}>
+            <LocationPanelSection registerId={result.data.registerId} title={result.data.title} />
           </Suspense>
-        ) : null
-      }
-    />
+        }
+        consignorPanel={
+          // Who consigned a work is recorded for originals; a print is LAX's own edition.
+          result.data.kind === "original" && canReadConsignor ? (
+            <Suspense fallback={<ConsignorSectionSkeleton />}>
+              <ConsignorSectionLoader
+                registerId={result.data.registerId}
+                title={result.data.title}
+              />
+            </Suspense>
+          ) : null
+        }
+      />
+    </RecordTrailProvider>
   );
 }

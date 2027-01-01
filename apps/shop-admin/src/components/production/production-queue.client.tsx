@@ -44,8 +44,8 @@ import { useMemo } from "react";
 type Task = AdminProductionTaskListItem;
 
 /** A production task's own page, which the panel's "Open full page" and a new tab open. */
-function productionTaskHref(taskId: string): string {
-  return `/production/${encodeURIComponent(taskId)}`;
+function productionTaskHref(state: WorkListState<"assignee">, taskId: string): string {
+  return productionList.recordHref(state, `/production/${encodeURIComponent(taskId)}`);
 }
 
 /**
@@ -95,7 +95,7 @@ export function ProductionQueue({
         mobile: "title",
         cell: (row) => (
           <PrimaryCell
-            href={productionTaskHref(row.taskId)}
+            href={productionTaskHref(state, row.taskId)}
             Link={list.panel.PanelLink}
             secondary={`Order ${orderNumber(row.orderId, row.orderReference)}`}
           >
@@ -131,7 +131,7 @@ export function ProductionQueue({
         cell: (row) => <StaffDate value={row.createdAt} withTime />,
       },
     ],
-    [list.panel.PanelLink],
+    [list.panel.PanelLink, state],
   );
 
   const assigneeChip = filterChip(
@@ -203,7 +203,7 @@ export function ProductionQueue({
           defaultDensity: "comfortable",
           ...list.sort,
           onRowOpen: (row) => list.panel.open(row.taskId),
-          rowHref: (row) => productionTaskHref(row.taskId),
+          rowHref: (row) => productionTaskHref(state, row.taskId),
           activeRowId: list.panel.openId,
           rowActions: {
             label: (row) => `Actions for ${productionTaskTitle(row)}`,
@@ -238,7 +238,7 @@ export function ProductionQueue({
             <MappedStatusBadge status={opened.status} present={presentProductionStatus} />
           ) : null
         }
-        {...(opened ? { fullPage: { href: productionTaskHref(opened.taskId), Link } } : {})}
+        {...(opened ? { fullPage: { href: productionTaskHref(state, opened.taskId), Link } } : {})}
         overflow={
           opened && others.length > 0 ? (
             <OverflowMenu

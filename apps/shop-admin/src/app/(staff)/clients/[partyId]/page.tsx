@@ -6,7 +6,9 @@ import {
 } from "@/components/consignor-agreements/agreements-section";
 import { ConsignorAgreementsPage } from "@/components/consignor-agreements/consignor-agreements-page.client";
 import { RecordLoading } from "@/components/loading/record-loading";
+import { RecordTrailProvider } from "@/components/records/record-trail.client";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
+import { loadRecordTrail } from "@/server/application/load-record-trail";
 import { getShopAdminContainer } from "@/server/container";
 import type { AdminClientDetail, AdminConsignorAgreementList } from "@auction/shop-contracts";
 import { notFound, redirect } from "next/navigation";
@@ -24,13 +26,16 @@ export default function ClientDetailPage(props: Parameters<typeof ClientDetailBo
 
 async function ClientDetailBody({
   params,
+  searchParams,
 }: {
   params: Promise<{ partyId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { partyId } = await params;
-  const [result, session] = await Promise.all([
+  const [result, session, trail] = await Promise.all([
     fetchAdminJson<AdminClientDetail>(`clients/${encodeURIComponent(partyId)}`),
     loadAdminSession(),
+    loadRecordTrail("client", partyId, searchParams),
   ]);
   if (result.status === "unauthorized" || session.status === "unauthorized") redirect("/login");
   if (result.status === "not_found") notFound();
@@ -51,20 +56,22 @@ async function ClientDetailBody({
   }
 
   return (
-    <ClientRecordPage
-      detail={result.data}
-      canGrant={capabilities.includes("sale_authority.write")}
-      bidPublicUrl={getShopAdminContainer().config.bidPublicUrl || undefined}
-      agreements={
-        capabilities.includes("consignor_agreement.read") ? (
-          <Suspense fallback={<AgreementsSectionSkeleton />}>
-            <AgreementsSectionLoader
-              partyId={result.data.party.partyId}
-              consignorName={result.data.party.displayName}
-            />
-          </Suspense>
-        ) : null
-      }
-    />
+    <RecordTrailProvider trail={trail}>
+      <ClientRecordPage
+        detail={result.data}
+        canGrant={capabilities.includes("sale_authority.write")}
+        bidPublicUrl={getShopAdminContainer().config.bidPublicUrl || undefined}
+        agreements={
+          capabilities.includes("consignor_agreement.read") ? (
+            <Suspense fallback={<AgreementsSectionSkeleton />}>
+              <AgreementsSectionLoader
+                partyId={result.data.party.partyId}
+                consignorName={result.data.party.displayName}
+              />
+            </Suspense>
+          ) : null
+        }
+      />
+    </RecordTrailProvider>
   );
 }

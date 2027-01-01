@@ -1,7 +1,9 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { RecordLoading } from "@/components/loading/record-loading";
 import { OrderDetailView, orderPermissions } from "@/components/orders/order-detail-view";
+import { RecordTrailProvider } from "@/components/records/record-trail.client";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
+import { loadRecordTrail } from "@/server/application/load-record-trail";
 import { loadZohoFailedJobsHref } from "@/server/application/load-zoho-failed-jobs-href";
 import { shouldLoadGuestErasure } from "@/server/domain/guest-erasure.vm";
 import { orderNumber } from "@/server/domain/order-list.vm";
@@ -25,9 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ orderId: 
 
 export default function OrderDetailPage(props: Parameters<typeof OrderDetailBody>[0]) {
   return (
-    <Suspense
-      fallback={<RecordLoading railWidth="360px" withMeta metaWraps withActions plainBreadcrumbs />}
-    >
+    <Suspense fallback={<RecordLoading railWidth="360px" withMeta metaWraps withActions />}>
       <OrderDetailBody {...props} />
     </Suspense>
   );
@@ -35,17 +35,20 @@ export default function OrderDetailPage(props: Parameters<typeof OrderDetailBody
 
 async function OrderDetailBody({
   params,
+  searchParams,
 }: {
   params: Promise<{ orderId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { orderId } = await params;
   // The Zoho badge is read beside the order, not after it; a failed read leaves the badge out.
-  const [result, session, mirror] = await Promise.all([
+  const [result, session, mirror, trail] = await Promise.all([
     fetchAdminJson<AdminOrderDetail>(`orders/${orderId}`),
     loadAdminSession(),
     fetchAdminJson<AdminZohoMirrorStatus>(
       `zoho-mirror/status?entity=order&id=${encodeURIComponent(orderId)}`,
     ),
+    loadRecordTrail("order", orderId, searchParams),
   ]);
   if (result.status === "unauthorized" || session.status === "unauthorized") redirect("/login");
   if (result.status === "not_found") notFound();
@@ -77,12 +80,14 @@ async function OrderDetailBody({
     failedJobsHref: mirrorStatus?.state === "failed" ? await loadZohoFailedJobsHref() : null,
   });
   return (
-    <OrderDetailView
-      detail={detail}
-      pickAndPack={pack?.status === "ok" ? pack.data : null}
-      permissions={permissions}
-      guestErasure={erasure?.status === "ok" ? erasure.data : null}
-      zohoMirror={zohoMirror}
-    />
+    <RecordTrailProvider trail={trail}>
+      <OrderDetailView
+        detail={detail}
+        pickAndPack={pack?.status === "ok" ? pack.data : null}
+        permissions={permissions}
+        guestErasure={erasure?.status === "ok" ? erasure.data : null}
+        zohoMirror={zohoMirror}
+      />
+    </RecordTrailProvider>
   );
 }

@@ -20,6 +20,7 @@ import {
   parseStaffPageSize,
 } from "@auction/staff-ui";
 import { type RawSearchParams, listHref, oneOf, singleParam } from "./list-url-state";
+import { recordHrefFromList } from "./record-list.vm";
 import { RELEASE_ALERT_SENDS_COPY } from "./release-alert-sends.copy";
 import { RELEASE_ALERT_SENDS_CAPABILITY, RELEASE_ALERT_SENDS_PATH } from "./release-alert-sends.vm";
 
@@ -123,6 +124,19 @@ export function leadListHref(
 
 export function leadListPageHref(query: LeadListQuery, cursor: string): string {
   return listHref(LEAD_LIST_PATH, { ...query, cursor });
+}
+
+/** The order the table opens in: newest seen first. */
+export function sortByLastSeen<T extends { lastSeenAt: string }>(rows: readonly T[]): T[] {
+  return [...rows].sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt));
+}
+
+/** A lead's page that remembers this list, for its pager and its way back. */
+export function leadRecordHref(query: LeadListQuery, leadId: string): string {
+  return recordHrefFromList(
+    listHref(LEAD_LIST_PATH, query),
+    `${LEAD_LIST_PATH}/${encodeURIComponent(leadId)}`,
+  );
 }
 
 /** The query the leads API expects for this URL state. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminBreadcrumbs } from "@/components/admin-breadcrumbs";
 import { GrantSaleAuthorityDialog } from "@/components/clients/grant-sale-authority-dialog.client";
 import {
   bidClientHref,
@@ -23,7 +24,6 @@ import {
   OverflowMenu,
   PrimaryCell,
   RelatedRecordsSection,
-  StaffBreadcrumbs,
   StaffButton,
   StaffDate,
   type StaffLinkComponent,
@@ -327,9 +327,9 @@ export function ClientRecordPage({
     <>
       <DetailPage
         breadcrumbs={
-          <StaffBreadcrumbs
-            Link={NextLink}
-            items={[{ label: "Clients", href: "/clients" }, { label: party.displayName }]}
+          <AdminBreadcrumbs
+            list={{ label: "Clients", href: "/clients" }}
+            current={party.displayName}
           />
         }
         title={party.displayName}

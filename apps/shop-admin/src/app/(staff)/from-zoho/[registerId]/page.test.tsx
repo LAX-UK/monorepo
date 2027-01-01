@@ -90,8 +90,10 @@ type RecordProps = {
 async function zohoMirrorProp() {
   const element = (await pageBody(FromZohoRecordPage, {
     params: Promise.resolve({ registerId: REGISTER_ID }),
-  })) as { props: RecordProps };
-  return element.props.zohoMirror;
+    searchParams: Promise.resolve({}),
+  })) as { props: { children: { props: RecordProps } } };
+  // The record sits inside the provider that carries its place in the list.
+  return element.props.children.props.zohoMirror;
 }
 
 describe("From Zoho record page, the Zoho badge", () => {
@@ -165,8 +167,9 @@ describe("From Zoho record page, the Consignor section", () => {
     loadAdminSession.mockResolvedValue(session(capabilities));
     const element = (await pageBody(FromZohoRecordPage, {
       params: Promise.resolve({ registerId: REGISTER_ID }),
-    })) as { props: { consignorPanel: unknown } };
-    return element.props.consignorPanel;
+      searchParams: Promise.resolve({}),
+    })) as { props: { children: { props: { consignorPanel: unknown } } } };
+    return element.props.children.props.consignorPanel;
   }
 
   it("shows the section on an original to people who can read consignor agreements", async () => {

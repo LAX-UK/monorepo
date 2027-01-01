@@ -123,7 +123,10 @@ describe("a record list's row opens the record's page", () => {
     const row = tableRowOf("LAX-S-1001");
     // One behaviour on the row: no quick view to open, from the row or its menu.
     expect(within(row).queryByRole("menuitem", { name: "Quick view" })).toBeNull();
-    expectRowOpens(row, `/orders/${ORDER}?${listParam("status=paid&sort=total")}`);
+    expectRowOpens(
+      row,
+      `/orders/${ORDER}?${listParam("status=paid&sort=total&cursor=c2&via=orders")}`,
+    );
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -197,7 +200,7 @@ describe("a record list's row opens the record's page", () => {
     );
     const row = tableRowOf("Ada Lovelace");
     expect(within(row).queryByRole("menuitem", { name: "Open details" })).toBeNull();
-    expectRowOpens(row, `/clients/${ID}?${listParam("q=Ada")}`);
+    expectRowOpens(row, `/clients/${ID}?${listParam("q=Ada&via=clients")}`);
   });
 
   it("Artists: the row opens the artist's page", () => {
@@ -221,7 +224,7 @@ describe("a record list's row opens the record's page", () => {
         canWrite
       />,
     );
-    expectRowOpens(tableRowOf("Flora Powers"), `/artists/${ID}`);
+    expectRowOpens(tableRowOf("Flora Powers"), `/artists/${ID}?${listParam("via=artists")}`);
   });
 
   it("Merchandise: the row opens the product's editor", () => {
@@ -247,7 +250,7 @@ describe("a record list's row opens the record's page", () => {
     );
     expectRowOpens(
       tableRowOf("Acceptance test cap"),
-      `/merchandise/${ID}?${listParam("view=archived")}`,
+      `/merchandise/${ID}?${listParam("view=archived&via=merchandise")}`,
     );
   });
 
@@ -280,7 +283,7 @@ describe("a record list's row opens the record's page", () => {
     );
     const row = tableRowOf("Mira Kent");
     expect(within(row).getByRole("menuitem", { name: "Assign to me" })).toBeInTheDocument();
-    expectRowOpens(row, `/artist-applications/${ID}`);
+    expectRowOpens(row, `/artist-applications/${ID}?${listParam("via=artist-applications")}`);
   });
 });
 
@@ -317,7 +320,7 @@ describe("more record lists", () => {
     );
     const row = tableRowOf("Reed Study");
     expect(within(row).queryByRole("menuitem", { name: "Open details" })).toBeNull();
-    expectRowOpens(row, `/artworks/${ID}?${listParam("state=live")}`);
+    expectRowOpens(row, `/artworks/${ID}?${listParam("state=live&via=artworks")}`);
   });
 
   it("Help questions: the row opens the question's editor", () => {
@@ -342,7 +345,7 @@ describe("more record lists", () => {
     );
     expectRowOpens(
       tableRowOf("How do I buy an artwork?"),
-      `/help/${ID}?${listParam("view=draft")}`,
+      `/help/${ID}?${listParam("view=draft&via=help")}`,
     );
   });
 
@@ -374,7 +377,7 @@ describe("more record lists", () => {
     );
     const row = tableRowOf("Sam Guest");
     expect(within(row).getByRole("menuitem", { name: /Assign to me|Take/ })).toBeInTheDocument();
-    expectRowOpens(row, `/enquiries/general/${ID}`);
+    expectRowOpens(row, `/enquiries/general/${ID}?${listParam("via=enquiries")}`);
   });
 
   it("Delivery quotes: the row opens the order; Quote stays on the row", () => {
@@ -410,7 +413,10 @@ describe("more record lists", () => {
       />,
     );
     const row = tableRowOf("LAX-S-10482");
-    expectRowOpens(row, `/orders/${ORDER}`);
+    expectRowOpens(
+      row,
+      `/orders/${ORDER}?${listParam("view=waiting&via=orders%2Fdelivery-quotes")}`,
+    );
     // The inline buttons are the row's actions: they open their dialog, not the order.
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
     fireEvent.click(within(row).getByRole("button", { name: "Quote LAX-S-10482" }));
@@ -444,7 +450,7 @@ describe("lists whose panel is gone", () => {
     );
     const row = tableRowOf("LAX-S-1001");
     expect(within(row).getByRole("menuitem", { name: "Copy dispute reference" })).toBeVisible();
-    expectRowOpens(row, `/orders/${ORDER}#payment`);
+    expectRowOpens(row, `/orders/${ORDER}?${listParam("via=disputes")}#payment`);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
