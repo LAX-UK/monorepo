@@ -26,7 +26,7 @@ function exhibition(overrides: Partial<EditorialListApiRow>): EditorialListApiRo
   };
 }
 
-const rows = [
+const rawRows = [
   exhibition({ id: "1", label: "Summer Show", slug: "summer-show", status: "published" }),
   exhibition({
     id: "2",
@@ -43,7 +43,9 @@ const rows = [
     kind: "event",
     updatedAt: "2026-07-02T09:00:00.000Z",
   }),
-].map((row) => toEditorialListRow("exhibitions", row));
+];
+const toRow = (row: (typeof rawRows)[number]) => toEditorialListRow("exhibitions", row);
+const rows = rawRows.map(toRow);
 
 const state = (params: Record<string, string>) => parseEditorialList("exhibitions", params);
 
@@ -102,7 +104,11 @@ describe("editorialList", () => {
 
 describe("toEditorialListRow", () => {
   it("labels kinds, dates and cities per entity", () => {
-    expect(rows[1]).toMatchObject({ kindLabel: "Film", dates: "Mon 1 Jun – Tue 30 Jun" });
+    // Built here, not from `rows`: its dates must be read under the pinned clock.
+    expect(rawRows.map(toRow)[1]).toMatchObject({
+      kindLabel: "Film",
+      dates: "Mon 1 Jun – Tue 30 Jun",
+    });
     const venue = toEditorialListRow("venues", {
       id: "v",
       slug: "mayfair",

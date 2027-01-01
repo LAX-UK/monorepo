@@ -1,5 +1,6 @@
 import type { ClientLaxAuctionsView } from "@/lib/admin/people/client-lax-auctions.vm";
 import type { AdminUserDetailPayload } from "@/lib/data/http/admin.server";
+import { pinClock } from "@/test/pin-clock";
 import { StaffTooltipProvider } from "@auction/staff-ui";
 import { render as baseRender, fireEvent, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -117,6 +118,8 @@ function shell(
     />
   );
 }
+
+pinClock();
 
 describe("PeopleDetailShell header actions", () => {
   it("gives a moderator and role manager Change role and every account action, destructive last", async () => {

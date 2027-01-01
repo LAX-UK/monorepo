@@ -1,5 +1,6 @@
-// @vitest-environment jsdom
 import { laxStaffAccess } from "@/server/domain/lax-staff-access";
+// @vitest-environment jsdom
+import { pinClock } from "@/test/pin-clock";
 import type { AdminConsignorAgreement } from "@auction/shop-contracts";
 import { StaffAccessProvider, StaffTooltipProvider } from "@auction/staff-ui";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -87,6 +88,8 @@ function section(agreements: AdminConsignorAgreement[] | null, capabilities = KE
     </StaffTooltipProvider>
   );
 }
+
+pinClock();
 
 beforeEach(() => {
   vi.clearAllMocks();
