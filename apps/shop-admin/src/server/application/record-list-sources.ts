@@ -42,7 +42,12 @@ import {
 } from "../domain/order-list.vm";
 import { clientsList } from "../domain/people-lists.vm";
 import { disputeOrderHref, disputesList, productionList } from "../domain/sales-lists.vm";
-import { activeZohoTab, parseZohoQueueQuery, zohoQueueApiQuery } from "../domain/zoho-register.vm";
+import {
+  ZOHO_QUEUE_PATH,
+  activeZohoTab,
+  parseZohoQueueQuery,
+  zohoQueueApiQuery,
+} from "../domain/zoho-register.vm";
 import { adminListPath } from "./admin-list-path";
 import { fetchAdminJson } from "./load-admin-data";
 
@@ -275,10 +280,11 @@ export const RECORD_LIST_SOURCES: Readonly<Record<string, RecordListSource>> = {
       return page.items.map((row) => row.taskId);
     },
   },
-  "from-zoho": {
+  // Keyed by the queue's route, the name the record link carries in `via=`.
+  [ZOHO_QUEUE_PATH.slice(1)]: {
     label: "From Zoho",
     opens: "register",
-    recordHref: underPath("/from-zoho"),
+    recordHref: underPath(ZOHO_QUEUE_PATH),
     async loadIds(search) {
       const query = parseZohoQueueQuery(search);
       const params = new URLSearchParams(zohoQueueApiQuery(query)).toString();
