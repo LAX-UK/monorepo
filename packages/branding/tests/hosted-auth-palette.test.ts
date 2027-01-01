@@ -46,6 +46,11 @@ describe("hosted sign-in palette", () => {
     });
   });
 
+  it("copies the LAX info icon colour exactly", async () => {
+    const { HOSTED_AUTH_TOKENS: t } = await import("../../auth/src/hosted-auth/tokens.js");
+    expect({ light: t.infoDot, dark: t.darkInfoDot }).toEqual(pair("--lax-info-dot"));
+  });
+
   it("copies the LAX disabled tokens exactly", async () => {
     const { HOSTED_AUTH_TOKENS: t } = await import("../../auth/src/hosted-auth/tokens.js");
     expect({

@@ -53,5 +53,6 @@ export function buildBidOidcLoginStartUrl(entry: HostedAuthEntry): string {
     intent: hostedEntryIntentParam(entry),
     ...(invite && invite.length >= 16 ? { invite } : {}),
     forceLoginPrompt: entry.forceLoginPrompt,
+    signInReason: entry.signInReason ?? null,
   });
 }

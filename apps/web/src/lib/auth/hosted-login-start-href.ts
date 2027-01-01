@@ -1,4 +1,5 @@
 import { isSafeNextPath } from "@/lib/auth/post-auth-destination";
+import { HOSTED_SIGN_IN_REASON_PARAM, type HostedSignInReason } from "@auction/identity-contracts";
 
 export type HostedLoginStartIntent = "signup" | "reauth" | "sell";
 
@@ -8,6 +9,8 @@ export type BuildHostedLoginStartHrefOptions = {
   invite?: string | null;
   /** Force account picker / login prompt (maps to switch=1 when not reauth). */
   forceLoginPrompt?: boolean;
+  /** Why the person has to sign in again, so the hosted page can say so. */
+  signInReason?: HostedSignInReason | null;
 };
 
 /** Client-safe BFF entry URL that starts OIDC without an intermediate /login skeleton. */
@@ -25,6 +28,9 @@ export function buildHostedLoginStartHref(options: BuildHostedLoginStartHrefOpti
   }
   if (options.forceLoginPrompt && intent !== "reauth") {
     params.set("switch", "1");
+  }
+  if (options.signInReason) {
+    params.set(HOSTED_SIGN_IN_REASON_PARAM, options.signInReason);
   }
   return `/api/auth/login?${params.toString()}`;
 }

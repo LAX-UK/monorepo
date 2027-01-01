@@ -38,6 +38,10 @@ export const HOSTED_COPY = {
   accountOperators:
     "lax account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
   footer: { privacy: "Privacy notice", help: "Help" },
+  /** Above the sign-in form, by the reason the product gave for asking again. */
+  signInNotices: {
+    session_expired: { title: "Your session timed out.", detail: "Sign in again to continue." },
+  },
   /** Sign-in and sign-up cross-links and the create button, naming the service in words. */
   accountLinks: {
     noAccount: "Don't have a lax account?",

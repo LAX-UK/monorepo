@@ -1,6 +1,7 @@
 import {
   ACCOUNT_STEP_UP_MAX_AGE_SECONDS,
   type AccountStepUpReason,
+  type HostedSignInReason,
 } from "@auction/identity-contracts";
 import { buildAuthorizeUrl, generateOAuthLoginParams } from "@auction/identity-rp";
 import type { LaxAccountConfig } from "../config";
@@ -41,6 +42,8 @@ export function startAccountLogin(input: {
    * the sign-in page so it can say what the confirmation is for; it changes wording only.
    */
   reauth?: { subject: string; reason?: AccountStepUpReason };
+  /** Why the person has to sign in again, so the sign-in page can say so; wording only. */
+  signInReason?: HostedSignInReason;
 }): { authorizeUrl: URL; pending: PendingAccountLogin } {
   const params = generateOAuthLoginParams();
   const redirectUri = `${input.config.publicOrigin}/api/auth/callback`;
@@ -57,6 +60,7 @@ export function startAccountLogin(input: {
     codeChallenge: params.codeChallenge,
     ...(input.reauth ? { prompt: "login", maxAge: ACCOUNT_STEP_UP_MAX_AGE_SECONDS } : {}),
     ...(input.reauth?.reason ? { reauthReason: input.reauth.reason } : {}),
+    ...(input.signInReason ? { signInReason: input.signInReason } : {}),
   });
   return {
     authorizeUrl: new URL(href),
