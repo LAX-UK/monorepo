@@ -119,9 +119,12 @@ describe("BidLimitDialog", () => {
 
     expect(await screen.findByText(/no longer approved/)).toBeInTheDocument();
     expect(refresh).toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Set limit" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
+    // The button shows it is working until the save's transition ends.
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Set limit" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      ),
     );
   });
 
