@@ -33,7 +33,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-pinClock("2026-12-15T12:00:00Z");
+pinClock();
 
 describe("the day at the desk", () => {
   it("groups visits by time with the places taken, and lists who is coming", () => {

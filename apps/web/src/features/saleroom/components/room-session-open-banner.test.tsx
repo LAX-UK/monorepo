@@ -16,7 +16,7 @@ vi.mock("@/features/saleroom/lib/clerk-commands.client", () => ({
 const leftOpen = { idleHours: 3, saleEndTime: "2026-12-02T17:00:00.000Z" };
 const base = { saleId: "sale-1", leftOpen, lotsStillOpen: false, surface: "console" } as const;
 
-pinClock("2026-12-15T12:00:00Z");
+pinClock();
 
 describe("RoomSessionOpenBanner", () => {
   beforeEach(() => {

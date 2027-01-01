@@ -24,7 +24,7 @@ function renderSection(v: ClientLaxAuctionsView) {
   );
 }
 
-pinClock("2026-12-15T12:00:00Z");
+pinClock();
 
 describe("ClientLaxAuctionsSection", () => {
   it("shows the first and last sign-in in the one date style, with the start day in the description", () => {

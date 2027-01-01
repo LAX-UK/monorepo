@@ -18,7 +18,7 @@ import {
   visitWhen,
 } from "./desk.vm";
 
-pinClock("2026-12-15T12:00:00Z");
+pinClock();
 
 describe("the desk view model", () => {
   it("says places taken against capacity", () => {

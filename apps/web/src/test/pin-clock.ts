@@ -1,15 +1,15 @@
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterAll, beforeAll, vi } from "vitest";
 
 /**
- * Holds `Date` at a fixed instant for every test in the file (or `describe`) that calls it.
- * Dates drop their year when it is the current one, so a test with dated fixtures has to say
- * what "now" is. Only `Date` is faked; timers keep running for `waitFor` and user events.
+ * Freezes the date at 5 Nov 2026 for a test file. Staff dates drop the year when it is the current
+ * one, so a test that reads dates must not depend on the day it runs.
  */
-export function pinClock(now: string): void {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date(now) });
+export function pinClock(): void {
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-05T12:00:00.000Z"));
   });
-  afterEach(() => {
+  afterAll(() => {
     vi.useRealTimers();
   });
 }

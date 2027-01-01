@@ -6,7 +6,7 @@ import { artworkMoveTitle, artworkSectionLine } from "./deal-artwork.vm";
 const linked = dealRecord();
 const artwork = linked.artwork as NonNullable<typeof linked.artwork>;
 
-pinClock("2026-12-15T12:00:00Z");
+pinClock();
 
 describe("artworkSectionLine", () => {
   it.each([

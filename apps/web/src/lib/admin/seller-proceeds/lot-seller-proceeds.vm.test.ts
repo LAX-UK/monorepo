@@ -14,7 +14,7 @@ function breakdownOf(model: ReturnType<typeof buildLotSellerProceeds>) {
   return model;
 }
 
-pinClock("2026-12-15T12:00:00Z");
+pinClock();
 
 describe("buildLotSellerProceeds", () => {
   it("shows nothing for a lot that has not sold", () => {

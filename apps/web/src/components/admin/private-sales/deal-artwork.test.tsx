@@ -79,7 +79,7 @@ function renderSection(deal = dealRecord()) {
   return { onLink, onChange, onRemove, region: screen.getByRole("region", { name: "Artwork" }) };
 }
 
-pinClock("2026-12-15T12:00:00Z");
+pinClock();
 
 describe("DealArtworkSection: a linked artwork", () => {
   it("shows the artwork, where it is, since when, and the facts with its record in lax admin", () => {

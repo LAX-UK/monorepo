@@ -21,7 +21,7 @@ import {
   ownRequestNotice,
 } from "./bank-refunds.vm";
 
-pinClock("2026-12-15T12:00:00Z");
+pinClock();
 
 describe("bank refunds view model", () => {
   it("shows an account as sort code and last four only", () => {

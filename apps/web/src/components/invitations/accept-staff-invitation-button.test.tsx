@@ -10,7 +10,7 @@ vi.mock("@/lib/invitations/staff-invitation.actions", () => ({
   acceptStaffInvitationAction: accept,
 }));
 
-pinClock("2026-12-15T12:00:00Z");
+pinClock();
 
 describe("AcceptStaffInvitationButton", () => {
   beforeEach(() => {

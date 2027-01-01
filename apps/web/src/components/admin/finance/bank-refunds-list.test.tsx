@@ -96,7 +96,7 @@ const props = (refunds: (typeof WAITING)[], over = {}) => ({
   ...over,
 });
 
-pinClock("2026-12-15T12:00:00Z");
+pinClock();
 
 describe("BankRefundsList", () => {
   it("shows only the masked account, never the full number", () => {

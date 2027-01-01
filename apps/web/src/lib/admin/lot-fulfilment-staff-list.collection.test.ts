@@ -19,7 +19,7 @@ const base = {
   courierPaidWithInvoice: [],
 };
 
-pinClock("2026-12-15T12:00:00Z");
+pinClock();
 
 describe("the Collection column", () => {
   it("draws the booked visit in London time", () => {

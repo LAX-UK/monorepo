@@ -81,7 +81,7 @@ function rowsFor(
   return personalNeedsActionRows(vm, { now: NOW });
 }
 
-pinClock("2026-12-15T12:00:00Z");
+pinClock();
 
 describe("a person's Needs action, driven by money", () => {
   it("lists each amount to pay with its due date, soonest first, and the Pay link", () => {

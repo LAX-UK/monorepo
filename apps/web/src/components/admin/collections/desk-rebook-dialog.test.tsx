@@ -56,7 +56,7 @@ const draw = (booking = deskBooking()) => {
   return onClose;
 };
 
-pinClock("2026-12-15T12:00:00Z");
+pinClock();
 
 describe("rebooking at the desk", () => {
   it("shows the day's times with the places taken, and says a full time needs a reason", async () => {
