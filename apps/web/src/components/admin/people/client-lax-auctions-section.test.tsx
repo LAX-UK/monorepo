@@ -1,4 +1,5 @@
 import type { ClientLaxAuctionsView } from "@/lib/admin/people/client-lax-auctions.vm";
+import { pinClock } from "@/test/pin-clock";
 import { StaffTooltipProvider } from "@auction/staff-ui";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -22,6 +23,8 @@ function renderSection(v: ClientLaxAuctionsView) {
     </StaffTooltipProvider>,
   );
 }
+
+pinClock("2026-12-15T12:00:00Z");
 
 describe("ClientLaxAuctionsSection", () => {
   it("shows the first and last sign-in in the one date style, with the start day in the description", () => {

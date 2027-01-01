@@ -1,3 +1,4 @@
+import { pinClock } from "@/test/pin-clock";
 import { describe, expect, it } from "vitest";
 import { collectionLabel, toLotFulfilmentStaffRows } from "./lot-fulfilment-staff-list.vm";
 
@@ -17,6 +18,8 @@ const base = {
   collectionVisit: null,
   courierPaidWithInvoice: [],
 };
+
+pinClock("2026-12-15T12:00:00Z");
 
 describe("the Collection column", () => {
   it("draws the booked visit in London time", () => {

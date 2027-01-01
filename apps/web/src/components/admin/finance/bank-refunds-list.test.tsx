@@ -16,6 +16,7 @@ import {
 } from "@/lib/admin/finance/bank-refunds.fixtures";
 import { BANK_REFUND_COPY } from "@/lib/admin/finance/bank-refunds.vm";
 import type { ActionResult } from "@/lib/forms/form-result";
+import { pinClock } from "@/test/pin-clock";
 import { StaffProductProvider, StaffTooltipProvider } from "@auction/staff-ui";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -94,6 +95,8 @@ const props = (refunds: (typeof WAITING)[], over = {}) => ({
   loadError: null,
   ...over,
 });
+
+pinClock("2026-12-15T12:00:00Z");
 
 describe("BankRefundsList", () => {
   it("shows only the masked account, never the full number", () => {

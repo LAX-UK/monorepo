@@ -1,4 +1,5 @@
 import { AcceptStaffInvitationButton } from "@/components/invitations/accept-staff-invitation-button";
+import { pinClock } from "@/test/pin-clock";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +9,8 @@ const accept = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/invitations/staff-invitation.actions", () => ({
   acceptStaffInvitationAction: accept,
 }));
+
+pinClock("2026-12-15T12:00:00Z");
 
 describe("AcceptStaffInvitationButton", () => {
   beforeEach(() => {
