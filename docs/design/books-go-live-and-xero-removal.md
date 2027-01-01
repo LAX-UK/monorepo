@@ -130,6 +130,13 @@ Everything here runs against the in-memory fake and `SimulatedBooks`; nothing re
     seller transfer, whole or part) and `payout.recovery_recorded` (money recovered from a seller, by a
     reversal or money they paid) after a bill payment: hold for a person with an alert (no automatic
     reversing document). `payout.transfer_reversed` is retired and no longer written.
+    **Built.** Once the payout's bill payment is in Books (issued, or possibly there), each such event
+    opens a finance task in the work inbox (`books_payout_*`, one per event), emails finance and
+    copies the ops inbox; staff record it in Books by hand and mark the task handled. While the
+    payment is queued or being sent the event waits for it. Before it is booked (none, cancelled,
+    refused or parked) nothing changes. A Stripe reversal's recovery is told once, by its
+    `payout.disbursement_reversed`. Money a seller paid another way names no payout, so any booked
+    payment to that seller holds it.
 12. **Locked-period re-date.** "Book on today's date" action for `*_period_locked` (today Try again
     resends the same document).
 13. **Opening restatement for Stripe sync** at a mode switch (follow-up noted in #1376), so test → live

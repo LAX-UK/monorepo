@@ -32,6 +32,7 @@ import type { AccountingRuntime } from "../finance/accounting/accounting-runtime
 import { AccountingSender } from "../finance/accounting/accounting-sender.service.js";
 import { AccountingStatusCheck } from "../finance/accounting/accounting-status-check.service.js";
 import { AccountingWatch } from "../finance/accounting/accounting-watch.service.js";
+import { payoutReturnTaskOpener } from "../finance/accounting/payout-return-task.js";
 import { shopStorefrontBase } from "../finance/accounting/shop-invoice-email.js";
 import {
   type StripeBalanceReader,
@@ -107,7 +108,8 @@ export function createAccountingRuntime(deps: {
       "accounting_shop_storefront_url_unusable",
     );
   }
-  // A payment recorded in Books by hand becomes a finance task; nothing here can apply money.
+  // A payment recorded in Books by hand, or payout money returned after Books recorded it paid,
+  // becomes a finance task; nothing here can apply money.
   const financeTasks = new UnappliedMoneyRecorder(
     new DrizzleUnappliedMoneyReader(deps.db),
     deps.domainEventSink,
@@ -161,6 +163,7 @@ export function createAccountingRuntime(deps: {
         transitions: repos.transitions,
       },
       alerts,
+      tasks: payoutReturnTaskOpener(financeTasks, new DrizzleTransactionRunner(deps.db)),
     }),
     sender: new AccountingSender({
       workQueue: repos.workQueue,

@@ -8,6 +8,8 @@ export type AdminWorkItemLinkIds = {
   saleId?: string | null;
   /** The payment a blocked capture is about. */
   paymentId?: string | null;
+  /** The payout returned money belongs to. */
+  payoutId?: string | null;
   /** Telephone booking status the item is filtered by on its sale tab. */
   status?: string | null;
 };
@@ -63,6 +65,7 @@ export function adminWorkItemHref(
       return requireId(kind, subjectId, adminRoutes.lot);
     case "payment_money_unapplied":
       // Money with no single invoice (a group, or a Stripe balance) opens the payments list.
+      if (ids.payoutId) return adminRoutes.payouts.panel(ids.payoutId);
       return ids.paymentId
         ? adminRoutes.payments.panel(ids.paymentId)
         : adminRoutes.payments.list();

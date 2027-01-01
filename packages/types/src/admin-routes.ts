@@ -142,6 +142,10 @@ export const laxAdminRoutes = {
 
 /** One builder per link target. Ids are encoded; query strings are part of the builder. */
 export const adminRoutes = {
+  payouts: {
+    /** The payouts list with one payout's panel open. */
+    panel: (payoutId: string) => `/admin/payouts?payout=${encodeURIComponent(payoutId)}`,
+  },
   privateSales: {
     /** Settled deals whose artwork the register does not show as sold. */
     needsAttention: () => "/admin/private-sales?view=needs_attention",

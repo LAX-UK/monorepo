@@ -260,6 +260,10 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "booksPossiblyLaxOwn",
     // An invoice refund on a combined payment with courier delivery: payment id and pence.
     "invoiceRefundKey",
+    // Payout money returned after Books recorded it paid: ids only.
+    "payoutId",
+    "payoutSellerLegalEntityId",
+    "stripeTransferId",
   ]),
   /** A refund of the charge was reported: the task key, the charge and the pence refunded. */
   "payment.unapplied_money_refund_seen": new Set([

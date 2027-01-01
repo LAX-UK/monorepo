@@ -9,6 +9,7 @@ import {
   conditionReportRequest,
   domainEvent,
   itemSubmission,
+  legalEntity,
   lot,
   lotFulfilment,
   marketingEnquiry,
@@ -295,19 +296,43 @@ export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
       limit,
       excludeReasons: UNAPPLIED_MONEY_HANDLED_ELSEWHERE,
     });
+    const sellers = await this.payoutSellerNames(open);
     return open.map((money) => ({
       sourceId: money.dedupeKey,
       kind: "payment_money_unapplied" as const,
       domain: "finance" as const,
       title: unappliedMoneyWorkItemWording(money).title,
       subtitle: `${sentenceCase(money.reason)} · ${formatWorkItemAmount(money.amountCents / 100)}`,
-      hint: unappliedMoneyWorkItemWording(money).hint,
-      href: adminWorkItemHref("payment_money_unapplied", { paymentId: money.paymentId }),
+      hint: unappliedMoneyWorkItemWording(
+        money,
+        sellers.get(money.payoutSellerLegalEntityId ?? "") ?? null,
+      ).hint,
+      href: adminWorkItemHref("payment_money_unapplied", {
+        paymentId: money.paymentId,
+        payoutId: money.payoutId ?? null,
+      }),
       saleId: null,
       createdAt: money.receivedAt,
       sourceUpdatedAt: money.receivedAt,
       assignedToUserId: null,
     }));
+  }
+
+  /** The names of the sellers whose returned payout money is among these tasks. */
+  private async payoutSellerNames(
+    open: readonly { payoutSellerLegalEntityId?: string | null }[],
+  ): Promise<ReadonlyMap<string, string>> {
+    const ids = [...new Set(open.flatMap((money) => money.payoutSellerLegalEntityId ?? []))];
+    if (ids.length === 0) return new Map();
+    const rows = await this.db
+      .select({
+        id: legalEntity.id,
+        displayName: legalEntity.displayName,
+        legalName: legalEntity.legalName,
+      })
+      .from(legalEntity)
+      .where(inArray(legalEntity.id, ids));
+    return new Map(rows.map((row) => [row.id, row.legalName?.trim() || row.displayName]));
   }
 
   async listOverduePayments(limit: number, now: Date): Promise<AdminWorkItemSourceRow[]> {

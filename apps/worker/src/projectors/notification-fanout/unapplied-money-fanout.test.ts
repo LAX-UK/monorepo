@@ -327,4 +327,42 @@ describe("unapplied money alert for a private sale deal", () => {
     expect(alert.situation).toBe("private_sale_payment_not_applied");
     expect(alert.dealReference).toBe("PS-0012");
   });
+
+  it("names the transfer and the Books payment of returned payout money, linking to the payout", async () => {
+    const enqueue = vi.fn().mockResolvedValue(undefined);
+    await fanoutUnappliedMoney({
+      staffOpsRecipientReader: {
+        listRecipients: vi
+          .fn()
+          .mockResolvedValue([{ id: "s", email: "f@lax.test", firstName: "F" }]),
+      },
+      emailService: { enqueue } as never,
+      webOrigin: "https://lax.bid",
+      adminEmailAddress: "ops@lax.test",
+      eventId: 9,
+      alert: alertFromUnappliedMoney({
+        reason: "books_payout_transfer_reversed",
+        paymentId: null,
+        paymentGroupId: null,
+        stripePaymentIntentId: null,
+        stripeChargeId: null,
+        stripeCustomerId: null,
+        payoutId: "p1",
+        stripeTransferId: "tr_1",
+        accountingReference: "LAX-BID-BPAY-p1",
+        amountCents: 2500,
+        currency: "GBP",
+        dedupeKey: "books_payout_transfer_reversed:payout_return:41",
+      }),
+    });
+    expect(enqueue.mock.calls.map((c) => (c[0] as { to: string }).to)).toContain("ops@lax.test");
+    const vars = (enqueue.mock.calls[0]?.[0] as { vars: Record<string, string> }).vars;
+    expect(vars).toMatchObject({
+      amount: "£25.00",
+      reference: "LAX-BID-BPAY-p1",
+      reviewUrl: "https://lax.bid/admin/payouts?payout=p1",
+    });
+    expect(vars.situation).toContain("Stripe transfer tr_1.");
+    expect(vars.situation).toContain("Nothing was changed in Books.");
+  });
 });

@@ -476,6 +476,13 @@ export interface PayoutBillGap {
   readonly status: string;
 }
 
+/** A payout that was paid: which of its bills is live, and the one transfer it records, if any. */
+export interface PaidPayout {
+  readonly payoutId: string;
+  readonly billVersion: number;
+  readonly stripeTransferId: string | null;
+}
+
 export interface IPayoutAccountingFactsReader {
   /**
    * Payouts that stopped taking lines (or, with no recorded freeze, were created) since `since` and
@@ -489,6 +496,11 @@ export interface IPayoutAccountingFactsReader {
    * before it was sent. 1 for a payout that is not found.
    */
   billVersionOf(payoutId: string): Promise<number>;
+  /**
+   * The seller's payouts that were paid (whatever happened to them since), newest first; only
+   * `payoutId`'s when given.
+   */
+  paidPayouts(legalEntityId: string, payoutId?: string): Promise<readonly PaidPayout[]>;
   /**
    * A Bid seller payout. `paid` is set only while the payout is `paid` (with the day it was paid,
    * and whether a Stripe transfer paid it). Skips `payout_not_found`, and `payout_nothing_owed`

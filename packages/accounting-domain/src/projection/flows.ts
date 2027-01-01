@@ -15,6 +15,7 @@ import {
   projectBidRefundReversed,
 } from "./bid-refunds.js";
 import { type BidInvoiceFacts, projectBidInvoiceRaised } from "./bid.js";
+import { type PayoutReturnFacts, projectBidPayoutMoneyReturned } from "./payout-returns.js";
 import {
   type BidPayoutFacts,
   type ShopArtistPayoutFacts,
@@ -46,6 +47,7 @@ export const ACCOUNTING_FLOWS = [
   "bid_buyer_default",
   "bid_payout_settled",
   "bid_payout_paid",
+  "bid_payout_money_returned",
   "shop_order_paid",
   "shop_refund_settled",
   "shop_refund_reversed",
@@ -65,6 +67,7 @@ export interface FlowFacts {
   readonly bid_buyer_default: BidBuyerDefaultFacts;
   readonly bid_payout_settled: BidPayoutFacts;
   readonly bid_payout_paid: BidPayoutFacts;
+  readonly bid_payout_money_returned: PayoutReturnFacts;
   readonly shop_order_paid: ShopOrderPaidFacts;
   readonly shop_refund_settled: ShopRefundsFacts;
   readonly shop_refund_reversed: ShopRefundReversedFacts;
@@ -84,6 +87,7 @@ export const PROJECTION_POLICIES: {
   bid_buyer_default: projectBidBuyerDefault,
   bid_payout_settled: projectBidPayoutSettled,
   bid_payout_paid: projectBidPayoutPaid,
+  bid_payout_money_returned: projectBidPayoutMoneyReturned,
   shop_order_paid: projectShopOrderPaid,
   shop_refund_settled: projectShopRefundSettled,
   shop_refund_reversed: projectShopRefundReversed,
@@ -102,6 +106,7 @@ export const BUILT_FLOWS = [
   "bid_buyer_default",
   "bid_payout_settled",
   "bid_payout_paid",
+  "bid_payout_money_returned",
   "shop_order_paid",
   "shop_refund_settled",
   "shop_refund_reversed",
