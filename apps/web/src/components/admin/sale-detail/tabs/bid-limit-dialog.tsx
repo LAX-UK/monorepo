@@ -4,8 +4,14 @@ import { adminSetSaleRegistrationBidLimitResultAction } from "@/lib/actions/admi
 import { readBidLimitDraft } from "@/lib/admin/sale-registrations/bid-limit-draft";
 import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
-import { Field, MoneyInput, Notice, StaffFormDialog, formatStaffMoney } from "@auction/staff-ui";
-import { useFormErrors } from "@auction/ui/lax/use-form-errors";
+import {
+  Field,
+  MoneyInput,
+  Notice,
+  StaffFormDialog,
+  formatStaffMoney,
+  useFormErrors,
+} from "@auction/staff-ui";
 import {
   type ParsedPence,
   formatPenceAsPounds,

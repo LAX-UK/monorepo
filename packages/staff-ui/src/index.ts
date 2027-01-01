@@ -230,6 +230,7 @@ export type { AttentionStripItem } from "./display/attention-strip.js";
 // Forms
 export { Field, FieldError, useField as useStaffField } from "@auction/ui/lax";
 export type { FieldProps } from "@auction/ui/lax";
+export { useFormErrors } from "@auction/ui/lax/use-form-errors";
 export { MoneyInput } from "./forms/money-input.js";
 export { DateInput, DateTimeInput } from "./forms/date-input.js";
 export type { DateInputProps, DateTimeInputProps } from "./forms/date-input.js";
