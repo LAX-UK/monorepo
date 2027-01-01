@@ -1,4 +1,5 @@
 import type { ArtistAlertCriteria } from "@auction/domain";
+import type { PartnerBiddingPlatform } from "@auction/domain/sale-words";
 
 /** A published lot, as far as an artist or saved-search alert needs it. */
 export type AlertableLot = {
@@ -13,6 +14,8 @@ export type AlertableLot = {
   /** Present when the lot carries an estimate; the email shows it instead of the start price. */
   estimate: { low: string; high: string; currency: string } | null;
   startingPrice: string;
+  /** The partner platform the lot is bid on; null when it is bid on here. */
+  partner: PartnerBiddingPlatform | null;
   /**
    * Whether staff chose to announce the lot's sale, read from the sale's current announcement so a
    * sale published without "Announce" never produces lot alerts. A lot outside any sale is true.
@@ -36,6 +39,8 @@ export type SearchWatcher = {
 /** Lots that are on sale now or scheduled, in a sale the public can see. */
 export interface IBidAlertLotReader {
   findAlertable(lotIds: readonly string[]): Promise<AlertableLot[]>;
+  /** The lots of this sale that a partner platform holds. */
+  partnerLotIds(saleId: string): Promise<string[]>;
   /** Of these lots, the ones the public search page would show for this query. */
   matchingSearch(
     query: SearchWatcher["query"],

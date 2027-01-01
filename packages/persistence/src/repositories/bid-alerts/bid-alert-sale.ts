@@ -11,14 +11,17 @@ import {
   sale,
 } from "@auction/db/schema";
 import { resolveCoverSlotSources } from "@auction/domain";
-import { and, eq, inArray, isNotNull, max, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, max, ne, or, sql } from "drizzle-orm";
 import type {
   AnnouncedSale,
   IBidAlertSaleNoticeWriter,
   IBidAlertSaleReader,
 } from "../../interfaces/bid-alert-sale.js";
+import { saleIsLiveOnAtgSql } from "../atg-public-catalog.sql.js";
 
 const SALE_PREFIX = "sale:";
+/** A draft row that ATG holds on public sale. Named in full: a select list drops the table name. */
+const draftLiveOnAtg = sql<boolean>`(${sale.status} = 'draft' and ${saleIsLiveOnAtgSql(sql`"sale"."id"`)})`;
 /** The sales a digest may still announce: not a draft again, cancelled, or already over. */
 const ANNOUNCEABLE = ["scheduled", "active"] as const;
 
@@ -57,6 +60,7 @@ export class BidAlertSaleReader implements IBidAlertSaleReader {
         status: sale.status,
         deliveryMode: sale.deliveryMode,
         isTest: sale.isTest,
+        liveOnAtg: draftLiveOnAtg.mapWith(Boolean),
         coverSlots: sale.coverSlots,
         coverImages: sale.coverImages,
       })
@@ -64,8 +68,12 @@ export class BidAlertSaleReader implements IBidAlertSaleReader {
       .where(eq(sale.id, saleId))
       .limit(1);
     if (!row) return null;
-    const { coverSlots, coverImages, ...rest } = row;
-    return { ...rest, cover: coverOf(row.title, coverSlots, coverImages) };
+    const { coverSlots, coverImages, liveOnAtg, ...rest } = row;
+    return {
+      ...rest,
+      partner: liveOnAtg ? "atg" : null,
+      cover: coverOf(row.title, coverSlots, coverImages),
+    };
   }
 
   /** Confirmed subscribers with new-sale email on: the count shown beside the publish box. */
@@ -101,7 +109,11 @@ export class BidAlertMatchValidator implements MatchValidator {
       .select({ id: sale.id })
       .from(sale)
       .where(
-        and(inArray(sale.id, ids), inArray(sale.status, [...ANNOUNCEABLE]), eq(sale.isTest, false)),
+        and(
+          inArray(sale.id, ids),
+          or(inArray(sale.status, [...ANNOUNCEABLE]), draftLiveOnAtg),
+          eq(sale.isTest, false),
+        ),
       );
     const liveIds = new Set(live.map((r) => r.id));
     const stale = new Map<string, string>();

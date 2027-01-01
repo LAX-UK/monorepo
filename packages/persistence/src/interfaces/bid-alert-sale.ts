@@ -1,3 +1,5 @@
+import type { PartnerBiddingPlatform } from "@auction/domain/sale-words";
+
 /** The sale behind a new-sale alert, as the alert needs it. */
 export type AnnouncedSale = {
   id: string;
@@ -8,6 +10,8 @@ export type AnnouncedSale = {
   timeZone: string;
   status: "draft" | "scheduled" | "active" | "ended" | "cancelled";
   deliveryMode: "online" | "onsite" | "hybrid";
+  /** The partner platform the sale is on public sale on, while its LAX row stays a draft. */
+  partner: PartnerBiddingPlatform | null;
   /** A test sale is never announced. */
   isTest: boolean;
   /** The storage key and alt text of the sale's cover picture; null when it has none. */

@@ -22,6 +22,11 @@ export const lotDetachedFromSalePayloadSchema = z.object({
   fromSaleId: z.string().uuid(),
 });
 
+/** A lot joined a partner platform's listed sale. */
+export const lotPartnerListedPayloadSchema = z.object({
+  saleId: z.string().uuid(),
+});
+
 export const lotPublishedPayloadSchema = z.object({
   saleId: z.string().uuid().nullable(),
 });
@@ -238,6 +243,7 @@ export const LotEventSchemas = {
   "lot.activated": lotActivatedPayloadSchema,
   "lot.attached_to_sale": lotAttachedToSalePayloadSchema,
   "lot.detached_from_sale": lotDetachedFromSalePayloadSchema,
+  "lot.partner_listed": lotPartnerListedPayloadSchema,
   "lot.published": lotPublishedPayloadSchema,
   "lot.unpublished": lotUnpublishedPayloadSchema,
   "lot.estimate_changed": lotEstimateChangedPayloadSchema,

@@ -234,6 +234,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "lot.bid_ceiling_changed",
   "lot.updated_by_staff",
   "lot.estimate_changed",
+  "lot.partner_listed",
   "lot.published",
   "lot.reawarded",
   "lot.reoffer_accepted",
@@ -351,6 +352,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "sale.created",
   "sale.ended",
   "sale.lot_premiums_reset",
+  "sale.partner_listed",
   "sale.published",
   "sale.rescheduled",
   "sale.soft_deleted",
@@ -652,6 +654,14 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
       "xero",
       "zoho_artwork_listing",
     ],
+    piiClassification: "none",
+  },
+  /** A lot joined a partner platform's sale after it was listed; read by the alert matcher. */
+  "lot.partner_listed": {
+    schema: LotEventSchemas["lot.partner_listed"],
+    producers: ["apps/worker"],
+    consumers: [],
+    idempotencyPolicy: "aggregate_event_unique",
     piiClassification: "none",
   },
   "lot.published": {
@@ -1656,6 +1666,14 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     schema: shopSaleFeeApprovedPayloadSchemaV1,
     producers: ["shop-api"],
     consumers: ["zoho"],
+    idempotencyPolicy: "aggregate_event_unique",
+    piiClassification: "none",
+  },
+  /** A partner platform's sale went on public sale; read by the alert matcher. */
+  "sale.partner_listed": {
+    schema: SaleEventSchemas["sale.partner_listed"],
+    producers: ["apps/worker"],
+    consumers: [],
     idempotencyPolicy: "aggregate_event_unique",
     piiClassification: "none",
   },
