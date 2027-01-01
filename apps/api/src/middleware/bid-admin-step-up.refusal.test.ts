@@ -97,13 +97,14 @@ const GROUPS: Record<string, readonly string[]> = {
     "collection.storage.waive",
   ],
   "storage extensions": ["collection.storage.extend"],
-  "accounting books: connect, disconnect, try again, release": [
+  "accounting books: connect, disconnect, try again, book today, release": [
     "xero.oauth-complete",
     "xero.disconnect",
     "books.oauth-complete",
     "books.disconnect",
     "accounting.try-again",
     "accounting.release",
+    "accounting.book-today",
   ],
   "blocked payout resolution": ["payout.resolve-blocked"],
   "private sale price and fee changes": ["private-sale.terms"],
@@ -195,6 +196,7 @@ describe("the API refuses Bid admin's step-up actions on a stale sign-in, withou
         "xero.disconnect",
         "accounting.try-again",
         "accounting.release",
+        "accounting.book-today",
         "payout.resolve-blocked",
         "private-sale.terms",
       ]) {

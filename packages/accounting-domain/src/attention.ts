@@ -1,4 +1,4 @@
-import { type DocumentRecord, requeue } from "./lifecycle.js";
+import { type DocumentRecord, canRequeue } from "./lifecycle.js";
 
 /**
  * How staff see the document queue: what needs a person, what was refused, what is still on its
@@ -48,5 +48,5 @@ export function queueTabFor(record: DocumentRecord): QueueTab | null {
  * requeue it (a refusal, or a review with nothing owed and nothing held by the provider).
  */
 export function canTryAgain(record: DocumentRecord): boolean {
-  return requeue(record).ok;
+  return canRequeue(record);
 }

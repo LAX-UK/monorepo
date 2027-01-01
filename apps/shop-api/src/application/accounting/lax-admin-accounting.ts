@@ -9,7 +9,7 @@ export const LAX_ADMIN_LEGAL_ENTITY = "london_art_exchange" as const;
 export const ACCOUNTING_DOCUMENT_TARGET = "accounting_document";
 export const ACCOUNTING_CAPABILITY = "accounting.write";
 
-/** Records who tried a document again or released it, in the LAX Admin audit log. */
+/** Records who tried a document again, booked it on today's date or released it, in the LAX Admin audit log. */
 export function createAccountingAuditTrail(
   uow: Pick<ShopUnitOfWork, "run">,
 ): IAccountingAuditTrail {
@@ -34,6 +34,7 @@ export function createAccountingAuditTrail(
   return {
     retryRequested: record("accounting_document.retry_requested"),
     releaseRequested: record("accounting_document.release_requested"),
+    bookTodayRequested: record("accounting_document.book_today_requested"),
   };
 }
 

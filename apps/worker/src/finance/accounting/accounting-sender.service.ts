@@ -6,6 +6,7 @@ import {
   type TargetMode,
   WRITE_MARGIN_MS,
   type WriteFence,
+  asBooked,
   attemptsExhausted,
   booksTargetMode,
   checkDestination,
@@ -190,7 +191,7 @@ export class AccountingSender {
       outcome = { status: "rejected", reason: "accounting_no_adapter_for_mode" };
     } else {
       try {
-        outcome = await sendThrough(ports, document.document, this.fenceFor(document, token));
+        outcome = await sendThrough(ports, asBooked(document), this.fenceFor(document, token));
       } catch (error) {
         // The request may have left: the outcome is unknown and a lookup decides.
         this.deps.log.warn(
@@ -304,7 +305,7 @@ export class AccountingSender {
     try {
       // Read back against the document, so a differing one goes to a person even when the
       // answer to its send never reached the record (a swept lease, a lost reply).
-      outcome = await ports.lookup.findDocument(document.document);
+      outcome = await ports.lookup.findDocument(asBooked(document));
     } catch (error) {
       // A lookup that could not be made settles nothing; the document stays unknown.
       outcome = { status: "unavailable", reason: errorName(error) };

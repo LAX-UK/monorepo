@@ -126,6 +126,7 @@ function setUp(
     },
     audit: {
       retryRequested: async () => {},
+      bookTodayRequested: async () => {},
       releaseRequested: async (input) => void audits.push(input),
     },
     booksLink: () => null,

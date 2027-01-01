@@ -1,10 +1,13 @@
 import {
   type AccountingDocument,
+  type DateMove,
   type DocumentRecord,
   type LifecycleCode,
   type Result,
   type Totals,
   applyLookup,
+  asBooked,
+  bookTodayMove,
   cancel,
   completeSending,
   escalate,
@@ -43,12 +46,14 @@ type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
  * withheld send is an escalation in the history (`historyAction`), with `unsent` in its detail.
  */
 export type MoveAction =
-  | Exclude<DocumentTransition["action"], "withhold">
+  | Exclude<DocumentTransition["action"], "withhold" | "book_today">
   | "start_sending"
   | "created";
 
 export function historyAction(transition: DocumentTransition): MoveAction {
-  return transition.action === "withhold" ? "escalate" : transition.action;
+  if (transition.action === "withhold") return "escalate";
+  // Sent again with a later date: a requeue in the history, with both days in its detail.
+  return transition.action === "book_today" ? "requeue" : transition.action;
 }
 
 /** Ask the domain what the transition does; it alone decides what is legal. */
@@ -70,6 +75,8 @@ export function decide(
     case "withhold":
       return withhold(record, transition.leaseToken, transition.reason);
     case "requeue":
+    // Whether the date may move is decided with the document (`dateMove`); the record requeues.
+    case "book_today":
       return requeue(record);
     case "release":
       return release(record);
@@ -105,6 +112,8 @@ export function transitionDetail(
     }
     case "escalate":
       return { reason: transition.reason };
+    case "book_today":
+      return { requestedBy: transition.requestedBy };
     case "requeue":
       return transition.requestedBy === undefined ? {} : { requestedBy: transition.requestedBy };
     case "release":
@@ -127,6 +136,8 @@ export interface Move {
   readonly provider?: AccountingProvider;
   /** A release that replaces the parked draft: the rebuilt document's payload and totals. */
   readonly replace?: { readonly payload: Record<string, unknown>; readonly totals: Totals };
+  /** The day the document is booked on from now; absent leaves it as it was. */
+  readonly bookedOn?: string;
   readonly at: Date;
 }
 
@@ -148,6 +159,7 @@ export async function persistMove(
       // A requeue keeps the last failure; only a failure sets it.
       ...(move.next.status === "failed" ? {} : { lastErrorClass: row.lastErrorClass }),
       ...(move.provider ? { provider: move.provider } : {}),
+      ...(move.bookedOn ? { bookedOn: move.bookedOn } : {}),
       ...(move.replace ? { payload: move.replace.payload, ...move.replace.totals } : {}),
       updatedAt: move.at,
     })
@@ -176,11 +188,16 @@ export async function applyLockedTransition(
   const record = rowToRecord(row, at.getTime());
   if (!record.ok) return refuse("bad_stored_document", record.refusal.message);
   const expected = rowTotals(row);
+  const dated = transition.action === "book_today" ? dateMove(row, transition.today, at) : null;
+  if (dated && !dated.ok) return dated;
   const next = decide(record.value, transition, at.getTime(), expected);
   if (!next.ok) return next;
   const replace = transition.action === "release" ? replacement(row, transition.document) : null;
   if (replace && !replace.ok) return replace;
-  const detail = transitionDetail(transition, expected);
+  const detail = {
+    ...transitionDetail(transition, expected),
+    ...(dated ? { previousDate: dated.value.from, bookedOn: dated.value.to } : {}),
+  };
   return persistMove(tx, row, record.value, {
     action: historyAction(transition),
     next: next.value,
@@ -192,8 +209,21 @@ export async function applyLockedTransition(
             { ...detail, heldBefore: record.value.reason }
           : detail,
     ...(replace?.ok && replace.value ? { replace: replace.value } : {}),
+    ...(dated ? { bookedOn: dated.value.to } : {}),
     at,
   });
+}
+
+/** The date move "Book on today's date" makes, from the locked row; refused when not offered. */
+function dateMove(
+  row: AccountingDocumentRow,
+  today: string,
+  at: Date,
+): Result<DateMove, TransitionCode> {
+  const stored = rowToStored(row, at.getTime());
+  if (!stored.ok) return refuse("bad_stored_document", stored.refusal.message);
+  const move = bookTodayMove(stored.value.record, asBooked(stored.value), today);
+  return move ? ok(move) : refuse("bad_state", "booking it on today's date is not offered");
 }
 
 /**

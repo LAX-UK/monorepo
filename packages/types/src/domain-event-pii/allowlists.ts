@@ -648,6 +648,16 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "fromState",
     "reason",
   ]),
+  "accounting_document.book_today_requested": new Set([
+    "reference",
+    "documentType",
+    "product",
+    "organisation",
+    "fromState",
+    "reason",
+    "previousDate",
+    "bookedOn",
+  ]),
   "accounting_document.release_requested": new Set([
     "reference",
     "documentType",

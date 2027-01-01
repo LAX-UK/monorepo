@@ -283,6 +283,7 @@ describe.skipIf(!HAS_DB)("Shop invoices to Books (integration)", { timeout: 60_0
       transitions: apiRepos.transitions,
       audit: {
         retryRequested: async (input) => void audits.push(input),
+        bookTodayRequested: async (input) => void audits.push(input),
         releaseRequested: async (input) => void audits.push(input),
       },
       booksLink: () => null,

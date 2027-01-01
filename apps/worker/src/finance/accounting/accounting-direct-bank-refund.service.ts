@@ -1,6 +1,7 @@
 import {
   type CreditNoteRefundPort,
   type TargetMode,
+  asBooked,
   booksTargetMode,
   planBankCreditNoteRefund,
 } from "@auction/accounting-domain";
@@ -94,7 +95,7 @@ export class AccountingDirectBankRefund {
         refund.paidOn === null
           ? null
           : planBankCreditNoteRefund({
-              creditNote: creditNote.document,
+              creditNote: asBooked(creditNote),
               amountPence: refund.amountPence,
               paidOn: refund.paidOn,
             });

@@ -484,6 +484,11 @@ export function requeue(record: DocumentRecord): Result<DocumentRecord, Lifecycl
   return ok({ ...core(record), status: "pending" });
 }
 
+/** Whether `requeue` would accept the record. */
+export function canRequeue(record: DocumentRecord): boolean {
+  return requeue(record).ok;
+}
+
 /**
  * pending -> needs_review, parked. For a document that can never be sent as it stands (a payment
  * whose invoice was cancelled in Accounting): it goes to a person instead of waiting for ever.

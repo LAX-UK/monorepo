@@ -105,6 +105,9 @@ export type AccountingAppliedTo = { reference: string; amountPence: number };
  */
 export type AccountingWaitingFor = { reference: string; state: AccountingDocumentState | null };
 
+/** Two calendar days, "YYYY-MM-DD": the one a document had and the one it moves to. */
+export type AccountingDateMove = { from: string; to: string };
+
 /** One document on the page. */
 export type AccountingQueueRow = {
   id: string;
@@ -143,6 +146,13 @@ export type AccountingQueueRow = {
    * Whether its reason is settled is checked when they ask, against the stored rows.
    */
   canRelease: boolean;
+  /**
+   * "Book on today's date" may be used (a locked-period refusal, and the person may act): the day
+   * the document is dated now and the day it would be booked on. Null otherwise.
+   */
+  bookToday: AccountingDateMove | null;
+  /** Staff moved its booked date: the day it was made for and the day it is booked on. */
+  redated: AccountingDateMove | null;
 };
 
 /**
@@ -196,6 +206,16 @@ export type AccountingTryAgainResult = {
   reference: string;
   outcome: AccountingTryAgainOutcome;
 };
+
+/** "Book on today's date": queued again, dated `bookedOn`. The same refusals as a try again. */
+export type AccountingBookTodayResult = AccountingTryAgainResult & {
+  /** The day it is booked on now; null only for a queued document whose date was never moved. */
+  bookedOn: string | null;
+};
+
+/** Said when today is no longer the day the person confirmed (the page was open past midnight). */
+export const ACCOUNTING_BOOK_TODAY_DATE_CHANGED_TEXT =
+  "The date has changed since you opened this. Refresh the page and confirm the new date.";
 
 /** Why a try again was refused; the route words each one for staff. */
 export type AccountingTryAgainRefusal = "not_found" | "not_allowed" | "unreadable";
@@ -437,11 +457,10 @@ export const ACCOUNTING_LOCKED_PERIOD_PROBLEM =
 
 /**
  * What staff read about a locked period in the list notice and the try-again dialog: the problem,
- * then the next step. Booking it on today's date is not yet built, so the step is to have the
- * accountant reopen the period in Books; trying again before that repeats the same refusal.
+ * then the two next steps. Trying again before the period is reopened repeats the same refusal.
  */
 export const ACCOUNTING_LOCKED_PERIOD_TEXT =
-  "This falls in a period your accountant has closed in Books. Ask them to reopen it before you try again, or it will be refused the same way.";
+  "This falls in a period your accountant has closed in Books. Book it on today's date, or ask them to reopen the period before you try again.";
 
 /** The acknowledgement a person ticks before trying a locked-period document again. */
 export const ACCOUNTING_LOCKED_PERIOD_ACKNOWLEDGEMENT =

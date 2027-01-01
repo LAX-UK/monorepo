@@ -58,6 +58,8 @@ export type {
   AccountingReleaseRequest,
   AccountingReleaseResponse,
   BooksDocumentLink,
+  AccountingBookTodayRequest,
+  AccountingBookTodayResponse,
   IAccountingAuditTrail,
   IAccountingQueueService,
 } from "./interfaces/accounting-queue.js";

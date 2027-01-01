@@ -1,4 +1,5 @@
 import type {
+  AccountingBookTodayResult,
   AccountingOrganisation,
   AccountingQueuePage,
   AccountingQueueTab,
@@ -29,6 +30,13 @@ export type AccountingTryAgainResponse =
 
 export type AccountingReleaseRequest = AccountingTryAgainRequest;
 
+/** `date`: the day the person confirmed in the dialog, "YYYY-MM-DD". */
+export type AccountingBookTodayRequest = AccountingTryAgainRequest & { date: string };
+
+export type AccountingBookTodayResponse =
+  | { ok: true; value: AccountingBookTodayResult }
+  | { ok: false; refusal: AccountingTryAgainRefusal; message: string };
+
 export type AccountingReleaseResponse =
   | { ok: true; value: AccountingReleaseResult }
   | { ok: false; refusal: AccountingReleaseRefusal; message: string };
@@ -42,11 +50,18 @@ export interface IAccountingQueueService {
   list(request: AccountingQueueRequest): Promise<AccountingQueuePage>;
   tryAgain(request: AccountingTryAgainRequest): Promise<AccountingTryAgainResponse>;
   release(request: AccountingReleaseRequest): Promise<AccountingReleaseResponse>;
+  /** A locked-period refusal, queued again under the same reference and booked on today's date. */
+  bookToday(request: AccountingBookTodayRequest): Promise<AccountingBookTodayResponse>;
 }
 
 /** Records who asked for a try again or a release, in the staff audit log. */
 export interface IAccountingAuditTrail {
   retryRequested(input: {
+    documentId: string;
+    actorUserId: string;
+    payload: Record<string, unknown>;
+  }): Promise<void>;
+  bookTodayRequested(input: {
     documentId: string;
     actorUserId: string;
     payload: Record<string, unknown>;

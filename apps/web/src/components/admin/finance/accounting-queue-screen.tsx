@@ -2,6 +2,7 @@
 
 import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
 import {
+  bookTodayAccountingDocumentAction,
   releaseAccountingDocumentAction,
   tryAgainAccountingDocumentAction,
 } from "@/lib/actions/admin/admin-accounting";
@@ -18,6 +19,7 @@ import { useRouter } from "next/navigation";
 const ACTIONS: AccountingQueuePorts["actions"] = {
   tryAgain: tryAgainAccountingDocumentAction,
   release: releaseAccountingDocumentAction,
+  bookToday: bookTodayAccountingDocumentAction,
 };
 
 /** Bid admin's Finance › Accounting: the shared queue screen on Bid admin's routes and actions. */

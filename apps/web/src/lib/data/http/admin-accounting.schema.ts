@@ -4,6 +4,7 @@ import {
   ACCOUNTING_PARK_REASONS,
   ACCOUNTING_PRODUCTS,
   ACCOUNTING_QUEUE_TABS,
+  type AccountingBookTodayResult,
   type AccountingQueuePage,
   type AccountingQueueRow,
   type AccountingReleaseResult,
@@ -22,6 +23,8 @@ const documentState = z.enum([
   "failed",
   "cancelled",
 ]);
+
+const dateMove = z.object({ from: z.string(), to: z.string() }).nullable();
 
 export const accountingQueueRowSchema: z.ZodType<AccountingQueueRow> = z.object({
   id: z.string(),
@@ -45,7 +48,10 @@ export const accountingQueueRowSchema: z.ZodType<AccountingQueueRow> = z.object(
   books: z.object({ number: z.string(), id: z.string(), url: z.string().nullable() }).nullable(),
   canTryAgain: z.boolean(),
   canRelease: z.boolean(),
-});
+  // Absent from an API that predates booking on today's date: not offered.
+  bookToday: dateMove.default(null),
+  redated: dateMove.default(null),
+}) as z.ZodType<AccountingQueueRow, z.ZodTypeDef, unknown> as z.ZodType<AccountingQueueRow>;
 
 export const accountingQueuePageSchema: z.ZodType<AccountingQueuePage> = z.object({
   tab,
@@ -91,6 +97,13 @@ export const accountingTryAgainResultSchema: z.ZodType<AccountingTryAgainResult>
   id: z.string(),
   reference: z.string(),
   outcome: z.enum(["requeued", "already_queued"]),
+});
+
+export const accountingBookTodayResultSchema: z.ZodType<AccountingBookTodayResult> = z.object({
+  id: z.string(),
+  reference: z.string(),
+  outcome: z.enum(["requeued", "already_queued"]),
+  bookedOn: z.string().nullable(),
 });
 
 export const accountingReleaseResultSchema: z.ZodType<AccountingReleaseResult> = z.object({

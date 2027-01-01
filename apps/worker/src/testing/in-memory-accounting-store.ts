@@ -253,7 +253,11 @@ export class InMemoryAccountingStore
     // As the store does: a withheld send is an escalation in the history.
     this.move(
       row,
-      transition.action === "withhold" ? "escalate" : transition.action,
+      transition.action === "withhold"
+        ? "escalate"
+        : transition.action === "book_today"
+          ? "requeue"
+          : transition.action,
       next.value,
       detail,
     );
@@ -279,6 +283,8 @@ export class InMemoryAccountingStore
       case "withhold":
         return withhold(record, transition.leaseToken, transition.reason);
       case "requeue":
+      // This store keeps no booked date; the record itself only requeues.
+      case "book_today":
         return requeue(record);
       case "release":
         return release(record);

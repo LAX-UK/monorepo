@@ -10,6 +10,7 @@ import type {
   BooksStatusSnapshot,
   BooksSwitchConfig,
   CreditNote,
+  DateMove,
   DocumentKind,
   DocumentRecord,
   DocumentTarget,
@@ -52,7 +53,10 @@ export interface StoredAccountingDocument {
   readonly kind: DocumentKind;
   readonly reference: string;
   readonly sourceEventRef: string;
+  /** Exactly as it was made. Send, compare with the books or show it through `asBooked`. */
   readonly document: AccountingDocument;
+  /** The day it was made for and the day it is booked on instead, when staff moved it. */
+  readonly redated?: DateMove;
   readonly totals: Totals;
   /** Where the document was last sent; null until the first claim. */
   readonly provider: AccountingProvider | null;
@@ -260,7 +264,12 @@ export type DocumentTransition =
    * document kept (`hold` in the domain): never requeued, released or cancelled from there.
    */
   | { readonly action: "hold"; readonly reason: string }
-  | { readonly action: "cancel" };
+  | { readonly action: "cancel" }
+  /**
+   * A document refused for a locked period, queued again by the staff user who asked, booked on
+   * `today`. Refused (`bad_state`) unless `bookTodayMove` offers it as the row reads under lock.
+   */
+  | { readonly action: "book_today"; readonly requestedBy: string; readonly today: string };
 
 /**
  * Move a document along its life cycle. The pure domain function decides; the new state and its
