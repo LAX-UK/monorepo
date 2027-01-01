@@ -1,5 +1,6 @@
 import { createdPresetRange } from "@/server/domain/order-list.vm";
-import { describe, expect, it } from "vitest";
+import { pinClock } from "@/test/pin-clock";
+import { beforeAll, describe, expect, it } from "vitest";
 import { formatCalendarDay, formatDateRange, formatLondonTime } from "./editorial-time";
 import golden from "./stage-b-snapshot.golden.json";
 
@@ -48,7 +49,11 @@ function renderSweep(): Record<string, string> {
 }
 
 describe("Stage B snapshot sweep (shop admin)", () => {
-  const actual = renderSweep();
+  pinClock();
+  let actual: Record<string, string>;
+  beforeAll(() => {
+    actual = renderSweep();
+  });
   const expected = golden as Record<string, string>;
 
   it("renders the same number of cases as were recorded", () => {
