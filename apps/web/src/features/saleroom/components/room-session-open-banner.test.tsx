@@ -1,3 +1,4 @@
+import { pinClock } from "@/test/pin-clock";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RoomSessionOpenBanner } from "./room-session-open-banner";
@@ -14,6 +15,8 @@ vi.mock("@/features/saleroom/lib/clerk-commands.client", () => ({
 
 const leftOpen = { idleHours: 3, saleEndTime: "2026-12-02T17:00:00.000Z" };
 const base = { saleId: "sale-1", leftOpen, lotsStillOpen: false, surface: "console" } as const;
+
+pinClock();
 
 describe("RoomSessionOpenBanner", () => {
   beforeEach(() => {

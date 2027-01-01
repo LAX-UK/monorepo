@@ -1,3 +1,4 @@
+import { pinClock } from "@/test/pin-clock";
 import { describe, expect, it } from "vitest";
 import { HELD_REASON_LABEL, heldTitle } from "./held-reasons";
 import {
@@ -12,6 +13,8 @@ function breakdownOf(model: ReturnType<typeof buildLotSellerProceeds>) {
   if (model.kind !== "breakdown") throw new Error(`expected a breakdown, got ${model.kind}`);
   return model;
 }
+
+pinClock();
 
 describe("buildLotSellerProceeds", () => {
   it("shows nothing for a lot that has not sold", () => {
