@@ -28,3 +28,8 @@ export type AdminAccountingQueueQuery = z.infer<typeof adminAccountingQueueQuery
 export const adminAccountingDocumentIdParamSchema = z.object({
   id: z.string().uuid(),
 });
+
+/** "Book on today's date": the day the person confirmed, so nothing is booked on another one. */
+export const adminAccountingBookTodaySchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});

@@ -38,9 +38,11 @@ export const SHOP_ADMIN_STEP_UP_PATHS = [
   "/admin/v1/artwork-code-registry",
   // Linking or unlinking an artist's sign-in: it decides who receives the artist's payouts.
   "/admin/v1/artists/:artistId/identity-link",
-  // Trying a refused accounting document again, and releasing a parked one, so it goes to Books.
+  // Trying a refused accounting document again (or on today's date), and releasing a parked one,
+  // so it goes to Books.
   "/admin/v1/finance/accounting/:documentId/try-again",
   "/admin/v1/finance/accounting/:documentId/release",
+  "/admin/v1/finance/accounting/:documentId/book-today",
 ] as const;
 
 function segmentsOf(path: string): string[] {

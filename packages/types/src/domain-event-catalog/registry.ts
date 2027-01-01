@@ -167,6 +167,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "failed_job.retried",
   "accounting_document.retry_requested",
   "accounting_document.release_requested",
+  "accounting_document.book_today_requested",
   "books_connection.connected",
   "books_connection.disconnected",
   "data_request.viewed",
@@ -1110,6 +1111,12 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     piiClassification: "operational",
   },
   "accounting_document.retry_requested": {
+    producers: ["apps/api"],
+    consumers: [],
+    idempotencyPolicy: "none",
+    piiClassification: "operational",
+  },
+  "accounting_document.book_today_requested": {
     producers: ["apps/api"],
     consumers: [],
     idempotencyPolicy: "none",

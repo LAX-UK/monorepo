@@ -108,10 +108,18 @@ class FakeQueue implements IAccountingDocumentBrowser, IAccountingDocumentTransi
     if (!this.document) return refuse("not_found", "no such document");
     const next = requeue(this.document.record);
     if (!next.ok) return next;
-    this.document = { ...this.document, record: next.value };
+    this.document = {
+      ...this.document,
+      record: next.value,
+      ...(transition.action === "book_today"
+        ? { redated: { from: invoice.issuedOn, to: transition.today } }
+        : {}),
+    };
     return ok(this.document);
   }
 }
+
+const TODAY = "2027-01-05";
 
 function setUp(
   document: StoredAccountingDocument | null,
@@ -134,8 +142,10 @@ function setUp(
     transitions: queue,
     audit: {
       retryRequested: async (input) => void audits.push(input),
+      bookTodayRequested: async (input) => void audits.push(input),
       releaseRequested: async (input) => void audits.push(input),
     },
+    today: () => TODAY,
     booksLink: () => null,
     facts: {
       invoiceRaised: async () => ({ status: "skip", reason: "unused" }),
@@ -469,5 +479,101 @@ describe("AccountingQueueService.list: payments", () => {
     const page = await art.service.list(request);
     expect(page.partFundedTransfers).toEqual([]);
     expect(art.partFundedCalls).toEqual([]);
+  });
+});
+
+describe("AccountingQueueService.bookToday", () => {
+  const locked = { status: "failed", reason: "zoho_books_validation_period_locked" } as const;
+  const request = {
+    documentId: "00000000-0000-4000-8000-000000000001",
+    actorUserId: "staff-1",
+    date: TODAY,
+  };
+
+  it("offers it on the row of a locked-period refusal, to people who may act", async () => {
+    const { service } = setUp(stored(locked));
+    const page = (canAct: boolean) =>
+      service.list({ tab: "needs_person", reference: null, limit: 25, offset: 0, canAct });
+
+    expect((await page(true)).rows[0]).toMatchObject({
+      lockedPeriod: true,
+      bookToday: { from: "2026-11-01", to: TODAY },
+      redated: null,
+    });
+    expect((await page(false)).rows[0]?.bookToday).toBeNull();
+  });
+
+  it("queues it booked on today and records who asked, with both days", async () => {
+    const { queue, audits, service } = setUp(stored(locked));
+
+    await expect(service.bookToday(request)).resolves.toEqual({
+      ok: true,
+      value: {
+        id: request.documentId,
+        reference: invoice.reference,
+        outcome: "requeued",
+        bookedOn: TODAY,
+      },
+    });
+    expect(queue.applied).toEqual([{ action: "book_today", requestedBy: "staff-1", today: TODAY }]);
+    expect(audits).toEqual([
+      {
+        documentId: request.documentId,
+        actorUserId: "staff-1",
+        payload: {
+          reference: invoice.reference,
+          documentType: "invoice",
+          product: "bid",
+          organisation: "london_auction_xchange",
+          fromState: "failed",
+          reason: "zoho_books_validation_period_locked",
+          previousDate: "2026-11-01",
+          bookedOn: TODAY,
+        },
+      },
+    ]);
+  });
+
+  it("answers a second request without moving or recording it again", async () => {
+    const { queue, audits, service } = setUp(stored(locked));
+    await service.bookToday(request);
+
+    await expect(service.bookToday(request)).resolves.toMatchObject({
+      ok: true,
+      value: { outcome: "already_queued", bookedOn: TODAY },
+    });
+    expect(queue.applied).toHaveLength(1);
+    expect(audits).toHaveLength(1);
+  });
+
+  it("refuses when the day confirmed is no longer today", async () => {
+    const { queue, service } = setUp(stored(locked));
+
+    await expect(service.bookToday({ ...request, date: "2027-01-04" })).resolves.toMatchObject({
+      ok: false,
+      refusal: "not_allowed",
+      message: expect.stringContaining("date has changed"),
+    });
+    expect(queue.applied).toEqual([]);
+  });
+
+  it("refuses a document refused for anything else", async () => {
+    const { queue, service } = setUp(stored(failed));
+
+    await expect(service.bookToday(request)).resolves.toMatchObject({
+      ok: false,
+      refusal: "not_allowed",
+    });
+    expect(queue.applied).toEqual([]);
+  });
+
+  it("answers another company's document as not found", async () => {
+    const { queue, service } = setUp(stored(locked), [], "lax_admin");
+
+    await expect(service.bookToday(request)).resolves.toMatchObject({
+      ok: false,
+      refusal: "not_found",
+    });
+    expect(queue.applied).toEqual([]);
   });
 });

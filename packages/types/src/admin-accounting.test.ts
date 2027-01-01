@@ -62,7 +62,7 @@ describe("accounting problems in plain English", () => {
     expect(ACCOUNTING_LOCKED_PERIOD_PROBLEM).toBe(
       "This falls in a period your accountant has closed.",
     );
-    expect(ACCOUNTING_LOCKED_PERIOD_TEXT).toContain("reopen it");
+    expect(ACCOUNTING_LOCKED_PERIOD_TEXT).toContain("reopen the period");
   });
 
   it("says what Books worked out when its totals differ", () => {

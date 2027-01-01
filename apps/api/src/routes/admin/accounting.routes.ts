@@ -7,6 +7,7 @@ import {
   userHasAccessTo,
 } from "@auction/types";
 import {
+  adminAccountingBookTodaySchema,
   adminAccountingDocumentIdParamSchema,
   adminAccountingQueueQuerySchema,
 } from "@auction/validators";
@@ -50,9 +51,10 @@ const RELEASE_REFUSAL_STATUS: Readonly<Record<AccountingReleaseRefusal, 404 | 40
  * Finance › Accounting: the documents sent to the books for the company this staff app serves
  * (the service holds every read and action to it; a document of the other company is a 404;
  * `finance.read`,
- * applied to every `/finance/*` route), trying a refused one again and releasing a parked one
- * whose reason is settled (each needs the platform finance write and an Idempotency-Key). Both
- * queue the same document under the same LAX reference.
+ * applied to every `/finance/*` route), trying a refused one again, booking a locked-period one
+ * on today's date and releasing a parked one whose reason is settled (each needs the platform
+ * finance write and an Idempotency-Key). All queue the same document under the same LAX
+ * reference.
  */
 export function attachAdminAccountingRoutes(
   finance: AdminHono,
@@ -90,6 +92,29 @@ export function attachAdminAccountingRoutes(
       const answer = await container.admin.accountingQueue.tryAgain({
         documentId: id,
         actorUserId: c.get("userId") as string,
+      });
+      if (!answer.ok) {
+        return c.json(
+          { error: answer.message, code: answer.refusal },
+          REFUSAL_STATUS[answer.refusal],
+        );
+      }
+      return c.json({ data: answer.value });
+    },
+  );
+
+  finance.post(
+    "/finance/accounting/:id/book-today",
+    requireAccountingQueueWrite,
+    guards.idempotent("accounting.book-today"),
+    zValidator("param", adminAccountingDocumentIdParamSchema),
+    zValidator("json", adminAccountingBookTodaySchema),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const answer = await container.admin.accountingQueue.bookToday({
+        documentId: id,
+        actorUserId: c.get("userId") as string,
+        date: c.req.valid("json").date,
       });
       if (!answer.ok) {
         return c.json(

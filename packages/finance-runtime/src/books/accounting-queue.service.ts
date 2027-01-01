@@ -10,6 +10,7 @@ import {
   bidBuyerDefaultPolicy,
   bidDeliveryRefundedPolicy,
   bidPaymentGroupSettledPolicy,
+  bookTodayMove,
   canTryAgain,
   creditVatRuleOf,
   isLockedPeriodReason,
@@ -20,6 +21,7 @@ import {
   rebuildShopOutsideUkDelivery,
   resolveParked,
 } from "@auction/accounting-domain";
+import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
 import type {
   AwaitedDocument,
   IAccountingCreditNotes,
@@ -36,10 +38,12 @@ import type {
   StoredAccountingDocument,
 } from "@auction/persistence/interfaces";
 import {
+  ACCOUNTING_BOOK_TODAY_DATE_CHANGED_TEXT,
   ACCOUNTING_ORGANISATIONS,
   ACCOUNTING_RELEASE_CHANGED_TEXT,
   ACCOUNTING_RELEASE_INVOICE_CANCELLED_TEXT,
   ACCOUNTING_RELEASE_UNRESOLVED_TEXT,
+  type AccountingBookTodayResult,
   type AccountingPartFundedTransfer,
   type AccountingQueuePage,
   type AccountingQueueRow,
@@ -52,6 +56,8 @@ import {
   accountingTotalsMismatchText,
 } from "@auction/types";
 import type {
+  AccountingBookTodayRequest,
+  AccountingBookTodayResponse,
   AccountingQueueRequest,
   AccountingReleaseRequest,
   AccountingReleaseResponse,
@@ -105,6 +111,8 @@ export type AccountingQueueDeps = {
   creditNotes?: IAccountingCreditNotes;
   /** How a defaulted invoice is booked; `BID_DEFAULT_ACCOUNTING_TREATMENT` unless a test says otherwise. */
   defaultTreatment?: BidDefaultTreatment | null;
+  /** Today in London, "YYYY-MM-DD": the day "Book on today's date" books on. */
+  today?: () => string;
 };
 
 /** The reason a person reads: why it is waiting for them, or what the provider refused. */
@@ -173,7 +181,7 @@ function toTransfer(transfer: PartFundedTransfer): AccountingPartFundedTransfer 
 /**
  * Finance › Accounting. Reads the queue tab by tab for the companies its surface may see, and puts
  * a refused document back in the queue when a person asks: the same document, under the same LAX
- * reference. Whether it may be tried again is the life cycle's own rule (`canTryAgain`), so the page
+ * reference (booked on today's date, when it was refused for a locked period and they ask that). Whether it may be tried again is the life cycle's own rule (`canTryAgain`), so the page
  * and the request can never disagree; a second request for a document already queued changes
  * nothing.
  *
@@ -195,6 +203,10 @@ export class AccountingQueueService implements IAccountingQueueService {
       : null;
   }
 
+  private today(): string {
+    return this.deps.today ? this.deps.today() : dayKey(new Date(), LONDON_TIME_ZONE);
+  }
+
   async list(request: AccountingQueueRequest): Promise<AccountingQueuePage> {
     const entities = this.entities();
     const page = await this.deps.browser.list({
@@ -213,11 +225,12 @@ export class AccountingQueueService implements IAccountingQueueService {
         : [];
     // What each queued document still waits for, so a waiting payment says which invoice it is.
     const awaited = await this.deps.browser.awaitedOf(page.documents);
+    const today = this.today();
     return {
       tab: request.tab,
       reference: request.reference,
       rows: page.documents.map((document) =>
-        this.toRow(document, request.canAct, awaited.get(document.id) ?? []),
+        this.toRow(document, request.canAct, awaited.get(document.id) ?? [], today),
       ),
       total: page.total,
       counts: { ...page.counts },
@@ -278,6 +291,62 @@ export class AccountingQueueService implements IAccountingQueueService {
       },
     });
     return { ok: true, value: result(moved.value, "requeued") };
+  }
+
+  /**
+   * Queue a document refused for a locked period again, booked on today's date: the same document
+   * under the same LAX reference. The day must still be the one the person confirmed; whether the
+   * move is offered is the domain's rule (`bookTodayMove`), checked again under the row lock. A
+   * second request for a document already queued changes nothing.
+   */
+  async bookToday(request: AccountingBookTodayRequest): Promise<AccountingBookTodayResponse> {
+    const found = await this.deps.browser.findById(request.documentId, this.entities());
+    if (!found.ok) {
+      return { ok: false, refusal: "unreadable", message: "This document could not be read." };
+    }
+    const document = this.visible(found.value);
+    if (!document) {
+      return { ok: false, refusal: "not_found", message: "There is no such document." };
+    }
+    if (ALREADY_QUEUED.has(document.record.status)) return booked(document, "already_queued");
+    const today = this.today();
+    const move = bookTodayMove(document.record, document.document, today);
+    if (!move) return notBookable();
+    if (request.date !== today) {
+      return {
+        ok: false,
+        refusal: "not_allowed",
+        message: ACCOUNTING_BOOK_TODAY_DATE_CHANGED_TEXT,
+      };
+    }
+    const moved = await this.deps.transitions.apply(document.id, {
+      action: "book_today",
+      requestedBy: request.actorUserId,
+      today,
+    });
+    if (!moved.ok) {
+      // Someone else moved it first: if it is queued now, the request is already met.
+      const now = await this.deps.browser.findById(document.id, this.entities());
+      if (now.ok && now.value && ALREADY_QUEUED.has(now.value.record.status)) {
+        return booked(now.value, "already_queued");
+      }
+      return notBookable();
+    }
+    await this.deps.audit.bookTodayRequested({
+      documentId: document.id,
+      actorUserId: request.actorUserId,
+      payload: {
+        reference: document.reference,
+        documentType: document.kind,
+        product: document.product,
+        organisation: document.legalEntity,
+        fromState: document.record.status,
+        reason: accountingProblemCode(reasonOf(document.record, document.lastErrorClass) ?? ""),
+        previousDate: move.from,
+        bookedOn: move.to,
+      },
+    });
+    return booked(moved.value, "requeued");
   }
 
   /**
@@ -543,6 +612,7 @@ export class AccountingQueueService implements IAccountingQueueService {
     document: StoredAccountingDocument,
     canAct: boolean,
     waitingFor: readonly AwaitedDocument[],
+    today: string,
   ): AccountingQueueRow {
     const { record } = document;
     const reason = reasonOf(record, document.lastErrorClass);
@@ -574,7 +644,7 @@ export class AccountingQueueService implements IAccountingQueueService {
       updatedAt: document.updatedAt.toISOString(),
       problem: problemText(document, reason),
       problemCode: reason === null ? null : accountingProblemCode(reason),
-      lockedPeriod: record.status === "failed" && isLockedPeriodReason(record.reason),
+      lockedPeriod: canTryAgain(record) && isLockedPeriodReason(reason),
       books:
         issued === null
           ? null
@@ -589,6 +659,8 @@ export class AccountingQueueService implements IAccountingQueueService {
               }),
             },
       canTryAgain: canAct && canTryAgain(record),
+      bookToday: canAct ? bookTodayMove(record, document.document, today) : null,
+      redated: document.redated ? { ...document.redated } : null,
       canRelease:
         canAct && record.status === "needs_review" && parkReasonOf(record.reason) !== null,
     };
@@ -600,6 +672,24 @@ function result(
   outcome: AccountingTryAgainResult["outcome"],
 ): AccountingTryAgainResult {
   return { id: document.id, reference: document.reference, outcome };
+}
+
+function booked(
+  document: StoredAccountingDocument,
+  outcome: AccountingBookTodayResult["outcome"],
+): AccountingBookTodayResponse {
+  return {
+    ok: true,
+    value: { ...result(document, outcome), bookedOn: document.redated?.to ?? null },
+  };
+}
+
+function notBookable(): AccountingBookTodayResponse {
+  return {
+    ok: false,
+    refusal: "not_allowed",
+    message: "This document cannot be booked on today's date now. Refresh the page to see it.",
+  };
 }
 
 /** Source ids of the documents a "Pay several" payment makes (see the Bid payments policy). */

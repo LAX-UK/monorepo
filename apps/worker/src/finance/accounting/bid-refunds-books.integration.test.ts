@@ -691,7 +691,11 @@ describe.skipIf(!HAS_DB)(
           browser: apiRepos.browser,
           partFunded: apiRepos.partFunded,
           transitions: apiRepos.transitions,
-          audit: { retryRequested: async () => {}, releaseRequested: async () => {} },
+          audit: {
+            retryRequested: async () => {},
+            bookTodayRequested: async () => {},
+            releaseRequested: async () => {},
+          },
           booksLink: () => null,
           facts: new DrizzleBidAccountingFactsReader(api),
           lookup: apiRepos.lookup,

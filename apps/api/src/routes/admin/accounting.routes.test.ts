@@ -63,6 +63,15 @@ function build(
         rebuilt: true,
       },
     })),
+    bookToday: vi.fn(async () => ({
+      ok: true as const,
+      value: {
+        id: DOC_ID,
+        reference: "LAX-BID-INV-a1",
+        outcome: "requeued" as const,
+        bookedOn: "2027-01-05",
+      },
+    })),
     ...queue,
   };
   const app: AdminHono = new Hono();
@@ -305,5 +314,58 @@ describe("Cache-Control: no-store on every Accounting response", () => {
     const refused = await releaseDocument(readOnly, "key-0202-ro");
     expect(refused.status).toBe(403);
     expect(noStore(refused)).toBe("no-store");
+  });
+});
+
+describe("POST /finance/accounting/:id/book-today", () => {
+  const bookToday = (app: AdminHono, body: unknown = { date: "2027-01-05" }, key = "key-book-1") =>
+    app.request(`/finance/accounting/${DOC_ID}/book-today`, {
+      method: "POST",
+      headers: { "Idempotency-Key": key, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  it("books it on the confirmed day as the person asking, once for a repeated key", async () => {
+    const { app, service } = build(["finance"]);
+    const res = await bookToday(app);
+    const replay = await bookToday(app);
+
+    expect(res.status).toBe(200);
+    expect(replay.status).toBe(200);
+    expect(service.bookToday).toHaveBeenCalledTimes(1);
+    expect(service.bookToday).toHaveBeenCalledWith({
+      documentId: DOC_ID,
+      actorUserId: "staff-1",
+      date: "2027-01-05",
+    });
+    expect((await read(res)).data).toMatchObject({ bookedOn: "2027-01-05" });
+  });
+
+  it("refuses a body without a calendar day", async () => {
+    const { app, service } = build(["finance"]);
+    expect((await bookToday(app, {}, "key-book-2")).status).toBe(400);
+    expect((await bookToday(app, { date: "today" }, "key-book-3")).status).toBe(400);
+    expect(service.bookToday).not.toHaveBeenCalled();
+  });
+
+  it("refuses people without the finance write permission", async () => {
+    for (const role of ["read_only", "sales_manager"] as const) {
+      const { app, service } = build([role], {}, passReadGate);
+      expect((await bookToday(app)).status, role).toBe(403);
+      expect(service.bookToday).not.toHaveBeenCalled();
+    }
+  });
+
+  it("answers a refusal with its status and wording", async () => {
+    const { app } = build(["finance"], {
+      bookToday: vi.fn(async () => ({
+        ok: false as const,
+        refusal: "not_allowed" as const,
+        message: "No.",
+      })),
+    });
+    const res = await bookToday(app);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "No.", code: "not_allowed" });
   });
 });
