@@ -1192,6 +1192,7 @@ export {
   WATCHED_LOT_REMINDER_KINDS,
   WATCHED_LOT_REMINDER_NOTE_MAX,
   WATCHED_LOT_REMINDER_NOTIFICATION,
+  isWatchedLotReminderKindOffered,
   watchedLotReminderDueAt,
   watchedLotReminderNotice,
   watchedLotReminderStep,

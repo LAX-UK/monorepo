@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isWatchedLotReminderKindOffered,
   watchedLotReminderDueAt,
   watchedLotReminderNotice,
   watchedLotReminderStep,
@@ -10,6 +11,7 @@ const lot = {
   startTime: at("2026-11-20T18:00:00Z"),
   endTime: at("2026-11-26T18:00:00Z"),
   closed: false,
+  biddingElsewhere: false,
 };
 
 describe("watchedLotReminderDueAt", () => {
@@ -56,6 +58,26 @@ describe("watchedLotReminderStep", () => {
     );
     expect(watchedLotReminderStep("sale_start", lot, at("2026-11-20T19:30:00Z"))).toBe("expire");
     expect(watchedLotReminderStep("sale_start", lot, at("2026-11-20T18:20:00Z"))).toBe("send");
+  });
+});
+
+describe("a lot bid on outside LAX", () => {
+  const elsewhere = { ...lot, biddingElsewhere: true };
+
+  it("offers the sale start and the day before, not the hour before", () => {
+    expect(isWatchedLotReminderKindOffered("sale_start", elsewhere)).toBe(true);
+    expect(isWatchedLotReminderKindOffered("day_before_close", elsewhere)).toBe(true);
+    expect(isWatchedLotReminderKindOffered("hour_before_close", elsewhere)).toBe(false);
+    expect(isWatchedLotReminderKindOffered("hour_before_close", lot)).toBe(true);
+  });
+
+  it("drops an hour-before reminder even before it would be due", () => {
+    expect(watchedLotReminderStep("hour_before_close", elsewhere, at("2026-11-21T09:00:00Z"))).toBe(
+      "expire",
+    );
+    expect(watchedLotReminderStep("day_before_close", elsewhere, at("2026-11-25T19:00:00Z"))).toBe(
+      "send",
+    );
   });
 });
 

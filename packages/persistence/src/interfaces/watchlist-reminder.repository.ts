@@ -23,6 +23,8 @@ export type PendingWatchlistReminder = {
   saleTimeZone: string;
   /** The lot finished (ended, cancelled or voided). */
   closed: boolean;
+  /** Bidding on the lot runs on a partner platform (see `isBiddingElsewhere`). */
+  biddingElsewhere: boolean;
 };
 
 export interface IWatchlistReminderRepository {
@@ -40,10 +42,13 @@ export interface IWatchlistReminderRepository {
   /** Removes the reminder; watching the lot is unchanged. */
   clear(userId: string, lotId: string): Promise<void>;
   /**
-   * Reminders not sent yet that are due by `now` (from the lot's current times), plus those on
-   * lots that have closed, soonest closing first.
+   * Reminders not sent yet that are due by `now` (from the lot's current times), plus those to
+   * drop: on lots that have closed, and hour-before ones on lots bid on outside LAX. Soonest
+   * closing first.
    */
   listPending(now: Date, limit: number): Promise<PendingWatchlistReminder[]>;
+  /** Whether the lot's sale is run on a partner platform, so its live close is not known here. */
+  isBiddingElsewhere(lotId: string): Promise<boolean>;
   /** Marks one sent (or dropped); `false` when another run already did. */
   markSent(watchlistId: string, at: Date): Promise<boolean>;
 }

@@ -140,6 +140,7 @@ export function createUserProfileServices(
     mediaAssetEnricher,
     repos.bidInvoiceRepository,
     repos.publicLotResultReader,
+    repos.atgLinkReader,
   );
   const savedSearchService = new SavedSearchService(savedSearchRepository);
   const artistWatchlistService = new ArtistWatchlistService(artistWatchlistRepo, {

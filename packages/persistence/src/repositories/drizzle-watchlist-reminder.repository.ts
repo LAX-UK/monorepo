@@ -7,6 +7,10 @@ import type {
   PendingWatchlistReminder,
   WatchlistReminderRow,
 } from "../interfaces/watchlist-reminder.repository.js";
+import {
+  saleIsClosedOnAtgForStaffSql,
+  saleIsPublishedOnAtgForStaffSql,
+} from "./atg-public-catalog.sql.js";
 
 type ReminderRow = typeof watchlistReminder.$inferSelect;
 
@@ -21,6 +25,17 @@ function toRow(row: ReminderRow): WatchlistReminderRow {
 }
 
 const CLOSED = new Set(["ended", "cancelled", "voided"]);
+
+/**
+ * A draft lot of a draft sale that ATG holds, published or closed with sales: the SQL form of
+ * `resolveSaleSellingPlatform(...) === "atg"`. Test and private auctions count too.
+ */
+const BIDDING_ELSEWHERE = sql<boolean>`(${lot.status} = 'draft' and exists (
+  select 1 from ${sale} partner_sale
+  where partner_sale.id = ${lot.saleId} and partner_sale.status = 'draft'
+    and (${saleIsPublishedOnAtgForStaffSql(sql`partner_sale.id`)}
+      or ${saleIsClosedOnAtgForStaffSql(sql`partner_sale.id`)})
+))`;
 
 /** Reminders in `watchlist_reminder`, one per watched lot, removed with it. */
 export class DrizzleWatchlistReminderRepository implements IWatchlistReminderRepository {
@@ -84,6 +99,7 @@ export class DrizzleWatchlistReminderRepository implements IWatchlistReminderRep
         endTime: lot.endTime,
         saleTimeZone: sql<string>`coalesce(${sale.timeZone}, 'Europe/London')`,
         status: lot.status,
+        biddingElsewhere: BIDDING_ELSEWHERE,
       })
       .from(watchlistReminder)
       .innerJoin(lot, eq(lot.id, watchlistReminder.lotId))
@@ -94,6 +110,7 @@ export class DrizzleWatchlistReminderRepository implements IWatchlistReminderRep
           or(
             // A closed lot's reminders are picked up so they can be dropped.
             inArray(lot.status, ["ended", "cancelled", "voided"]),
+            and(eq(watchlistReminder.kind, "hour_before_close"), BIDDING_ELSEWHERE),
             dueBy("sale_start", lot.startTime, now),
             dueBy("day_before_close", lot.endTime, new Date(now.getTime() + 24 * hour)),
             dueBy("hour_before_close", lot.endTime, new Date(now.getTime() + hour)),
@@ -107,6 +124,15 @@ export class DrizzleWatchlistReminderRepository implements IWatchlistReminderRep
       kind: kind as WatchedLotReminderKind,
       closed: CLOSED.has(status),
     }));
+  }
+
+  async isBiddingElsewhere(lotId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ biddingElsewhere: BIDDING_ELSEWHERE })
+      .from(lot)
+      .where(eq(lot.id, lotId))
+      .limit(1);
+    return row?.biddingElsewhere ?? false;
   }
 
   async markSent(watchlistId: string, at: Date): Promise<boolean> {

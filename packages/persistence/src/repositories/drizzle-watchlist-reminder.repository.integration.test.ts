@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
-import { legalEntity, lot, user, watchlist } from "@auction/db/schema";
+import { atgAuctionLink, legalEntity, lot, sale, user, watchlist } from "@auction/db/schema";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { DrizzleWatchlistReminderRepository } from "./drizzle-watchlist-reminder.repository.js";
@@ -108,6 +108,98 @@ describe.skipIf(!HAS_DB)("DrizzleWatchlistReminderRepository (integration)", () 
         // Unwatching removes the reminder with it.
         await tx.delete(watchlist).where(eq(watchlist.lotId, soon));
         expect((await reminders.listForUser(userId)).some((r) => r.lotId === soon)).toBe(false);
+
+        throw rollback;
+      });
+    } catch (error) {
+      if (error !== rollback) throw error;
+    }
+  });
+
+  it("knows which lots are bid on outside LAX and picks up their hour-before reminders to drop", async () => {
+    // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
+    const db = createDb(process.env.DATABASE_URL!);
+    const rollback = new Error("rollback_test_tx");
+    const now = new Date();
+    const userId = `reminder-user-${randomUUID().slice(0, 8)}`;
+    const sellerId = randomUUID();
+    const [atgSale, unpublishedSale] = [randomUUID(), randomUUID()];
+    const [atgLot, atgDayLot, unpublishedLot] = [randomUUID(), randomUUID(), randomUUID()];
+    const start = new Date(now.getTime() - 24 * HOUR);
+    const end = new Date(now.getTime() + 72 * HOUR);
+
+    try {
+      await db.transaction(async (tx) => {
+        await tx.insert(user).values({
+          id: userId,
+          name: "Wendy Watcher",
+          email: `${userId}@integration.test`,
+          emailVerified: true,
+          createdAt: now,
+          updatedAt: now,
+        });
+        await tx.insert(legalEntity).values({
+          id: sellerId,
+          displayName: "Seller",
+          kind: "organisation",
+          subkind: "gallery",
+          createdByUserId: userId,
+          status: "approved",
+          createdAt: now,
+          updatedAt: now,
+        });
+        await tx.insert(sale).values(
+          [atgSale, unpublishedSale].map((id) => ({
+            id,
+            title: "Evening sale",
+            status: "draft" as const,
+            startTime: start,
+            endTime: end,
+            createdByLegalEntityId: sellerId,
+          })),
+        );
+        await tx.insert(atgAuctionLink).values({
+          saleId: atgSale,
+          atgAuctionId: `atg-${atgSale}`,
+          remoteStatus: "published",
+          distribution: "public_marketplace",
+        });
+        const draftLot = (id: string, saleId: string, lotNumber: number) => ({
+          id,
+          saleId,
+          lotNumber,
+          title: `Lot ${lotNumber}`,
+          auctionType: "english" as const,
+          startingPrice: "100.00",
+          currentPrice: "100.00",
+          sellerLegalEntityId: sellerId,
+          startTime: start,
+          endTime: end,
+          status: "draft" as const,
+        });
+        await tx
+          .insert(lot)
+          .values([
+            draftLot(atgLot, atgSale, 1),
+            draftLot(atgDayLot, atgSale, 2),
+            draftLot(unpublishedLot, unpublishedSale, 1),
+          ]);
+        await tx
+          .insert(watchlist)
+          .values([atgLot, atgDayLot, unpublishedLot].map((lotId) => ({ userId, lotId })));
+
+        const reminders = new DrizzleWatchlistReminderRepository(tx as never);
+        expect(await reminders.isBiddingElsewhere(atgLot)).toBe(true);
+        expect(await reminders.isBiddingElsewhere(unpublishedLot)).toBe(false);
+
+        await reminders.set(userId, atgLot, { kind: "hour_before_close", note: null });
+        await reminders.set(userId, atgDayLot, { kind: "day_before_close", note: null });
+        await reminders.set(userId, unpublishedLot, { kind: "hour_before_close", note: null });
+
+        // Three days out, only the hour-before one on the ATG lot is picked up.
+        const mine = (await reminders.listPending(now, 50)).filter((r) => r.userId === userId);
+        expect(mine.map((r) => r.lotId)).toEqual([atgLot]);
+        expect(mine[0]?.biddingElsewhere).toBe(true);
 
         throw rollback;
       });
