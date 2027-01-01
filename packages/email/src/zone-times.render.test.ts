@@ -1,6 +1,6 @@
 import { assembleDigest } from "@auction/alerts";
 import type { DigestMessage } from "@auction/alerts";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { digestEmail } from "./alert-emails.js";
 import { RecipientClock } from "./recipient-clock.js";
 import { renderEmail } from "./render.js";
@@ -96,6 +96,14 @@ function digestVars(zone: string | null) {
 }
 
 const FOOTER = "time comes from your lax account.";
+
+// Dates drop the year when it is the current one, so the snapshots are only true "on" NOW.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe.each(RECIPIENTS)("$name", ({ zone }) => {
   const hasLocal = zone !== null && zone !== "Europe/London";

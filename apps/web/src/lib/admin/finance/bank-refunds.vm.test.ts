@@ -1,3 +1,4 @@
+import { pinClock } from "@/test/pin-clock";
 import { describe, expect, it } from "vitest";
 import {
   APPROVED,
@@ -19,6 +20,8 @@ import {
   isFinalRefusal,
   ownRequestNotice,
 } from "./bank-refunds.vm";
+
+pinClock();
 
 describe("bank refunds view model", () => {
   it("shows an account as sort code and last four only", () => {

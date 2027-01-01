@@ -668,6 +668,10 @@ export function createWorkerContainer(): WorkerContainer {
     createAtgSyncRuntime({
       env,
       db,
+      storage: uploadStorage,
+      onImageError: (url, err) => {
+        log.warn({ err, url }, "ATG image could not be converted");
+      },
       onTickError: (saleId, err) => {
         log.warn({ err, saleId }, "ATG tick failed for sale");
         captureBackgroundError("atg-sync-tick", err, { extra: { saleId } });

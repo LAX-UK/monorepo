@@ -2,6 +2,7 @@ import type { AccountPurchaseFacts } from "@/lib/data/http/account-buying.types"
 import { owedFor } from "@/lib/purchases/owed-fixtures.test-util";
 import { type PurchaseSources, buildPurchasesVm } from "@/lib/purchases/purchases.vm";
 import type { NeedsYouResponse } from "@/lib/workspace/needs-you-read";
+import { pinClock } from "@/test/pin-clock";
 import type { Lot, PortfolioRow } from "@auction/types";
 import { describe, expect, it } from "vitest";
 import { personalNeedsAction, personalNeedsActionRows } from "./personal-needs-action";
@@ -79,6 +80,8 @@ function rowsFor(
   const vm = buildPurchasesVm({ ...base, owedByLot: owedFor(base, gate), ...over });
   return personalNeedsActionRows(vm, { now: NOW });
 }
+
+pinClock();
 
 describe("a person's Needs action, driven by money", () => {
   it("lists each amount to pay with its due date, soonest first, and the Pay link", () => {

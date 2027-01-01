@@ -4,6 +4,7 @@ import {
   deskBooking,
   deskDay,
 } from "@/lib/admin/collections/desk.fixture";
+import { pinClock } from "@/test/pin-clock";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -54,6 +55,8 @@ const draw = (booking = deskBooking()) => {
   );
   return onClose;
 };
+
+pinClock();
 
 describe("rebooking at the desk", () => {
   it("shows the day's times with the places taken, and says a full time needs a reason", async () => {

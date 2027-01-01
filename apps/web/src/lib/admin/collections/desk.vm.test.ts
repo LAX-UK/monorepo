@@ -1,3 +1,4 @@
+import { pinClock } from "@/test/pin-clock";
 import { describe, expect, it } from "vitest";
 import { DESK_LOT_A, deskLot } from "./desk.fixture";
 import {
@@ -16,6 +17,8 @@ import {
   timeRange,
   visitWhen,
 } from "./desk.vm";
+
+pinClock();
 
 describe("the desk view model", () => {
   it("says places taken against capacity", () => {
