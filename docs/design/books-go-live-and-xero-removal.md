@@ -131,7 +131,10 @@ Everything here runs against the in-memory fake and `SimulatedBooks`; nothing re
     reversal or money they paid) after a bill payment: hold for a person with an alert (no automatic
     reversing document). `payout.transfer_reversed` is retired and no longer written.
 12. **Locked-period re-date.** "Book on today's date" action for `*_period_locked` (today Try again
-    resends the same document).
+    resends the same document). **Built** (migration 0452): `accounting_document.booked_on` holds the
+    new date beside the untouched payload, so the reference, the amounts and the registry's replay
+    check stay as they were and every later read, including a retry, uses the new date. A due,
+    payment or refund date earlier than it moves to it.
 13. **Opening restatement for Stripe sync** at a mode switch (follow-up noted in #1376), so test → live
     starts the clearing figure from the go-live day.
 14. **Xero removal, code that is dead under D2 regardless of the proof:** everything in section 4 that
