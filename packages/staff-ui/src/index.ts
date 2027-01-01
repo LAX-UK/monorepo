@@ -462,6 +462,7 @@ export { initialsOf } from "./lib/initials.js";
 export { buildStaffProducts } from "./shell/staff-products.js";
 export { CommandPalette } from "./shell/command-palette.js";
 export { StaffBreadcrumbs } from "./shell/breadcrumbs.js";
+export { BreadcrumbRow } from "./shell/breadcrumb-row.js";
 export { RecordPager, recordPosition } from "./shell/record-pager.js";
 export { ListRecordPager } from "./shell/list-record-pager.js";
 export { listRecordPager, loadListRecordPager } from "./data/list-record.js";
