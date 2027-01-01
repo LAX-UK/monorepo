@@ -1,4 +1,5 @@
 import { DESK_VENUE, deskBooking, deskDay, deskList } from "@/lib/admin/collections/desk.fixture";
+import { pinClock } from "@/test/pin-clock";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -31,6 +32,8 @@ const { DeskList } = await import("./desk-list");
 beforeEach(() => {
   vi.clearAllMocks();
 });
+
+pinClock();
 
 describe("the day at the desk", () => {
   it("groups visits by time with the places taken, and lists who is coming", () => {
