@@ -8,7 +8,7 @@ import {
 } from "./__fixtures__/atg-snapshots.js";
 import {
   FakeAtgGateway,
-  FakeAtgImageInspector,
+  FakeAtgImagePreparer,
   InMemoryAtgSyncStore,
 } from "./__fixtures__/fakes.js";
 import { FEE_MISMATCH_PREFIX } from "./atg-fee-check.js";
@@ -53,14 +53,14 @@ function remoteLot(atgLotId: string): AtgRemoteLot {
 describe("AtgSyncService", () => {
   let gateway: FakeAtgGateway;
   let store: InMemoryAtgSyncStore;
-  let images: FakeAtgImageInspector;
+  let images: FakeAtgImagePreparer;
   let service: AtgSyncService;
 
   function build(config: Partial<AtgSyncConfig> = {}) {
     service = new AtgSyncService({
       gateway,
       store,
-      imageInspector: images,
+      imagePreparer: images,
       config: { ...testAtgConfig, ...config },
       now: () => NOW,
     });
@@ -69,7 +69,7 @@ describe("AtgSyncService", () => {
   beforeEach(() => {
     gateway = new FakeAtgGateway();
     store = new InMemoryAtgSyncStore();
-    images = new FakeAtgImageInspector();
+    images = new FakeAtgImagePreparer();
     store.sales.set(
       "sale-1",
       testSale({
@@ -341,11 +341,10 @@ describe("AtgSyncService", () => {
     });
 
     it("refuses a lot with an image ATG can't take before writing anything for it", async () => {
-      images.facts.set("https://media.example/b.jpg", {
-        contentType: "image/png",
-        bytes: 1_000,
-        error: null,
-      });
+      images.problems.set(
+        "https://media.example/b.jpg",
+        "must be a JPG, PNG or WebP (is image/gif)",
+      );
 
       const summary = await service.pushSale("sale-1");
 
@@ -353,17 +352,17 @@ describe("AtgSyncService", () => {
       expect(gateway.ops().filter((op) => op === "createLot")).toHaveLength(1);
       expect(store.lotLinks.has("lot-1")).toBe(false);
       expect(store.auctionLinks.get("sale-1")?.lastError).toBe(
-        "Lot 1: ATG can't take this lot's images: image 2 must be a JPG (is image/png)",
+        "Lot 1: ATG can't take this lot's images: image 2 must be a JPG, PNG or WebP (is image/gif)",
       );
     });
 
     it("checks only images that are not on ATG yet", async () => {
       await service.pushSale("sale-1");
-      images.inspected.length = 0;
+      images.prepared.length = 0;
 
       await service.pushSale("sale-1");
 
-      expect(images.inspected).toEqual([]);
+      expect(images.prepared).toEqual([]);
     });
 
     describe("after bidding starts", () => {
@@ -681,7 +680,7 @@ describe("AtgSyncService", () => {
       service = new AtgSyncService({
         gateway,
         store,
-        imageInspector: images,
+        imagePreparer: images,
         config: testAtgConfig,
         now: () => NOW,
         onTickError: (saleId, err) => reportedErrors.push([saleId, err]),
@@ -812,7 +811,7 @@ describe("AtgSyncService", () => {
         service = new AtgSyncService({
           gateway,
           store,
-          imageInspector: images,
+          imagePreparer: images,
           config: testAtgConfig,
           now: () => later,
           onTickError: (saleId, err) => reportedErrors.push([saleId, err]),
@@ -987,7 +986,7 @@ describe("AtgSyncService", () => {
         service = new AtgSyncService({
           gateway,
           store,
-          imageInspector: images,
+          imagePreparer: images,
           config: testAtgConfig,
           now: () => later,
         });
@@ -1066,7 +1065,7 @@ describe("AtgSyncService", () => {
       service = new AtgSyncService({
         gateway,
         store,
-        imageInspector: images,
+        imagePreparer: images,
         config: testAtgConfig,
         now: () => NOW,
         onTickError: (saleId, err) => errors.push([saleId, err]),
@@ -1086,7 +1085,7 @@ describe("AtgSyncService", () => {
       service = new AtgSyncService({
         gateway,
         store,
-        imageInspector: images,
+        imagePreparer: images,
         config: testAtgConfig,
         now: () => NOW,
         onTickError: (_saleId, err) => tickErrors.push(err),
@@ -1163,7 +1162,7 @@ describe("AtgSyncService", () => {
         service = new AtgSyncService({
           gateway,
           store,
-          imageInspector: images,
+          imagePreparer: images,
           config: { ...testAtgConfig, ...liveWithoutSurcharge() },
           now: () => NOW,
           onTickError: (_saleId, err) => tickErrors.push(err),
@@ -1272,7 +1271,7 @@ describe("AtgSyncService", () => {
       service = new AtgSyncService({
         gateway,
         store,
-        imageInspector: images,
+        imagePreparer: images,
         config: testAtgConfig,
         now: () => NOW,
         onFeeMismatch: (saleId, message) => mismatches.push([saleId, message]),
@@ -1391,7 +1390,7 @@ describe("AtgSyncService", () => {
       service = new AtgSyncService({
         gateway,
         store,
-        imageInspector: images,
+        imagePreparer: images,
         config: testAtgConfig,
         now: () => NOW,
         onFeeMismatch: (_saleId, message) => mismatches.push(message),
@@ -1494,7 +1493,7 @@ describe("AtgSyncService", () => {
       const restarted = new AtgSyncService({
         gateway,
         store,
-        imageInspector: images,
+        imagePreparer: images,
         config: testAtgConfig,
         now: () => NOW,
         onFeeMismatch: () => undefined,
@@ -1535,7 +1534,7 @@ describe("AtgSyncService", () => {
       const restarted = new AtgSyncService({
         gateway,
         store,
-        imageInspector: images,
+        imagePreparer: images,
         config: testAtgConfig,
         now: () => NOW,
         onFeeMismatch: (_saleId, message) => reports.push(message),
@@ -1564,7 +1563,7 @@ describe("AtgSyncService", () => {
       const restarted = new AtgSyncService({
         gateway,
         store,
-        imageInspector: images,
+        imagePreparer: images,
         config: testAtgConfig,
         now: () => NOW,
       });
@@ -1676,7 +1675,7 @@ describe("AtgSyncService", () => {
       service = new AtgSyncService({
         gateway,
         store,
-        imageInspector: images,
+        imagePreparer: images,
         config: testAtgConfig,
         now: () => NOW,
         soldRegister: { recordSold },
@@ -1703,7 +1702,7 @@ describe("AtgSyncService", () => {
       service = new AtgSyncService({
         gateway,
         store,
-        imageInspector: images,
+        imagePreparer: images,
         config: testAtgConfig,
         now: () => NOW,
         soldRegister: { recordSold },
@@ -1759,7 +1758,7 @@ describe("AtgSyncService", () => {
       service = new AtgSyncService({
         gateway,
         store,
-        imageInspector: images,
+        imagePreparer: images,
         config: testAtgConfig,
         now: () => NOW,
         soldRegister: { recordSold },

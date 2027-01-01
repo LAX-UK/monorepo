@@ -34,7 +34,7 @@ flowchart LR
 | Persistence port / adapter | `atg-sync-store.ts` / `drizzle-atg-sync-store.ts` |
 | Composition | `apps/worker/src/container/create-atg-sync-runtime.ts` (`loadAtgRuntimeConfig` → service) and `workers/register-atg-sync-worker.ts` (queue, consumer, tick) |
 | Jobs | `packages/queues` `ATG_SYNC_QUEUE_NAME`, `ATG_SYNC_JOB_NAMES`, `atgSyncJobId`; the queue is registered only while the flag is on |
-| Image check | `atg-image-inspector.ts` (`HEAD` each new image URL: JPG, under 10 MB) |
+| Images | `atg-image-preparer.ts` (JPG copy of PNG and WebP); `atg-image-inspector.ts` (`HEAD` each new image URL: JPG, under 10 MB) |
 | API | `apps/api/src/routes/admin/atg.routes.ts` → `services/admin/atg-admin.service.ts` → `IAtgLinkReader` and `IAtgSaleSettingsWriter` (`DrizzleAtgLinkReader`, `DrizzleAtgSaleSettingsWriter` in `packages/persistence`) |
 | Admin UI | `apps/web`: sale detail **ATG** tab (`components/admin/sale-detail/tabs/atg-tab.tsx`, `components/admin/atg/atg-settings-section.tsx`), lot overview `AtgLotStatus` |
 | Schema | `packages/db/src/schema/atg-sync.ts`, migrations `0131a_atg_sync_links.sql` (release `0132_atg_sync_links`) and `0234_atg_sale_settings.sql` |
@@ -234,9 +234,13 @@ error (no lot-level premium is sent).
 
 **Images.** Up to 20 per lot, as public CDN URLs (`S3_PUBLIC_BASE_URL` + storage key, or the
 stored absolute URL), named `1.jpg`, `1-1.jpg`, `1-2.jpg`, … in LAX order (ATG orders by name and rejects a name without an image extension). ATG only
-accepts JPG under 10 MB, but LAX also accepts PNG and WebP uploads, so before any lot write
-the worker `HEAD`s each image not yet on ATG and fails the lot (`image 2 must be a JPG (is
-image/png)`) unless the media origin reports `image/jpeg` and a size under 10,000,000 bytes.
+accepts JPG under 10 MB, and LAX also accepts PNG and WebP uploads, so before any lot write
+the worker prepares each image not yet on ATG (`atg-image-preparer.ts`). A JPG is sent as
+stored. A PNG or WebP gets a full-size JPG copy (quality 88, transparency on white) saved in the
+media bucket as `<original key>.atg.jpg`, made once, and ATG downloads the copy; the original is
+never changed. The lot fails (for example `image 2 couldn't be converted to JPG (the file may be
+damaged)`) when the format is something else, the file can't be read or converted, or the image
+ATG would download is 10,000,000 bytes or more.
 
 **Polling → LAX.** `GetLots` updates `atg_lot_link` (`current_max_bid`, `number_of_bids`,
 `sold`, `hammer_price`, `winning_bidder_id`, `status`). `GetSaleResults` rows are stored in
@@ -594,7 +598,7 @@ after Step 7, so keep it that way until SSO (Step 9) exists.
 | Take-down | Make the auction private (`UpdateAuction` with `Private: true`) | Distribution locked after publish in LAX; take down in Toolbox |
 | Auction types | Only `Live` and `Timed`; catalogue-only types need commercial approval | Per-sale setting, two values |
 | Locks | Description, reserve, estimates and start price lock after the first bid; `DeleteLot` is unrestricted | Bid-lock check; LAX keeps its stricter move/delete guard |
-| Images | `.jpg`, under 10 MB; order by file name (`1` is the main image unless reordered in Toolbox) | Pre-push `HEAD` check; append-only names |
+| Images | `.jpg`, under 10 MB; order by file name (`1` is the main image unless reordered in Toolbox) | JPG copy of PNG and WebP, pre-push `HEAD` check; append-only names |
 | Throughput | Throttle client-side with backoff, watch for 503s; typical timeouts ~3 s single, ~8 s batch; `UpdateLots` takes ~100 lots | One worker at concurrency 1, exponential backoff; batching not needed yet |
 | Visibility | The White Label mirrors The Saleroom: public auctions appear on both | `public_marketplace` = both sites; no White-Label-only option |
 | Invoicing | LAX (the auction house) invoices; registration rules and deposits are set in Toolbox | [Manual settlement](../runbooks/atg-manual-settlement.md) |
