@@ -16,6 +16,7 @@ import { AtgSoldRegisterService } from "../integrations/atg/atg-sold-register.js
 import { AtgSyncService } from "../integrations/atg/atg-sync-service.js";
 import { DrizzleAtgSyncStore } from "../integrations/atg/drizzle-atg-sync-store.js";
 import { GapHttpAdapter } from "../integrations/atg/gap-http-adapter.js";
+import type { IWorkerDomainEventSink } from "../interfaces/worker-domain-event-sink.js";
 
 export type AtgSyncRuntime = {
   service: AtgSyncService;
@@ -28,6 +29,7 @@ export type AtgSyncRuntime = {
 export function createAtgSyncRuntime(deps: {
   env: WorkerEnv;
   db: ReturnType<typeof createDb>;
+  domainEvents: IWorkerDomainEventSink;
   /** The media bucket, where JPG copies for ATG are kept. */
   storage: AtgImageStorage;
   onImageError: (url: string, err: unknown) => void;
@@ -43,7 +45,7 @@ export function createAtgSyncRuntime(deps: {
   return {
     service: new AtgSyncService({
       gateway,
-      store: new DrizzleAtgSyncStore(deps.db),
+      store: new DrizzleAtgSyncStore(deps.db, deps.domainEvents),
       imagePreparer: new ConvertingAtgImagePreparer({
         inspector: new HttpAtgImageInspector(),
         storage: deps.storage,

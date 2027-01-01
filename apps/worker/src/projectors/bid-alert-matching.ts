@@ -8,6 +8,10 @@ import type { ProjectorRunContext } from "./lib/projector.types.js";
 
 export const BID_ALERT_MATCHING_PROJECTOR = "bid_alert_matching";
 
+/** A partner platform's sale and lots stay drafts here, so their listing has events of its own. */
+const LOT_EVENTS: readonly string[] = ["lot.published", "lot.partner_listed"];
+const EVENT_TYPES = ["sale.published", "sale.partner_listed", ...LOT_EVENTS];
+
 type SalePublishedPayload = { announce?: unknown; lotCount?: unknown } | null;
 
 export function salePublishedEvent(row: {
@@ -29,8 +33,8 @@ export function lotPublishedEvent(row: { aggregateId: string }): LotPublishedEve
 let warnedUnseeded = false;
 
 /**
- * Reads `sale.published` and records who should hear about the sale. The lifecycle code that
- * publishes sales is unchanged, and a replayed event changes nothing: an item is announced once.
+ * Reads published and partner-listed sales and lots and records who should hear about them. A
+ * replayed event changes nothing: an item is announced once.
  */
 export async function processBidAlertMatching(options: {
   ctx: ProjectorRunContext;
@@ -51,7 +55,7 @@ export async function processBidAlertMatching(options: {
   }
   const cursor = await projectorStateRepo.getCursor(BID_ALERT_MATCHING_PROJECTOR);
   const rows = await domainEventReader.listAfterCursor(cursor, {
-    eventTypes: ["sale.published", "lot.published"],
+    eventTypes: EVENT_TYPES,
     limit: 50,
   });
   if (rows.length === 0) return;
@@ -72,7 +76,7 @@ export async function processBidAlertMatching(options: {
   };
 
   // Lots published before matching was switched on are not news; every one after it is.
-  const lotStart = rows.some((row) => row.eventType === "lot.published")
+  const lotStart = rows.some((row) => LOT_EVENTS.includes(row.eventType))
     ? await matching.lotStart()
     : 0;
 
@@ -109,12 +113,17 @@ export async function processBidAlertMatching(options: {
   };
 
   for (const row of rows) {
-    if (row.eventType === "lot.published") {
+    if (LOT_EVENTS.includes(row.eventType)) {
       lotRun.push({ id: row.id, event: lotPublishedEvent(row), fresh: row.id > lotStart });
       continue;
     }
     if (!(await flushLots())) break;
-    const result = await attempt(row, () => matching.handle(salePublishedEvent(row)));
+    const result = await attempt(row, async () => {
+      const event = salePublishedEvent(row);
+      await matching.handle(event);
+      // The sale is claimed first: its lots are only matched once it is announced.
+      if (row.eventType === "sale.partner_listed") await matching.handleSaleLots(event.saleId);
+    });
     if (result === "halt") {
       lotRun = [];
       break;

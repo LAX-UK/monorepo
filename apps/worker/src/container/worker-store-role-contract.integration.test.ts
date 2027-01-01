@@ -73,6 +73,8 @@ import { sql } from "drizzle-orm";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { DrizzleAtgSyncStore } from "../integrations/atg/drizzle-atg-sync-store.js";
+import { WorkerDomainEventPublisher } from "../lib/domain-event-publisher.js";
+import { WorkerDomainEventSink } from "../lib/worker-domain-event-sink.js";
 import { DrizzleLaxAuctionsMergeAccountReader } from "../repositories/drizzle-lax-auctions-merge-account.reader.js";
 import { DrizzleProjectorCursorStart } from "../repositories/drizzle-projector-cursor-start.js";
 import { DrizzleWebPublicCacheReader } from "../repositories/drizzle-web-public-cache.reader.js";
@@ -117,6 +119,13 @@ const ownerUrl = process.env.MIGRATION_TEST_DATABASE_URL;
 
 type Store = new (db: WorkerDb) => object;
 
+/** The ATG store also takes the event sink the container hands it. */
+class AtgSyncStoreOnDb extends DrizzleAtgSyncStore {
+  constructor(db: WorkerDb) {
+    super(db, new WorkerDomainEventSink(new WorkerDomainEventPublisher(), db));
+  }
+}
+
 /** Every store a container file builds on the worker database, by class name. */
 const STORES: Record<string, Store> = {
   BidAlertSubscriberStore,
@@ -134,7 +143,7 @@ const STORES: Record<string, Store> = {
   BidAlertMatchValidator,
   BidAlertLotNoticeWriter,
   BidAlertInAppTopics,
-  DrizzleAtgSyncStore,
+  DrizzleAtgSyncStore: AtgSyncStoreOnDb,
   DrizzleZohoArtworkSyncStore,
   DrizzleZohoCatalogueSyncStore,
   DrizzleZohoCatalogueMigrationStore,

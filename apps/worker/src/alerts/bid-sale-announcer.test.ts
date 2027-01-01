@@ -1,3 +1,4 @@
+import { SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
 import { describe, expect, it, vi } from "vitest";
 import { BidSaleAnnouncer } from "./bid-sale-announcer.js";
 import { londonDayLabel, saleNotice, saleSnapshot } from "./sale-snapshot.js";
@@ -11,6 +12,7 @@ const sale = {
   status: "scheduled" as const,
   deliveryMode: "online" as const,
   isTest: false,
+  partner: null as "atg" | null,
   cover: null as { key: string; alt: string } | null,
 };
 
@@ -96,6 +98,21 @@ describe("BidSaleAnnouncer", () => {
       title: "New sale: Modern British and Irish Art",
       message: "Opens Wed 18 Nov · 214 lots",
     });
+  });
+
+  it("announces a sale listed on a partner platform, saying where it is bid on", async () => {
+    const { announcer, announce } = setup({
+      sale: { ...sale, status: "draft" as never, partner: "atg" },
+    });
+    expect(await announcer.handle({ saleId: sale.id, announce: true, lotCount: 2 })).toBe(
+      "announced",
+    );
+    expect(announce.mock.calls[0]?.[0].snapshot).toMatchObject({
+      subtitle: SALE_PLATFORM_WORDS.atg.marker,
+      moments: [{ label: "Opens" }],
+      path: `/sales/${sale.id}`,
+    });
+    expect(announce.mock.calls[0]?.[0].snapshot.moments).toHaveLength(1);
   });
 
   it("leaves a sale that is a draft again unclaimed, so it can be announced when published for good", async () => {

@@ -130,6 +130,7 @@ export {
   type IEnsurePersonalLegalEntityService,
 } from "../services/ensure-personal-legal-entity.js";
 
+export { saleIsLiveOnAtgSql } from "../repositories/atg-public-catalog.sql.js";
 export { PLATFORM_CATALOG_SLUG } from "../repositories/drizzle-platform-catalog-legal-entity.reader.js";
 export { isPaddleUniqueViolation } from "../repositories/drizzle-paddle.repository.js";
 export { SALE_PADDLE_MAX_ATTEMPTS, SalePaddleAllocator } from "./sale-paddle-allocator.js";

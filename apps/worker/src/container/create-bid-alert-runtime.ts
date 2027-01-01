@@ -124,6 +124,7 @@ export function createBidAlertRuntime(input: {
       handle: (event) => announcer.handle(event),
       lotStart: () => lotStart.position(),
       handleLots: (events) => lotMatcher.handle(events),
+      handleSaleLots: (saleId) => lotMatcher.handleSale(saleId),
     },
     digest: new DigestRun({
       product: "bid",

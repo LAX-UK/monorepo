@@ -1,5 +1,5 @@
 import type { Database } from "@auction/db";
-import { artistProfile, bidAlertAnnouncement, lot, sale } from "@auction/db/schema";
+import { artistProfile, atgLotLink, bidAlertAnnouncement, lot, sale } from "@auction/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type {
   AlertableLot,
@@ -40,6 +40,7 @@ export class BidAlertLotReader implements IBidAlertLotReader {
     const rows = await this.db
       .select({
         id: lot.id,
+        status: lot.status,
         title: lot.title,
         medium: lot.medium,
         artistId: lot.artistId,
@@ -75,10 +76,20 @@ export class BidAlertLotReader implements IBidAlertLotReader {
         startingPrice: row.startingPrice,
         estimate,
         price: estimate?.low ?? row.startingPrice,
+        // The filter admits a draft lot only while its sale is on public sale on ATG.
+        partner: row.status === "draft" ? ("atg" as const) : null,
         // A sale counts as announced only once staff's choice was recorded as yes.
         saleAnnounced: row.saleId === null || row.saleAnnounce === true,
       };
     });
+  }
+
+  async partnerLotIds(saleId: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ lotId: atgLotLink.lotId })
+      .from(atgLotLink)
+      .where(eq(atgLotLink.saleId, saleId));
+    return rows.map((row) => row.lotId);
   }
 
   /**

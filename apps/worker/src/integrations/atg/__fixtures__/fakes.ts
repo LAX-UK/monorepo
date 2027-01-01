@@ -141,6 +141,8 @@ export class InMemoryAtgSyncStore implements AtgSyncStore {
   readonly auctionLinks = new Map<string, StoredAuctionLink>();
   readonly lotLinks = new Map<string, StoredLotLink>();
   changedSales = new Set<string>();
+  /** The sales the service asked to record as listed, in order. */
+  readonly listingChecks: string[] = [];
 
   async loadSale(saleId: string) {
     return this.sales.get(saleId) ?? null;
@@ -184,6 +186,9 @@ export class InMemoryAtgSyncStore implements AtgSyncStore {
   }
   async findLotLinks(lotIds: string[]) {
     return [...this.lotLinks.values()].filter((l) => lotIds.includes(l.lotId));
+  }
+  async recordSaleListing(saleId: string) {
+    this.listingChecks.push(saleId);
   }
   async insertLotLink(
     link: Pick<AtgLotLink, "lotId" | "saleId" | "atgLotId"> & {
