@@ -10,13 +10,14 @@ const row = {
   updatedAt: new Date("2026-11-01T10:00:00Z"),
 };
 
-function setup(watched = true) {
+function setup(watched = true, biddingElsewhere = false) {
   const reminders: IWatchlistReminderRepository = {
     listForUser: vi.fn(async () => [row]),
     set: vi.fn(async () => (watched ? row : null)),
     clear: vi.fn(async () => undefined),
     listPending: vi.fn(),
     markSent: vi.fn(),
+    isBiddingElsewhere: vi.fn(async () => biddingElsewhere),
   };
   return { service: new WatchlistRemindersHttpService(reminders), reminders };
 }
@@ -39,6 +40,23 @@ describe("WatchlistRemindersHttpService", () => {
       kind: "day_before_close",
       note: "x",
     });
+  });
+
+  it("refuses an hour-before reminder on a lot bid on outside LAX, and saves nothing", async () => {
+    const { service, reminders } = setup(true, true);
+    expect(
+      await service.set("u1", "lot-1", { kind: "hour_before_close", note: null }),
+    ).toMatchObject({
+      kind: "err",
+      error: { status: 422, code: "reminder_kind_unavailable" },
+    });
+    expect(reminders.set).not.toHaveBeenCalled();
+  });
+
+  it("still sets a day-before reminder on a lot bid on outside LAX", async () => {
+    const { service } = setup(true, true);
+    const outcome = await service.set("u1", "lot-1", { kind: "day_before_close", note: null });
+    expect(outcome.kind).toBe("ok");
   });
 
   it("refuses a lot the person doesn't watch", async () => {

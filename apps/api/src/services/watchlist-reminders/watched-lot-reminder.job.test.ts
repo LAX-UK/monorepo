@@ -16,6 +16,7 @@ const reminder = (fields: Partial<PendingWatchlistReminder>): PendingWatchlistRe
   endTime: new Date(now.getTime() + HOUR),
   saleTimeZone: "Europe/London",
   closed: false,
+  biddingElsewhere: false,
   ...fields,
 });
 
@@ -76,6 +77,13 @@ describe("WatchedLotReminderJob", () => {
     expect(await job.sendDue(now)).toEqual({ sent: 0, dropped: 1 });
     expect(dispatch).not.toHaveBeenCalled();
     expect(markSent).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops an hour-before reminder on a lot bid on outside LAX without sending it", async () => {
+    const { job, dispatch, markSent } = setup([reminder({ biddingElsewhere: true })]);
+    expect(await job.sendDue(now)).toEqual({ sent: 0, dropped: 1 });
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(markSent).toHaveBeenCalledWith("w1", now);
   });
 
   it("skips a reminder another run already claimed", async () => {
