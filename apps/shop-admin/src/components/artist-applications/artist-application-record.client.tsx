@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminBreadcrumbs } from "@/components/admin-breadcrumbs";
 import {
   type ArtistApplicationTarget,
   useArtistApplicationActions,
@@ -30,18 +31,14 @@ import {
   Notice,
   OverflowMenu,
   Section,
-  StaffBreadcrumbs,
   StaffButton,
   StaffDate,
-  type StaffLinkComponent,
   TextLink,
   Timeline,
   formatStaffDate,
 } from "@auction/staff-ui";
 import { CircleCheck, MessageSquareText, UserPlus, XCircle } from "@auction/staff-ui/icons";
 import Link from "next/link";
-
-const NextLink: StaffLinkComponent = Link;
 const presentApplicationStatus = presentStatus("artistApplication");
 const NO_REVIEWER = "__none__";
 
@@ -168,12 +165,9 @@ export function ArtistApplicationRecord({
     <>
       <DetailPage
         breadcrumbs={
-          <StaffBreadcrumbs
-            Link={NextLink}
-            items={[
-              { label: "Artist applications", href: ARTIST_APPLICATION_LIST_PATH },
-              { label: title },
-            ]}
+          <AdminBreadcrumbs
+            list={{ label: "Artist applications", href: ARTIST_APPLICATION_LIST_PATH }}
+            current={title}
           />
         }
         title={title}

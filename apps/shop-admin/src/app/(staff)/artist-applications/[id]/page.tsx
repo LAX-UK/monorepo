@@ -1,7 +1,9 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { ArtistApplicationRecord } from "@/components/artist-applications/artist-application-record.client";
 import { RecordLoading } from "@/components/loading/record-loading";
+import { RecordTrailProvider } from "@/components/records/record-trail.client";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
+import { loadRecordTrail } from "@/server/application/load-record-trail";
 import { applicationTitle } from "@/server/domain/artist-application.vm";
 import type {
   AdminArtistApplicationDetail,
@@ -30,14 +32,18 @@ export default function ArtistApplicationPage(props: Parameters<typeof ArtistApp
   );
 }
 
-async function ArtistApplicationBody({ params }: Props) {
+async function ArtistApplicationBody({
+  params,
+  searchParams,
+}: Props & { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
 
-  const [detail, session, reviewers] = await Promise.all([
+  const [detail, session, reviewers, trail] = await Promise.all([
     fetchAdminJson<AdminArtistApplicationDetail>(`artist-applications/${id}`),
     loadAdminSession(),
     fetchAdminJson<AdminArtistApplicationReviewersResponse>("artist-applications/reviewers"),
+    loadRecordTrail("application", id, searchParams),
   ]);
   if (detail.status === "unauthorized" || session.status === "unauthorized") redirect("/login");
   if (detail.status === "not_found") notFound();
@@ -48,10 +54,12 @@ async function ArtistApplicationBody({ params }: Props) {
   }
 
   return (
-    <ArtistApplicationRecord
-      detail={detail.data}
-      reviewers={reviewers.status === "ok" ? reviewers.data.items : []}
-      currentSubject={session.data.subject}
-    />
+    <RecordTrailProvider trail={trail}>
+      <ArtistApplicationRecord
+        detail={detail.data}
+        reviewers={reviewers.status === "ok" ? reviewers.data.items : []}
+        currentSubject={session.data.subject}
+      />
+    </RecordTrailProvider>
   );
 }

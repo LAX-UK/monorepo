@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminBreadcrumbs } from "@/components/admin-breadcrumbs";
 import { useStaffCatalogueImage } from "@/components/artworks/staff-catalogue-image-provider.client";
 import {
   type EnquiryTarget,
@@ -33,7 +34,6 @@ import {
   Notice,
   RecordImage,
   Section,
-  StaffBreadcrumbs,
   StaffButton,
   StaffDate,
   type StaffLinkComponent,
@@ -166,9 +166,9 @@ export function EnquiryConversation({
     <>
       <DetailPage
         breadcrumbs={
-          <StaffBreadcrumbs
-            Link={NextLink}
-            items={[{ label: "Enquiries", href: ENQUIRY_LIST_PATH }, { label: senderName }]}
+          <AdminBreadcrumbs
+            list={{ label: "Enquiries", href: ENQUIRY_LIST_PATH }}
+            current={senderName}
           />
         }
         title={senderName}

@@ -1,7 +1,9 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { RecordLoading } from "@/components/loading/record-loading";
 import { ProductionTaskPage } from "@/components/production/production-task-page.client";
+import { RecordTrailProvider } from "@/components/records/record-trail.client";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
+import { loadRecordTrail } from "@/server/application/load-record-trail";
 import type {
   AdminProductionAssigneesResponse,
   AdminProductionTaskDetail,
@@ -21,14 +23,21 @@ export default function ProductionTaskRoute(props: Parameters<typeof ProductionT
   );
 }
 
-async function ProductionTaskRouteBody({ params }: { params: Promise<{ id: string }> }) {
+async function ProductionTaskRouteBody({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
 
-  const [task, assignees, session] = await Promise.all([
+  const [task, assignees, session, trail] = await Promise.all([
     fetchAdminJson<AdminProductionTaskDetail>(`production/tasks/${id}`),
     fetchAdminJson<AdminProductionAssigneesResponse>("production/assignees"),
     loadAdminSession(),
+    loadRecordTrail("task", id, searchParams),
   ]);
   if (
     task.status === "unauthorized" ||
@@ -44,10 +53,12 @@ async function ProductionTaskRouteBody({ params }: { params: Promise<{ id: strin
   }
 
   return (
-    <ProductionTaskPage
-      task={task.data}
-      assignees={assignees.data.items}
-      currentSubject={session.data.subject}
-    />
+    <RecordTrailProvider trail={trail}>
+      <ProductionTaskPage
+        task={task.data}
+        assignees={assignees.data.items}
+        currentSubject={session.data.subject}
+      />
+    </RecordTrailProvider>
   );
 }

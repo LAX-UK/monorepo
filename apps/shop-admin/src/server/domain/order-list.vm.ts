@@ -20,7 +20,6 @@ import {
   formatStaffNumber,
   metricChange,
   parseStaffPageSize,
-  recordHrefInList,
 } from "@auction/staff-ui";
 import {
   type RawSearchParams,
@@ -29,6 +28,7 @@ import {
   oneOf,
   singleParam,
 } from "./list-url-state";
+import { recordHrefFromList } from "./record-list.vm";
 
 export const ORDER_LIST_PATH = "/orders";
 
@@ -189,12 +189,14 @@ export function sortOrderRows<T extends { totalPence: number; createdAt: string 
 }
 
 /**
- * An order's page that remembers this list (filters and sort, not the page) as `?list=`, so its
- * pager and its way back keep the same list.
+ * An order's page that remembers this list (filters, sort and page), so its pager steps through
+ * the same rows and its way back returns to them.
  */
 export function orderRecordHref(query: OrderListQuery, orderId: string): string {
-  const listQuery = orderListHref(query).split("?")[1] ?? "";
-  return recordHrefInList(`${ORDER_LIST_PATH}/${encodeURIComponent(orderId)}`, listQuery);
+  return recordHrefFromList(
+    listHref(ORDER_LIST_PATH, query),
+    `${ORDER_LIST_PATH}/${encodeURIComponent(orderId)}`,
+  );
 }
 
 /**

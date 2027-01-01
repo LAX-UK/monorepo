@@ -75,9 +75,9 @@ describe("artwork list URL state", () => {
     expect(artworkSortState({})).toEqual({ columnId: "updated", direction: "desc" });
     expect(artworkSortParam({ columnId: "updated", direction: "desc" })).toBeNull();
     expect(artworkRecordHref({ state: "live", cursor: "c2", artwork: ARTIST }, ARTIST)).toBe(
-      `/artworks/${ARTIST}?list=state%3Dlive`,
+      `/artworks/${ARTIST}?list=state%3Dlive%26cursor%3Dc2%26via%3Dartworks`,
     );
-    expect(artworkRecordHref({}, ARTIST)).toBe(`/artworks/${ARTIST}`);
+    expect(artworkRecordHref({}, ARTIST)).toBe(`/artworks/${ARTIST}?list=via%3Dartworks`);
     expect(artworkListHref(query, { q: "dusk" })).toBe(
       "/artworks?sort=updated_asc&limit=100&q=dusk",
     );

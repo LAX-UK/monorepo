@@ -21,7 +21,6 @@ export function RecordLoading({
   withActions = false,
   withTiles = false,
   metaWraps = false,
-  plainBreadcrumbs = false,
 }: {
   withRail?: boolean;
   withSummary?: boolean;
@@ -31,11 +30,6 @@ export function RecordLoading({
   withMeta?: boolean;
   /** The facts line takes two lines on a phone (its facts do not fit on one). */
   metaWraps?: boolean;
-  /**
-   * The breadcrumb line is the bare one (`PageHeader` breadcrumbs, 20px), as the order and lead
-   * pages set it, not the one `DetailPage` gives a 32px row.
-   */
-  plainBreadcrumbs?: boolean;
   /** A page with actions: on a phone they sit in a row under the title (from `md` they are beside it). */
   withActions?: boolean;
   /** Four summary tiles, 2 by 2 on a phone and in a row from `md`, above the first card. */
@@ -50,11 +44,7 @@ export function RecordLoading({
           renderHeading
           title={<Skeleton className="h-7 w-64 max-w-full" />}
           breadcrumbs={
-            <div
-              className={
-                plainBreadcrumbs ? "flex h-5 items-center" : "flex min-h-control-sm items-center"
-              }
-            >
+            <div className="flex min-h-control-sm items-center">
               <Skeleton className="h-3 w-40" />
             </div>
           }

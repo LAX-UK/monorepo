@@ -5,6 +5,7 @@ import {
   declineDeliveryQuote,
   sendDeliveryQuote,
 } from "@/server/application/delivery-quote-actions.server";
+import { recordHrefFromList } from "@/server/domain/record-list.vm";
 import type {
   AdminDeliveryQuote,
   AdminDeliveryQuoteList,
@@ -19,7 +20,6 @@ import {
   StaffDate,
   TabNav,
   type TabNavItem,
-  recordHrefInList,
 } from "@auction/staff-ui";
 import Link from "next/link";
 import { useState } from "react";
@@ -65,9 +65,11 @@ export function DeliveryQuotesView({
       : {}),
   }));
 
-  const listQuery = view === "waiting" ? "" : `view=${view}`;
   const rowHref = (row: AdminDeliveryQuote) =>
-    recordHrefInList(`/orders/${encodeURIComponent(row.orderId)}`, listQuery);
+    recordHrefFromList(
+      `/orders/delivery-quotes?view=${view}`,
+      `/orders/${encodeURIComponent(row.orderId)}`,
+    );
 
   const columns: DataColumn<AdminDeliveryQuote>[] = [
     {

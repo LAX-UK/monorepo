@@ -103,10 +103,14 @@ function respond(status: { status: string; data?: unknown }) {
 async function zohoMirrorProp() {
   const element = (await pageBody(OrderDetailPage, {
     params: Promise.resolve({ orderId: ORDER_ID }),
+    searchParams: Promise.resolve({}),
   })) as {
-    props: { zohoMirror: { state: string; failedJobsHref: string | null } | null };
+    // The view sits inside the provider that carries its place in the list.
+    props: {
+      children: { props: { zohoMirror: { state: string; failedJobsHref: string | null } | null } };
+    };
   };
-  return element.props.zohoMirror;
+  return element.props.children.props.zohoMirror;
 }
 
 describe("Order page, the Zoho badge", () => {

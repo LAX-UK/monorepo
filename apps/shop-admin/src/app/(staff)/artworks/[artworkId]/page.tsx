@@ -1,8 +1,10 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { ArtworkEditor } from "@/components/artworks/artwork-editor.client";
+import { RecordTrailProvider } from "@/components/records/record-trail.client";
 import { fetchAdminJson } from "@/server/application/load-admin-data";
 import { loadArtworkEditorPage } from "@/server/application/load-artwork-pages";
 import { loadBidAdminUrl } from "@/server/application/load-bid-admin-url";
+import { loadRecordTrail } from "@/server/application/load-record-trail";
 import { getShopAdminContainer } from "@/server/container";
 import { ARTWORK_ACCESS_REASON } from "@/server/domain/artwork-access.vm";
 import { zohoProductUrl } from "@/server/domain/zoho-register.vm";
@@ -23,7 +25,10 @@ export default async function ArtworkEditorPage({
 }) {
   const { artworkId } = await params;
   if (!UUID.test(artworkId)) notFound();
-  const result = await loadArtworkEditorPage(artworkId);
+  const [result, trail] = await Promise.all([
+    loadArtworkEditorPage(artworkId),
+    loadRecordTrail("artwork", artworkId, searchParams),
+  ]);
   if (result.status === "unauthorized") redirect("/login");
   if (result.status === "not_found") notFound();
   if (result.status !== "ok")
@@ -42,23 +47,25 @@ export default async function ArtworkEditorPage({
     ? await fetchAdminJson<AdminEditionFraming>(`artworks/${detail.artworkId}/framing`)
     : null;
   return (
-    <ArtworkEditor
-      key={detail?.artworkId}
-      detail={detail}
-      permissions={permissions}
-      currentYear={calendarYear(new Date(), LONDON_TIME_ZONE)}
-      framing={framingRead?.status === "ok" ? framingRead.data : null}
-      framingFailed={framingRead !== null && framingRead.status !== "ok"}
-      arrivedFromZoho={arrived === "zoho"}
-      bidAdminUrl={await loadBidAdminUrl()}
-      zohoUrl={
-        zohoLink
-          ? zohoProductUrl(
-              getShopAdminContainer().config.crmRecordUrlTemplate,
-              zohoLink.zohoProductId,
-            )
-          : null
-      }
-    />
+    <RecordTrailProvider trail={trail}>
+      <ArtworkEditor
+        key={detail?.artworkId}
+        detail={detail}
+        permissions={permissions}
+        currentYear={calendarYear(new Date(), LONDON_TIME_ZONE)}
+        framing={framingRead?.status === "ok" ? framingRead.data : null}
+        framingFailed={framingRead !== null && framingRead.status !== "ok"}
+        arrivedFromZoho={arrived === "zoho"}
+        bidAdminUrl={await loadBidAdminUrl()}
+        zohoUrl={
+          zohoLink
+            ? zohoProductUrl(
+                getShopAdminContainer().config.crmRecordUrlTemplate,
+                zohoLink.zohoProductId,
+              )
+            : null
+        }
+      />
+    </RecordTrailProvider>
   );
 }

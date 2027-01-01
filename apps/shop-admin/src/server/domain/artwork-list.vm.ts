@@ -16,10 +16,10 @@ import {
   defineStatusMap,
   formatGbp,
   parseStaffPageSize,
-  recordHrefInList,
 } from "@auction/staff-ui";
 import { runListLabel } from "./edition-run.vm";
 import { type RawSearchParams, listHref, oneOf, singleParam } from "./list-url-state";
+import { recordHrefFromList } from "./record-list.vm";
 
 export const ARTWORK_LIST_PATH = "/artworks";
 
@@ -150,12 +150,14 @@ export function artworkListPageHref(query: ArtworkListQuery, cursor: string): st
 }
 
 /**
- * An artwork's page that remembers this list (filters and sort, not the page) as `?list=`, so
- * its pager and its way back keep the same list.
+ * An artwork's page that remembers this list (filters, sort and page), so its pager steps
+ * through the same rows and its way back returns to them.
  */
 export function artworkRecordHref(query: ArtworkListQuery, artworkId: string): string {
-  const listQuery = artworkListHref(query).split("?")[1] ?? "";
-  return recordHrefInList(`${ARTWORK_LIST_PATH}/${encodeURIComponent(artworkId)}`, listQuery);
+  return recordHrefFromList(
+    listHref(ARTWORK_LIST_PATH, { ...query, artwork: undefined }),
+    `${ARTWORK_LIST_PATH}/${encodeURIComponent(artworkId)}`,
+  );
 }
 
 /** The query parameters the artworks API expects for this URL state. */

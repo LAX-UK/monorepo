@@ -171,7 +171,7 @@ describe("the clients list", () => {
     expect(within(row as HTMLElement).getByText("Person")).toBeInTheDocument();
     expect(within(row as HTMLElement).getByRole("link", { name: "Ada Lovelace" })).toHaveAttribute(
       "href",
-      `/clients/${PARTY}`,
+      `/clients/${PARTY}?list=via%3Dclients`,
     );
   });
 });

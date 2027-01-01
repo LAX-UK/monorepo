@@ -157,7 +157,7 @@ describe("the production queue", () => {
     expect(within(panel).getByRole("button", { name: "Start printing" })).toBeInTheDocument();
     expect(within(panel).getByRole("link", { name: "Open full page" })).toHaveAttribute(
       "href",
-      `/production/${TASK_ID}`,
+      `/production/${TASK_ID}?list=via%3Dproduction`,
     );
   });
 });
@@ -193,6 +193,6 @@ describe("the production queue's panel", () => {
       within(screen.getByRole("grid", { name: "Production" })).getByRole("link", {
         name: "Harbour (edition 2)",
       }),
-    ).toHaveAttribute("href", `/production/${SECOND_TASK_ID}`);
+    ).toHaveAttribute("href", `/production/${SECOND_TASK_ID}?list=via%3Dproduction`);
   });
 });

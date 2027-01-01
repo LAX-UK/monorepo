@@ -12,6 +12,7 @@ import {
   leadListHref,
   leadListPageHref,
   leadName,
+  leadRecordHref,
   leadsCsv,
   leadsViews,
   presentLeadCrm,
@@ -47,7 +48,7 @@ import {
 } from "@auction/staff-ui";
 import { Download } from "@auction/staff-ui/icons";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 function download(filename: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
@@ -88,6 +89,11 @@ export function LeadList({
     toast.success(`Exported ${rows.length} ${rows.length === 1 ? "lead" : "leads"}`);
   };
 
+  const leadHref = useCallback(
+    (row: AdminLeadSummary) => leadRecordHref(query, row.leadId),
+    [query],
+  );
+
   const columns = useMemo<DataColumn<AdminLeadSummary>[]>(
     () => [
       {
@@ -96,7 +102,7 @@ export function LeadList({
         mobile: "title",
         cell: (row) => (
           <PrimaryCell
-            href={`/leads/${row.leadId}`}
+            href={leadHref(row)}
             Link={Link}
             secondary={row.name ? row.email : undefined}
           >
@@ -160,7 +166,7 @@ export function LeadList({
         cell: (row) => <StaffDate value={row.lastSeenAt} />,
       },
     ],
-    [],
+    [leadHref],
   );
 
   const activeFilters = [
@@ -293,7 +299,7 @@ export function LeadList({
         defaultHiddenColumns: ["consent"],
         defaultDensity: "comfortable",
         defaultSort: { columnId: "lastSeen", direction: "desc" },
-        onRowOpen: (row) => navigate(`/leads/${row.leadId}`),
+        onRowOpen: (row) => navigate(leadHref(row)),
         selectedIds: selected,
         onSelectedIdsChange: setSelected,
         bulkNoun: { one: "lead", other: "leads" },
@@ -310,7 +316,7 @@ export function LeadList({
         rowActions: {
           label: (row) => `Actions for ${leadName(row)}`,
           actions: (row) => [
-            { id: "open", label: "Open lead", href: `/leads/${row.leadId}` },
+            { id: "open", label: "Open lead", href: leadHref(row) },
             {
               id: "copy",
               label: "Copy email",
