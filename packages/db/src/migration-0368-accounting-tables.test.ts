@@ -54,7 +54,9 @@ describe("migration 0368 accounting tables", () => {
     expect(getTableName(accountingDocumentEvent)).toBe("accounting_document_event");
     expect(getTableName(accountingSourceSetting)).toBe("accounting_source_setting");
     const documentColumns = Object.values(getTableColumns(accountingDocument)).map((c) => c.name);
-    for (const column of documentColumns) expect(migration).toContain(`"${column}"`);
+    // 0452 added the day a re-dated document is booked on.
+    const documentSql = migration + read("0452_accounting_booked_on.sql");
+    for (const column of documentColumns) expect(documentSql).toContain(`"${column}"`);
     const settingColumns = Object.values(getTableColumns(accountingSourceSetting)).map(
       (c) => c.name,
     );

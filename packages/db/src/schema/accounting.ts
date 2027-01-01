@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -58,6 +59,8 @@ export const accountingDocument = pgTable(
     /** The provider and mode the document was created for; both null when nothing could be chosen. Never updated. */
     targetProvider: text("target_provider").$type<"xero" | "books">(),
     targetMode: text("target_mode").$type<"dry_run" | "test_org" | "live">(),
+    /** The day it is booked on instead of the payload's, after a locked-period refusal (0452). */
+    bookedOn: date("booked_on", { mode: "string" }),
     providerId: text("provider_id"),
     providerNumber: text("provider_number"),
     pdfRef: text("pdf_ref"),

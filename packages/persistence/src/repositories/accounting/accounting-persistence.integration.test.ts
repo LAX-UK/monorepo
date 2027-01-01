@@ -1737,6 +1737,175 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
     });
   });
 
+  describe("book on today's date (a locked-period refusal)", () => {
+    const api = createDb(API_URL || (OWNER_URL as string));
+    const staff = createAccountingRepositories(api, clock);
+    afterAll(async () => {
+      await closeDb(api);
+    });
+
+    // Past days: the database refuses to book anything later than today.
+    const MADE = "2026-03-01";
+    const TODAY = "2026-04-10";
+
+    function pastInvoice(sourceId: string): AccountingDocument {
+      return must(
+        buildInvoice({
+          product: "bid",
+          sourceId,
+          contactReference: must(laxReference("bid", "contact", sourceId)),
+          issuedOn: MADE,
+          dueOn: "2026-03-15",
+          lines: [
+            {
+              description: "Lot 1",
+              quantity: 1,
+              unitNetPence: 10_000,
+              treatment: "standard",
+              role: "goods",
+            },
+          ],
+        }),
+      );
+    }
+
+    async function refusedPast(reason = "zoho_books_validation_period_locked") {
+      const document = pastInvoice(newId());
+      const { stored } = await register(document);
+      must(
+        await repos.workQueue.claimNext({
+          provider: PROVIDER,
+          leaseToken: "tok",
+          leaseMs: LEASE_MS,
+          targetModes: ALL_MODES,
+        }),
+      );
+      must(
+        await repos.transitions.apply(stored.id, {
+          action: "complete_sending",
+          leaseToken: "tok",
+          outcome: { status: "rejected", reason },
+        }),
+      );
+      return { id: stored.id, document };
+    }
+
+    const bookToday = (id: string, today = TODAY) =>
+      staff.transitions.apply(id, { action: "book_today", requestedBy: "staff-1", today });
+
+    async function storedRow(id: string) {
+      const rows = await owner.execute<{ booked_on: string | null; issued_on: string }>(
+        sql`select to_char(booked_on, 'YYYY-MM-DD') as booked_on, payload ->> 'issuedOn' as issued_on
+              from accounting_document where id = ${id}`,
+      );
+      return rows.rows[0];
+    }
+
+    it("queues the same document dated today, keeping what was made and naming both days", async () => {
+      const { id, document } = await refusedPast();
+      const moved = must(await bookToday(id));
+
+      expect(moved.record.status).toBe("pending");
+      expect(moved.reference).toBe(document.reference);
+      expect(moved.redated).toEqual({ from: MADE, to: TODAY });
+      expect(moved.document).toEqual({ ...document, issuedOn: TODAY, dueOn: TODAY });
+      expect(await storedRow(id)).toEqual({ booked_on: TODAY, issued_on: MADE });
+      const history = await owner.execute<{ detail: Record<string, unknown> }>(
+        sql`select detail from accounting_document_event
+            where document_id = ${id} and action = 'requeue'`,
+      );
+      expect(history.rows).toEqual([
+        { detail: { requestedBy: "staff-1", previousDate: MADE, bookedOn: TODAY } },
+      ]);
+    });
+
+    it("is what the sender claims, and still is on a later try", async () => {
+      const { id } = await refusedPast();
+      must(await bookToday(id));
+      const claim = async () =>
+        must(
+          await repos.workQueue.claimNext({
+            provider: PROVIDER,
+            leaseToken: "tok",
+            leaseMs: LEASE_MS,
+            targetModes: ALL_MODES,
+          }),
+        );
+      expect((await claim())?.document).toMatchObject({ issuedOn: TODAY });
+      must(
+        await repos.transitions.apply(id, {
+          action: "complete_sending",
+          leaseToken: "tok",
+          outcome: { status: "rejected", reason: "zoho_books_validation_invalid_request" },
+        }),
+      );
+      must(await staff.transitions.apply(id, { action: "requeue", requestedBy: "staff-1" }));
+      expect((await claim())?.document).toMatchObject({ issuedOn: TODAY });
+    });
+
+    it("still accepts a replay of the event that made the document", async () => {
+      const { id, document } = await refusedPast();
+      must(await bookToday(id));
+      const replay = must(
+        await repos.registry.register({ document, sourceEventRef: `evt-${newId()}` }),
+      );
+      expect(replay).toMatchObject({ created: false, stored: { id } });
+    });
+
+    it("moves once: a second request changes nothing", async () => {
+      const { id } = await refusedPast();
+      must(await bookToday(id));
+      expect((await bookToday(id, "2026-04-11")).ok).toBe(false);
+      expect((await storedRow(id))?.booked_on).toBe(TODAY);
+    });
+
+    it("refuses another refusal, and a day that is not later than the document's", async () => {
+      const other = await refusedPast("zoho_books_validation_invalid_request");
+      expect(await bookToday(other.id)).toMatchObject({
+        ok: false,
+        refusal: { code: "bad_state" },
+      });
+      const locked = await refusedPast();
+      expect(await bookToday(locked.id, MADE)).toMatchObject({
+        ok: false,
+        refusal: { code: "bad_state" },
+      });
+    });
+
+    describe.skipIf(!API_URL)("the Bid API role's guard", () => {
+      const requeue = (id: string, bookedOn: string) =>
+        api.execute(sql`
+          update accounting_document set state = 'pending', booked_on = ${bookedOn}
+           where id = ${id}`);
+
+      it("refuses a booked day for another refusal, an earlier day or a future one", async () => {
+        const other = await refusedPast("zoho_books_validation_invalid_request");
+        expect(await rejectedCode(requeue(other.id, TODAY))).toBe("42501");
+        const locked = await refusedPast();
+        expect(await rejectedCode(requeue(locked.id, "2026-02-01"))).toBe("42501");
+        expect(await rejectedCode(requeue(locked.id, "2999-01-01"))).toBe("42501");
+      });
+
+      it("refuses a history row naming a day the document does not hold", async () => {
+        const { id } = await refusedPast();
+        await requeue(id, TODAY);
+        const detail = JSON.stringify({
+          requestedBy: "staff-1",
+          previousDate: MADE,
+          bookedOn: "2026-04-11",
+        });
+        expect(
+          await rejectedCode(
+            api.execute(sql`
+              insert into accounting_document_event
+                (document_id, action, from_state, to_state, attempts, detail, occurred_at)
+              values (${id}, 'requeue', 'failed', 'pending', 1, ${detail}::jsonb, now())`),
+          ),
+        ).toBe("42501");
+      });
+    });
+  });
+
   describe("history is append-only", () => {
     async function oneEventId() {
       const { stored } = await register(invoice("bid", newId()));

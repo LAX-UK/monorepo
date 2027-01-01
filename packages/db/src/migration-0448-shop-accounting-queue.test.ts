@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   ACCOUNTING_RELEASE_SHOP_ORDER_BASIS_ROLES,
+  API_ACCOUNTING_BOOK_TODAY_COLUMNS,
   API_ACCOUNTING_RELEASE_COLUMNS,
   API_ACCOUNTING_REQUEUE_COLUMNS,
   SHOP_ACCOUNTING_QUEUE_HISTORY_TABLES,
@@ -116,7 +117,11 @@ describe("shop_app accounting grants (applied by db:roles)", () => {
     ]);
     expect([...SHOP_ACCOUNTING_QUEUE_HISTORY_TABLES]).toEqual(["accounting_document_event"]);
     expect([...SHOP_ACCOUNTING_QUEUE_UPDATE_COLUMNS].sort()).toEqual(
-      [...API_ACCOUNTING_REQUEUE_COLUMNS, ...API_ACCOUNTING_RELEASE_COLUMNS].sort(),
+      [
+        ...API_ACCOUNTING_REQUEUE_COLUMNS,
+        ...API_ACCOUNTING_RELEASE_COLUMNS,
+        ...API_ACCOUNTING_BOOK_TODAY_COLUMNS,
+      ].sort(),
     );
     expect(SHOP_ACCOUNTING_QUEUE_UPDATE_COLUMNS as readonly string[]).not.toContain("provider");
     expect(SHOP_ACCOUNTING_QUEUE_UPDATE_COLUMNS as readonly string[]).not.toContain("legal_entity");

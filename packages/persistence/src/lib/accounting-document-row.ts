@@ -3,6 +3,8 @@ import {
   type DocumentTarget,
   type Result,
   type Totals,
+  bookedOn,
+  documentDate,
   ok,
   parseRecord,
   refuse,
@@ -154,6 +156,9 @@ export function rowToStored(
     reference: row.laxReference,
   });
   if (!document.ok) return bad(document.refusal.message);
+  const made = documentDate(document.value);
+  const redated =
+    row.bookedOn === null || made === null ? undefined : { from: made, to: row.bookedOn };
   return ok({
     id: row.id,
     product: row.product,
@@ -161,7 +166,8 @@ export function rowToStored(
     kind: row.kind,
     reference: row.laxReference,
     sourceEventRef: row.sourceEventRef,
-    document: document.value,
+    document: redated ? bookedOn(document.value, redated.to) : document.value,
+    ...(redated ? { redated } : {}),
     totals: rowTotals(row),
     provider: row.provider,
     target: rowTarget(row),
