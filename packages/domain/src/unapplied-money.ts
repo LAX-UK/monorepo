@@ -171,6 +171,21 @@ export const UNAPPLIED_MONEY_REASONS = [
    * against the payout, and finance decides what to do about the second one.
    */
   "payout_late_transfer",
+  /**
+   * Staff marked a seller payout reversed after Zoho Books had recorded it as paid. No document
+   * reverses it in Books: finance settles it there by hand. The amount is what was booked as paid.
+   */
+  "books_payout_reversed",
+  /**
+   * Stripe took back part or all of a transfer of a payout Zoho Books had recorded as paid.
+   * Finance settles it in Books by hand. One task per reversal, with the reversal's amount.
+   */
+  "books_payout_transfer_reversed",
+  /**
+   * A seller paid money back by other means after Zoho Books had recorded a payout to them as
+   * paid. Finance records it in Books by hand. The amount is what the seller paid.
+   */
+  "books_payout_money_recovered",
 ] as const;
 
 export type UnappliedMoneyReason = (typeof UNAPPLIED_MONEY_REASONS)[number];
@@ -247,6 +262,13 @@ export type UnappliedMoney = {
    * unresolved, then reported anyway: it may be LAX's own payment whose LAX record is unresolved.
    */
   booksPossiblyLaxOwn?: boolean | null;
+  /**
+   * Payout money returned after Books recorded the payout as paid: the payout, its seller and the
+   * Stripe transfer the money came back from, when there is one.
+   */
+  payoutId?: string | null;
+  payoutSellerLegalEntityId?: string | null;
+  stripeTransferId?: string | null;
   /**
    * An invoice refund on a combined payment with courier delivery: the invoice's payment and its
    * refunded total in pence (`<paymentId>:<pence>`), so each increase is one task.
@@ -363,6 +385,50 @@ export function booksPossiblyLaxOwnText(
 export const GROUP_INVOICE_REFUNDED_WITH_DELIVERY_TEXT =
   "An invoice on a combined payment that also paid for courier delivery was refunded. The courier charge was not refunded with it. Decide whether the courier charge should go back too (refund it from the lot's fulfilment), then check the invoice and the delivery in Books.";
 
+/** The three ways payout money comes back after Books recorded the payout as paid. */
+export const BOOKS_PAYOUT_RETURN_WORDING = {
+  books_payout_reversed: {
+    title: "Reversed payout still paid in Books",
+    happened: "A seller payout was marked reversed after Zoho Books recorded it as paid.",
+  },
+  books_payout_transfer_reversed: {
+    title: "Transfer taken back after Books payment",
+    happened:
+      "Stripe took back part or all of a transfer to a seller after Zoho Books recorded the payout as paid.",
+  },
+  books_payout_money_recovered: {
+    title: "Seller money returned after Books payment",
+    happened: "A seller paid money back after Zoho Books recorded a payout to them as paid.",
+  },
+} as const satisfies Partial<Record<UnappliedMoneyReason, { title: string; happened: string }>>;
+
+function booksPayoutReturnWording(reason: UnappliedMoneyReason) {
+  return reason in BOOKS_PAYOUT_RETURN_WORDING
+    ? BOOKS_PAYOUT_RETURN_WORDING[reason as keyof typeof BOOKS_PAYOUT_RETURN_WORDING]
+    : null;
+}
+
+/**
+ * What finance reads about payout money returned after Books recorded the payout as paid, or null
+ * for any other task. The seller is named only where the reader can look the name up.
+ */
+export function booksPayoutReturnText(
+  money: Pick<UnappliedMoney, "reason" | "stripeTransferId" | "accountingReference">,
+  sellerName: string | null = null,
+): string | null {
+  const wording = booksPayoutReturnWording(money.reason);
+  if (!wording) return null;
+  return [
+    sellerName ? `Seller: ${sellerName}.` : null,
+    wording.happened,
+    money.stripeTransferId ? `Stripe transfer ${money.stripeTransferId}.` : null,
+    money.accountingReference ? `Books payment ${money.accountingReference}.` : null,
+    "Nothing was changed in Books. Record it there by hand, then mark this handled.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 /** What the work inbox shows for an open task: its title and the line that says what to check. */
 export function unappliedMoneyWorkItemWording(
   money: Pick<
@@ -375,8 +441,15 @@ export function unappliedMoneyWorkItemWording(
     | "intendedPaymentGroupId"
     | "transferReference"
     | "booksPossiblyLaxOwn"
+    | "stripeTransferId"
+    | "accountingReference"
   >,
+  sellerName: string | null = null,
 ): { title: string; hint: string | null } {
+  const payoutReturn = booksPayoutReturnWording(money.reason);
+  if (payoutReturn) {
+    return { title: payoutReturn.title, hint: booksPayoutReturnText(money, sellerName) };
+  }
   if (money.reason === "transfer_applied_to_other_invoice") {
     return {
       title: "Bank transfer applied to another invoice",

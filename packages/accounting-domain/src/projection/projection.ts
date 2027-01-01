@@ -1,4 +1,5 @@
 import type { AccountingDocument, DocumentCode, DocumentKind } from "../document.js";
+import type { Pence } from "../money.js";
 import type { ParkReason } from "../parking.js";
 import type { Result } from "../result.js";
 
@@ -31,6 +32,11 @@ export interface Projection {
    * books automatically. Absent when none.
    */
   readonly hold?: readonly HeldDocument[];
+  /**
+   * Money a seller returned after the books recorded their payout as paid. No document reverses
+   * it: a person is told and settles it in the books. Absent when none.
+   */
+  readonly returned?: readonly PayoutReturn[];
 }
 
 /** Why an issued document is held for a person. */
@@ -49,6 +55,25 @@ export function heldReasonCode(reason: HoldReason): string {
 export interface HeldDocument {
   readonly reference: string;
   readonly reason: HoldReason;
+}
+
+/** How the money came back: staff reversed the payout, Stripe took a transfer back, or the seller paid. */
+export const PAYOUT_RETURN_KINDS = [
+  "payout_reversed",
+  "transfer_reversed",
+  "money_recovered",
+] as const;
+export type PayoutReturnKind = (typeof PAYOUT_RETURN_KINDS)[number];
+
+/** One return a person settles in the books. */
+export interface PayoutReturn {
+  readonly kind: PayoutReturnKind;
+  readonly payoutId: string;
+  readonly sellerId: string;
+  readonly stripeTransferId: string | null;
+  readonly amountPence: Pence;
+  /** The booked payment the books still show as paid. */
+  readonly billPaymentReference: string;
 }
 
 /** One of a projection's documents that is stored parked, and why. */
@@ -92,6 +117,8 @@ export type ProjectionCode =
    * known yet: decided once it settles (the event is tried again).
    */
   | "credit_in_flight"
+  /** A payout's payment is still on its way to the books: decided once it settles. */
+  | "payment_in_flight"
   /**
    * A Shop refund whose credit cannot be placed on the invoice's lines with certainty (a part of
    * an order with several lines, naming none): it waits for staff, never guessed.

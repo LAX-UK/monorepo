@@ -6,7 +6,10 @@ import {
   type DefaultedInvoiceInBooks,
   type FlowFacts,
   PROJECTION_POLICIES,
+  type PaymentBooking,
   type PayoutBooking,
+  type PayoutPaymentInBooks,
+  type PayoutReturnFacts,
   type Product,
   type Projection,
   type ProjectionCode,
@@ -87,6 +90,10 @@ export interface BooksView {
    * (its reference stays taken, so it can neither be replaced nor replayed), or `absent`.
    */
   documentStanding(reference: string): Promise<"live" | "cancelled" | "absent">;
+  /** Where a bill payment stands there, and what it paid (0 when there is none). */
+  billPayment(
+    reference: string,
+  ): Promise<{ readonly booking: PaymentBooking; readonly grossPence: number }>;
 }
 
 /** Where each product's facts are read from (the stored rows; events carry ids only). */
@@ -294,6 +301,126 @@ async function readDeliveryRefund(
     },
   };
 }
+
+/** What the books read of the events by which a seller's payout money comes back. */
+const payoutReversedPayload = z.object({ legalEntityId: z.string().uuid() }).passthrough();
+const transferReversedPayload = z
+  .object({
+    legalEntityId: z.string().uuid(),
+    stripeTransferId: z.string().min(1),
+    amountMinor: z.number().int().positive(),
+  })
+  .passthrough();
+const recoveryRecordedPayload = z
+  .object({
+    legalEntityId: z.string().uuid(),
+    via: z.enum(["stripe_reversal", "money_received"]),
+    amountMinor: z.number().int().positive(),
+  })
+  .passthrough();
+
+/**
+ * Where the bill payments of the given payouts stand in the books, newest first, up to the first
+ * booked one.
+ */
+async function paymentsInBooks(
+  books: BooksView,
+  eventType: string,
+  payouts: readonly { payoutId: string; billVersion: number; stripeTransferId: string | null }[],
+): Promise<PayoutPaymentInBooks[]> {
+  const found: PayoutPaymentInBooks[] = [];
+  for (const payout of payouts) {
+    const reference = laxReference(
+      "bid",
+      "bill_payment",
+      bidPayoutSourceId(payout.payoutId, payout.billVersion),
+    );
+    if (!reference.ok) throw new AccountingEventPayloadError(eventType);
+    const payment = await books.billPayment(reference.value);
+    found.push({
+      payoutId: payout.payoutId,
+      stripeTransferId: payout.stripeTransferId,
+      reference: reference.value,
+      ...payment,
+    });
+    if (payment.booking === "booked") break;
+  }
+  return found;
+}
+
+/** A payout's money coming back, read for `bid_payout_money_returned`. */
+function payoutReturnRoute(
+  read: (
+    facts: Required<Pick<AccountingFactsReaders, "payouts" | "books">>,
+    event: AccountingEvent,
+  ) => Promise<RouteRead<PayoutReturnFacts>>,
+): AccountingEventRoute {
+  return route("bid", "bid_payout_money_returned", async (facts, event) => {
+    if (!facts.payouts) return { status: "skip", reason: "payout_facts_not_wired" };
+    if (!facts.books) throw new AccountingBooksViewMissingError(event.eventType);
+    return read({ payouts: facts.payouts, books: facts.books }, event);
+  });
+}
+
+const PAYOUT_RETURN_ROUTES: Readonly<Record<string, AccountingEventRoute>> = {
+  // Staff marked a whole payout reversed: its own booked payment no longer stands.
+  "payout.reversed": payoutReturnRoute(async ({ payouts, books }, event) => {
+    const payload = payoutReversedPayload.safeParse(event.payload);
+    if (!payload.success) throw new AccountingEventPayloadError(event.eventType);
+    const paid = await payouts.paidPayouts(payload.data.legalEntityId, event.aggregateId);
+    return {
+      status: "ready",
+      facts: {
+        kind: "payout_reversed",
+        sellerId: payload.data.legalEntityId,
+        stripeTransferId: null,
+        amountPence: null,
+        payments: await paymentsInBooks(books, event.eventType, paid),
+      },
+    };
+  }),
+  // One Stripe reversal of a seller's transfer, whole or part.
+  "payout.disbursement_reversed": payoutReturnRoute(async ({ payouts, books }, event) => {
+    const payload = transferReversedPayload.safeParse(event.payload);
+    if (!payload.success) throw new AccountingEventPayloadError(event.eventType);
+    const paid = await payouts.paidPayouts(payload.data.legalEntityId, event.aggregateId);
+    return {
+      status: "ready",
+      facts: {
+        kind: "transfer_reversed",
+        sellerId: payload.data.legalEntityId,
+        stripeTransferId: payload.data.stripeTransferId,
+        amountPence: payload.data.amountMinor,
+        payments: await paymentsInBooks(books, event.eventType, paid),
+      },
+    };
+  }),
+  // Money a seller paid back. A reversal's part of it is the reversal's own event; money paid
+  // another way names no payout, so any booked payment to the seller holds it.
+  "payout.recovery_recorded": payoutReturnRoute(async ({ payouts, books }, event) => {
+    const payload = recoveryRecordedPayload.safeParse(event.payload);
+    if (!payload.success) throw new AccountingEventPayloadError(event.eventType);
+    if (payload.data.via === "stripe_reversal") {
+      return { status: "skip", reason: "told_by_the_transfer_reversal" };
+    }
+    const paid = await payouts.paidPayouts(payload.data.legalEntityId);
+    return {
+      status: "ready",
+      facts: {
+        kind: "money_recovered",
+        sellerId: payload.data.legalEntityId,
+        stripeTransferId: null,
+        amountPence: payload.data.amountMinor,
+        // The transfers of the seller's payouts are not where this money came from.
+        payments: await paymentsInBooks(
+          books,
+          event.eventType,
+          paid.map((p) => ({ ...p, stripeTransferId: null })),
+        ),
+      },
+    };
+  }),
+};
 
 /**
  * The payout flows' routes under the given bookings (the accountant's answers). The routes in force
@@ -643,6 +770,7 @@ export const ACCOUNTING_EVENT_ROUTES: Readonly<Record<string, AccountingEventRou
     return { status: "ready", facts: { reversed } };
   }),
   ...payoutEventRoutes({ bid: BID_SELLER_PAYOUT_BOOKING, shop: SHOP_ARTIST_PAYOUT_BOOKING }),
+  ...PAYOUT_RETURN_ROUTES,
   // An original sold directly in the Shop, paid: its Books invoice and the payment (flow 22).
   "shop.accounting.original_sale_paid": route(
     "shop",

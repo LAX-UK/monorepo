@@ -1525,6 +1525,8 @@ export {
   unappliedMoneyAggregate,
   unappliedMoneyDedupeKey,
   unappliedMoneyPayload,
+  BOOKS_PAYOUT_RETURN_WORDING,
+  booksPayoutReturnText,
   unappliedMoneyWorkItemWording,
   type UnappliedMoney,
   type UnappliedMoneyPayload,

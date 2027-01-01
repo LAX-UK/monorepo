@@ -867,6 +867,13 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   "payment.requires_manual_review": { consumers: ["notification_fanout"] },
   "payout.clawback_required": { consumers: ["notification_fanout"] },
   /**
+   * Payout money coming back (a staff reversal, a Stripe transfer reversal, money the seller
+   * paid). Once the books hold the payout's payment, finance is told; no document reverses it.
+   */
+  "payout.reversed": { consumers: ["accounting"] },
+  "payout.disbursement_reversed": { consumers: ["accounting"] },
+  "payout.recovery_recorded": { consumers: ["accounting"] },
+  /**
    * Pay was pressed (or the send was queued again): the worker sends the payout's transfers. The
    * request that pressed pay has already returned.
    */

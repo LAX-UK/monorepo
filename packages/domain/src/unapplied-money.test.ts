@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type UnappliedMoney,
+  booksPayoutReturnText,
   misappliedTransferText,
   possibleSourceText,
   unappliedMoneyAggregate,
@@ -237,5 +238,23 @@ describe("unappliedRefundStanding", () => {
     ["more than the amount back", 1500, 0, "whole"],
   ])("%s is %s", (_name, refundedPence, unsettledPence, standing) => {
     expect(unappliedRefundStanding({ refundedPence, unsettledPence }, 1000)).toBe(standing);
+  });
+});
+
+describe("booksPayoutReturnText", () => {
+  const money = {
+    reason: "books_payout_money_recovered" as const,
+    stripeTransferId: null,
+    accountingReference: "LAX-BID-BPAY-p1",
+  };
+
+  it("names the seller when known, what happened, the Books payment and what to do", () => {
+    expect(booksPayoutReturnText(money, "Gallery (fixture)")).toBe(
+      "Seller: Gallery (fixture). A seller paid money back after Zoho Books recorded a payout to them as paid. Books payment LAX-BID-BPAY-p1. Nothing was changed in Books. Record it there by hand, then mark this handled.",
+    );
+  });
+
+  it("is only for returned payout money", () => {
+    expect(booksPayoutReturnText({ ...money, reason: "amount_mismatch" })).toBeNull();
   });
 });

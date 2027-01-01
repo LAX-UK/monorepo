@@ -18,11 +18,12 @@ import {
   shopPayoutLedger,
 } from "@auction/db/schema";
 import { SHOP_CONNECT_TRANSFER_ACTOR } from "@auction/types";
-import { and, asc, eq, gt, gte, inArray, notExists, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, notExists, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import type {
   FactsRead,
   IPayoutAccountingFactsReader,
+  PaidPayout,
   PayoutBillGap,
 } from "../../interfaces/accounting.js";
 
@@ -128,6 +129,25 @@ export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFact
       .from(payout)
       .where(eq(payout.id, payoutId));
     return row?.billVersion ?? 1;
+  }
+
+  async paidPayouts(legalEntityId: string, payoutId?: string): Promise<readonly PaidPayout[]> {
+    const rows = await this.db
+      .select({
+        payoutId: payout.id,
+        billVersion: payout.billVersion,
+        stripeTransferId: payout.stripeTransferId,
+      })
+      .from(payout)
+      .where(
+        and(
+          eq(payout.legalEntityId, legalEntityId),
+          isNotNull(payout.processedAt),
+          ...(payoutId ? [eq(payout.id, payoutId)] : []),
+        ),
+      )
+      .orderBy(desc(payout.processedAt), asc(payout.id));
+    return rows.map((row) => ({ ...row, payoutId: row.payoutId.toLowerCase() }));
   }
 
   async bidPayout(payoutId: string): Promise<FactsRead<BidPayoutFacts>> {
