@@ -1,5 +1,6 @@
 import type { NewMatch } from "@auction/alerts";
 import { matchSnapshotSchema } from "@auction/alerts";
+import { SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
 import type { AlertableLot, ArtistWatcher, SearchWatcher } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import { BidLotMatcher } from "./bid-lot-matcher.js";
@@ -18,6 +19,7 @@ const lot = (over: Partial<AlertableLot> = {}): AlertableLot => ({
   estimate: { low: "5000.00", high: "8000.00", currency: "GBP" },
   startingPrice: "3000.00",
   saleAnnounced: true,
+  partner: null,
   ...over,
 });
 
@@ -41,7 +43,11 @@ function setup(input: {
     async (query: SearchWatcher["query"]) => new Set(input.finds?.[query.q] ?? []),
   );
   const matcher = new BidLotMatcher({
-    lots: { findAlertable: async () => input.lots, matchingSearch },
+    lots: {
+      findAlertable: async (ids) => input.lots.filter((l) => ids.includes(l.id)),
+      partnerLotIds: async () => input.lots.map((l) => l.id),
+      matchingSearch,
+    },
     watchers: {
       artistWatchers: async () => input.artists ?? [],
       alertingSearches: async () => input.searches ?? [],
@@ -61,6 +67,26 @@ const search = (over: Partial<SearchWatcher> = {}): SearchWatcher => ({
   label: "Search: tide",
   query: { q: "tide", categoryId: null },
   ...over,
+});
+
+describe("BidLotMatcher: partner sales", () => {
+  const artists = [{ subscriberId: "sub-1", artistId: "artist-1", criteria: criteria() }];
+
+  it("matches the lots of a listed sale and says where each is bid on", async () => {
+    const t = setup({ lots: [lot({ partner: "atg" })], artists });
+    await t.matcher.handleSale("sale-1");
+    const [match] = t.recorded();
+    expect(match?.snapshot.subtitle).toBe(
+      `Oil on canvas · Modern British · ${SALE_PLATFORM_WORDS.atg.marker}`,
+    );
+    expect(match?.snapshot.detail).toBe("Estimate £5,000 to £8,000");
+  });
+
+  it("stays quiet when the sale was not announced", async () => {
+    const t = setup({ lots: [lot({ partner: "atg", saleAnnounced: false })], artists });
+    await t.matcher.handleSale("sale-1");
+    expect(t.recorded()).toEqual([]);
+  });
 });
 
 describe("BidLotMatcher: followed artists", () => {

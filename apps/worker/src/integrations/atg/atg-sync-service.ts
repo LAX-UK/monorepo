@@ -447,6 +447,10 @@ export class AtgSyncService {
     if (link.remoteStatus === "created" && canPush) {
       await attempt(() => this.checkApproval(link));
     }
+    if (link.remoteStatus !== "closed") {
+      // After the steps that publish; the store decides whether the sale is publicly listed.
+      await attempt(() => this.store.recordSaleListing(link.saleId));
+    }
     if (link.remoteStatus === "published" || link.remoteStatus === "closed") {
       outcome.polled = await attempt(() => this.pollSale(link.saleId));
     }

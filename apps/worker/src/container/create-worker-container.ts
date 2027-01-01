@@ -668,6 +668,7 @@ export function createWorkerContainer(): WorkerContainer {
     createAtgSyncRuntime({
       env,
       db,
+      domainEvents: repositories.domainEventSink,
       storage: uploadStorage,
       onImageError: (url, err) => {
         log.warn({ err, url }, "ATG image could not be converted");

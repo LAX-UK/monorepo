@@ -40,9 +40,10 @@ export class BidSaleAnnouncer {
 
   async handle(event: SalePublishedEvent): Promise<SaleAnnounceOutcome> {
     const sale = await this.deps.sales.find(event.saleId);
-    if (!sale || (sale.status !== "scheduled" && sale.status !== "active")) {
-      return "skipped_not_published";
-    }
+    // A partner platform's sale is on sale while its LAX row stays a draft.
+    const onSale =
+      sale?.status === "scheduled" || sale?.status === "active" || Boolean(sale?.partner);
+    if (!sale || !onSale) return "skipped_not_published";
     if (sale.isTest) return "skipped_test_sale";
     const result = await this.deps.matches.announce({
       topic: "bid.new_sales",

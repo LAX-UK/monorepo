@@ -8,7 +8,9 @@ import {
   type SaleStatus,
 } from "@auction/types";
 import { and, asc, count, eq, gt, gte, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import type { IWorkerDomainEventSink } from "../../interfaces/worker-domain-event-sink.js";
 import type { AtgRemoteLot } from "./atg-gateway.js";
+import { AtgListingEvents } from "./atg-listing-events.js";
 import type { AtgAuctionLinkPatch, AtgLotLinkPatch, AtgSyncStore } from "./atg-sync-store.js";
 import type {
   AtgAuctionLink,
@@ -52,7 +54,18 @@ function toLotLink(row: typeof atgLotLink.$inferSelect): AtgLotLink {
 }
 
 export class DrizzleAtgSyncStore implements AtgSyncStore {
-  constructor(private readonly db: Database) {}
+  private readonly listing: AtgListingEvents;
+
+  constructor(
+    private readonly db: Database,
+    domainEvents: IWorkerDomainEventSink,
+  ) {
+    this.listing = new AtgListingEvents(domainEvents);
+  }
+
+  async recordSaleListing(saleId: string): Promise<void> {
+    await this.db.transaction((tx) => this.listing.saleListed(tx, saleId));
+  }
 
   async loadSale(saleId: string): Promise<AtgSaleSnapshot | null> {
     const [row] = await this.db
@@ -192,7 +205,12 @@ export class DrizzleAtgSyncStore implements AtgSyncStore {
       lockedFieldsHash: string;
     },
   ): Promise<void> {
-    await this.db.insert(atgLotLink).values(link);
+    await this.db.transaction(async (tx) => {
+      // Ahead of the insert, so a listing running at the same moment sees this lot or is seen by it.
+      await this.listing.lockSale(tx, link.saleId);
+      await tx.insert(atgLotLink).values(link);
+      await this.listing.lotListed(tx, link);
+    });
   }
 
   async updateLotLink(lotId: string, patch: AtgLotLinkPatch): Promise<void> {

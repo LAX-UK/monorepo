@@ -960,6 +960,18 @@ describe("AtgSyncService", () => {
       expect(gateway.ops()).toContain("getSaleResults");
     });
 
+    it("asks for the listing to be recorded once its other steps have run, until it closes", async () => {
+      await service.publishSale("sale-1");
+      expect(store.listingChecks).toEqual([]);
+
+      await service.tick();
+      expect(store.listingChecks).toEqual(["sale-1"]);
+
+      await store.saveAuctionLink("sale-1", { remoteStatus: "closed", closedAt: NOW });
+      await service.tick();
+      expect(store.listingChecks).toEqual(["sale-1"]);
+    });
+
     it("skips untouched unpublished sales", async () => {
       await service.pushSale("sale-1");
       gateway.calls.length = 0;

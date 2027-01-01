@@ -1,5 +1,6 @@
 import type { MatchSnapshot } from "@auction/alerts";
 import type { ArtistAlertCriteria } from "@auction/domain";
+import { salePlatformWords } from "@auction/domain/sale-words";
 import type { AlertableLot } from "@auction/persistence/interfaces";
 import { artistPath, formatMoneyAmount, lotPath } from "@auction/types";
 
@@ -26,7 +27,10 @@ export function lotSnapshot(
   lot: AlertableLot,
   group?: { label: string; criteria?: string; path?: string },
 ): MatchSnapshot {
-  const subtitle = [lot.medium, lot.saleTitle].filter((part): part is string => Boolean(part));
+  const marker = salePlatformWords(lot.partner ?? undefined)?.marker;
+  const subtitle = [lot.medium, lot.saleTitle, marker].filter((part): part is string =>
+    Boolean(part),
+  );
   return {
     title: lot.title,
     ...(subtitle.length > 0 ? { subtitle: subtitle.join(" · ") } : {}),
