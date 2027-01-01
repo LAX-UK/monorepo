@@ -51,6 +51,8 @@ function runtime() {
   const built = createAtgSyncRuntime({
     env: loadWorkerEnv(),
     db: {} as never,
+    storage: {} as never,
+    onImageError: vi.fn(),
     onTickError: vi.fn(),
     onRemoteDates: vi.fn(),
     onFeeMismatch: vi.fn(),
