@@ -626,7 +626,7 @@ describe("AccountingQueueList: book on today's date", () => {
 
   async function openDialog() {
     renderList({ rows: locked, tab: "needs_person" });
-    fireEvent.click(screen.getAllByRole("button", { name: "Book on today's date" })[0] as Element);
+    fireEvent.click(screen.getAllByRole("button", { name: "Book today" })[0] as Element);
     return screen.findByRole("dialog");
   }
 
@@ -635,7 +635,7 @@ describe("AccountingQueueList: book on today's date", () => {
     const dialog = await openDialog();
 
     expect(dialog).toHaveTextContent("Book LAX-BID-INV-01hx3 on today's date?");
-    expect(dialog).toHaveTextContent("Dated now");
+    expect(dialog).toHaveTextContent("Current date");
     expect(dialog).toHaveTextContent("Thu 12 Nov 2026");
     expect(dialog).toHaveTextContent("Tue 5 Jan 2027");
     fireEvent.click(within(dialog).getByRole("button", { name: "Book on today's date" }));
@@ -672,6 +672,6 @@ describe("AccountingQueueList: book on today's date", () => {
 
   it("offers it to nobody who may only look", () => {
     renderList({ rows: locked, tab: "needs_person", canAct: false });
-    expect(screen.queryByRole("button", { name: "Book on today's date" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Book today" })).toBeNull();
   });
 });

@@ -193,9 +193,7 @@ describe("LAX Admin Accounting screen", () => {
         </StaffAccessProvider>
       </StaffTooltipProvider>,
     );
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Book on today's date" })[0] as HTMLElement,
-    );
+    fireEvent.click(screen.getAllByRole("button", { name: "Book today" })[0] as HTMLElement);
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Book on today's date" }));
     await waitFor(() => expect(bookTodayAccountingDocument).toHaveBeenCalledTimes(1));

@@ -292,8 +292,13 @@ export function tryAgainCopy(row: Pick<AccountingStaffRow, "reference" | "locked
   };
 }
 
-/** The one name of the action, on the row, in the menu, the sheet and the confirm button. */
+/** The name of the action in the menu, the sheet and the confirm button. */
 export const BOOK_TODAY_LABEL = "Book on today's date";
+/** The row button: short enough for the action column's one width. */
+export const BOOK_TODAY_ROW_LABEL = "Book today";
+/** Said when a confirmed row no longer offers the action: nothing is sent instead. */
+export const BOOK_TODAY_UNAVAILABLE_TEXT =
+  "This document can no longer be booked on today's date. Refresh the page.";
 
 /** Documents with a due date, which moves with the date when it would fall before it. */
 const WITH_DUE_DATE: ReadonlySet<string> = new Set([
@@ -321,7 +326,7 @@ export function bookTodayCopy(
     confirmLabel: BOOK_TODAY_LABEL,
     dates: row.bookToday
       ? [
-          { label: "Dated now", value: row.bookToday.from },
+          { label: "Current date", value: row.bookToday.from },
           { label: "New date", value: row.bookToday.to },
         ]
       : [],

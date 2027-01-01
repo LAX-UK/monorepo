@@ -2,6 +2,7 @@ import {
   type CreditNoteRefundPort,
   type Product,
   type TargetMode,
+  asBooked,
   booksTargetMode,
   planCreditNoteRefund,
 } from "@auction/accounting-domain";
@@ -105,7 +106,7 @@ export class AccountingCreditNoteRefund {
     const mode = creditNote.target?.mode;
     const port = mode ? this.deps.portsByMode[mode] : undefined;
     if (!port) return null;
-    const plan = planCreditNoteRefund(creditNote.document);
+    const plan = planCreditNoteRefund(asBooked(creditNote));
     let settled: CreditNoteRefundRecord | null = null;
     const ran = await this.deps.refunds.settleExclusively(creditNote.id, async () => {
       if (!plan.ok) {

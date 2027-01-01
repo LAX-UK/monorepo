@@ -60,6 +60,7 @@ describe("migration 0452 accounting booked-on day", () => {
     const after = functionBody(migration, HISTORY_GUARD);
     expect(after).toContain(`NEW."detail" - 'requestedBy' - 'previousDate' - 'bookedOn'`);
     expect(after).toContain(`to_char(d."booked_on", 'YYYY-MM-DD') = NEW."detail" ->> 'bookedOn'`);
+    expect(after).toContain(`(NEW."detail" ->> 'previousDate')::date < d."booked_on"`);
   });
 
   it("rolls back to the previous guards, drops the column and its ledger row", () => {

@@ -7,6 +7,7 @@ import {
   type LineBooking,
   type Projection,
   SHOP_OUTSIDE_UK_DELIVERY_BOOKING,
+  asBooked,
   bidBuyerDefaultPolicy,
   bidDeliveryRefundedPolicy,
   bidPaymentGroupSettledPolicy,
@@ -310,7 +311,7 @@ export class AccountingQueueService implements IAccountingQueueService {
     }
     if (ALREADY_QUEUED.has(document.record.status)) return booked(document, "already_queued");
     const today = this.today();
-    const move = bookTodayMove(document.record, document.document, today);
+    const move = bookTodayMove(document.record, asBooked(document), today);
     if (!move) return notBookable();
     if (request.date !== today) {
       return {
@@ -659,7 +660,7 @@ export class AccountingQueueService implements IAccountingQueueService {
               }),
             },
       canTryAgain: canAct && canTryAgain(record),
-      bookToday: canAct ? bookTodayMove(record, document.document, today) : null,
+      bookToday: canAct ? bookTodayMove(record, asBooked(document), today) : null,
       redated: document.redated ? { ...document.redated } : null,
       canRelease:
         canAct && record.status === "needs_review" && parkReasonOf(record.reason) !== null,

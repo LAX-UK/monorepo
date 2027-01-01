@@ -10,6 +10,7 @@ import {
   type StatusCheckAllowance,
   type StatusCheckedKind,
   type TargetMode,
+  asBooked,
   booksPaymentTaskReference,
   decideBooksStatus,
   fairAccountTurns,
@@ -270,7 +271,7 @@ export class AccountingStatusCheck {
     const port = stored.target ? readers[stored.target.mode] : undefined;
     if (!port || !stored.target || stored.record.status !== "issued") return { kind: "skipped" };
     const readFrom = this.deps.now();
-    const read = await port.readStatus(stored.document, stored.record.issued);
+    const read = await port.readStatus(asBooked(stored), stored.record.issued);
     if (read.status === "rehearsal" || read.status === "budget_spent") return { kind: read.status };
     if (read.status === "unavailable") {
       this.deps.log.warn(

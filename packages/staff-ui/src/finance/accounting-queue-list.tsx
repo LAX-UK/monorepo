@@ -41,6 +41,7 @@ import {
   type AccountingSearch,
   type AccountingStaffRow,
   type AccountingUnattributedRow,
+  BOOK_TODAY_UNAVAILABLE_TEXT,
   accountingTabs,
   bookTodayCopy,
   bookTodayToast,
@@ -176,9 +177,6 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
     setConfirming({ row, key: crypto.randomUUID(), action: "book_today" });
   }, []);
 
-  // The longer action label needs a wider column, only while a row offers it.
-  const actionWidth = canAct && rows.some((row) => row.bookToday) ? "184px" : "104px";
-
   const columns = useMemo<DataColumn<AccountingStaffRow>[]>(
     () => [
       {
@@ -277,7 +275,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
         id: "action",
         header: "Action",
         headerHidden: true,
-        width: actionWidth,
+        width: "104px",
         truncate: false,
         mobile: "actions",
         cell: (row) => (
@@ -291,7 +289,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
         ),
       },
     ],
-    [tab, canAct, actionWidth, askTryAgain, askRelease, askBookToday],
+    [tab, canAct, askTryAgain, askRelease, askBookToday],
   );
 
   const copy = ACCOUNTING_EMPTY_COPY[tab];
@@ -514,7 +512,11 @@ async function send(
       verb: "release this document",
     };
   }
-  if (action === "book_today" && row.bookToday) {
+  if (action === "book_today") {
+    const verb = "book this document on today's date";
+    if (!row.bookToday) {
+      return { result: { ok: false, error: BOOK_TODAY_UNAVAILABLE_TEXT }, done: "", verb };
+    }
     const result = await actions.bookToday({ ...input, date: row.bookToday.toKey });
     const already = result.ok && result.data?.outcome === "already_queued";
     return {
@@ -524,7 +526,7 @@ async function send(
         row.reference,
         row.bookToday.to,
       ),
-      verb: "book this document on today's date",
+      verb,
     };
   }
   const result = await actions.tryAgain(input);

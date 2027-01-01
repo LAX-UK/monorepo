@@ -17,6 +17,7 @@ import {
   type AccountingStaffRow,
   type AccountingUnattributedRow,
   BOOK_TODAY_LABEL,
+  BOOK_TODAY_ROW_LABEL,
   rowMetaParts,
   waitingForLine,
 } from "./accounting-queue.vm.js";
@@ -54,7 +55,7 @@ export function RowAction({
   if (canAct && row.bookToday) {
     return (
       <StaffButton size="sm" variant="secondary" onClick={() => onBookToday(row)}>
-        {BOOK_TODAY_LABEL}
+        {BOOK_TODAY_ROW_LABEL}
       </StaffButton>
     );
   }

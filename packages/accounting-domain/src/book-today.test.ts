@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookTodayMove, bookedOn, documentDate } from "./book-today.js";
+import { asBooked, bookTodayMove, bookedOn, documentDate } from "./book-today.js";
 import { type AccountingDocument, buildContact, buildInvoice, laxReference } from "./document.js";
 import { type DocumentRecord, newRecord, parkedRecord } from "./lifecycle.js";
 
@@ -125,5 +125,14 @@ describe("bookedOn", () => {
   it("leaves a contact as it is", () => {
     expect(bookedOn(contact, TODAY)).toBe(contact);
     expect(documentDate(contact)).toBeNull();
+  });
+});
+
+describe("asBooked", () => {
+  it("is the document as made until staff move its date", () => {
+    expect(asBooked({ document: invoice })).toBe(invoice);
+    const moved = asBooked({ document: invoice, redated: { from: "2026-11-12", to: TODAY } });
+    expect(moved).toEqual({ ...invoice, issuedOn: TODAY, dueOn: TODAY });
+    expect(invoice.kind === "invoice" && invoice.issuedOn).toBe("2026-11-12");
   });
 });

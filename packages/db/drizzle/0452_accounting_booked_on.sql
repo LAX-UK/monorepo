@@ -179,13 +179,17 @@ BEGIN
       (NEW."action" = 'requeue'
         AND NEW."from_state" IN ('failed', 'needs_review')
         AND (NEW."detail" - 'requestedBy' = '{}'::jsonb
-          -- Sent again on today's date (0452): both days named, the new one as now stored.
+          -- Sent again on today's date (0452): both days named, the new one as now stored and the
+          -- previous one a real, earlier day.
           OR (NEW."detail" - 'requestedBy' - 'previousDate' - 'bookedOn' = '{}'::jsonb
             AND jsonb_typeof(NEW."detail" -> 'previousDate') = 'string'
             AND EXISTS (
               SELECT 1 FROM "accounting_document" d
                WHERE d."id" = NEW."document_id"
-                 AND to_char(d."booked_on", 'YYYY-MM-DD') = NEW."detail" ->> 'bookedOn'))))
+                 AND to_char(d."booked_on", 'YYYY-MM-DD') = NEW."detail" ->> 'bookedOn'
+                 AND CASE WHEN NEW."detail" ->> 'previousDate' ~ '^\d{4}-\d{2}-\d{2}$'
+                          THEN (NEW."detail" ->> 'previousDate')::date < d."booked_on"
+                          ELSE false END))))
       OR
       (NEW."action" = 'release'
         AND NEW."from_state" = 'needs_review'

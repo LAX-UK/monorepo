@@ -3,6 +3,7 @@ import {
   type DocumentPdfPort,
   type PdfOutcome,
   type TargetMode,
+  asBooked,
   booksTargetMode,
   legalEntityFor,
   shopOriginalSaleIdOf,
@@ -194,7 +195,7 @@ export class AccountingInvoiceCopy {
     if (record.status !== "issued" || !mode || !port) return "not_stored";
     let pdf: PdfOutcome;
     try {
-      pdf = await port.fetchPdf(document.document, record.issued);
+      pdf = await port.fetchPdf(asBooked(document), record.issued);
     } catch (error) {
       pdf = { status: "unavailable", reason: errorName(error), transient: true };
     }

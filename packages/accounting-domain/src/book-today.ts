@@ -7,9 +7,10 @@ import { type DocumentRecord, canRequeue } from "./lifecycle.js";
  * falls in a locked period. The same document goes again under the same LAX reference, with only
  * the date it is booked on moved to today (the first day that is certainly open).
  *
- * The stored document is never rewritten (a replayed event must still find the one it registered):
- * the new date is kept beside it and applied on every read (`bookedOn`), so a later retry, lookup
- * or read-back sees the same document the provider was sent.
+ * The stored document is never rewritten and is read back exactly as it was made: a replayed event
+ * must still find the one it registered, and later documents are planned from it. The new date is
+ * kept beside it and applied only where the document is sent to the books, compared with them or
+ * shown (`asBooked`), so a later retry, lookup or read-back sees what the provider was sent.
  */
 
 /** The day a document is booked on, or null for a contact, which has none. */
@@ -68,10 +69,18 @@ export function bookedOn(document: AccountingDocument, day: string): AccountingD
 }
 
 export interface DateMove {
-  /** The day the document is booked on now. */
+  /** The day the document is dated before the move. */
   readonly from: string;
-  /** Today, the day it would be booked on. */
+  /** The day it is booked on instead. */
   readonly to: string;
+}
+
+/** A stored document as the books have it (or will): its moved date applied, when staff moved it. */
+export function asBooked(stored: {
+  readonly document: AccountingDocument;
+  readonly redated?: DateMove;
+}): AccountingDocument {
+  return stored.redated ? bookedOn(stored.document, stored.redated.to) : stored.document;
 }
 
 /**

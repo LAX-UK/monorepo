@@ -6,6 +6,7 @@ import {
   type Result,
   type Totals,
   applyLookup,
+  asBooked,
   bookTodayMove,
   cancel,
   completeSending,
@@ -221,7 +222,7 @@ function dateMove(
 ): Result<DateMove, TransitionCode> {
   const stored = rowToStored(row, at.getTime());
   if (!stored.ok) return refuse("bad_stored_document", stored.refusal.message);
-  const move = bookTodayMove(stored.value.record, stored.value.document, today);
+  const move = bookTodayMove(stored.value.record, asBooked(stored.value), today);
   return move ? ok(move) : refuse("bad_state", "booking it on today's date is not offered");
 }
 

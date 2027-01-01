@@ -53,7 +53,7 @@ export interface StoredAccountingDocument {
   readonly kind: DocumentKind;
   readonly reference: string;
   readonly sourceEventRef: string;
-  /** As it is sent: a moved booked date (`redated`) is already applied. */
+  /** Exactly as it was made. Send, compare with the books or show it through `asBooked`. */
   readonly document: AccountingDocument;
   /** The day it was made for and the day it is booked on instead, when staff moved it. */
   readonly redated?: DateMove;

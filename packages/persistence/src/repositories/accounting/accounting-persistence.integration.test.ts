@@ -4,6 +4,7 @@ import {
   type Product,
   type Result,
   SETTLE_GRACE_MS,
+  asBooked,
   buildContact,
   buildCreditNoteFor,
   buildExpense,
@@ -23,6 +24,7 @@ import { DrizzleAccountingDocumentWorkQueue } from "./drizzle-accounting-documen
 const OWNER_URL = process.env.DATABASE_URL;
 const WORKER_URL = process.env.DATABASE_URL_WORKER;
 const API_URL = process.env.DATABASE_URL_API;
+const SHOP_URL = process.env.DATABASE_URL_SHOP;
 const HAS_DB = Boolean(OWNER_URL);
 
 const T0 = Date.parse("2031-03-01T10:00:00Z");
@@ -1808,7 +1810,9 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
       expect(moved.record.status).toBe("pending");
       expect(moved.reference).toBe(document.reference);
       expect(moved.redated).toEqual({ from: MADE, to: TODAY });
-      expect(moved.document).toEqual({ ...document, issuedOn: TODAY, dueOn: TODAY });
+      // The document is read back as made; only what is sent or shown takes the new day.
+      expect(moved.document).toEqual(document);
+      expect(asBooked(moved)).toEqual({ ...document, issuedOn: TODAY, dueOn: TODAY });
       expect(await storedRow(id)).toEqual({ booked_on: TODAY, issued_on: MADE });
       const history = await owner.execute<{ detail: Record<string, unknown> }>(
         sql`select detail from accounting_document_event
@@ -1831,7 +1835,8 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
             targetModes: ALL_MODES,
           }),
         );
-      expect((await claim())?.document).toMatchObject({ issuedOn: TODAY });
+      const first = await claim();
+      expect(first && asBooked(first)).toMatchObject({ issuedOn: TODAY });
       must(
         await repos.transitions.apply(id, {
           action: "complete_sending",
@@ -1840,7 +1845,8 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
         }),
       );
       must(await staff.transitions.apply(id, { action: "requeue", requestedBy: "staff-1" }));
-      expect((await claim())?.document).toMatchObject({ issuedOn: TODAY });
+      const second = await claim();
+      expect(second && asBooked(second)).toMatchObject({ issuedOn: TODAY });
     });
 
     it("still accepts a replay of the event that made the document", async () => {
@@ -1903,6 +1909,135 @@ describe.skipIf(!HAS_DB)("accounting persistence (integration)", { timeout: 60_0
           ),
         ).toBe("42501");
       });
+
+      const history = (id: string, detail: Record<string, string>) =>
+        api.execute(sql`
+          insert into accounting_document_event
+            (document_id, action, from_state, to_state, attempts, detail, occurred_at)
+          values (${id}, 'requeue', 'failed', 'pending', 1, ${JSON.stringify(detail)}::jsonb, now())`);
+
+      it("records a move with both days, and only an earlier previous day", async () => {
+        const { id } = await refusedPast();
+        await requeue(id, TODAY);
+        const base = { requestedBy: "staff-1", bookedOn: TODAY };
+        for (const previousDate of ["last week", "2026-3-1", TODAY, "2026-04-11"]) {
+          expect(await rejectedCode(history(id, { ...base, previousDate }))).toBe("42501");
+        }
+        await history(id, { ...base, previousDate: MADE });
+      });
+
+      it("refuses a changed document or amount along with the day", async () => {
+        const { id } = await refusedPast();
+        expect(
+          await rejectedCode(
+            api.execute(sql`
+              update accounting_document
+                 set state = 'pending', booked_on = ${TODAY},
+                     payload = jsonb_set(payload, '{reference}', '"LAX-BID-INV-OTHER"')
+               where id = ${id}`),
+          ),
+        ).toBe("42501");
+        expect(
+          await rejectedCode(
+            api.execute(sql`
+              update accounting_document
+                 set state = 'pending', booked_on = ${TODAY}, gross_pence = gross_pence + 1
+               where id = ${id}`),
+          ),
+        ).toBe("42501");
+      });
+
+      it("refuses to move the day of a pending, issued or parked document", async () => {
+        const move = (id: string) =>
+          api.execute(sql`update accounting_document set booked_on = ${TODAY} where id = ${id}`);
+
+        const pending = await refusedPast();
+        must(
+          await staff.transitions.apply(pending.id, { action: "requeue", requestedBy: "staff-1" }),
+        );
+        expect(await rejectedCode(move(pending.id))).toBe("42501");
+
+        const claimed = must(
+          await repos.workQueue.claimNext({
+            provider: PROVIDER,
+            leaseToken: "tok",
+            leaseMs: LEASE_MS,
+            targetModes: ALL_MODES,
+          }),
+        );
+        if (!claimed) throw new Error("nothing claimed");
+        must(
+          await repos.transitions.apply(claimed.id, {
+            action: "complete_sending",
+            leaseToken: "tok",
+            outcome: {
+              status: "issued",
+              number: `INV-${newId()}`,
+              providerId: newId(),
+              pdfRef: null,
+              totals: claimed.totals,
+            },
+          }),
+        );
+        expect(await rejectedCode(move(claimed.id))).toBe("42501");
+
+        const { stored } = await register(pastInvoice(newId()));
+        must(
+          await repos.transitions.apply(stored.id, { action: "park", reason: "vat_on_delivery" }),
+        );
+        expect(
+          await rejectedCode(
+            api.execute(sql`
+              update accounting_document
+                 set state = 'pending', needs_review_reason = null, review_lookup = null,
+                     booked_on = ${TODAY}
+               where id = ${stored.id}`),
+          ),
+        ).toBe("42501");
+      });
+
+      it("refuses to take a moved day away again", async () => {
+        const { id } = await refusedPast();
+        must(await bookToday(id));
+        must(
+          await repos.workQueue.claimNext({
+            provider: PROVIDER,
+            leaseToken: "tok",
+            leaseMs: LEASE_MS,
+            targetModes: ALL_MODES,
+          }),
+        );
+        must(
+          await repos.transitions.apply(id, {
+            action: "complete_sending",
+            leaseToken: "tok",
+            outcome: { status: "rejected", reason: "zoho_books_validation_period_locked" },
+          }),
+        );
+        expect(
+          await rejectedCode(
+            api.execute(sql`
+              update accounting_document set state = 'pending', booked_on = null
+               where id = ${id}`),
+          ),
+        ).toBe("42501");
+      });
+    });
+
+    it.skipIf(!SHOP_URL)("keeps LAX Admin's role off a Bid document", async () => {
+      const shop = createDb(SHOP_URL as string);
+      try {
+        const { id } = await refusedPast();
+        expect(
+          await rejectedCode(
+            shop.execute(sql`
+              update accounting_document set state = 'pending', booked_on = ${TODAY}
+               where id = ${id}`),
+          ),
+        ).toBe("42501");
+      } finally {
+        await closeDb(shop);
+      }
     });
   });
 
