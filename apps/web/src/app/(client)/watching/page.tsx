@@ -1,6 +1,7 @@
 import { DashboardListPage } from "@/components/dashboard/dashboard-list-page";
 import { type WatchedArtistVm, WatchingView } from "@/components/dashboard/watchlist/watching-view";
 import { SetMobileShellTitle } from "@/components/layout/set-mobile-shell-title";
+import { atgBidHref } from "@/lib/catalog/atg-bid-link";
 import { resolveArtistFollowProfiles } from "@/lib/data/artist-follow-profiles.server";
 import { getServerDataContainer } from "@/lib/data/container.server";
 import { getServerAccountAlerts } from "@/lib/data/http/alerts.server";
@@ -41,6 +42,7 @@ async function loadLots() {
     // Bids only add the person's standing; the list works without them.
     bids: bids ?? [],
     userId: user?.id,
+    partnerSaleHref: atgBidHref,
     saleTitleById: await resolveSaleTitles(saleIds),
     premiumBySaleId: await resolveSalePremiumTerms(saleIds),
     treatments: await getLotMediaTreatments(),

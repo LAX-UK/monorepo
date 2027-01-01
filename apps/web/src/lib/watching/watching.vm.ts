@@ -10,12 +10,17 @@ import {
   type BuyerPremiumSaleTerms,
   type DepartmentDisplayStyle,
   type LotMediaTreatmentIndex,
+  isWatchedLotReminderKindOffered,
   lotLifecycleCopy,
   lotMediaTreatment,
 } from "@auction/domain";
-import type { Lot, LotStatus } from "@auction/types";
+import type { Lot, LotStatus, Sale } from "@auction/types";
 import type { StatusBadgeShape, StatusBadgeTone } from "@auction/ui/lax/status-badge";
+import { isWithdrawnLot } from "@auction/validators";
+import { type WatchedRowAtgSale, watchedAtgLot } from "./watched-atg-lot";
 import type { WatchedLotReminderVm } from "./watched-lot-reminder.vm";
+
+type PartnerSaleLink = Pick<Sale, "atgWhiteLabelUrl">;
 
 /** The views of Watching, in order. The ids are the page's `?tab=` values. */
 export const WATCHING_VIEWS = ["lots", "artists", "searches"] as const;
@@ -42,7 +47,8 @@ export type WatchedLotStanding =
   | "not-bidding"
   | "sold"
   | "closed"
-  | "ended";
+  | "ended"
+  | "withdrawn";
 
 const STANDING: Record<
   WatchedLotStanding,
@@ -55,6 +61,7 @@ const STANDING: Record<
   sold: { label: "Sold", tone: "neutral", shape: "ring" },
   closed: { label: "Closed", tone: "neutral", shape: "ring" },
   ended: { label: "Ended", tone: "neutral", shape: "ring" },
+  withdrawn: { label: "Withdrawn", tone: "neutral", shape: "ring" },
 };
 
 const BID_STANDING: Partial<Record<MyBidStatus, WatchedLotStanding>> = {
@@ -73,7 +80,8 @@ export function isEndedLotStatus(status: LotStatus): boolean {
 
 export type WatchedLotRowVm = {
   lotId: string;
-  href: string;
+  /** Null once the lot's page is gone, so the row does not open. */
+  href: string | null;
   title: string;
   image: string | null;
   /** How the lot's department shows its picture. */
@@ -83,7 +91,12 @@ export type WatchedLotRowVm = {
   /** "closes Today 18:00", "opens 26 Nov", "closed 2 Nov". */
   moment: string;
   standing: { label: string; tone: StatusBadgeTone; shape: StatusBadgeShape };
-  figure: { value: string; label: string };
+  /** Null when there is nothing safe to print. */
+  figure: { value: string; label: string } | null;
+  /** The link to the partner platform's sale, for a lot bid on there. */
+  partnerLink: { label: string; href: string } | null;
+  /** Bidding runs on a partner platform, so fewer reminders are offered. */
+  biddingElsewhere: boolean;
   ended: boolean;
   /** For sorting: when it closes, and when it was watched. */
   closesAt: number;
@@ -95,6 +108,7 @@ export type WatchedLotRowVm = {
 };
 
 function standingOf(lot: Lot, bid: MyBidStatus | null): WatchedLotStanding {
+  if (isWithdrawnLot(lot)) return "withdrawn";
   if (ENDED.has(lot.status)) {
     // An ended lot whose result is still open reads as ended: neither sold nor not sold.
     if (lot.resultPending) return "ended";
@@ -117,6 +131,7 @@ function figureFor(
       ? { value: money(lot.currentPrice), label: "hammer price" }
       : { value: money(soldFor), label: "sold for" };
   }
+  if (standing === "withdrawn") return { value: "–", label: "withdrawn" };
   if (standing === "closed") return { value: "–", label: "not sold" };
   if (standing === "ended") return { value: "–", label: "ended" };
   const opened = lot.status === "active";
@@ -128,6 +143,8 @@ function figureFor(
 }
 
 function momentFor(lot: Lot, now: Date): string {
+  // A withdrawn lot has no close to tell: its planned time may still be ahead.
+  if (isWithdrawnLot(lot)) return "";
   if (ENDED.has(lot.status))
     return `closed ${formatMoment(lot.endTime, LONDON_TIME_ZONE, now, { time: false, inSentence: true })}`;
   if (lot.status === "active") {
@@ -140,6 +157,60 @@ function momentFor(lot: Lot, now: Date): string {
   return `opens ${formatMoment(lot.startTime, LONDON_TIME_ZONE, now, { time: false, inSentence: true })}`;
 }
 
+type RowFacts = Pick<
+  WatchedLotRowVm,
+  "href" | "moment" | "standing" | "figure" | "partnerLink" | "biddingElsewhere" | "ended"
+>;
+
+/** The part of a row that depends on LAX running the bidding. */
+function laxRow(
+  lot: Lot,
+  standing: WatchedLotStanding,
+  premiumSale: BuyerPremiumSaleTerms | null,
+  now: Date,
+): RowFacts {
+  return {
+    href: lotPath(lot),
+    moment: momentFor(lot, now),
+    standing: STANDING[standing],
+    figure: figureFor(lot, standing, premiumSale),
+    partnerLink: null,
+    biddingElsewhere: false,
+    ended: ENDED.has(lot.status),
+  };
+}
+
+/** The same part for a lot bid on at a partner platform: the sale's facts, never a LAX bid. */
+function partnerRow(
+  lot: Lot,
+  sale: WatchedRowAtgSale,
+  now: Date,
+  saleHref: ((sale: PartnerSaleLink) => string) | undefined,
+): RowFacts {
+  const view = watchedAtgLot(lot, sale, now);
+  const href = sale.listing === "listed" ? saleHref?.(sale) : undefined;
+  return {
+    href: view.reachable ? lotPath(lot) : null,
+    moment: view.moment,
+    standing: view.standing,
+    figure: view.figure,
+    partnerLink: view.linkLabel && href ? { label: view.linkLabel, href } : null,
+    biddingElsewhere: true,
+    ended: view.ended,
+  };
+}
+
+/** Whether a watched lot is over, for Clear ended: the rule its row is grouped by. */
+export function isEndedWatchedLot(
+  row: { lot: Lot | null; atgSale?: WatchedRowAtgSale },
+  now: Date = new Date(),
+): boolean {
+  if (!row.lot) return false;
+  return row.atgSale
+    ? watchedAtgLot(row.lot, row.atgSale, now).ended
+    : isEndedLotStatus(row.lot.status);
+}
+
 /** The watched lots, with where the person stands on each. */
 export function buildWatchedLots(input: {
   rows: readonly WatchlistWithLotRow[];
@@ -148,6 +219,8 @@ export function buildWatchedLots(input: {
   saleTitleById?: Readonly<Record<string, string>>;
   /** Each sale's buyer's premium, so a sold lot shows the buyer's price like every other surface. */
   premiumBySaleId?: Readonly<Record<string, BuyerPremiumSaleTerms>>;
+  /** Where a partner sale's Register and Bid links go. */
+  partnerSaleHref?: (sale: PartnerSaleLink) => string;
   /** How each department shows its lots; left out, every lot is a wall work. */
   treatments?: LotMediaTreatmentIndex;
   now?: Date;
@@ -158,24 +231,23 @@ export function buildWatchedLots(input: {
     const lot = row.lot;
     if (!lot) return [];
     const myBid = bidByLot.get(lot.id) ?? null;
-    const standing = standingOf(lot, myBid ? myBidStatus(myBid, input.userId) : null);
+    const facts = row.atgSale
+      ? partnerRow(lot, row.atgSale, now, input.partnerSaleHref)
+      : laxRow(
+          lot,
+          standingOf(lot, myBid ? myBidStatus(myBid, input.userId) : null),
+          lot.saleId ? (input.premiumBySaleId?.[lot.saleId] ?? null) : null,
+          now,
+        );
     return [
       {
         lotId: lot.id,
-        href: lotPath(lot),
         title: lot.title,
         image: lot.images[0] ?? null,
         displayStyle: lotMediaTreatment(lot, input.treatments ?? {}).style,
         lotLabel: lot.lotNumber == null ? null : `Lot ${lot.lotNumber}`,
         saleTitle: lot.saleId ? (input.saleTitleById?.[lot.saleId] ?? null) : null,
-        moment: momentFor(lot, now),
-        standing: STANDING[standing],
-        figure: figureFor(
-          lot,
-          standing,
-          lot.saleId ? (input.premiumBySaleId?.[lot.saleId] ?? null) : null,
-        ),
-        ended: ENDED.has(lot.status),
+        ...facts,
         closesAt: lot.endTime.getTime(),
         watchedAt: row.createdAt.getTime(),
         startsAt: lot.startTime.getTime(),
@@ -231,5 +303,10 @@ export function withReminders(
 ): WatchedLotRowVm[] {
   const pending = reminders.filter((r) => r.sentAt === null);
   const byLot = new Map(pending.map((r) => [r.lotId, { kind: r.kind, note: r.note }]));
-  return rows.map((row) => ({ ...row, reminder: byLot.get(row.lotId) ?? null }));
+  return rows.map((row) => {
+    const reminder = byLot.get(row.lotId) ?? null;
+    // One the lot no longer offers is dropped unsent, so the row does not promise it.
+    const offered = reminder && isWatchedLotReminderKindOffered(reminder.kind, row);
+    return { ...row, reminder: offered ? reminder : null };
+  });
 }

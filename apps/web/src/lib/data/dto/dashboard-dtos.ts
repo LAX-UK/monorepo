@@ -3,7 +3,7 @@
  * Keeps the composition root (`getServerDataContainer`) decoupled from HTTP module boundaries.
  */
 import type { ArtistAlertCriteria } from "@auction/domain";
-import type { Bid, Lot } from "@auction/types";
+import type { Bid, Lot, WatchedLotAtgSale } from "@auction/types";
 
 export type BidWithLot = {
   bid: Bid;
@@ -38,6 +38,8 @@ export type WatchlistWithLotRow = {
   lotId: string;
   createdAt: Date;
   lot: Lot | null;
+  /** Set when the lot's sale is on a partner platform; "unreadable" when its facts did not parse. */
+  atgSale?: WatchedLotAtgSale | { listing: "unreadable" };
 };
 
 export type WatchlistListParams = {

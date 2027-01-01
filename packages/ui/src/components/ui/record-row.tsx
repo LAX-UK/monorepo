@@ -81,6 +81,12 @@ export type RecordRowProps = {
    * where the step is.
    */
   aligned?: boolean;
+  /**
+   * A line that belongs to the figures, such as a link to where they are settled: under the
+   * figure column of an `aligned` wide list that has a menu, and on its own line under the facts
+   * in a narrow one.
+   */
+  figureFoot?: React.ReactNode;
   /** At most one inline action. Anything else goes in `menu`. */
   action?: React.ReactNode;
   /**
@@ -294,6 +300,7 @@ export function RecordRow({
   value,
   figures = [],
   figuresNarrow = "lead",
+  figureFoot,
   aligned = false,
   action,
   actionBeside = false,
@@ -427,6 +434,19 @@ export function RecordRow({
           </span>
         ) : null}
       </div>
+      {isShown(figureFoot) ? (
+        // Wide, right-aligned to the figure column: past the menu (2rem past the row's padding),
+        // the status (8rem) and the gaps between them. Only the content sits above the row link.
+        <div
+          data-record-figure-foot
+          className={cn(
+            "-mt-2 flex min-w-0 *:relative *:z-10 @2xl:justify-end @2xl:pr-47 @2xl:pl-0",
+            isShown(leading) && "pl-15",
+          )}
+        >
+          {figureFoot}
+        </div>
+      ) : null}
       {isShown(detail) ? (
         // Full width in a narrow list, so a progress line has room; under the title when wide.
         <div
