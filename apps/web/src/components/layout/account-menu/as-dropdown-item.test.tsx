@@ -97,3 +97,18 @@ describe("the avatar menu's account rows", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   });
 });
+
+describe("the avatar menu's row fills", () => {
+  it("settles each row's classes on the menu item, so focus keeps the row's own fill", () => {
+    renderOpenMenu();
+    const current = screen.getByRole("menuitem", { name: /Jordan Hale/ });
+    const other = screen.getByRole("menuitem", { name: /Northgate Collection Ltd/ });
+    for (const row of [current, other, screen.getByRole("menuitem", { name: /Sign out/ })]) {
+      expect(row).not.toHaveClass("focus:bg-transparent");
+      // The item's own padding gives way to the row's.
+      expect(row).not.toHaveClass("px-2");
+    }
+    expect(current).toHaveClass("data-[highlighted]:bg-lax-selected");
+    expect(other).toHaveClass("data-[highlighted]:bg-lax-hover");
+  });
+});

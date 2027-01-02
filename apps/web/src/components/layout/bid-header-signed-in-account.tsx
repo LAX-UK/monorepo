@@ -49,7 +49,7 @@ function StaffMenuBody({
               const link = (
                 <a
                   href={item.href}
-                  className="block px-0 py-1.5 font-label text-sm font-medium text-on-surface transition-colors hover:text-link focus-visible:text-link focus-visible:underline focus-visible:outline-none"
+                  className="block px-0 py-1.5 font-label text-sm font-medium text-on-surface transition-colors hover:text-link focus-visible:text-link focus-visible:underline focus-visible:outline-none data-[highlighted]:bg-transparent"
                   rel="noopener noreferrer"
                   onClick={onNavigate}
                 >
@@ -73,7 +73,7 @@ function StaffMenuBody({
         const signOut = (
           <LogoutButton
             onBeforeNavigate={onNavigate}
-            className="block w-full px-3 py-2.5 text-left font-label text-sm font-medium text-on-surface transition-colors hover:bg-surface-container-low focus-visible:bg-surface-container-low focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className="block w-full px-3 py-2.5 text-left font-label text-sm font-medium text-on-surface transition-colors hover:bg-surface-container-low focus-visible:bg-surface-container-low focus-visible:outline-none data-[highlighted]:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-50"
           />
         );
         return wrap ? wrap(signOut) : signOut;
