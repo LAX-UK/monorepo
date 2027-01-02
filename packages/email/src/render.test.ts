@@ -343,7 +343,7 @@ describe("renderEmail", () => {
     expect(rendered.html).toContain("Bill to");
     expect(rendered.html).toContain("Acme Ltd");
     expect(rendered.html).toContain("VAT: GB123");
-    expect(rendered.html).toMatch(/https?:\/\/.+\/email\/lax-logo\.png/);
+    expect(rendered.html).toMatch(/https?:\/\/.+\/email\/lax-bid-email\.png/);
   });
 
   it("renders the edition alert with its own reason and an unsubscribe link for the address", async () => {
@@ -463,8 +463,8 @@ describe("renderEmail", () => {
 
   it("shows the lax account lockup and names both companies on lax account mail", async () => {
     const rendered = await renderEmail("welcome", { userName: "Ada" });
-    expect(rendered.html).toMatch(/https?:\/\/.+\/email\/lax-account-lockup\.png/);
-    expect(rendered.html).not.toContain("lax-logo.png");
+    expect(rendered.html).toMatch(/https?:\/\/.+\/email\/lax-account-email\.png/);
+    expect(rendered.html).not.toContain("lax-bid-email.png");
     expect(rendered.text).toContain(
       "lax account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
     );
@@ -505,9 +505,9 @@ describe("renderEmail", () => {
     });
     expect(shop.text).toContain("London Art Exchange Ltd. All rights reserved.");
     expect(shop.text).not.toContain("London Auction Xchange LTD");
-    expect(shop.html).toContain("/email/lax-shop-lockup.png");
+    expect(shop.html).toContain("/email/lax-shop-email.png");
     expect(shop.html).toContain('alt="lax shop"');
-    expect(shop.html).not.toContain("lax-logo.png");
+    expect(shop.html).not.toContain("lax-bid-email.png");
 
     const art = await renderEmail("art-general-enquiry-alert", {
       topicLabel: "Private viewing",

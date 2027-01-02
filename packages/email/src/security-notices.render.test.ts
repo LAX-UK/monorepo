@@ -17,7 +17,7 @@ function expectSharedParts(rendered: { html: string; text: string }) {
     expect(body).toContain("https://account.lax.bid/account/security");
     expect(body).toContain("Secure your account");
   }
-  expect(rendered.html).toContain("lax-account-lockup");
+  expect(rendered.html).toContain("lax-account-email");
   expect(rendered.html).toContain('alt="lax account"');
 }
 

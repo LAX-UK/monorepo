@@ -236,9 +236,14 @@ styled, and never recolour images.
 | --- | --- |
 | Text, fact card, framed lot picture | Readable |
 | Primary button | Keeps its shape: black with a 1px `--lax-subtle` edge (`COLORS.ctaEdge`), also shown in light |
-| Header wordmarks and lockups | Not covered: the black strokes all but disappear. They need a light edge in the image itself |
+| Header wordmarks and lockups | Readable: the PNG carries a 1.25px near-white edge around its ink and descriptor, invisible on white |
 | Bid's navy eyebrow dot | Dim. Decorative; the eyebrow text carries the meaning |
 | Designed dark version (Apple Mail) | Not built |
+
+The lockup PNGs in `apps/web/public/email/` (`lax-<product>-email.png`, `@2x`, and `-dark` copies
+not yet referenced by any email) are generated from the lockup vectors; never edit them by hand:
+`pnpm --filter @auction/branding generate:email-logos`. A test fails when a file no longer matches.
+The older `lax-logo.png` and `lax-*-lockup.png` files stay hosted for mail already delivered.
 
 Rules for a new email: build it from the shared components, take colours from `@auction/branding`,
 give any filled control an edge, and rely on neither a white image background nor a logo's colour.

@@ -1621,6 +1621,9 @@ importers:
       '@auction/config-ts':
         specifier: workspace:*
         version: link:../config-ts
+      sharp:
+        specifier: ^0.35.6
+        version: 0.35.6(@types/node@22.20.1)
       typescript:
         specifier: ^5.7.3
         version: 5.9.3

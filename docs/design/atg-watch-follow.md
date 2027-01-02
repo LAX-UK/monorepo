@@ -3,6 +3,22 @@
 Approved design, 1 January 2027. The survey of current behaviour was made on main at
 `9f938010fc`.
 
+## Shipped status
+
+Checked on main on 2 January 2027. "What happens today" below describes main before this work.
+
+| PR | What shipped | Status |
+| --- | --- | --- |
+| 1 | Watchlist API returns the partner-sale facts; no hour-before reminder on ATG lots | Merged (#2465) |
+| 2 | Watching rows and reminder dialog for ATG lots | Merged (#2469) |
+| 3 | Heart back on ATG lot cards, quick look and the lot page | Merged (#2471) |
+| 4 | Followed artists, saved searches and new-sale alerts include ATG sales | Merged (#2467) |
+| 5 | "Closing starts today" email | Merged (#2470, #2472, #2473). **Switched off:** `PARTNER_CLOSING_TODAY_EMAIL_ON` is `false`, so nobody receives it and the Settings line (C5) is not shown |
+| 6 | Integration notes and the FAQ answer | This change. The FAQ's email sentence follows the same switch |
+
+The existing setting and alert the email follows is named "Lot closing soon" in the product; this
+page calls it "Ending soon".
+
 ## The short answer
 
 The scope approved on 27 November is watch, follow and alerts that lead to ATG, with a pointer row only in My bids. The My bids row is built (#2336). This page sets out how the rest works.
@@ -58,7 +74,7 @@ Each decision lists the recommended option first.
 
 **Signed out:** the same as any lot. The heart is labelled "Sign in to watch {lot}" and takes the visitor to sign in, then back to the lot.
 
-**Staff:** the same as any lot. Staff get no heart on lot grids (#1859 rule).
+**Staff:** they keep the heart on LAX lots. On ATG lots they get no heart on Home, lot grids or their quick look; the lot page and its "More from" rail treat them as any other person.
 
 **Lot page:** the Watch and Watching button comes back next to Share on an ATG lot, in the same place and style as on a LAX lot. The ATG panel ("Bid on ATG ↗") stays the main action. The Watch button is secondary and never competes with it.
 
