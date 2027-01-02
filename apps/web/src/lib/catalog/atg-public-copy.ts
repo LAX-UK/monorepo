@@ -25,6 +25,9 @@ export const ATG_BID_LABEL = PARTNER.bid;
 /** Where an ATG-run lot is bid on, as a label: "On ATG". */
 export const ATG_ON_LABEL = PARTNER.on;
 
+/** The link to the partner while lots are closing. */
+export const ATG_WATCH_CLOSING_LABEL = `Watch the closing on ${PARTNER.name}`;
+
 export const ATG_SALE_PILL: Readonly<Record<"live" | "closing" | "finished", AtgSalePill>> = {
   live: { label: PARTNER.live, dot: true },
   closing: { label: "Closing now", dot: true },
@@ -190,7 +193,7 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
         text: `A late bid can extend a lot by a few minutes. Follow the closing live on ${PARTNER.name}.`,
         explainer: true,
         note: goingNote(SIGN_IN_LAX_ACCOUNT),
-        button: `Watch the closing on ${PARTNER.name}`,
+        button: ATG_WATCH_CLOSING_LABEL,
         ariaLabel: BIDDING_ARIA,
         emphasis: "primary",
       };
@@ -328,7 +331,7 @@ function lotPanelCopy(
       text: `This lot is closing now. A late bid can extend it by a few minutes. The current bid and exact closing time are on ${PARTNER.name}.`,
       explainer: true,
       note: goingNote(SIGN_IN_LAX_ACCOUNT),
-      button: `Watch the closing on ${PARTNER.name}`,
+      button: ATG_WATCH_CLOSING_LABEL,
       ariaLabel: BIDDING_ARIA,
       emphasis: "primary",
     };

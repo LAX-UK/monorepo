@@ -6,6 +6,7 @@ import {
 } from "@/lib/data/http/watchlist-reminders.client";
 import { notify } from "@/lib/ui/notify";
 import {
+  PARTNER_REMINDER_NOTE,
   type WatchedLotReminderVm,
   defaultReminderKind,
   reminderOptions,
@@ -24,6 +25,7 @@ type Lot = {
   title: string;
   startsAt: number;
   closesAt: number;
+  biddingElsewhere?: boolean;
   reminder: WatchedLotReminderVm | null;
 };
 
@@ -119,14 +121,19 @@ export function LotReminderDialog({
         {noneLeft ? (
           <Notice tone="info" title="This lot closes too soon for a reminder." />
         ) : (
-          <PresetCards
-            label="When to remind you"
-            value={kind ?? ""}
-            onValueChange={(value) => setKind(value as WatchedLotReminderKind)}
-            options={options}
-            columns={1}
-            compact
-          />
+          <div className="flex flex-col gap-2">
+            <PresetCards
+              label="When to remind you"
+              value={kind ?? ""}
+              onValueChange={(value) => setKind(value as WatchedLotReminderKind)}
+              options={options}
+              columns={1}
+              compact
+            />
+            {lot.biddingElsewhere ? (
+              <p className="text-lax-13 text-lax-muted">{PARTNER_REMINDER_NOTE}</p>
+            ) : null}
+          </div>
         )}
         <Field
           label="Note"

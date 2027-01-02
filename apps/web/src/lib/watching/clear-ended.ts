@@ -1,8 +1,8 @@
-import type { LotStatus } from "@auction/types";
-import { isEndedLotStatus } from "./watching.vm";
+import type { WatchlistWithLotRow } from "@/lib/data/dto/dashboard-dtos";
+import { isEndedWatchedLot } from "./watching.vm";
 
 /** What the person's own watch list holds, as far as clearing needs: the lot and where it stands. */
-export type WatchedRow = { lotId: string; lot: { status: LotStatus } | null };
+export type WatchedRow = Pick<WatchlistWithLotRow, "lotId" | "lot" | "atgSale">;
 
 /** The person's own list. The adapters act for the signed-in person; nothing here names a person. */
 export type ClearEndedPorts = {
@@ -24,9 +24,7 @@ export type ClearEndedResult =
 export async function clearEndedWatched(ports: ClearEndedPorts): Promise<ClearEndedResult> {
   const rows = await ports.list();
   if (!rows) return { ok: false, removed: [], reason: "unreadable" };
-  const endedIds = rows
-    .filter((row) => row.lot && isEndedLotStatus(row.lot.status))
-    .map((r) => r.lotId);
+  const endedIds = rows.filter((row) => isEndedWatchedLot(row)).map((r) => r.lotId);
   const outcomes = await Promise.all(
     endedIds.map(async (lotId) => ({ lotId, done: await ports.remove(lotId) })),
   );

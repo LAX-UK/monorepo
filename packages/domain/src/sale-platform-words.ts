@@ -27,6 +27,12 @@ export type SalePlatformWords = {
   register: string;
   /** Lot card and pick lines: where the lot is bid on. */
   on: string;
+  /** Watching row of a live sale: the words before the moment its lots start closing. */
+  closesFrom: string;
+  /** Watching row of a sale whose lots are closing now. */
+  closingOn: string;
+  /** Watching figure of a closed lot with no result to show: where the result is. */
+  resultOn: string;
   /** Results band for a lot that sold there. */
   sold: string;
   /** The line under the button, naming the site the bidder goes to. */
@@ -53,6 +59,9 @@ export const SALE_PLATFORM_WORDS: Readonly<Record<PartnerBiddingPlatform, SalePl
     bid: `Bid on ${ATG_NAME}`,
     register: `Register on ${ATG_NAME}`,
     on: `On ${ATG_NAME}`,
+    closesFrom: "lots close from",
+    closingOn: `closing on ${ATG_NAME}`,
+    resultOn: `result on ${ATG_NAME}`,
     sold: `Sold on ${ATG_NAME}`,
     address: `You'll go to ${ATG_HOST}, our ${ATG_NAME} bidding site.`,
     bidsPointerLead: `Bids in sales on ${ATG_NAME} are on `,
