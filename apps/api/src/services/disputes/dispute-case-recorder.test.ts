@@ -172,11 +172,14 @@ function setup() {
     events,
   });
   const paymentApps = new Map<string, string>();
-  const recorder = new DisputeCaseRecorder({
-    shopCharges: new StripeShopChargeCheck(async (id) => {
+  const retrievePaymentIntent = vi.fn(
+    async (id: string): Promise<{ metadata: Stripe.Metadata }> => {
       const app = paymentApps.get(id);
       return { metadata: app ? { app } : {} };
-    }),
+    },
+  );
+  const recorder = new DisputeCaseRecorder({
+    shopCharges: new StripeShopChargeCheck(retrievePaymentIntent),
     transactionRunner,
     claims: {
       claim: async (_tx, id) => {
@@ -213,6 +216,8 @@ function setup() {
     allocation,
     chargePayers,
     paymentApps,
+    retrievePaymentIntent,
+    transactionRunner,
     event,
     eventTypes,
   };
@@ -287,6 +292,57 @@ describe("DisputeCaseRecorder", () => {
     await t.recorder.record("created", t.event("charge.dispute.created"), dispute());
     expect(t.store.cases.size).toBe(1);
     expect(t.eventTypes()).toEqual(["payment.dispute_opened"]);
+    expect(t.retrievePaymentIntent).not.toHaveBeenCalled();
+  });
+
+  it("asks Stripe about an unmatched charge outside any database transaction", async () => {
+    let open = 0;
+    const run = t.transactionRunner.runInTransaction;
+    t.transactionRunner.runInTransaction = async <T>(fn: (tx: never) => Promise<T>) => {
+      open++;
+      try {
+        return await run(fn);
+      } finally {
+        open--;
+      }
+    };
+    const openAtLookup: number[] = [];
+    t.retrievePaymentIntent.mockImplementation(async () => {
+      openAtLookup.push(open);
+      return { metadata: {} };
+    });
+    await t.recorder.record("created", t.event("charge.dispute.created"), dispute());
+    expect(openAtLookup).toEqual([0]);
+    expect(t.store.cases.size).toBe(1);
+  });
+
+  it("opens a case and alerts when Stripe cannot say whose an unmatched charge is", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    t.retrievePaymentIntent.mockRejectedValue(new Error("unavailable"));
+
+    expect(
+      await t.recorder.record("created", t.event("charge.dispute.created"), dispute()),
+    ).toMatchObject({ processed: true, reason: "needs_allocation" });
+    expect([...t.store.cases.values()][0]?.allocationState).toBe("needs_allocation");
+    expect(t.eventTypes()).toEqual(["dispute_case.needs_allocation"]);
+  });
+
+  it("keeps a dispute the ledger already holds, whatever the Shop marker says", async () => {
+    t.paymentApps.set("pi_fixture", "shop");
+    t.store.legacy = [
+      {
+        paymentId: "pay_1",
+        sellerLegalEntityId: "seller-pay_1",
+        amountPence: 20_000,
+        sellerSharePence: 20_000,
+        clawback: "withdrawn",
+      },
+    ];
+    expect(
+      await t.recorder.record("updated", t.event("charge.dispute.updated"), dispute()),
+    ).toEqual({ processed: true, action: "dispute_updated" });
+    expect(t.store.cases.size).toBe(1);
+    expect(t.retrievePaymentIntent).not.toHaveBeenCalled();
   });
 
   it("records each dispute once, however many times Stripe sends the same event", async () => {

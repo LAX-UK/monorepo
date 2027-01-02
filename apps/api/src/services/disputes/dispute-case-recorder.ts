@@ -95,6 +95,9 @@ export class DisputeCaseRecorder implements IDisputeWebhookRecorder {
     const chargeId = disputeChargeId(dispute);
     if (!chargeId) return { processed: false, reason: "missing_charge_id" };
 
+    // Asked before the recording transaction, so no locks are held while Stripe answers.
+    const shopPayment = await this.isUnmatchedShopPayment(dispute, chargeId);
+
     return this.deps.transactionRunner.runInTransaction(async (tx) => {
       if (!(await this.deps.claims.claim(tx, event.id))) return DUPLICATE;
       const snapshot = disputeSnapshotFromStripe(event, dispute, this.now());
@@ -102,7 +105,7 @@ export class DisputeCaseRecorder implements IDisputeWebhookRecorder {
       const existing = await this.deps.cases.lockByStripeIdInTransaction(tx, dispute.id);
       const record = existing
         ? await this.refresh(tx, existing, snapshot)
-        : await this.open(tx, dispute, chargeId, snapshot);
+        : await this.open(tx, dispute, chargeId, snapshot, shopPayment);
       if (!record) return { processed: true, action: "skipped", reason: "not_bid_charge" };
       const withFunds = await this.applyFunds(tx, record, stage);
 
@@ -119,6 +122,33 @@ export class DisputeCaseRecorder implements IDisputeWebhookRecorder {
       }
       return { processed: true, action: ACTION[stage], reason: "needs_allocation" };
     });
+  }
+
+  /**
+   * Whether a dispute not recorded yet, on a charge no Bid payment matches, is on a Shop payment.
+   * Only such a charge is looked up at Stripe; the recording transaction matches it again.
+   */
+  private async isUnmatchedShopPayment(
+    dispute: Stripe.Dispute,
+    chargeId: string,
+  ): Promise<boolean> {
+    const unmatched = await this.deps.transactionRunner.runInTransaction(async (tx) => {
+      if (await this.deps.cases.lockByStripeIdInTransaction(tx, dispute.id)) return false;
+      const { legacy, candidates } = await this.matchCharge(tx, dispute, chargeId);
+      return legacy.length === 0 && candidates.length === 0;
+    });
+    return unmatched && this.deps.shopCharges.isShopPayment(disputePaymentIntentId(dispute));
+  }
+
+  /** What Bid holds for the charge: the ledger's lines from before cases, else its payments. */
+  private async matchCharge(tx: Database, dispute: Stripe.Dispute, chargeId: string) {
+    const legacy = await this.deps.payments.legacyLinesInTransaction(tx, dispute.id);
+    if (legacy.length > 0) return { legacy, candidates: [] };
+    const candidates = await this.deps.payments.listByChargeInTransaction(tx, {
+      chargeId,
+      paymentIntentId: disputePaymentIntentId(dispute),
+    });
+    return { legacy, candidates };
   }
 
   /** Keeps Stripe's newest copy; an older webhook never rolls the case back. */
@@ -159,15 +189,17 @@ export class DisputeCaseRecorder implements IDisputeWebhookRecorder {
     dispute: Stripe.Dispute,
     chargeId: string,
     snapshot: DisputeStripeSnapshot,
+    shopPayment: boolean,
   ): Promise<DisputeCaseRecord | null> {
-    const plan = await this.planOpening(tx, dispute, chargeId, snapshot.amountPence);
+    const plan = await this.planOpening(tx, dispute, chargeId, snapshot.amountPence, shopPayment);
     if (plan.kind === "not_bid_charge") {
+      recordMoneyPathEvent("dispute_shop_charge_skipped");
       console.info(
         JSON.stringify({
           msg: "dispute_shop_charge_skipped",
           stripeDisputeId: dispute.id,
-          stripeChargeId: chargeId,
-          stripePaymentIntentId: disputePaymentIntentId(dispute),
+          chargeId,
+          paymentIntentId: disputePaymentIntentId(dispute),
         }),
       );
       return null;
@@ -216,19 +248,11 @@ export class DisputeCaseRecorder implements IDisputeWebhookRecorder {
     dispute: Stripe.Dispute,
     chargeId: string,
     disputedPence: number,
+    shopPayment: boolean,
   ): Promise<OpeningPlan> {
-    const legacy = await this.deps.payments.legacyLinesInTransaction(tx, dispute.id);
+    const { legacy, candidates } = await this.matchCharge(tx, dispute, chargeId);
     if (legacy.length > 0) return { kind: "legacy", lines: legacy };
-    const candidates = await this.deps.payments.listByChargeInTransaction(tx, {
-      chargeId,
-      paymentIntentId: disputePaymentIntentId(dispute),
-    });
-    if (
-      candidates.length === 0 &&
-      (await this.deps.shopCharges.isShopPayment(disputePaymentIntentId(dispute)))
-    ) {
-      return { kind: "not_bid_charge" };
-    }
+    if (candidates.length === 0 && shopPayment) return { kind: "not_bid_charge" };
     const candidateIds = candidates.map((c) => c.paymentId);
     const lines = planAutomaticDisputeAllocation(disputedPence, candidates);
     return lines
