@@ -1,4 +1,5 @@
 import { SHOP_API_ERROR_CODES } from "@auction/shop-contracts";
+import { SHOP_CHECKOUT_METADATA_APP } from "@auction/types";
 import Stripe from "stripe";
 import type {
   HostedCheckoutLineItem,
@@ -6,8 +7,7 @@ import type {
 } from "../application/ports/commerce.ports.js";
 import { ShopApiError } from "../errors/shop-api-error.js";
 
-/** `metadata.app` on every Shop Checkout Session and payment; the webhook reads it. */
-export const SHOP_CHECKOUT_METADATA_APP = "shop";
+export { SHOP_CHECKOUT_METADATA_APP };
 
 /** One Stripe client setup for every Shop checkout gateway. */
 export function createShopCheckoutStripeClient(secretKey: string | undefined): Stripe | null {

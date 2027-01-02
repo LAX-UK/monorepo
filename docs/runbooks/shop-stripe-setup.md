@@ -42,7 +42,7 @@ whose PaymentIntent it does not own, so a shared account never mutates Bid state
      - `charge.dispute.created`
      - `charge.dispute.updated`
      - `charge.dispute.closed`
-3. **Shared Stripe account:** Shop ignores money events unless the PaymentIntent is owned by Shop (`metadata.app = "shop"` on the PI, or a matching `shop_order.stripe_payment_intent_id`). Bid-shaped events must return **200** without mutation.
+3. **Shared Stripe account:** Shop ignores money events unless the PaymentIntent is owned by Shop (`metadata.app = "shop"` on the PI, or a matching `shop_order.stripe_payment_intent_id`). Bid-shaped events must return **200** without mutation. Bid does the same in return: a dispute that matches no Bid payment, on a PaymentIntent tagged `shop` or `shop_original`, opens no Bid dispute case and sends no alert.
 3. Copy `sk_test_…` and `whsec_…`. Do not change Bid’s existing webhook endpoints.
 
 ### 2. GitHub environment secrets (`test`)

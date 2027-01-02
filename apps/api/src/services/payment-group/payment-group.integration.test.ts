@@ -182,6 +182,7 @@ describe.skipIf(!HAS_DB)("pay several: one payment for several invoices (integra
     claims,
     cases: disputeCases,
     payments: disputePayments,
+    shopCharges: { isShopPayment: async () => false },
     effects: disputeEffects,
     events,
   });

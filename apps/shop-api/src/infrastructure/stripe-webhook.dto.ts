@@ -1,3 +1,4 @@
+import { SHOP_CHECKOUT_METADATA_APP } from "@auction/types";
 import type Stripe from "stripe";
 import type { StripeDisputeOutcome } from "../application/ports/stripe-money-webhook.types.js";
 import type {
@@ -9,7 +10,6 @@ import { ORIGINAL_SALE_PAYMENT_APP } from "./stripe-shop-invoice.gateway.js";
 
 export type { StripeCheckoutAsyncFailedDto, StripeCheckoutCompletedDto, StripeCheckoutExpiredDto };
 
-const SHOP_CHECKOUT_APP = "shop";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SHOP_CHECKOUT_CURRENCY = "gbp";
 
@@ -32,7 +32,10 @@ function readCheckoutSessionObject(event: Stripe.Event): Stripe.Checkout.Session
 }
 
 function isShopCheckoutSession(session: Stripe.Checkout.Session): boolean {
-  return session.metadata?.app === SHOP_CHECKOUT_APP && Boolean(session.metadata?.orderId?.trim());
+  return (
+    session.metadata?.app === SHOP_CHECKOUT_METADATA_APP &&
+    Boolean(session.metadata?.orderId?.trim())
+  );
 }
 
 function customerEmailFromSession(session: Stripe.Checkout.Session): string | null {
@@ -169,8 +172,6 @@ export function parseCheckoutSessionAsyncPaymentFailed(
   if (!orderId) return null;
   return { eventId: event.id, orderId, sessionId: session.id };
 }
-
-const SHOP_APP_METADATA = "shop";
 
 function paymentIntentIdFromCharge(charge: Stripe.Charge): string | null {
   const pi = charge.payment_intent;
@@ -327,5 +328,5 @@ export function parseDisputeEvent(event: Stripe.Event): {
 export function isShopOwnedPaymentIntentMetadata(
   metadata: Stripe.Metadata | null | undefined,
 ): boolean {
-  return metadata?.app === SHOP_APP_METADATA;
+  return metadata?.app === SHOP_CHECKOUT_METADATA_APP;
 }

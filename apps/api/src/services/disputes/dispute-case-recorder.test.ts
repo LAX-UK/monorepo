@@ -13,6 +13,7 @@ import { STRIPE_DISPUTE_FIXTURE } from "../../test/stripe-dispute-fixture.js";
 import { DisputeAllocationService } from "./dispute-allocation.service.js";
 import { DisputeCaseRecorder } from "./dispute-case-recorder.js";
 import { DisputeLineEffects } from "./dispute-line-effects.js";
+import { StripeShopChargeCheck } from "./shop-charge-check.js";
 
 /** In-memory dispute cases, enough to drive the recorder and the allocation service. */
 class FakeDisputeStore implements IDisputeCaseRepository, IDisputePaymentReader {
@@ -170,7 +171,12 @@ function setup() {
     },
     events,
   });
+  const paymentApps = new Map<string, string>();
   const recorder = new DisputeCaseRecorder({
+    shopCharges: new StripeShopChargeCheck(async (id) => {
+      const app = paymentApps.get(id);
+      return { metadata: app ? { app } : {} };
+    }),
     transactionRunner,
     claims: {
       claim: async (_tx, id) => {
@@ -206,6 +212,7 @@ function setup() {
     recorder,
     allocation,
     chargePayers,
+    paymentApps,
     event,
     eventTypes,
   };
@@ -256,6 +263,30 @@ describe("DisputeCaseRecorder", () => {
       dispute(),
     );
     expect(t.addLine).not.toHaveBeenCalled();
+  });
+
+  it.each(["shop", "shop_original"])(
+    "leaves a dispute on a %s payment to the Shop: no case and no alert",
+    async (app) => {
+      t.paymentApps.set("pi_fixture", app);
+      for (const stage of ["created", "funds_withdrawn"] as const) {
+        expect(
+          await t.recorder.record(stage, t.event(`charge.dispute.${stage}`), dispute()),
+        ).toEqual({ processed: true, action: "skipped", reason: "not_bid_charge" });
+      }
+      expect(t.store.cases.size).toBe(0);
+      expect(t.publish).not.toHaveBeenCalled();
+      expect(t.addLine).not.toHaveBeenCalled();
+    },
+  );
+
+  it("records a dispute that matches a Bid payment without asking whose it is", async () => {
+    t.paymentApps.set("pi_fixture", "shop");
+    t.store.payments = [invoice("pay_1", 20_000)];
+    t.store.charges.set("ch_fixture", ["pay_1"]);
+    await t.recorder.record("created", t.event("charge.dispute.created"), dispute());
+    expect(t.store.cases.size).toBe(1);
+    expect(t.eventTypes()).toEqual(["payment.dispute_opened"]);
   });
 
   it("records each dispute once, however many times Stripe sends the same event", async () => {

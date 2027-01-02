@@ -6,6 +6,7 @@ import {
   DrizzleDisputePayerReader,
   DrizzleDisputePaymentReader,
 } from "@auction/persistence/repositories";
+import type { IStripeClientFactory } from "../lib/stripe-client.js";
 import { tryClaimProcessedStripeEvent } from "../lib/stripe-processed-event.js";
 import {
   AdminDisputeDeskService,
@@ -15,6 +16,7 @@ import { DisputeAllocationService } from "../services/disputes/dispute-allocatio
 import { DisputeCaseRecorder } from "../services/disputes/dispute-case-recorder.js";
 import { DisputeLineEffects } from "../services/disputes/dispute-line-effects.js";
 import { DisputedChargePayerResolver } from "../services/disputes/disputed-charge-payer.js";
+import { StripeShopChargeCheck } from "../services/disputes/shop-charge-check.js";
 import type { IDomainEventSink } from "../services/domain-event-sink.js";
 import type { IAdminDisputeDeskService } from "../services/interfaces/admin-routes/admin-compliance-routes.js";
 import type { IPayoutAdjustmentService } from "../services/interfaces/payout-adjustment.js";
@@ -42,7 +44,9 @@ function createDisputeLineEffects(input: CreateDisputeServicesInput) {
 }
 
 /** Dispute cases: the recorder behind Stripe's dispute webhooks. */
-export function createDisputeCaseRecorder(input: CreateDisputeServicesInput): DisputeCaseRecorder {
+export function createDisputeCaseRecorder(
+  input: CreateDisputeServicesInput & { stripeClientFactory: IStripeClientFactory },
+): DisputeCaseRecorder {
   const cases = new DrizzleDisputeCaseRepository(input.db);
   return new DisputeCaseRecorder({
     transactionRunner: input.transactionRunner,
@@ -53,6 +57,9 @@ export function createDisputeCaseRecorder(input: CreateDisputeServicesInput): Di
     cases,
     payments: new DrizzleDisputePaymentReader(),
     effects: createDisputeLineEffects(input),
+    shopCharges: new StripeShopChargeCheck((paymentIntentId) =>
+      input.stripeClientFactory.require().paymentIntents.retrieve(paymentIntentId),
+    ),
     events: input.events,
   });
 }
