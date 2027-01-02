@@ -27,6 +27,9 @@ export const EMAIL_SITE_URL = resolveEmailSiteUrl();
 export type EmailProductLogo = {
   readonly url: string;
   readonly url2x: string;
+  /** The same lockup drawn for a dark surface, at the same size. */
+  readonly darkUrl: string;
+  readonly darkUrl2x: string;
   readonly displayWidth: number;
   readonly displayHeight: number;
   readonly alt: string;
@@ -38,6 +41,8 @@ function productLogo(product: LaxBrandProduct): EmailProductLogo {
   return {
     url: `${EMAIL_SITE_URL}/email/${emailLockupFileName(product, "light", "1x")}`,
     url2x: `${EMAIL_SITE_URL}/email/${emailLockupFileName(product, "light", "2x")}`,
+    darkUrl: `${EMAIL_SITE_URL}/email/${emailLockupFileName(product, "dark", "1x")}`,
+    darkUrl2x: `${EMAIL_SITE_URL}/email/${emailLockupFileName(product, "dark", "2x")}`,
     displayWidth: width,
     displayHeight: height,
     alt: LAX_PRODUCT_NAMES[product],
