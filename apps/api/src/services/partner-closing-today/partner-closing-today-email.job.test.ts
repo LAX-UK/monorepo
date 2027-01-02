@@ -34,6 +34,7 @@ type Options = {
   delivers?: (type: string) => boolean;
   reminders?: { lotId: string; kind: string }[];
   partnerSaleUrl?: string | null;
+  firstClose?: Date;
 };
 
 function setup(options: Options = {}) {
@@ -55,7 +56,11 @@ function setup(options: Options = {}) {
     enabled: () => options.enabled ?? true,
     watches: { listWatches },
     told: { markCovered },
-    sales: { findByIds: vi.fn().mockResolvedValue([sale]) },
+    sales: {
+      findByIds: vi
+        .fn()
+        .mockResolvedValue([{ ...sale, endTime: options.firstClose ?? FIRST_CLOSE }]),
+    },
     lots: { findByIds: vi.fn().mockResolvedValue(numbers.map(lot)) },
     users: {
       findById: vi.fn(async (id: string) => ({ email: `${id}@example.test`, name: "Sam Example" })),
@@ -92,10 +97,10 @@ describe("PartnerClosingTodayEmailJob", () => {
     expect(t.markCovered).not.toHaveBeenCalled();
   });
 
-  it("reads only first closes up to the end of the London day", async () => {
+  it("reads first closes up to 09:00 UK time tomorrow", async () => {
     const t = setup();
     await t.run();
-    expect(t.listWatches).toHaveBeenCalledWith(NOW, new Date("2027-01-19T23:59:59.999Z"));
+    expect(t.listWatches).toHaveBeenCalledWith(NOW, new Date("2027-01-20T09:00:00Z"));
   });
 
   it("sends one email per person and sale, lots in order, and records them", async () => {
@@ -109,6 +114,7 @@ describe("PartnerClosingTodayEmailJob", () => {
     });
     expect(input.vars).toMatchObject({
       userName: "Sam",
+      closingDay: "today",
       ukTime: "19:00",
       partnerSaleUrl: "https://auctions.lax.bid/",
       unsubscribeUrl: "https://lax.bid/u/u1/watchlist_ending_soon",
@@ -140,6 +146,20 @@ describe("PartnerClosingTodayEmailJob", () => {
       await t.run();
       expect(t.enqueue).not.toHaveBeenCalled();
     }
+  });
+
+  it("emails an early sale the day before, as tomorrow, under the same once-only key", async () => {
+    const firstClose = new Date("2027-01-20T08:30:00Z");
+    const eve = setup({ firstClose });
+    await eve.run();
+    const onTheDay = setup({ firstClose, now: new Date("2027-01-20T07:00:00Z") });
+    await onTheDay.run();
+
+    const [first] = eve.enqueue.mock.calls[0] ?? [];
+    const [second] = onTheDay.enqueue.mock.calls[0] ?? [];
+    expect(first.vars).toMatchObject({ closingDay: "tomorrow", ukTime: "08:30" });
+    expect(second.vars).toMatchObject({ closingDay: "today" });
+    expect(second.idempotencyKey).toBe(first.idempotencyKey);
   });
 
   it("lists five lots, counts the rest and records them all", async () => {

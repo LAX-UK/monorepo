@@ -10,7 +10,7 @@ The scope approved on 27 November is watch, follow and alerts that lead to ATG, 
 - **People can watch ATG lots again.** The heart comes back on ATG lot cards, the lot page and quick look while the lot can still be bid on. It saves the lot to Watching like any other lot.
 - **Watching shows an ATG lot honestly.** It shows no LAX price and no clock. The row shows the estimate, where the sale stands ("Live on ATG", "Closing now", "Sold on ATG") and one link, "Bid on ATG ↗". When ATG reports the result, the row shows "Sold on ATG" and the hammer price, or "Not sold".
 - **Followed artists, saved searches and new-sale alerts include ATG sales.** Today they never do (see "What happens today"). Every link in those alerts goes to the lot or sale page on lax.bid, which has the "Bid on ATG" button.
-- **One new email: "Closing starts today".** It goes to people watching ATG lots, on the morning the sale starts closing. It replaces the one-hour "closing soon" email, which can't be right for ATG because LAX doesn't know the live closing times or anyone's bids there.
+- **One new email: "Closing starts today".** It goes to people watching ATG lots, on the morning the sale starts closing (the morning before when closing starts by 09:00 UK time). It replaces the one-hour "closing soon" email, which can't be right for ATG because LAX doesn't know the live closing times or anyone's bids there.
 - **Outbid, winning and won emails don't apply.** ATG runs the bidding, so LAX never knows who is winning.
 - **Home and Lot JavaScript does not grow.** The heart already ships on those pages. Only a server-side flag changes.
 - **Nothing is sent to ATG.** Watching stays on LAX.
@@ -107,7 +107,7 @@ For an ATG lot the reminder dialog shows the two options with their times, just 
 | Email | Applies to ATG lots? | Why |
 | --- | --- | --- |
 | Closing soon, 1 hour before (#2350) and the in-app ending-soon alert | **No, no change.** They stay skipped. | LAX doesn't know the live close, the extensions or the person's standing. The email's facts ("current bid", "you're leading") would be wrong. |
-| **Closing starts today (new, recommended)** | **Yes.** It goes to everyone watching at least one lot in the sale, at 09:00 UK time on the day the sale's first lot closes. There is one email per person per sale, listing their watched lots in that sale (up to 5, then "and N more"). | It's the ATG version of "closing soon", built only on what LAX knows for sure: which day and from what time lots start closing. It follows the existing Ending soon email switch (on by default), mutes and quiet hours. A person who set their own "1 day before" reminder for that sale's lots gets no second email, as closing soon does today (#2345). |
+| **Closing starts today (new, recommended)** | **Yes.** It goes to everyone watching at least one lot in the sale, at 09:00 UK time on the day the sale's first lot closes, or the day before when that lot closes at or before 09:00. There is one email per person per sale, listing their watched lots in that sale (up to 5, then "and N more"). | It's the ATG version of "closing soon", built only on what LAX knows for sure: which day and from what time lots start closing. It follows the existing Ending soon email switch (on by default), mutes and quiet hours. A person who set their own "1 day before" reminder for that sale's lots gets no second email, as closing soon does today (#2345). |
 | Sale starts | Only the person's own "When bidding opens" reminder | Same as LAX lots. There is no automatic sale-start email for any lot today. |
 | Results | **No email (recommended, Q3).** Watching and the lot page show the result. | LAX lots send watchers no results email either. One rule. |
 | Outbid, winning, won, invoice | **Not applicable** | ATG runs the bidding and the winner's invoice. LAX never matches ATG's bidder id to a LAX person. |
@@ -160,7 +160,7 @@ There is no other option worth listing: any client-side ATG logic would add Java
 | --- | --- | --- | --- | --- |
 | Signed out | Heart, labelled "Sign in to watch {lot}", goes to sign in, then back | "Watch" goes to sign in, then back | (needs sign-in) | Visitor sign-ups for new sales get ATG sales, as today's rule for confirmed visitors |
 | Before bidding opens | Heart shown; line "On ATG · Opens {day}" (unchanged) | Watch shown | Badge "On ATG", moment "opens {day}", estimate, link "Register on ATG ↗" | Matched to followers and searches when listed; "When bidding opens" reminder available |
-| Live | Heart shown; line "Bidding · On ATG ↗" | Watch shown | Badge "Live on ATG", moment "lots close from {day, time}", estimate, link "Bid on ATG ↗" | Closing starts today at 09:00 on the first close day |
+| Live | Heart shown; line "Bidding · On ATG ↗" | Watch shown | Badge "Live on ATG", moment "lots close from {day, time}", estimate, link "Bid on ATG ↗" | Closing starts today at 09:00 on the first close day ("tomorrow", the day before, for an early first close) |
 | Closing | Heart shown | Watch shown | Badge "Closing now", moment "closing on ATG", link "Watch the closing on ATG ↗" | none |
 | Finished, results pending (all lots ended, no result for this lot yet) | No heart (bidding closed) | Watch hidden; lots already watched stay in Watching | Badge "Closed", figure "–" with label "results to follow", no link | none |
 | Sold | No heart | Result panel (unchanged) | Badge "Sold on ATG", figure "{hammer}" with label "hammer price" | none (Q3) |
@@ -214,6 +214,7 @@ The link's accessible name is "{link text}, {lot title}" (for example "Bid on AT
 | Subject | "{Lot title} starts closing today on ATG" | "{N} lots you watch start closing today on ATG" |
 | Preview line | "{Sale title}: lots close one by one from 19:00 UK time." | same |
 | Heading | "Closing starts today" | same |
+| Sent the day before | "today" becomes "tomorrow" in the subject and heading, and follows "UK time" in the preview and body | same |
 | Body | "Bidding for {sale title} runs on {words.firstMention}. Lots close one by one from 19:00 UK time, and a late bid can extend a lot by a few minutes." | same |
 | Lot rows | Picture, "Lot 12", title, "Estimate £2,000 to £3,000". The row links to the lax.bid lot page | up to 5 rows, then "and {N} more in this sale" (linked to the lax.bid sale page) |
 | Button | "Watch the closing on ATG" (goes to the ATG sale page) | same |
@@ -224,7 +225,7 @@ The times use the sale's own time zone through the existing zone note line, in t
 
 ### C5. Settings
 
-The Ending soon email switch description gains: "For sales on ATG, we email once on the morning lots start closing." (`words.name`).
+The Ending soon email switch description gains: "For sales on ATG, we email once, on the morning lots start closing or the morning before." (`words.name`).
 
 ---
 
@@ -245,12 +246,12 @@ The Ending soon email switch description gains: "For sales on ATG, we email once
 | 2 | **Watching rows for ATG lots** | `apps/web/src/lib/watching/watching.vm.ts` (ATG standing, moment, figure and link from `atgDisplayLot` and `atg-public-copy`); watching row component; reminder dialog options and note (C2); new `SalePlatformWords` keys (`closesFrom`, `closingOn`, `resultOn`); guard test | 1 | Screens for every C1 phase. Server-rendered, so no Home or Lot JavaScript change. |
 | 3 | **Heart back on ATG lots** | `home-sections/lot-card.ts`, catalogue and saleroom card extras, quick look footer, `lot-secondary-actions.tsx` and lot template `watchable` (AW1 phases); tests for each phase | 2 (so a new watch never shows a wrong row) | Route size check attached: Home and Lot must not grow. |
 | 4 | **Alerts include ATG sales and lots** | Event registry (`sale.partner_listed`, `lot.partner_listed`); the ATG sync records them on the first public listing (`apps/worker/src/integrations/atg/atg-sync-service.ts`); `bid-alert-matching.ts` reads them; announcer and matcher reuse; snapshot subtitle with `words.marker`; the test and private sale rules; migration only if event types are constrained | none (can run alongside 1) | Dry-run on test first, using a fixture sale. |
-| 5 | **"Closing starts today" email** | Email template and copy (C4); planner (group per person per sale, 09:00 UK on the first close day, skip rules: Ending soon switch, mutes, a personal day-before reminder that will be delivered, lot withdrawn, sale no longer live); ledger through `closing_soon_email_lot`; unsubscribe page; Settings description (C5); a design note in `docs/design/closing-soon-email.md` | 1 | Ships switched off (template in the not-sent list), then a one-line PR switches it on, as #2345 and #2350 did. |
+| 5 | **"Closing starts today" email** | Email template and copy (C4); planner (group per person per sale, 09:00 UK on the first close day or the day before for an early close, skip rules: Ending soon switch, mutes, a personal day-before reminder that will be delivered, lot withdrawn, sale no longer live); ledger through `closing_soon_email_lot`; unsubscribe page; Settings description (C5); a design note in `docs/design/closing-soon-email.md` | 1 | Ships switched off (template in the not-sent list), then a one-line PR switches it on, as #2345 and #2350 did. |
 | 6 | **Docs and FAQ** | `docs/integrations/atg.md` (what watchers get); FAQ answer "Can I watch lots on ATG?" built from the words table | 3, 4, 5 | Copy below. |
 
 Order: 1 and 4 in parallel → 2 → 3, and 5 after 1 → 6. Each is a small, reviewable PR. PRs 3 and 5 also get an independent review, because they touch shared cards and outgoing email.
 
-FAQ answer (PR 6): "Can I watch lots on ATG?" "Yes. Tap the heart on any lot in a sale on ATG and it appears in Watching with its estimate and, after the sale, its result. We email you on the morning lots start closing. Bids and closing times are on ATG, so we can't tell you if you are winning; check that on auctions.lax.bid."
+FAQ answer (PR 6): "Can I watch lots on ATG?" "Yes. Tap the heart on any lot in a sale on ATG and it appears in Watching with its estimate and, after the sale, its result. We email you once, on the morning lots start closing or the morning before. Bids and closing times are on ATG, so we can't tell you if you are winning; check that on auctions.lax.bid."
 
 ---
 

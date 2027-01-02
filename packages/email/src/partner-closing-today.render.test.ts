@@ -14,6 +14,7 @@ const base = {
   saleTitle: "Winter paintings",
   saleUrl: "https://lax.bid/sales/winter-paintings",
   partnerSaleUrl: "https://auctions.lax.bid/auctions/1/a",
+  closingDay: "today" as const,
   ukTime: "19:00",
   lots: [lot],
   unsubscribeUrl: "https://lax.bid/unsubscribe?t=x",
@@ -41,6 +42,24 @@ describe("partner-closing-today", () => {
     expect(r.text).not.toContain("Sign in with your");
     expect(r.text).not.toContain("Lots start closing");
     expect(r.text).not.toContain("more in this sale");
+  });
+
+  it("says tomorrow everywhere when it goes the day before", async () => {
+    const vars = { ...base, closingDay: "tomorrow" as const, ukTime: "08:30" };
+    const one = await renderEmail("partner-closing-today", vars);
+    expect(one.subject).toBe("Harbour at Dusk starts closing tomorrow on ATG");
+    expect(one.html).toContain(
+      "Winter paintings: lots close one by one from 08:30 UK time tomorrow.",
+    );
+    expect(one.html).toContain("Closing starts tomorrow");
+    expect(one.text).toContain("from 08:30 UK time tomorrow, and a late bid");
+    expect(`${one.subject}${one.html}${one.text}`.toLowerCase()).not.toContain("today");
+
+    const several = await renderEmail("partner-closing-today", {
+      ...vars,
+      lots: [lot, { ...lot, lotNumber: 13, lotUrl: "https://lax.bid/lots/b" }],
+    });
+    expect(several.subject).toBe("2 lots you watch start closing tomorrow on ATG");
   });
 
   it("counts several lots and links the rest to the sale page", async () => {
