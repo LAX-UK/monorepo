@@ -144,7 +144,7 @@ describe("a watched lot in a partner sale", () => {
       "no longer shown",
       { listing: "no_longer_shown" } as Sale,
       lot({ atgSaleState: undefined }),
-      ["Not sold", "this sale is no longer shown", "–", "not sold", undefined, true],
+      ["Closed", "this sale is no longer shown", "–", "result on ATG", undefined, true],
     ],
     [
       "unreadable facts",

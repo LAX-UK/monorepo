@@ -93,9 +93,10 @@ const UNREADABLE: WatchedAtgLotView = {
 };
 
 const NO_LONGER_SHOWN: WatchedAtgLotView = {
-  standing: badge("Not sold"),
+  standing: badge(ATG_LOT_CLOSED_LABEL),
   moment: "this sale is no longer shown",
-  figure: noFigure("not sold"),
+  // The row has no result for this lot; whatever it was is the partner's to tell.
+  figure: noFigure(PARTNER.resultOn),
   linkLabel: null,
   ended: true,
   reachable: false,
