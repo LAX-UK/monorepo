@@ -49,7 +49,7 @@ function StaffMenuBody({
               const link = (
                 <a
                   href={item.href}
-                  className="block px-0 py-1.5 font-label text-sm font-medium text-on-surface transition-colors hover:text-link focus-visible:text-link focus-visible:underline focus-visible:outline-none"
+                  className="block px-0 py-1.5 font-label text-sm font-medium text-on-surface transition-colors hover:text-link focus-visible:text-link focus-visible:underline focus-visible:outline-none data-[highlighted]:bg-transparent"
                   rel="noopener noreferrer"
                   onClick={onNavigate}
                 >

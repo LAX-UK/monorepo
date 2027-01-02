@@ -73,13 +73,12 @@ const CREATE_ACCOUNT_ROW = "min-h-11 cursor-pointer justify-center font-label te
 
 /**
  * The primary action as a menu row. Moving to a row with the pointer or the keyboard focuses it,
- * so the focused fill stays the call to action's; the keyboard ring needs its own outline style
- * because every menu item sets `outline-none`.
+ * so the focused fill stays the call to action's. `cta-row` holds the shared primary button's
+ * hover and press fills over it, and keeps the keyboard ring visible.
  */
 const SIGN_IN_ROW = cn(
-  "min-h-11 cursor-pointer justify-center bg-cta-bg px-3 py-2 font-label text-sm font-semibold text-cta-on hover:opacity-95 focus:bg-cta-bg",
+  "min-h-11 cursor-pointer justify-center bg-cta-bg px-3 py-2 font-label text-sm font-semibold text-cta-on cta-row focus:bg-cta-bg",
   FOCUS_RING,
-  "focus-visible:outline-solid",
 );
 
 /**

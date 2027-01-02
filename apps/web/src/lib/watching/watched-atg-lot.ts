@@ -92,18 +92,25 @@ const UNREADABLE: WatchedAtgLotView = {
   reachable: true,
 };
 
-const NO_LONGER_SHOWN: WatchedAtgLotView = {
-  standing: badge("Not sold"),
-  moment: "this sale is no longer shown",
-  figure: noFigure("not sold"),
-  linkLabel: null,
-  ended: true,
-  reachable: false,
-};
+/**
+ * The sale is hidden from the public catalogue. Read when asked for, not when the module loads,
+ * so the shared word stays inlined and lot pages carry no extra export.
+ */
+function noLongerShown(): WatchedAtgLotView {
+  return {
+    standing: badge(ATG_LOT_CLOSED_LABEL),
+    moment: "this sale is no longer shown",
+    // The row has no result for this lot; whatever it was is the partner's to tell.
+    figure: noFigure(PARTNER.resultOn),
+    linkLabel: null,
+    ended: true,
+    reachable: false,
+  };
+}
 
 /** A watched lot whose sale is on the partner platform, as its row in Watching reads. */
 export function watchedAtgLot(lot: Lot, sale: WatchedRowAtgSale, now: Date): WatchedAtgLotView {
-  if (sale.listing === "no_longer_shown") return NO_LONGER_SHOWN;
+  if (sale.listing === "no_longer_shown") return noLongerShown();
   if (sale.listing === "unreadable" || !isAtgRunLot(lot)) return UNREADABLE;
   const phase = atgSalePhase(sale, now);
   if (!phase) return UNREADABLE;
