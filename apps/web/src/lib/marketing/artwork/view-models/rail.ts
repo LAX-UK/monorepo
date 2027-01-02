@@ -29,7 +29,7 @@ export type LotRailCardVM = {
    */
   atgLine?: { label: string; value: string; outbound?: true };
   /** Set on a lot run on ATG once bidding on it has closed: no Watch, here or in its quick look. */
-  closed?: "ended";
+  closed?: true;
   /**
    * The lot's sale, so the browser can read its live state (CO-7). The card carries no bid state
    * (price, label, status, close, result): the rail is built from cached reads, and the browser
@@ -98,7 +98,7 @@ function lotToRailCard(
     artistName,
     estimateLine: est ? formatLotEstimateRange(est, lot) : null,
     ...atgLineOf(lot),
-    ...(atgLotWatchClosed(lot) ? { closed: "ended" as const } : {}),
+    ...(atgLotWatchClosed(lot) ? { closed: true as const } : {}),
     saleId: lot.saleId ?? null,
     sellerId: lot.sellerId ?? lot.sellerLegalEntityId ?? "",
     deliveryMode,

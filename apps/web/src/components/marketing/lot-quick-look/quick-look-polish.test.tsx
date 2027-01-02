@@ -377,11 +377,17 @@ describe("main action by viewer", () => {
 });
 
 describe("footer", () => {
-  function footer(vm: LotQuickLookVM, options: LotQuickLookOpenOptions, onSignIn = vi.fn()) {
+  function footer(
+    vm: LotQuickLookVM,
+    options: LotQuickLookOpenOptions,
+    onSignIn = vi.fn(),
+    mayTakePart: boolean | null = true,
+  ) {
     render(
       <QuickLookFooter
         vm={vm}
         options={options}
+        mayTakePart={mayTakePart}
         action={quickLookMainAction(vm, options, quickLookPageView(vm, NOW)?.lifecycle ?? null)}
         onCtaNavigate={vi.fn()}
         onSignInNavigate={onSignIn}
@@ -433,8 +439,13 @@ describe("footer", () => {
   });
 
   it("gives staff no Watch on a lot run on ATG", () => {
-    footer({ ...baseVm, external: true }, { ...signedIn, bidOffered: false });
+    footer({ ...baseVm, external: true }, signedIn, vi.fn(), false);
     expect(screen.queryByRole("button", { name: /watch/i })).toBeNull();
+  });
+
+  it("keeps Watch for a client whose opener offers no Bid, as on a sale run on ATG", () => {
+    footer({ ...baseVm, external: true }, { ...signedIn, bidOffered: false });
+    expect(screen.getByRole("button", { name: "Watch Blue Horizon" })).toBeInTheDocument();
   });
 });
 

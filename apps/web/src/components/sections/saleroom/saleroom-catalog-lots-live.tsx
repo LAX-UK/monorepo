@@ -34,6 +34,8 @@ type Props = {
   isAuthenticated: boolean;
   /** When false (staff viewers), hide per-lot bid CTAs. Defaults to true. */
   canParticipate?: boolean;
+  /** When false (staff viewers), no Watch on a lot run on ATG. Defaults to true. */
+  viewerMayTakePart?: boolean;
   /**
    * Who is looking, for the card button's label before a lot opens; `null` until the viewer read
    * answers (the button's place is kept meanwhile).
@@ -59,6 +61,7 @@ export function SaleroomCatalogLotsLive({
   view: initialView,
   isAuthenticated,
   canParticipate = true,
+  viewerMayTakePart = true,
   bidViewer = null,
   registrationOffered = true,
   emptyMessage,
@@ -99,7 +102,12 @@ export function SaleroomCatalogLotsLive({
 
   const sale = saleForLifecycle ? { ...saleForLifecycle, registrationOffered } : null;
   // The tile and the list row open the same quick look, as the card's action has it.
-  const quickLookBid: SaleroomQuickLookBid = { sale, viewer: bidViewer, canParticipate };
+  const quickLookBid: SaleroomQuickLookBid = {
+    sale,
+    viewer: bidViewer,
+    canParticipate,
+    viewerMayTakePart,
+  };
 
   const hideBannerOnMobile = live != null && isSaleroomSessionActive(live.status);
 

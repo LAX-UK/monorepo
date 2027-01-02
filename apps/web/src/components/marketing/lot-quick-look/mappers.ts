@@ -31,7 +31,7 @@ export function lotQuickLookFromRailCard(
     ...(card.artistName ? { artist: card.artistName } : {}),
     imageUrl: card.imageUrl,
     imageAlt: card.imageAlt,
-    status: card.closed ?? live?.status ?? "scheduled",
+    status: card.closed ? "ended" : (live?.status ?? "scheduled"),
     ...(!external && !live ? { pending: true as const } : {}),
     ...(endTime && !external ? { endTime } : {}),
     ...(card.timeZone ? { timeZone: card.timeZone } : {}),

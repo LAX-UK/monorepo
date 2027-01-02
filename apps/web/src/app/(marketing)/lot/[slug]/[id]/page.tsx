@@ -25,7 +25,7 @@ import { OnlineVideoStreamPanel } from "@/components/sections/artwork/online/onl
 import { withRailServerNodes } from "@/components/sections/artwork/redesign/rail-server-nodes";
 import { SaleroomLiveLotBanner } from "@/components/sections/saleroom/saleroom-live-lot-banner";
 import { isStrictBidEligibilityEnabled } from "@/lib/bid/strict-bid-eligibility-rollout.server";
-import { atgResultWatchable } from "@/lib/catalog/atg-lot-result";
+import { atgLotPageWatchable } from "@/lib/catalog/atg-lot-page";
 import { atgPhaseMarker } from "@/lib/catalog/atg-public-copy";
 import { LiveConnectivityNoticeProvider } from "@/lib/connection/live-connectivity-notice";
 import { RealtimeHealthProvider } from "@/lib/connection/realtime-health-provider";
@@ -304,7 +304,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                               ? {
                                   external: {
                                     badge: atgLotState.badge,
-                                    watchable: atgResultWatchable(atgLotState.result),
+                                    watchable: atgLotPageWatchable(atgLotState),
                                     ...(atgLotMarker ? { marker: atgLotMarker } : {}),
                                     panel: (
                                       <AtgExternalBiddingPanel

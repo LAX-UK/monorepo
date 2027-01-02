@@ -22,6 +22,16 @@ describe("homeSectionsForViewer", () => {
     }
   });
 
+  it("covers any section that carries lot cards, and leaves the others as they are", () => {
+    const comingUp = { rows: [], seeAll: { label: "See all", href: "/sales" } };
+    const seen = homeSectionsForViewer(
+      { notableResults: rail, comingUp } as unknown as HomeSections,
+      false,
+    );
+    expect(seen.notableResults?.lots.map((lot) => lot.watchable)).toEqual([true, false]);
+    expect(seen.comingUp).toBe(comingUp);
+  });
+
   it("adds no section that was not there", () => {
     expect(homeSectionsForViewer({}, false)).toEqual({});
   });

@@ -65,7 +65,7 @@ describe("quick look of a lot run on ATG", () => {
   });
 
   it("marks a rail card ended once bidding on it has closed", () => {
-    const card = { atgLine: { label: "Sold", value: "Sold" }, closed: "ended" };
+    const card = { atgLine: { label: "Sold", value: "Sold" }, closed: true };
     const vm = lotQuickLookFromRailCard(card as unknown as LotRailCardVM);
     expect(vm.status).toBe("ended");
   });

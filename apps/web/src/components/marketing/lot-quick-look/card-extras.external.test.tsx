@@ -61,13 +61,14 @@ describe("watch hearts on lot cards", () => {
     }) as unknown as SaleLotCardVM;
 
   it("does the same on the sale page's cards", () => {
-    const bid = { sale: null, viewer: null, canParticipate: true };
-    expect(saleroomLotCardExtras(saleCard(false), true, bid).save).not.toBeNull();
+    // A sale run on ATG offers no Bid here to anyone, so `canParticipate` is false for clients too.
+    const bid = { sale: null, viewer: null, canParticipate: false, viewerMayTakePart: true };
     expect(saleroomLotCardExtras(saleCard(true), true, bid).save).not.toBeNull();
     // Signed out, the heart is there and asks them to sign in.
     expect(saleroomLotCardExtras(saleCard(true), false, bid).save).not.toBeNull();
     expect(saleroomLotCardExtras(saleCard(true, true), true, bid).save).toBeNull();
-    const staffBid = { ...bid, canParticipate: false };
+    const staffBid = { ...bid, viewerMayTakePart: false };
     expect(saleroomLotCardExtras(saleCard(true), true, staffBid).save).toBeNull();
+    expect(saleroomLotCardExtras(saleCard(false), true, staffBid).save).not.toBeNull();
   });
 });

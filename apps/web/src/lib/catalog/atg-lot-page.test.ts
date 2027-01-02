@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { atgLotNeutralState, atgLotPageState, atgSchemaOffer } from "./atg-lot-page";
-import { atgResultWatchable } from "./atg-lot-result";
+import {
+  atgLotNeutralState,
+  atgLotPageState,
+  atgLotPageWatchable,
+  atgSchemaOffer,
+} from "./atg-lot-page";
 
 const startTime = new Date("2026-11-29T18:00:00Z");
 const endTime = new Date("2026-12-13T19:00:00Z");
@@ -91,7 +95,7 @@ describe("watching an ATG lot from its page", () => {
   ] as const)("phase %s", (phase, over, now, watchable) => {
     const state = atgLotPageState(auction, sale(over), null, null, now);
     expect(state?.phase).toBe(phase);
-    expect(state && atgResultWatchable(state.result)).toBe(watchable);
+    expect(state && atgLotPageWatchable(state)).toBe(watchable);
   });
 });
 
@@ -150,6 +154,16 @@ describe("atgLotNeutralState", () => {
     expect(state.phase).toBeNull();
     expect(state.result).toEqual({ kind: "open" });
     expect(state.badge).toMatchObject({ label: "On ATG", tone: "neutral", dot: false });
+  });
+
+  it("offers no Watch: without the sale there is no phase to say the lot is still open", () => {
+    const state = atgLotNeutralState(
+      { ...bare, atgSaleState: "live", atgClosed: false },
+      null,
+      NOW,
+    );
+    expect(state.result).toEqual({ kind: "open" });
+    expect(atgLotPageWatchable(state)).toBe(false);
   });
 
   it("keeps the lot's result when it has one, and Closed when it has none", () => {

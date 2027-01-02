@@ -68,8 +68,8 @@ function mainAction(vm: LotQuickLookVM, options: ActionOptions) {
 }
 
 /** The footer as the dialog draws it, with the action it decided. */
-function Footer(props: Omit<ComponentProps<typeof QuickLookFooter>, "action">) {
-  return <QuickLookFooter {...props} action={mainAction(props.vm, props.options)} />;
+function Footer(props: Omit<ComponentProps<typeof QuickLookFooter>, "action" | "mayTakePart">) {
+  return <QuickLookFooter {...props} mayTakePart action={mainAction(props.vm, props.options)} />;
 }
 
 function lot(over: Partial<CatalogLotVM> = {}): CatalogLotVM {

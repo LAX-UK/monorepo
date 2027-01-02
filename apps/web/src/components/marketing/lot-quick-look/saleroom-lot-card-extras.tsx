@@ -13,7 +13,7 @@ export function saleroomLotCardExtras(
 ): LotCardExtras {
   const quickLook = saleroomLotQuickLook(lot, isAuthenticated, bid);
   return {
-    save: atgHeartWithheld(lot.cardLine.external, lot.status, bid?.canParticipate) ? null : (
+    save: atgHeartWithheld(lot.cardLine.external, lot.status, bid?.viewerMayTakePart) ? null : (
       <MarketingWatchlistHeart
         lotId={lot.id}
         lotTitle={lot.title}

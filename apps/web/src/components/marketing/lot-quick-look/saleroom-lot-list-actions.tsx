@@ -18,7 +18,7 @@ export function SaleroomLotListActions({ lot, isAuthenticated, bid }: Props) {
   const quickLook = saleroomLotQuickLook(lot, isAuthenticated, bid);
   return (
     <div className="flex shrink-0 items-center gap-2">
-      {atgHeartWithheld(lot.cardLine.external, lot.status, bid?.canParticipate) ? null : (
+      {atgHeartWithheld(lot.cardLine.external, lot.status, bid?.viewerMayTakePart) ? null : (
         <MarketingWatchlistHeart
           lotId={lot.id}
           lotTitle={lot.title}
