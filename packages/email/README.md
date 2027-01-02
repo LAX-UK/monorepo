@@ -13,7 +13,7 @@ Screenshots a sample email for each product as mail apps show it, at 900 and 375
 
 ```sh
 pnpm turbo run build --filter=@auction/email^...
-pnpm exec playwright install chromium   # once
+pnpm --filter @auction/email exec playwright install chromium   # once
 pnpm --filter @auction/email render-matrix
 ```
 
