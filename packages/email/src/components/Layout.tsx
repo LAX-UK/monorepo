@@ -55,33 +55,34 @@ export function Layout({
   const accent = emailAccentColor(resolvedProduct, category);
 
   return (
-    <Html lang="en">
-      <Head>
-        <title>{title}</title>
-        <meta content="light dark" name="color-scheme" />
-        <meta content="light dark" name="supported-color-schemes" />
-        <style>{darkStylesheet(resolvedProduct, category)}</style>
-      </Head>
-      <Preview>{preview}</Preview>
-      <Body className={darkClass("page")} style={body}>
-        <Container style={container}>
-          <Section className={darkClass("card")} style={inner}>
-            {header === "account" ? <AccountHeader /> : <Header product={resolvedProduct} />}
-            <Eyebrow accentColor={accent} label={eyebrow} />
-            <DocumentHeading accentColor={accent}>{title}</DocumentHeading>
-            {children}
-            <LegalFooter
-              {...(unsubscribeUrl != null ? { unsubscribeUrl } : {})}
-              {...(footerReason ? { reason: footerReason } : {})}
-              {...(unsubscribeLabel ? { unsubscribeLabel } : {})}
-              {...(privacyUrl ? { privacyUrl } : {})}
-              {...(manage ? { manage } : {})}
-              product={resolvedProduct}
-            />
-          </Section>
-        </Container>
-      </Body>
-    </Html>
+    <EmailProductContext.Provider value={resolvedProduct}>
+      <Html lang="en">
+        <Head>
+          <title>{title}</title>
+          <meta content="light dark" name="color-scheme" />
+          <meta content="light dark" name="supported-color-schemes" />
+          <style>{darkStylesheet(resolvedProduct, category)}</style>
+        </Head>
+        <Preview>{preview}</Preview>
+        <Body className={darkClass("page")} style={body}>
+          <Container style={container}>
+            <Section className={darkClass("card")} style={inner}>
+              {header === "account" ? <AccountHeader /> : <Header product={resolvedProduct} />}
+              <Eyebrow accentColor={accent} label={eyebrow} />
+              <DocumentHeading accentColor={accent}>{title}</DocumentHeading>
+              {children}
+              <LegalFooter
+                {...(unsubscribeUrl != null ? { unsubscribeUrl } : {})}
+                {...(footerReason ? { reason: footerReason } : {})}
+                {...(unsubscribeLabel ? { unsubscribeLabel } : {})}
+                {...(privacyUrl ? { privacyUrl } : {})}
+                {...(manage ? { manage } : {})}
+              />
+            </Section>
+          </Container>
+        </Body>
+      </Html>
+    </EmailProductContext.Provider>
   );
 }
 

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PRODUCT_ACCENTS_ON_DARK } from "../src/brand-identity.js";
 import { EMAIL_DARK, emailAccentColorOnDark, emailLinkColorOnDark } from "../src/email-dark.js";
-import { COLORS } from "../src/tokens.js";
+import { COLORS, emailLinkColor } from "../src/tokens.js";
 
 describe("email branding URLs", () => {
   const originalAssets = process.env.EMAIL_ASSETS_BASE_URL;
@@ -116,5 +116,15 @@ describe("designed dark email values", () => {
     expect(emailAccentColorOnDark("bid", "admin")).toBe(EMAIL_DARK.fg);
     expect(emailAccentColorOnDark("shop", "alert")).toBe(EMAIL_DARK.alert);
     expect(emailLinkColorOnDark("art")).toBe(EMAIL_DARK.fg);
+  });
+
+  it("links in each product's accent, and ink for lax art, all readable as text on the card", () => {
+    expect(emailLinkColor("bid")).toBe(COLORS.link);
+    expect(emailLinkColor("shop")).toBe("#5a2a5c");
+    expect(emailLinkColor("account")).toBe("#0f766e");
+    expect(emailLinkColor("art")).toBe(COLORS.ink);
+    for (const product of ["bid", "shop", "art", "account"] as const) {
+      expect(contrast(emailLinkColor(product), COLORS.surface)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

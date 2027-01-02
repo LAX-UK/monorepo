@@ -258,6 +258,7 @@ Rules for a new email:
   quotes come from `TextBlock`, `TextLink`, `BulletList`, `Note` and `QuotedText`.
 - A shared component takes its colours from `@auction/branding`. Anything that sets one needs a
   dark class; a link needs none.
+- A link takes the sending product's accent (`useLinkColor`), and ink for lax art.
 - Give any filled control an edge, and rely on neither a white image background nor a logo's
   colour.
 - The fact card keeps a 16px inset on both sides, and its values wrap rather than widen the email.

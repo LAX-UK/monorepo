@@ -3,7 +3,8 @@
  * (light theme). Kept in sync by `tests/tokens.test.ts`.
  *
  * Accessibility: gold `#d4af37` is low-contrast on white — use only for accents
- * (dots, rules), not body text. Links use midnight. Body text uses textPrimary.
+ * (dots, rules), not body text. Links take the sending product's accent
+ * (`emailLinkColor`). Body text uses textPrimary.
  */
 
 import {
@@ -67,11 +68,14 @@ export const FONT_STACK_SUPPORTING = FONT_STACK_BODY;
 export type EmailCategory = "account" | "auction" | "finance" | "alert" | "admin";
 
 /**
- * Accent for an email's eyebrow dot and heading rule: the sending product's accent (Bid navy,
- * Shop aubergine, Account teal), or ink for products without one (lax.art). Alerts keep the status
- * red.
+ * A link in an email from `product`: its accent (Bid navy, Shop aubergine, Account teal), or ink
+ * for products without one (lax art).
  */
-export function emailAccentColor(product: LaxBrandProduct, category: EmailCategory): string {
-  if (category === "alert") return COLORS.red;
+export function emailLinkColor(product: LaxBrandProduct): string {
   return PRODUCT_ACCENTS[product] ?? COLORS.ink;
+}
+
+/** Accent for an email's eyebrow dot and heading rule: the link colour, but red on alerts. */
+export function emailAccentColor(product: LaxBrandProduct, category: EmailCategory): string {
+  return category === "alert" ? COLORS.red : emailLinkColor(product);
 }

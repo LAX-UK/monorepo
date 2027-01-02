@@ -27,6 +27,9 @@ export function emailProductFor<T extends TemplateName>(
   template: T,
   vars: TemplateVarsByName[T],
 ): LaxBrandProduct {
+  // Suspension is lax bid's: it stops bidding, not the lax account sign-in. The template sits with
+  // the account mail because the sign-in service lists it among the emails it may queue.
+  if (template === "account-suspended") return "bid";
   if (ACCOUNT_TEMPLATES.has(template)) {
     return (vars as EmailProductVars).product ?? "account";
   }
