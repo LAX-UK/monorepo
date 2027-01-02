@@ -35,8 +35,9 @@ describe("partner-closing-today", () => {
     expect(r.text).toContain("Watch the closing on ATG");
     expect(r.html).toContain('href="https://auctions.lax.bid/auctions/1/a"');
     expect(r.text).toContain("You'll go to auctions.lax.bid, our ATG bidding site.");
-    expect(r.text).toContain("you watch lots in this sale and Ending soon emails are on");
+    expect(r.text).toContain("you watch lots in this sale and Lot closing soon emails are on");
     expect(r.html).toContain("https://lax.bid/unsubscribe?t=x");
+    expect(r.text).toContain("Turn off Lot closing soon emails");
     expect(r.text).not.toContain("Sign in with your");
     expect(r.text).not.toContain("Lots start closing");
     expect(r.text).not.toContain("more in this sale");
@@ -62,7 +63,7 @@ describe("partner-closing-today", () => {
     });
     expect(r.text).toContain("Wed 20 Jan, 06:00 in Sydney");
     expect(r.text).toContain("Sydney time comes from your lax account.");
-    expect(r.text).toContain("Sign in with your lax account.");
+    expect(r.text).toContain("Sign in with your lax account; no new account needed.");
   });
 
   it("cuts a long lot title in the subject", async () => {

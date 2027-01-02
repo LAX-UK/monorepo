@@ -4,6 +4,7 @@ import {
   lotPriceLine,
   partnerClosingTodayEmailKey,
   partnerClosingTodayUkTime,
+  partnerClosingTodayWindowEnd,
 } from "@auction/domain";
 import { type IEmailService, RecipientClock } from "@auction/email";
 import type {
@@ -18,12 +19,11 @@ import type {
 } from "@auction/persistence/interfaces";
 import { type Lot, type Sale, lotPath, salePath } from "@auction/types";
 import { parseWhiteLabelSaleLink, resolveWhiteLabelUrl } from "@auction/validators";
+import { firstName } from "../../subject-export/subject-export-values.js";
 import { reminderEmailWillSend } from "../closing-soon/reminder-email-will-send.js";
 import type { IMediaUrlResolver } from "../interfaces/media-url-resolver.js";
 import type { INotificationChannel } from "../interfaces/notification-channel.js";
 import type { NotificationDeliveryPolicy } from "../notification-delivery.policy.js";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The alert type the email counts as, so it follows the Ending soon email switch. */
 const ENDING_SOON_TYPE = "watchlist_ending_soon";
@@ -92,7 +92,7 @@ export class PartnerClosingTodayEmailJob implements IPartnerClosingTodayEmailJob
   }
 
   private async dueByPerson(now: Date): Promise<PersonSale[]> {
-    const watches = await this.deps.watches.listWatches(now, new Date(now.getTime() + DAY_MS));
+    const watches = await this.deps.watches.listWatches(now, partnerClosingTodayWindowEnd(now));
     if (watches.length === 0) return [];
     const sales = await this.deps.sales.findByIds([...new Set(watches.map((w) => w.saleId))]);
     const due = new Map(
@@ -188,7 +188,7 @@ export class PartnerClosingTodayEmailJob implements IPartnerClosingTodayEmailJob
     );
     const moreCount = lots.length - listed.length;
     return {
-      userName: name.trim().split(/\s+/)[0] || null,
+      userName: firstName(name),
       saleTitle: sale.title,
       saleUrl: `${base}${salePath(sale)}`,
       partnerSaleUrl: parseWhiteLabelSaleLink(partnerSaleUrl, site.hostname) ?? site.href,

@@ -5,6 +5,7 @@ import type { Env } from "../env.js";
 import { rejectAbsenteeReplayWhenDelegatedToWorker } from "../lib/absentee-replay-execution-guard.js";
 import { rejectFinanceCronWhenDelegatedToWorker } from "../lib/finance-cron-execution-guard.js";
 import { type CronAuthResult, requireCronAuth } from "../lib/internal-cron-auth.js";
+import { runIsolatedJob } from "../lib/run-isolated-job.js";
 import { zValidator } from "../lib/z-validator.js";
 
 export { BULK_PAYOUT_SETTLEMENT_LOCK_KEY } from "../services/finance/internal-cron-application.service.js";
@@ -273,10 +274,18 @@ export function createInternalCronRoutes(container: ContainerInternalCronRoutesS
   r.post("/watched-lot-reminders", async (c) => {
     const gate = auth(c);
     if (!gate.ok) return c.json(gate.body, gate.status);
-    const reminders = await container.platformCron.watchedLotReminders.sendDue();
-    // Watched lots in partner sales: the morning-of-closing email runs on the same tick.
-    const closingToday = await container.platformCron.partnerClosingTodayEmails.sendDue();
-    return c.json({ data: { ...reminders, closingToday } });
+    const { watchedLotReminders, partnerClosingTodayEmails } = container.platformCron;
+    // Two jobs share the tick, each on its own: one failing never stops the other.
+    const reminders = await runIsolatedJob("watched-lot-reminders", () =>
+      watchedLotReminders.sendDue(),
+    );
+    // Watched lots in partner sales: the morning-of-closing email.
+    const closingToday = await runIsolatedJob("partner-closing-today", () =>
+      partnerClosingTodayEmails.sendDue(),
+    );
+    // A failed job still fails the run, so the worker's monitor sees it and the next tick retries.
+    const failed = reminders.status === "failed" || closingToday.status === "failed";
+    return c.json({ data: { reminders, closingToday } }, failed ? 500 : 200);
   });
 
   r.post("/staff-role-expiry", async (c) => {

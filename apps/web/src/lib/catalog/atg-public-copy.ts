@@ -3,7 +3,7 @@ import { formatAtgDay, formatAtgMoment } from "@/lib/catalog/atg-moment";
 
 import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { AtgSalePhase } from "@auction/domain";
-import { SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
+import { PARTNER_SIGN_IN_NO_NEW_ACCOUNT, SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
 
 export type { AtgSalePhase };
 
@@ -150,7 +150,6 @@ function goingNote(signIn: string): string {
 }
 
 const ACCOUNT = LAX_PRODUCT_NAMES.account;
-const SIGN_IN_NO_NEW_ACCOUNT = `Sign in with your ${ACCOUNT}; no new account needed.`;
 const SIGN_IN_LAX_ACCOUNT = `Sign in with your ${ACCOUNT}.`;
 
 function soldLotsLine(sale: AtgSaleFacts): string | null {
@@ -180,7 +179,7 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
         detail: null,
         text: `This sale's bidding runs on ${PARTNER.firstMention}. Bids, closing times and results are on its site.`,
         explainer: true,
-        note: goingNote(SIGN_IN_NO_NEW_ACCOUNT),
+        note: goingNote(PARTNER_SIGN_IN_NO_NEW_ACCOUNT),
         button: PARTNER.bid,
         ariaLabel: BIDDING_ARIA,
         emphasis: "primary",
@@ -294,7 +293,7 @@ export function atgNeutralLotCopy(lot: AtgLotCopyInput, now: Date): AtgPanelCopy
     detail: null,
     text: `Bids, closing times and results for this lot are on ${PARTNER.firstMention}.`,
     explainer: true,
-    note: goingNote(SIGN_IN_NO_NEW_ACCOUNT),
+    note: goingNote(PARTNER_SIGN_IN_NO_NEW_ACCOUNT),
     button: `View this lot on ${PARTNER.name}`,
     ariaLabel: BIDDING_ARIA,
     emphasis: "primary",
@@ -317,7 +316,7 @@ function lotPanelCopy(
       detail: null,
       text: `Bidding opens ${formatAtgMoment(sale.startTime, now)} on ${PARTNER.firstMention}. Register for this sale there to bid.`,
       explainer: true,
-      note: goingNote(SIGN_IN_NO_NEW_ACCOUNT),
+      note: goingNote(PARTNER_SIGN_IN_NO_NEW_ACCOUNT),
       button: PARTNER.register,
       ariaLabel: BIDDING_ARIA,
       emphasis: "primary",

@@ -14,6 +14,7 @@ export {
   type SaleBiddingPlatform,
 } from "./sale-bidding-platform.js";
 export {
+  PARTNER_SIGN_IN_NO_NEW_ACCOUNT,
   SALE_PLATFORM_WORDS,
   salePlatformWords,
   type PartnerBiddingPlatform,
