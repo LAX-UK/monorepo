@@ -22,7 +22,7 @@ export function lotQuickLookFromRailCard(
   live?: LiveCardFields | null,
 ): LotQuickLookVM {
   const endTime = normalizeAuctionTime(live?.endTime);
-  const external = Boolean(card.atgLine);
+  const external = card.atgLine;
   return {
     id: card.id,
     href: card.href,
@@ -31,7 +31,7 @@ export function lotQuickLookFromRailCard(
     ...(card.artistName ? { artist: card.artistName } : {}),
     imageUrl: card.imageUrl,
     imageAlt: card.imageAlt,
-    status: card.atgLine?.status ?? live?.status ?? "scheduled",
+    status: external ? external.status : (live?.status ?? "scheduled"),
     ...(!external && !live ? { pending: true as const } : {}),
     ...(endTime && !external ? { endTime } : {}),
     ...(card.timeZone ? { timeZone: card.timeZone } : {}),

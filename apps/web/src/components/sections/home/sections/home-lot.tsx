@@ -56,8 +56,7 @@ export function HomeLot({
         />
       }
       save={
-        // Staff get no heart on a lot run on ATG.
-        lot.watchable && (watch.canParticipate || !lot.line.external) ? (
+        lot.watchable ? (
           <MarketingWatchlistHeart
             lotId={lot.id}
             lotTitle={lot.title}

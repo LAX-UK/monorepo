@@ -4,6 +4,7 @@ import { buildHomeComposition } from "@/components/sections/home/build-home-comp
 import type { HomePageData } from "@/components/sections/home/get-home-data.types";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { getServerWatchedLotIdSet } from "@/lib/data/http/watchlist.server";
+import { homeSectionsForViewer } from "@/lib/home-sections/sections-for-viewer";
 import { resolveViewerParticipation } from "@/lib/presenters/viewer-participation";
 import { cache } from "react";
 
@@ -25,10 +26,13 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   ]);
   const { salesLoaded: _salesLoaded, trace: _trace, ...page } = composition;
 
+  const canParticipate = resolveViewerParticipation(session).canParticipateAsBuyer;
+
   return {
     ...page,
+    sections: homeSectionsForViewer(page.sections, canParticipate),
     isAuthenticated: Boolean(session),
-    canParticipate: resolveViewerParticipation(session).canParticipateAsBuyer,
+    canParticipate,
     watchedLotIds: Array.from(watchedSet),
   };
 });

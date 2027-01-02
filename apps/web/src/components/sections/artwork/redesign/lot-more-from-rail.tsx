@@ -102,7 +102,7 @@ export function LotMoreFromRail({
       <ul className="flex list-none gap-5 overflow-x-auto pb-3">
         {rail.cards.map((c, cardIndex) => {
           // No Watch on a lot run on ATG once its bidding has closed, and none for staff.
-          const noWatch = c.atgLine && (c.atgLine.status === "ended" || mayTakePart === false);
+          const noWatch = c.atgLine && (!mayTakePart || c.atgLine.status === "ended");
           const cardLive = live?.get(c.id) ?? null;
           const endTime = cardLive?.endTime ?? null;
           const closing =
