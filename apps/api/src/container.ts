@@ -247,6 +247,7 @@ export function createContainer(env: Env): Container {
     complianceMedia,
     catalog,
     payments,
+    sessions: sessionRevocation,
   });
   /** LAX Auctions sign-in reads and saves the bidder through the one profile service. */
   const auctionsSignInAccounts = new ProfileAuctionsSignInAccounts(userMisc.profileService);
@@ -270,6 +271,7 @@ export function createContainer(env: Env): Container {
     platform,
     catalog,
     payments,
+    sessions: sessionRevocation,
   });
   const enquiryDrafts = createEnquiryDraftTokens(env);
   // One step-up guard for the admin app and the shared routes staff also use (exports).

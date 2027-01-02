@@ -2,9 +2,10 @@ import type {
   IIdentitySessionClient,
   IdentitySession,
 } from "./interfaces/identity-issuer-client.js";
+import type { ISessionTerminator } from "./interfaces/session-terminator.js";
 
 /** Identity-owned session operations exposed through the auth issuer boundary. */
-export class SessionRevocationService {
+export class SessionRevocationService implements ISessionTerminator {
   constructor(private readonly identity: IIdentitySessionClient) {}
 
   async revokeAllForUser(userId: string): Promise<number> {

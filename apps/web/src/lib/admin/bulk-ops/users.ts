@@ -11,7 +11,7 @@ export function getUserBulkOperations(): BulkOperation[] {
       reasonPrompt: {
         title: "Suspend the selected users?",
         description:
-          "They are blocked from signing in. The reason is kept in the audit log for each account.",
+          "They are signed out everywhere, and each account stays suspended until it is unsuspended. The reason is kept in the audit log for each account.",
         fieldLabel: "Reason for the suspension (required)",
         placeholder: "Why these accounts are being suspended…",
         actionLabel: "Suspend",

@@ -39,6 +39,7 @@ import {
   createSendVerificationIssuerRateLimitMiddleware,
 } from "../middleware/auth-rate-limit.js";
 import { createAuthRouteCorsMiddleware } from "../middleware/auth-route-cors.js";
+import { createEndedSessionCookieMiddleware } from "../middleware/ended-session-cookies.js";
 import { createIdTokenRenewalMiddleware } from "../middleware/id-token-renewal.js";
 import {
   createOAuthTokenRequestContextMiddleware,
@@ -89,6 +90,7 @@ import type { TwoFactorRequirementReader } from "../services/two-factor-requirem
 import type { AuthRouteServicesSlice } from "./auth-container-slices.js";
 import type { AuthRequestHandler } from "./create-auth-request-handler.js";
 import type { BrowserSignIns } from "./create-browser-sign-ins.js";
+import { createSessionReaders } from "./create-device-sessions.js";
 import { createIdentityAddressService } from "./create-identity-address-service.js";
 import { mountWhiteLabelSignIn } from "./mount-white-label-sign-in.js";
 
@@ -141,6 +143,12 @@ export function mountOidcRoutes(app: Hono, options: OidcRouteMountOptions): void
   const issuer = env.OIDC_ISSUER_URL.replace(/\/+$/, "");
   app.use("/.well-known/*", cors({ origin: "*", maxAge: 60 }));
   app.use("/api/auth/*", createOidcClientPolicyMiddleware());
+  app.use(
+    "/api/auth/oauth2/authorize",
+    createEndedSessionCookieMiddleware({
+      readSession: (headers) => createSessionReaders(options.auth.api).readSession(headers),
+    }),
+  );
   app.use(
     "/api/auth/*",
     createTwoFactorAuthorizeGateMiddleware({

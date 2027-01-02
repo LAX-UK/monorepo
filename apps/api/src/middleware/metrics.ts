@@ -44,6 +44,16 @@ export function recordBidAmountGuardOutcome(outcome: string, channel: string): v
   bidAmountGuardTotal.inc({ outcome, channel });
 }
 
+const suspensionSignOutFailures = new Counter({
+  name: "auction_api_suspension_sign_out_failures_total",
+  help: "Suspended accounts that could not be signed out; the suspension itself stands",
+  registers: [metricsRegistry],
+});
+
+export function recordSuspensionSignOutFailure(): void {
+  suspensionSignOutFailures.inc();
+}
+
 /** Totals from the shared JWKS holders this process verifies tokens with, summed across issuers. */
 export function jwksEventTotals(): { fetch_failed: number; served_stale: number } {
   const totals = { fetch_failed: 0, served_stale: 0 };

@@ -34,6 +34,19 @@ export function stripBetterAuthSessionDataCookies(rawCookie: string | null | und
   return stripCookieNames(rawCookie, sessionDataCookie());
 }
 
+export function hasSessionDataCookie(rawCookie: string | null | undefined): boolean {
+  return stripBetterAuthSessionDataCookies(rawCookie) !== (rawCookie?.trim() ?? "");
+}
+
+/** `Set-Cookie` values that remove every session cookie the request carried. */
+export function expireSessionCookies(rawCookie: string | null | undefined): string[] {
+  return (rawCookie ?? "")
+    .split(";")
+    .map((part) => part.split("=")[0]?.trim() ?? "")
+    .filter((name) => sessionTokenCookie().test(name) || sessionDataCookie().test(name))
+    .map((name) => `${name}=; Max-Age=0; Path=/${name.startsWith("__Secure-") ? "; Secure" : ""}`);
+}
+
 export function buildCookieHeaderForAuthorizationCodeCapture(
   requestCookie: string | null | undefined,
   responseSessionTokenPair: string | null | undefined,

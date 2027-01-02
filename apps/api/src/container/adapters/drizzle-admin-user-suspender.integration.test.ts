@@ -32,7 +32,7 @@ describe.skipIf(!HAS_DB)("DrizzleAdminUserSuspender standing instructions (integ
 
   // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
   const db = createDb(process.env.DATABASE_URL!);
-  const suspender = new DrizzleAdminUserSuspender(db);
+  const suspender = new DrizzleAdminUserSuspender(db, { revokeAllForUser: async () => 3 });
 
   async function cleanup(): Promise<void> {
     await db.delete(domainEvent).where(inArray(domainEvent.aggregateId, [...lotIds, ...userIds]));
@@ -151,6 +151,26 @@ describe.skipIf(!HAS_DB)("DrizzleAdminUserSuspender standing instructions (integ
       bidderUserId: ids.alice,
       reason: "account_suspended",
     });
+  });
+
+  it("adds the number of sign-ins ended to the suspension's audit entry", async () => {
+    await suspender.suspendMany({
+      userIds: [ids.alice],
+      reason: "test",
+      actorUserId: ids.seller,
+      bulk: false,
+    });
+
+    const [event] = await db
+      .select({ payload: domainEvent.payload })
+      .from(domainEvent)
+      .where(
+        and(
+          eq(domainEvent.aggregateId, ids.alice),
+          eq(domainEvent.eventType, "bid.user_suspended"),
+        ),
+      );
+    expect(event?.payload).toEqual({ reason: "test", bulk: false, sessionsEnded: 3 });
   });
 
   it("voids the suspended account's scheduled absentee bids and keeps everyone else's", async () => {
