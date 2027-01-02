@@ -534,6 +534,7 @@ export function createPaymentsServices(
             transactionRunner: platform.transactionRunner,
             payoutAdjustments: payoutAdjustmentService,
             events: domainEventSink,
+            stripeClientFactory,
           }),
           paymentGroups.webhooks,
           privateSaleDeals.webhooks,

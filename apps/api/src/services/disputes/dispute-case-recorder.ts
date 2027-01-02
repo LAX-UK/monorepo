@@ -22,6 +22,7 @@ import type { IDomainEventSink } from "../domain-event-sink.js";
 import type { IProviderEventClaim } from "../payment-group/payment-group-settlement.service.js";
 import type { PaymentWebhookResult } from "../stripe-webhook/payment-webhook-types.js";
 import { type DisputeLineEffects, disputeFundsOf } from "./dispute-line-effects.js";
+import type { IShopChargeCheck } from "./shop-charge-check.js";
 import {
   disputeChargeId,
   disputeCreatedAt,
@@ -35,6 +36,7 @@ export type DisputeCaseRecorderDeps = {
   cases: IDisputeCaseRepository;
   payments: IDisputePaymentReader;
   effects: DisputeLineEffects;
+  shopCharges: IShopChargeCheck;
   events: IDomainEventSink;
   now?: () => Date;
 };
@@ -67,11 +69,13 @@ type OpeningPlan =
   /** Rebuilt from what the ledger already holds for a dispute seen before cases existed. */
   | { kind: "legacy"; lines: LegacyDisputeLine[] }
   | { kind: "automatic"; lines: DisputeAllocationLine[]; candidateIds: string[] }
-  | { kind: "needs_allocation"; candidateIds: string[] };
+  | { kind: "needs_allocation"; candidateIds: string[] }
+  /** The Shop's payment: another company's dispute, which Bid does not record. */
+  | { kind: "not_bid_charge" };
 
 /**
- * Turns Stripe's dispute webhooks into dispute cases. Every dispute is recorded, matched or not.
- * A charge that paid one invoice is allocated to it at once and moves that seller's payout as
+ * Turns Stripe's dispute webhooks into dispute cases. Every dispute is recorded, matched or not,
+ * except one on a lax shop or lax art payment, which the Shop handles itself. A charge that paid one invoice is allocated to it at once and moves that seller's payout as
  * the funds move. A charge that paid several invoices, or none, waits for the finance team to
  * allocate it, and no payout moves until they do. Out-of-order and repeated webhooks are safe:
  * an older copy of the dispute never overwrites a newer one, and each payout move happens once.
@@ -99,6 +103,7 @@ export class DisputeCaseRecorder implements IDisputeWebhookRecorder {
       const record = existing
         ? await this.refresh(tx, existing, snapshot)
         : await this.open(tx, dispute, chargeId, snapshot);
+      if (!record) return { processed: true, action: "skipped", reason: "not_bid_charge" };
       const withFunds = await this.applyFunds(tx, record, stage);
 
       if (withFunds.allocationState === "allocated") {
@@ -145,14 +150,28 @@ export class DisputeCaseRecorder implements IDisputeWebhookRecorder {
     };
   }
 
-  /** Records a dispute seen for the first time, with the allocation it starts with. */
+  /**
+   * Records a dispute seen for the first time, with the allocation it starts with. Null when the
+   * dispute is not Bid's to record.
+   */
   private async open(
     tx: Database,
     dispute: Stripe.Dispute,
     chargeId: string,
     snapshot: DisputeStripeSnapshot,
-  ): Promise<DisputeCaseRecord> {
+  ): Promise<DisputeCaseRecord | null> {
     const plan = await this.planOpening(tx, dispute, chargeId, snapshot.amountPence);
+    if (plan.kind === "not_bid_charge") {
+      console.info(
+        JSON.stringify({
+          msg: "dispute_shop_charge_skipped",
+          stripeDisputeId: dispute.id,
+          stripeChargeId: chargeId,
+          stripePaymentIntentId: disputePaymentIntentId(dispute),
+        }),
+      );
+      return null;
+    }
     const legacy = plan.kind === "legacy" ? plan.lines : [];
     const input: NewDisputeCase = {
       stripeDisputeId: dispute.id,
@@ -204,6 +223,12 @@ export class DisputeCaseRecorder implements IDisputeWebhookRecorder {
       chargeId,
       paymentIntentId: disputePaymentIntentId(dispute),
     });
+    if (
+      candidates.length === 0 &&
+      (await this.deps.shopCharges.isShopPayment(disputePaymentIntentId(dispute)))
+    ) {
+      return { kind: "not_bid_charge" };
+    }
     const candidateIds = candidates.map((c) => c.paymentId);
     const lines = planAutomaticDisputeAllocation(disputedPence, candidates);
     return lines

@@ -1,4 +1,5 @@
 import { SHOP_API_ERROR_CODES } from "@auction/shop-contracts";
+import { ORIGINAL_SALE_PAYMENT_APP } from "@auction/types";
 import Stripe from "stripe";
 import type {
   CreateOriginalSaleInvoiceInput,
@@ -8,8 +9,7 @@ import type {
 } from "../application/ports/invoice.gateway.js";
 import { ShopApiError } from "../errors/shop-api-error.js";
 
-/** The `app` metadata of an original's Payment Link, and of the Checkout Sessions it makes. */
-export const ORIGINAL_SALE_PAYMENT_APP = "shop_original";
+export { ORIGINAL_SALE_PAYMENT_APP };
 
 export function createStripeShopInvoiceGateway(options: {
   secretKey: string | undefined;

@@ -60,6 +60,7 @@ describe.skipIf(!HAS_DB)("dispute webhooks record dispute cases (integration)", 
     },
     cases,
     payments: new DrizzleDisputePaymentReader(),
+    shopCharges: { isShopPayment: async () => false },
     effects: new DisputeLineEffects({ cases, payoutAdjustments, events }),
     events,
   });
