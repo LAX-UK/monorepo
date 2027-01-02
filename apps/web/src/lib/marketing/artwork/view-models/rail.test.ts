@@ -94,7 +94,7 @@ describe("mapSiblingsToRailVM", () => {
     const rail = mapSiblingsToRailVM(current, SALE, [current, atg, plain], [], () => null);
     const [atgCard, plainCard] = rail.cards;
     expect(atgCard?.atgLine).toEqual({ label: "Sold", value: "£9,200 hammer" });
-    expect(atgCard?.closed).toBe(true);
+    expect(atgCard?.closed).toBe("ended");
     expect(plainCard?.closed).toBeUndefined();
     expect(atgCard?.estimateLine).toBe("£4,500 – £6,500");
     expect(plainCard?.atgLine).toBeUndefined();
