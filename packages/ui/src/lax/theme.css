@@ -250,9 +250,13 @@ main[tabindex="-1"]:focus {
    outline off on focus, and the one ring must win whatever order the stylesheets land in. */
 /*
  * A call to action drawn as a menu row: the shared primary button's hover and pressed fills, held
- * over the fill the row keeps while it is focused. One short class, so scripts stay light.
+ * over the fill the row keeps while it is focused, and a stated style for its keyboard ring, which
+ * a menu item's `outline-none` would otherwise hide. One short class, so scripts stay light.
  */
 @utility cta-row {
+  &:focus:focus-visible {
+    outline-style: solid;
+  }
   &:focus:hover {
     background-color: var(
       --color-cta-bg-hover,

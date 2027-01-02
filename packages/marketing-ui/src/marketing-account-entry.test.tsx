@@ -102,9 +102,8 @@ describe("MarketingAccountEntry signed out", () => {
       "bg-cta-bg",
       "focus:bg-cta-bg",
     ]);
+    // `cta-row` also states the ring's style, which the item's `outline-none` would hide.
     expect(classes).toContain("cta-row");
-    // Without an outline style the item's `outline-none` hides the keyboard ring.
-    expect(classes).toContain("focus-visible:outline-solid");
     expect(classes).toContain("focus-visible:outline-2");
   });
 });
