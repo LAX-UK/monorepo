@@ -10,9 +10,6 @@ import type { Lot, PublicLotView, Sale, WithSaleZone } from "@auction/types";
 import type { ReactNode } from "react";
 import { resolveLotHref, sortSaleLotsForNav } from "./shared";
 
-/** A rail card's ATG line, with "ended" once bidding on the lot has closed (no Watch then). */
-type AtgRailLine = { label: string; value: string; outbound?: true; status: "active" | "ended" };
-
 export type LotRailCardVM = {
   id: string;
   href: string;
@@ -30,7 +27,9 @@ export type LotRailCardVM = {
    * A lot run on ATG: where it is bid on or its ATG result. Such a card shows this line in place
    * of any price, and has no Bid or closing clock: those are on ATG.
    */
-  atgLine?: AtgRailLine;
+  atgLine?: { label: string; value: string; outbound?: true };
+  /** Set on a lot run on ATG once bidding on it has closed: no Watch, here or in its quick look. */
+  closed?: "ended";
   /**
    * The lot's sale, so the browser can read its live state (CO-7). The card carries no bid state
    * (price, label, status, close, result): the rail is built from cached reads, and the browser
@@ -65,9 +64,11 @@ export type LotRelatedRailVM = {
   premiumSale: Pick<Sale, "buyerPremiumRate" | "buyerPremiumTiers"> | null;
 };
 
-function atgLineOf(lot: Lot): { atgLine: AtgRailLine } | Record<string, never> {
+function atgLineOf(
+  lot: Lot,
+): { atgLine: { label: string; value: string; outbound?: true } } | Record<string, never> {
   const line = atgLotLine(lot);
-  return line ? { atgLine: { ...line, status: atgLotWatchClosed(lot) ? "ended" : "active" } } : {};
+  return line ? { atgLine: line } : {};
 }
 
 function withPreview(lot: Pick<Lot, "imageAssets">): { preview?: MediaPreview } {
@@ -97,6 +98,7 @@ function lotToRailCard(
     artistName,
     estimateLine: est ? formatLotEstimateRange(est, lot) : null,
     ...atgLineOf(lot),
+    ...(atgLotWatchClosed(lot) ? { closed: "ended" as const } : {}),
     saleId: lot.saleId ?? null,
     sellerId: lot.sellerId ?? lot.sellerLegalEntityId ?? "",
     deliveryMode,

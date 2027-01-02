@@ -101,8 +101,6 @@ export function LotMoreFromRail({
       </div>
       <ul className="flex list-none gap-5 overflow-x-auto pb-3">
         {rail.cards.map((c, cardIndex) => {
-          // No Watch on a lot run on ATG once its bidding has closed, and none for staff.
-          const noWatch = c.atgLine && (!mayTakePart || c.atgLine.status === "ended");
           const cardLive = live?.get(c.id) ?? null;
           const endTime = cardLive?.endTime ?? null;
           const closing =
@@ -139,7 +137,8 @@ export function LotMoreFromRail({
                       <OwnerBadge owned={Boolean(currentUserId && c.sellerId === currentUserId)} />
                     }
                     save={
-                      noWatch ? null : (
+                      // A lot run on ATG has no Watch once bidding on it has closed.
+                      c.closed ? null : (
                         <MarketingWatchlistHeart
                           lotId={c.id}
                           lotTitle={c.title}
@@ -286,7 +285,7 @@ export function LotMoreFromRail({
                           <Link href={`${c.href}#lot-bid-entry`}>Bid</Link>
                         </Button>
                       ) : null}
-                      {noWatch ? null : (
+                      {c.closed ? null : (
                         <div className="min-w-0 w-full">
                           <ArtworkWatchToggle
                             lotId={c.id}

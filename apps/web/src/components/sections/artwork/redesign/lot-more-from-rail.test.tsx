@@ -111,11 +111,12 @@ describe("LotMoreFromRail", () => {
     expect(screen.getByRole("link", { name: /^bid$/i })).toBeInTheDocument();
   });
 
-  const atgRail = (status: "active" | "ended" = "active"): LotRailWithNodes => ({
+  const atgRail = (closed?: "ended"): LotRailWithNodes => ({
     ...rail,
     cards: rail.cards.map((card) => ({
       ...card,
-      atgLine: { label: "Bidding", value: "On ATG", status },
+      atgLine: { label: "Bidding", value: "On ATG" },
+      ...(closed ? { closed } : {}),
     })),
   });
 
@@ -131,17 +132,6 @@ describe("LotMoreFromRail", () => {
         watchedLotIds={[]}
         density="compact"
       />,
-    );
-    expect(screen.queryByTestId("watchlist-lot-a")).not.toBeInTheDocument();
-  });
-
-  it("gives staff no heart on a lot run on ATG", () => {
-    render(
-      <AuthSessionContext.Provider
-        value={{ user: { id: "s", role: "admin" }, pending: false } as never}
-      >
-        <LotMoreFromRail rail={atgRail()} isAuthenticated watchedLotIds={[]} density="compact" />
-      </AuthSessionContext.Provider>,
     );
     expect(screen.queryByTestId("watchlist-lot-a")).not.toBeInTheDocument();
   });

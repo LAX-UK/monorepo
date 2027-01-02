@@ -20,7 +20,7 @@ describe("quick look of a lot run on ATG", () => {
       saleId: "s",
       sellerId: "u",
       deliveryMode: "online",
-      atgLine: { label: "Bidding", value: "On ATG", outbound: true, status: "active" },
+      atgLine: { label: "Bidding", value: "On ATG", outbound: true },
     } as LotRailCardVM;
     const vm = lotQuickLookFromRailCard(rail, { status: "active" } as never);
     expect(vm).toMatchObject({
@@ -62,6 +62,12 @@ describe("quick look of a lot run on ATG", () => {
     } as unknown as CatalogLotVM;
     expect(lotQuickLookFromLot({ ...lot, atgSaleState: "live" }).external).toBe(true);
     expect(lotQuickLookFromLot(lot).external).toBeUndefined();
+  });
+
+  it("marks a rail card ended once bidding on it has closed", () => {
+    const card = { atgLine: { label: "Sold", value: "Sold" }, closed: "ended" };
+    const vm = lotQuickLookFromRailCard(card as unknown as LotRailCardVM);
+    expect(vm.status).toBe("ended");
   });
 
   it("keeps the card's status when the lot's own read still holds LAX's draft", () => {
