@@ -1,7 +1,6 @@
-import { COLORS } from "@auction/branding";
-import { Link } from "@react-email/components";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = (vars: TemplateVarsByName["admin-impersonation-notice"]) =>
@@ -35,13 +34,7 @@ export default function AdminImpersonationNoticeEmail(
       </TextBlock>
       <TextBlock>
         If you have questions, please contact{" "}
-        <Link
-          href={`mailto:${supportContactEmail}`}
-          style={{ color: COLORS.link, textDecoration: "underline" }}
-        >
-          {supportContactEmail}
-        </Link>
-        .
+        <TextLink href={`mailto:${supportContactEmail}`}>{supportContactEmail}</TextLink>.
       </TextBlock>
     </Layout>
   );

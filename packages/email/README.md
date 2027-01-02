@@ -25,6 +25,8 @@ Images go to `packages/email/.render-matrix/` (ignored by git), or to `--out <fo
 fails if an email scrolls sideways, an image does not load, or a primary button has lost its edge.
 In `designed-dark` it also fails if any text is under 4.5:1, a light background or border is left,
 or anything but the dark lockup shows.
+CI runs the matrix when `packages/email`, `packages/branding` or the hosted email images change,
+and keeps the screenshots of a failed run.
 Add a sample in `scripts/render-matrix-samples.ts` when a change touches a part none of them show.
 
 The dark mode rules are in [DESIGN_SYSTEM.md](../../docs/DESIGN_SYSTEM.md#email-dark-mode).

@@ -1,8 +1,7 @@
-import { COLORS } from "@auction/branding";
-import { Link } from "@react-email/components";
 import { Button } from "../components/Button.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 const PROVIDER_LABEL: Record<"google" | "apple", string> = {
@@ -38,10 +37,8 @@ export default function OAuthAccountResetAttempt({
       <Button href={signInUrl}>Sign in with {label}</Button>
       <TextBlock>
         Prefer to use a password instead? Once you are signed in you can add one under{" "}
-        <Link href={settingsUrl} style={{ color: COLORS.link, textDecoration: "underline" }}>
-          Account security
-        </Link>{" "}
-        in your settings, then sign in with either method.
+        <TextLink href={settingsUrl}>Account security</TextLink> in your settings, then sign in with
+        either method.
       </TextBlock>
       <TextBlock>If you did not request this, you can safely ignore the email.</TextBlock>
     </Layout>

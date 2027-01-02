@@ -1,8 +1,7 @@
-import { COLORS } from "@auction/branding";
-import { Link } from "@react-email/components";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 const KIND_LABEL: Record<TemplateVarsByName["aml-compliance-review-notice"]["kind"], string> = {
@@ -38,11 +37,8 @@ export default function AmlComplianceReviewNoticeEmail(
         ]}
       />
       <TextBlock>
-        Open the{" "}
-        <Link href={adminReviewUrl} style={{ color: COLORS.link, textDecoration: "underline" }}>
-          compliance review queue
-        </Link>{" "}
-        to triage and decide. Do not action the decision on a case you triaged (four-eyes).
+        Open the <TextLink href={adminReviewUrl}>compliance review queue</TextLink> to triage and
+        decide. Do not action the decision on a case you triaged (four-eyes).
       </TextBlock>
     </Layout>
   );

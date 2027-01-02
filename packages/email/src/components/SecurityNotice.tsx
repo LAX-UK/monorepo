@@ -1,11 +1,9 @@
-import { COLORS, FONT_STACK_BODY } from "@auction/branding";
-import { Text } from "@react-email/components";
 import type { ReactNode } from "react";
 import { Button } from "./Button.js";
 import { FactCard, type FactCardRow } from "./FactCard.js";
 import { Layout } from "./Layout.js";
+import { Subheading } from "./Subheading.js";
 import { TextBlock } from "./TextBlock.js";
-import { darkClass } from "./dark-mode.js";
 
 export type SecurityNoticeProps = {
   preview: string;
@@ -58,9 +56,7 @@ export function SecurityNotice({
           { label: "Device", value: deviceLabel },
         ]}
       />
-      <Text className={darkClass("fg")} style={subheading}>
-        If this wasn't you
-      </Text>
+      <Subheading>If this wasn't you</Subheading>
       {review ? (
         <>
           <TextBlock>{review.text}</TextBlock>
@@ -84,12 +80,3 @@ export function SecurityNotice({
     </Layout>
   );
 }
-
-const subheading = {
-  color: COLORS.ink,
-  fontFamily: FONT_STACK_BODY,
-  fontSize: "16px",
-  fontWeight: 700,
-  lineHeight: "24px",
-  margin: "20px 0 6px",
-};

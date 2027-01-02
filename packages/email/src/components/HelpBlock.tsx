@@ -1,5 +1,6 @@
 import { COLORS, FONT_STACK_BODY, SITE_SUPPORT_EMAIL } from "@auction/branding";
-import { Link, Text } from "@react-email/components";
+import { Text } from "@react-email/components";
+import { TextLink } from "./TextLink.js";
 import { darkClass } from "./dark-mode.js";
 
 type HelpBlockProps = {
@@ -10,11 +11,7 @@ type HelpBlockProps = {
 export function HelpBlock({ email = SITE_SUPPORT_EMAIL }: HelpBlockProps) {
   return (
     <Text className={darkClass("secondary")} style={help}>
-      If you have questions, contact{" "}
-      <Link href={`mailto:${email}`} style={link}>
-        {email}
-      </Link>
-      .
+      If you have questions, contact <TextLink href={`mailto:${email}`}>{email}</TextLink>.
     </Text>
   );
 }
@@ -25,9 +22,4 @@ const help = {
   fontSize: "14px",
   lineHeight: "22px",
   margin: "16px 0 0",
-};
-
-const link = {
-  color: COLORS.link,
-  textDecoration: "underline",
 };

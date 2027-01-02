@@ -1,6 +1,7 @@
 import { HelpBlock } from "../components/HelpBlock.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = () => "Source of funds verified — you can complete checkout";
@@ -24,9 +25,9 @@ export default function SourceOfFundsApprovedEmail(
         your won lots.
       </TextBlock>
       <TextBlock>
-        <a href={dashboardUrl} style={{ color: "#2563eb", fontWeight: 600 }}>
+        <TextLink href={dashboardUrl} strong>
           Go to your dashboard
-        </a>
+        </TextLink>
       </TextBlock>
       <HelpBlock email={supportContactEmail} />
     </Layout>

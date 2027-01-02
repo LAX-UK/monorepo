@@ -10,7 +10,7 @@ import type { TemplateName, TemplateVarsByName } from "./types.js";
 const URL = "https://lax.bid/x";
 const security = { userName: "Ada", secureAccountUrl: URL, whenDisplay: "Thu 12 Nov, 04:49 GMT" };
 
-/** One of each shared part, and every template that sets a text colour of its own. */
+/** One of each shared part that has a colour, through templates that use it. */
 const EMAILS: Partial<{ [T in TemplateName]: TemplateVarsByName[T] }> = {
   "2fa-enabled": security,
   "account-deletion-held": {

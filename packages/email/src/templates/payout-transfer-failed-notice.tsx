@@ -1,10 +1,9 @@
-import { COLORS } from "@auction/branding";
-import { Link } from "@react-email/components";
 import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
 import { HelpBlock } from "../components/HelpBlock.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = (vars: TemplateVarsByName["payout-transfer-failed-notice"]) =>
@@ -49,10 +48,8 @@ export default function PayoutTransferFailedNoticeEmail(
         />
         <TextBlock>
           This payout requires manual review by the finance team. Please visit the{" "}
-          <Link href={payoutsUrl} style={{ color: COLORS.link, textDecoration: "underline" }}>
-            admin payouts dashboard
-          </Link>{" "}
-          to investigate and resolve the issue.
+          <TextLink href={payoutsUrl}>admin payouts dashboard</TextLink> to investigate and resolve
+          the issue.
         </TextBlock>
         <TextBlock>
           Common causes include:
@@ -63,12 +60,7 @@ export default function PayoutTransferFailedNoticeEmail(
         {sellerPayoutSetupUrl ? (
           <TextBlock>
             Ask the seller to finish payout setup in-app:{" "}
-            <Link
-              href={sellerPayoutSetupUrl}
-              style={{ color: COLORS.link, textDecoration: "underline" }}
-            >
-              {sellerPayoutSetupUrl}
-            </Link>
+            <TextLink href={sellerPayoutSetupUrl}>{sellerPayoutSetupUrl}</TextLink>
           </TextBlock>
         ) : null}
         <HelpBlock email={supportContactEmail} />
@@ -101,11 +93,7 @@ export default function PayoutTransferFailedNoticeEmail(
       </TextBlock>
       <Button href={sellerPayoutSetupUrl || payoutsUrl}>Check your payout account</Button>
       <TextBlock>
-        You can follow the payout in{" "}
-        <Link href={payoutsUrl} style={{ color: COLORS.link, textDecoration: "underline" }}>
-          Sold &amp; payouts
-        </Link>
-        .
+        You can follow the payout in <TextLink href={payoutsUrl}>Sold &amp; payouts</TextLink>.
       </TextBlock>
       <HelpBlock email={supportContactEmail} />
     </Layout>

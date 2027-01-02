@@ -1,8 +1,7 @@
-import { COLORS } from "@auction/branding";
-import { Link } from "@react-email/components";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = (vars: TemplateVarsByName["payment-manual-review-admin-notice"]) =>
@@ -34,11 +33,8 @@ export default function PaymentManualReviewAdminNoticeEmail(
         ]}
       />
       <TextBlock>
-        Open the{" "}
-        <Link href={adminReviewUrl} style={{ color: COLORS.link, textDecoration: "underline" }}>
-          manual payment review queue
-        </Link>{" "}
-        to capture and process or refund the buyer.
+        Open the <TextLink href={adminReviewUrl}>manual payment review queue</TextLink> to capture
+        and process or refund the buyer.
       </TextBlock>
     </Layout>
   );

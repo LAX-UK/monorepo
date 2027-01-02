@@ -1,8 +1,8 @@
-import { COLORS } from "@auction/branding";
 import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import { storageChargesCopy } from "../storage-reminder-copy.js";
 import type { TemplateVarsByName } from "../types.js";
 import { collectionContactLine } from "./collection-contact.js";
@@ -20,8 +20,6 @@ const copyOf = (vars: Vars) =>
   });
 
 export const subject = (vars: Vars) => copyOf(vars).subject;
-
-const link = { color: COLORS.textPrimary, textDecoration: "underline" };
 
 /**
  * After the collect-by day: "Storage charges have started" the day after, then a running total
@@ -59,9 +57,9 @@ export default function CollectionStorageChargesEmail(vars: Vars) {
       <Button href={bookUrl}>Book a collection time</Button>
       <TextBlock>
         Read the{" "}
-        <a href={storagePolicyUrl} style={link}>
+        <TextLink href={storagePolicyUrl} tone="ink">
           storage policy
-        </a>
+        </TextLink>
         .
       </TextBlock>
       <TextBlock>{collectionContactLine(contactEmail, contactPhone)}</TextBlock>

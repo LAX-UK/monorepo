@@ -1,8 +1,7 @@
-import { COLORS } from "@auction/branding";
-import { Link } from "@react-email/components";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = (vars: TemplateVarsByName["payment-unapplied-money-admin-notice"]) =>
@@ -37,9 +36,7 @@ export default function PaymentUnappliedMoneyAdminNoticeEmail(
       />
       {reviewUrl ? (
         <TextBlock>
-          <Link href={reviewUrl} style={{ color: COLORS.link, textDecoration: "underline" }}>
-            Open it
-          </Link>
+          <TextLink href={reviewUrl}>Open it</TextLink>
         </TextBlock>
       ) : null}
     </Layout>

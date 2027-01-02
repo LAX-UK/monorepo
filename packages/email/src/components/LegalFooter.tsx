@@ -9,9 +9,10 @@ import {
   legalOperatorSentence,
   productCopyrightLine,
 } from "@auction/branding";
-import { Link, Section, Text } from "@react-email/components";
+import { Section, Text } from "@react-email/components";
 import { useContext } from "react";
 import { EmailProductContext } from "../email-product.js";
+import { TextLink } from "./TextLink.js";
 import { darkClass } from "./dark-mode.js";
 
 /** Why the person receives mail from each product. */
@@ -63,9 +64,7 @@ export function LegalFooter({
         {privacyUrl ? (
           <>
             {" "}
-            <Link href={privacyUrl} style={link}>
-              Privacy notice
-            </Link>
+            <TextLink href={privacyUrl}>Privacy notice</TextLink>
           </>
         ) : null}
       </Text>
@@ -73,29 +72,20 @@ export function LegalFooter({
         <Text className={darkClass("muted")} style={muted}>
           {manage ? (
             <>
-              <Link href={manage.href} style={link}>
-                {manage.label}
-              </Link>
+              <TextLink href={manage.href}>{manage.label}</TextLink>
               {" · "}
             </>
           ) : null}
-          <Link href={unsubscribeUrl} style={link}>
-            {unsubscribeLabel}
-          </Link>
+          <TextLink href={unsubscribeUrl}>{unsubscribeLabel}</TextLink>
         </Text>
       ) : unsubscribeUrl ? (
         <Text className={darkClass("muted")} style={muted}>
           Prefer not to receive this type of notification?{" "}
-          <Link href={unsubscribeUrl} style={link}>
-            Unsubscribe from this notification type
-          </Link>
-          .
+          <TextLink href={unsubscribeUrl}>Unsubscribe from this notification type</TextLink>.
         </Text>
       ) : manage ? (
         <Text className={darkClass("muted")} style={muted}>
-          <Link href={manage.href} style={link}>
-            {manage.label}
-          </Link>
+          <TextLink href={manage.href}>{manage.label}</TextLink>
         </Text>
       ) : null}
       <Text className={darkClass("secondary")} style={company}>
@@ -119,11 +109,6 @@ const muted = {
   fontSize: "12px",
   lineHeight: "18px",
   margin: "0 0 12px",
-};
-
-const link = {
-  color: COLORS.link,
-  textDecoration: "underline",
 };
 
 const company = {

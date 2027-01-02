@@ -1,6 +1,7 @@
 import { HelpBlock } from "../components/HelpBlock.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = () => "Source of funds review — outcome";
@@ -28,9 +29,9 @@ export default function SourceOfFundsRejectedEmail(
         of your case in your account.
       </TextBlock>
       <TextBlock>
-        <a href={dashboardUrl} style={{ color: "#2563eb", fontWeight: 600 }}>
+        <TextLink href={dashboardUrl} strong>
           View compliance status
-        </a>
+        </TextLink>
       </TextBlock>
       <HelpBlock email={supportContactEmail} />
     </Layout>
