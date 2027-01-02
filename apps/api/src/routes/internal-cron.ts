@@ -273,8 +273,10 @@ export function createInternalCronRoutes(container: ContainerInternalCronRoutesS
   r.post("/watched-lot-reminders", async (c) => {
     const gate = auth(c);
     if (!gate.ok) return c.json(gate.body, gate.status);
-    const data = await container.platformCron.watchedLotReminders.sendDue();
-    return c.json({ data });
+    const reminders = await container.platformCron.watchedLotReminders.sendDue();
+    // Watched lots in partner sales: the morning-of-closing email runs on the same tick.
+    const closingToday = await container.platformCron.partnerClosingTodayEmails.sendDue();
+    return c.json({ data: { ...reminders, closingToday } });
   });
 
   r.post("/staff-role-expiry", async (c) => {

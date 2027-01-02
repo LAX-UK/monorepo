@@ -40,6 +40,7 @@ export type CreatePlatformCronRouteServicesInput = {
   paymentReminders: Pick<PaymentReminderService, "sendDueReminders">;
   dealSettlementFollowUps: Pick<DealSettlementFollowUpService, "raiseNew">;
   stripeRefundReconcile: PlatformCronRouteServices["stripeRefundReconcile"];
+  partnerClosingTodayEmails: PlatformCronRouteServices["partnerClosingTodayEmails"];
 };
 
 export function createPlatformCronRouteServices(
@@ -66,6 +67,7 @@ export function createPlatformCronRouteServices(
     paymentReminders: input.paymentReminders,
     dealSettlementFollowUps: input.dealSettlementFollowUps,
     stripeRefundReconcile: input.stripeRefundReconcile,
+    partnerClosingTodayEmails: input.partnerClosingTodayEmails,
     watchedLotReminders: new WatchedLotReminderJob({
       reminders: input.watchlistReminders,
       dispatcher: input.notificationDispatcher,

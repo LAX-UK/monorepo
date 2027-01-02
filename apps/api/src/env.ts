@@ -169,6 +169,8 @@ const envSchema = z
     DATABASE_URL_API: z.preprocess(emptyToUndefined, z.string().optional()),
     /** ATG White Label sync: the API only enqueues `atg-sync` jobs; the worker calls ATG. */
     ATG_SYNC_ENABLED: z.preprocess(parseOptionalBooleanFlag, z.boolean().default(false)),
+    /** The web app's sign-in-first switch, so emails say how to sign in only where it works. */
+    ATG_SSO_LINKS_ENABLED: z.preprocess(parseOptionalBooleanFlag, z.boolean().default(false)),
     /**
      * The day LAX Auctions recording starts (an ISO date-time), the same value in the API and the
      * worker. Empty means not started: sign-ins and joined events are not recorded.
