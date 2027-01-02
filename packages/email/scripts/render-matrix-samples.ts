@@ -22,6 +22,7 @@ export function samples(coverImageUrl: string): Sample[] {
       template: "partner-closing-today",
       vars: {
         userName: "Sam",
+        closingDay: "today",
         saleTitle: "Winter paintings",
         saleUrl: "https://lax.bid/sales/winter-paintings",
         partnerSaleUrl: "https://auctions.lax.bid/auctions/1/a",
