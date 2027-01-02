@@ -302,5 +302,57 @@ export function samples(coverImageUrl: string): Sample[] {
         supportContactEmail: "support@lax.bid",
       },
     },
+    {
+      name: "account-suspended",
+      template: "account-suspended",
+      vars: { userName: "Sam", supportContactEmail: "support@lax.bid" },
+    },
+    {
+      name: "account-exists",
+      template: "account-exists",
+      vars: {
+        userName: "Sam",
+        signInUrl: "https://account.lax.bid/sign-in",
+        resetPasswordUrl: "https://account.lax.bid/forgot-password",
+      },
+    },
+    {
+      name: "bid-submission-rejected",
+      template: "submission-rejected",
+      vars: {
+        userName: "Sam",
+        submissionTitle: "Harbour at Dusk",
+        submissionUrl: "https://lax.bid/submissions/1042",
+        resubmitUrl: "https://lax.bid/sell",
+        unsubscribeUrl: "https://lax.bid/unsubscribe",
+        reasonSummary: "We could not confirm where the work came from.",
+      },
+    },
+    {
+      name: "bid-dispute-opened-notice",
+      template: "dispute-opened-notice",
+      vars: {
+        recipientFirstName: "Sam",
+        entityName: "Harbour Gallery",
+        amount: "1,543.20",
+        currency: "GBP",
+        reason: "Item not received",
+        dueBy: "Thu 26 Nov",
+        needsAllocation: false,
+        reviewUrl: "https://lax.bid/disputes/1042",
+        supportContactEmail: "support@lax.bid",
+      },
+    },
+    {
+      name: "bid-marketing-enquiry-alert",
+      template: "marketing-enquiry-alert",
+      vars: {
+        topicLabel: "Selling",
+        name: "Sam Taylor",
+        senderEmail: "sam.taylor@example.com",
+        message: "I have a painting I would like to sell.",
+        adminEnquiryUrl: "https://lax.bid/enquiries/1042",
+      },
+    },
   ];
 }
