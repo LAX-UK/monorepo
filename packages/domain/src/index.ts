@@ -2016,6 +2016,8 @@ export {
   PARTNER_CLOSING_TODAY_EMAIL_ON,
   PARTNER_CLOSING_TODAY_SEND_TIME,
   isPartnerClosingTodayDue,
+  partnerClosingDay,
+  type PartnerClosingDay,
   partnerClosingTodayEmailKey,
   partnerClosingTodaySettingsNote,
   partnerClosingTodayUkTime,

@@ -1,4 +1,5 @@
 import type { SaleCancelledAudience } from "@auction/branding";
+import type { PartnerClosingDay } from "@auction/domain/partner-closing-today";
 import type { EmailMoment, ZoneNote } from "./moment.js";
 import type { EssentialLotVars, OptOutableLotVars, TemplateDomainSlice } from "./shared.js";
 
@@ -113,8 +114,9 @@ type BiddingTemplateVars = {
     zoneNote?: ZoneNote | null;
   };
   /**
-   * The morning a sale on the partner platform starts closing, to people watching its lots. One
-   * email per person per sale. Not sent until it is switched on.
+   * The morning a sale on the partner platform starts closing, or the morning before when it starts
+   * early, to people watching its lots. One email per person per sale. Not sent until it is
+   * switched on.
    */
   "partner-closing-today": {
     userName?: string | null;
@@ -123,6 +125,8 @@ type BiddingTemplateVars = {
     saleUrl: string;
     /** The sale's page on the partner's site, where the button goes. */
     partnerSaleUrl: string;
+    /** The day lots start closing, seen from the day the email is sent. */
+    closingDay: PartnerClosingDay;
     /** When the first lot closes, as "19:00" UK time. */
     ukTime: string;
     /** The same moment with the recipient's own time; given only when their zone differs. */

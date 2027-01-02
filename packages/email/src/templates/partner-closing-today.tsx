@@ -17,7 +17,7 @@ import type { PartnerClosingTodayLot } from "./types/bidding.js";
 type Vars = TemplateVarsByName["partner-closing-today"];
 
 const PARTNER = SALE_PLATFORM_WORDS.atg;
-const HEADING = "Closing starts today";
+const heading = (vars: Vars) => `Closing starts ${vars.closingDay}`;
 
 function total(vars: Vars): number {
   return vars.lots.length + (vars.moreCount ?? 0);
@@ -27,8 +27,8 @@ export const subject = (vars: Vars) => {
   const [first] = vars.lots;
   if (!first) throw new Error("partner-closing-today needs at least one lot");
   return total(vars) > 1
-    ? `${total(vars)} lots you watch start closing today on ${PARTNER.name}`
-    : `${shortLotTitle(first.lotTitle)} starts closing today on ${PARTNER.name}`;
+    ? `${total(vars)} lots you watch start closing ${vars.closingDay} on ${PARTNER.name}`
+    : `${shortLotTitle(first.lotTitle)} starts closing ${vars.closingDay} on ${PARTNER.name}`;
 };
 
 function WatchedLot({ lot }: { lot: PartnerClosingTodayLot }) {
@@ -55,14 +55,15 @@ export default function PartnerClosingTodayEmail(vars: Vars) {
   const manage = vars.manageUrl
     ? { manage: { href: vars.manageUrl, label: "Manage email preferences" } }
     : {};
-  const opening = `lots close one by one from ${ukTime} UK time`;
+  const when = vars.closingDay === "tomorrow" ? " tomorrow" : "";
+  const opening = `lots close one by one from ${ukTime} UK time${when}`;
 
   return (
     <Layout
       category="auction"
       eyebrow={PARTNER.on}
       preview={`${saleTitle}: ${opening}.`}
-      title={HEADING}
+      title={heading(vars)}
       footerReason={`You're getting this because you watch lots in this sale and ${CLOSING_SOON_ALERT_NAME} emails are on. You can change this in Settings.`}
       unsubscribeUrl={vars.unsubscribeUrl}
       unsubscribeLabel={`Turn off ${CLOSING_SOON_ALERT_NAME} emails`}
@@ -71,7 +72,7 @@ export default function PartnerClosingTodayEmail(vars: Vars) {
       <TextBlock>Hi {userName || "there"},</TextBlock>
       <TextBlock>
         Bidding for {saleTitle} runs on {PARTNER.firstMention}. Lots close one by one from {ukTime}{" "}
-        UK time, and a late bid can extend a lot by a few minutes.
+        UK time{when}, and a late bid can extend a lot by a few minutes.
       </TextBlock>
       {closesFrom?.local ? (
         <FactCard

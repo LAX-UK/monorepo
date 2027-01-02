@@ -2,6 +2,7 @@ import {
   CLOSING_SOON_LIST_MAX,
   isPartnerClosingTodayDue,
   lotPriceLine,
+  partnerClosingDay,
   partnerClosingTodayEmailKey,
   partnerClosingTodayUkTime,
   partnerClosingTodayWindowEnd,
@@ -65,8 +66,8 @@ export type PartnerClosingTodayEmailJobDeps = {
 type PersonSale = { userId: string; sale: Sale; partnerSaleUrl: string | null; lots: Lot[] };
 
 /**
- * Sends "Closing starts today" once per person and sale, on the morning the sale's first lot
- * closes. The outbox key keeps a re-run from sending twice; the ledger keeps a person who was
+ * Sends "Closing starts today" (or "tomorrow") once per person and sale, on the morning the sale's
+ * first lot closes or, when it closes by 09:00, the morning before. The outbox key keeps a re-run from sending twice; the ledger keeps a person who was
  * told out of later runs.
  */
 export class PartnerClosingTodayEmailJob implements IPartnerClosingTodayEmailJob {
@@ -192,6 +193,7 @@ export class PartnerClosingTodayEmailJob implements IPartnerClosingTodayEmailJob
       saleTitle: sale.title,
       saleUrl: `${base}${salePath(sale)}`,
       partnerSaleUrl: parseWhiteLabelSaleLink(partnerSaleUrl, site.hostname) ?? site.href,
+      closingDay: partnerClosingDay(firstClose, now),
       ukTime: partnerClosingTodayUkTime(firstClose),
       ...(closesFrom.local ? { closesFrom } : {}),
       ...(clock.zoneNote ? { zoneNote: clock.zoneNote } : {}),
