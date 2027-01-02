@@ -1,6 +1,7 @@
 import { COLORS, EMAIL_RADIUS_PX, FONT_STACK_BODY } from "@auction/branding";
 import { Button as EmailButton } from "@react-email/components";
 import type { ReactNode } from "react";
+import { darkClass } from "./dark-mode.js";
 
 type ButtonProps = {
   href: string;
@@ -12,6 +13,7 @@ export function Button({ href, children, tone = "primary" }: ButtonProps) {
   const isPrimary = tone === "primary";
   return (
     <EmailButton
+      className={darkClass(isPrimary ? "button" : "quietButton")}
       href={href}
       style={{
         backgroundColor: isPrimary ? COLORS.ctaBg : COLORS.surface,

@@ -1,5 +1,6 @@
 import { render } from "@react-email/render";
 import type { ReactElement } from "react";
+import { writeOutlookConditionals } from "./components/HiddenFromOutlook.js";
 import { EmailProductContext, emailProductFor } from "./email-product.js";
 import TwoFactorDisabledEmail, {
   subject as twoFactorDisabledSubject,
@@ -1014,7 +1015,7 @@ export async function renderEmail<T extends TemplateName>(
       {entry.component(vars)}
     </EmailProductContext.Provider>
   );
-  const html = await render(component);
+  const html = writeOutlookConditionals(await render(component));
   const text = await render(component, { plainText: true });
   const subject = typeof entry.subject === "function" ? entry.subject(vars) : entry.subject;
   return { subject, html, text };

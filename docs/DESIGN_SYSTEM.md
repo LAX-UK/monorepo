@@ -228,27 +228,38 @@ A lockup is the LAX mark plus a product descriptor. `packages/branding/src/locku
 
 ## Email dark mode
 
-Every email in `packages/email` renders through one `Layout`, which declares `color-scheme: light`.
-Apple Mail therefore shows it light. Gmail's apps and Outlook recolour it themselves, cannot be
-styled, and never recolour images.
+Every email in `packages/email` renders through one `Layout`, which declares
+`color-scheme: light dark` and prints one stylesheet. Mail apps fall into two groups:
 
-| Part | Under a mail app's forced dark |
-| --- | --- |
-| Text, fact card, framed lot picture | Readable |
-| Primary button | Keeps its shape: black with a 1px `--lax-subtle` edge (`COLORS.ctaEdge`), also shown in light |
-| Header wordmarks and lockups | Readable: the PNG carries a 1.25px near-white edge around its ink and descriptor, invisible on white |
-| Bid's navy eyebrow dot | Dim. Decorative; the eyebrow text carries the meaning |
-| Designed dark version (Apple Mail) | Not built |
+- **The app follows the email's dark styles** (Apple Mail; Outlook.com and the Outlook apps in
+  part, through `[data-ogsc]` and `[data-ogsb]`). The email shows its designed dark version.
+- **The app recolours the email itself** (Gmail's apps, Outlook for Windows). It cannot be styled
+  and never recolours images, so the light version has to survive it.
 
-The lockup PNGs in `apps/web/public/email/` (`lax-<product>-email.png`, `@2x`, and `-dark` copies
-not yet referenced by any email) are generated from the lockup vectors; never edit them by hand:
+| Part | Designed dark | Under an app's own recolouring |
+| --- | --- | --- |
+| Page, card, text, lines | Dark side of the LAX tokens (`EMAIL_DARK` in `@auction/branding`) | Readable |
+| Primary button | Paper with ink text | Black with a 1px `--lax-subtle` edge (`COLORS.ctaEdge`), also shown in light |
+| Eyebrow dot, heading rule, links | The product's on-dark accent; neutral for lax art and staff mail; alerts in the dark red | Bid's navy dot is dim. Decorative; the eyebrow text carries the meaning |
+| Header lockup | The dark lockup replaces the light one | The light PNG carries a 1.25px near-white edge, invisible on white |
+| Bid's gold rule, artwork pictures | Unchanged | Unchanged |
+
+The lockup PNGs in `apps/web/public/email/` (`lax-<product>-email.png`, `@2x`, and the `-dark`
+pairs) are generated from the lockup vectors; never edit them by hand:
 `pnpm --filter @auction/branding generate:email-logos`. A test fails when a file no longer matches.
+The dark image sits in a conditional comment, because Outlook for Windows ignores `display: none`.
 The older `lax-logo.png` and `lax-*-lockup.png` files stay hosted for mail already delivered.
 
-Rules for a new email: build it from the shared components, take colours from `@auction/branding`,
-give any filled control an edge, and rely on neither a white image background nor a logo's colour.
-The fact card keeps a 16px inset on both sides, and its values wrap rather than widen the email.
-Check changes with the [render matrix](../packages/email/README.md).
+Rules for a new email:
+
+- Build it from the shared components. They mark themselves with `darkClass`
+  (`components/dark-mode.ts`).
+- Take colours from `@auction/branding`. Anything that sets a colour of its own needs a dark
+  class; a link needs none.
+- Give any filled control an edge, and rely on neither a white image background nor a logo's
+  colour.
+- The fact card keeps a 16px inset on both sides, and its values wrap rather than widen the email.
+- Check changes with the [render matrix](../packages/email/README.md).
 
 ## Bid organisation workspace
 

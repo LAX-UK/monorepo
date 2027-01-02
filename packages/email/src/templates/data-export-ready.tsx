@@ -4,6 +4,7 @@ import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { darkClass } from "../components/dark-mode.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = emailSubjects.dataExportReady;
@@ -30,7 +31,9 @@ export default function DataExportReadyEmail({
       </TextBlock>
       <FactCard rows={[{ label: "Available until", value: expiresDisplay }]} />
       <Button href={dataExportUrl}>Go to your data</Button>
-      <Text style={subheading}>How long it stays</Text>
+      <Text className={darkClass("fg")} style={subheading}>
+        How long it stays
+      </Text>
       <TextBlock>
         The copy stays available for {retentionDays} days and is then deleted. You can delete it
         yourself sooner from the same page, and ask for a new one at any time.

@@ -1,5 +1,6 @@
 import { COLORS, FONT_STACK_BODY } from "@auction/branding";
 import { Section, Text } from "@react-email/components";
+import { darkClass } from "./dark-mode.js";
 
 type EyebrowProps = {
   label: string;
@@ -12,8 +13,15 @@ export function Eyebrow({ label, accentColor }: EyebrowProps) {
   return (
     <Section style={wrap}>
       {/* The dot carries the accent; the label stays at text contrast. */}
-      <Text style={{ ...text, color: COLORS.textSecondary, fontFamily: FONT_STACK_BODY }}>
-        <span aria-hidden style={{ ...dot, backgroundColor: accentColor }} />
+      <Text
+        className={darkClass("secondary")}
+        style={{ ...text, color: COLORS.textSecondary, fontFamily: FONT_STACK_BODY }}
+      >
+        <span
+          aria-hidden
+          className={darkClass("accentFill")}
+          style={{ ...dot, backgroundColor: accentColor }}
+        />
         {label}
       </Text>
     </Section>

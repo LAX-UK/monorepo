@@ -3,6 +3,7 @@ export * from "./brand-identity.js";
 export * from "./marketing-chrome.js";
 export * from "./lax-social-links.js";
 export * from "./email.js";
+export * from "./email-dark.js";
 export * from "./site.js";
 export * from "./legal-entity.js";
 export * from "./product-names.js";

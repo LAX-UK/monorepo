@@ -5,6 +5,7 @@ import { Button } from "./Button.js";
 import { FactCard, type FactCardRow } from "./FactCard.js";
 import { Layout } from "./Layout.js";
 import { TextBlock } from "./TextBlock.js";
+import { darkClass } from "./dark-mode.js";
 
 export type SecurityNoticeProps = {
   preview: string;
@@ -57,7 +58,9 @@ export function SecurityNotice({
           { label: "Device", value: deviceLabel },
         ]}
       />
-      <Text style={subheading}>If this wasn't you</Text>
+      <Text className={darkClass("fg")} style={subheading}>
+        If this wasn't you
+      </Text>
       {review ? (
         <>
           <TextBlock>{review.text}</TextBlock>

@@ -10,6 +10,7 @@ import { LotRow, LotRowLine } from "../components/LotRow.js";
 import { MomentValue } from "../components/MomentValue.js";
 import { TextBlock } from "../components/TextBlock.js";
 import { ZoneNoteLine } from "../components/ZoneNoteLine.js";
+import { darkClass } from "../components/dark-mode.js";
 import type { TemplateVarsByName } from "../types.js";
 import { shortLotTitle } from "./short-lot-title.js";
 import type { PartnerClosingTodayLot } from "./types/bidding.js";
@@ -91,7 +92,7 @@ export default function PartnerClosingTodayEmail(vars: Vars) {
         </Text>
       ) : null}
       <Button href={vars.partnerSaleUrl}>{`Watch the closing on ${PARTNER.name}`}</Button>
-      <Text style={goingNote}>
+      <Text className={darkClass("secondary")} style={goingNote}>
         {PARTNER.address}
         {vars.signInWithAccount ? ` ${PARTNER_SIGN_IN_NO_NEW_ACCOUNT}` : null}
       </Text>
