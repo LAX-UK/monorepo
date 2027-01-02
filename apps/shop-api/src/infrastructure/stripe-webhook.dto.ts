@@ -1,4 +1,4 @@
-import { SHOP_CHECKOUT_METADATA_APP } from "@auction/types";
+import { ORIGINAL_SALE_PAYMENT_APP, SHOP_CHECKOUT_METADATA_APP } from "@auction/types";
 import type Stripe from "stripe";
 import type { StripeDisputeOutcome } from "../application/ports/stripe-money-webhook.types.js";
 import type {
@@ -6,7 +6,6 @@ import type {
   StripeCheckoutCompletedDto,
   StripeCheckoutExpiredDto,
 } from "../application/ports/stripe-webhook.types.js";
-import { ORIGINAL_SALE_PAYMENT_APP } from "./stripe-shop-invoice.gateway.js";
 
 export type { StripeCheckoutAsyncFailedDto, StripeCheckoutCompletedDto, StripeCheckoutExpiredDto };
 

@@ -8,7 +8,7 @@ import {
 } from "@auction/exports/infrastructure";
 import type { IExportProviderDeps } from "@auction/exports/providers";
 import { DrizzlePaymentRepository } from "@auction/persistence/repositories";
-import { BID_ADMIN_COMPANIES } from "./bid-admin-scope.js";
+import { BID_ADMIN_COMPANIES } from "@auction/types";
 import type { ContainerRepositories } from "./create-repositories.js";
 
 export type CreateExportProviderDepsInput = Pick<

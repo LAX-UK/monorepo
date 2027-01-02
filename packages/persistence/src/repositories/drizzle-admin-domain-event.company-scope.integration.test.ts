@@ -101,6 +101,13 @@ describe.skipIf(!HAS_DB)("domain events by company (integration)", () => {
     const artDocument = await document("shop", "london_art_exchange");
     const bidBooks = `books-bid-${run}`;
     const artBooks = `books-art-${run}`;
+    const movedBooks = `books-moved-${run}`;
+
+    // An organisation reconnected to the other company: an older row follows the latest connect.
+    const movedFrom = await event("movedArt", "books_connection.connected", {
+      aggregateId: movedBooks,
+      payload: { legalEntity: "london_art_exchange" },
+    });
 
     const visible = [
       await event("payment", "payment.refunded", { actorUserId: bidActor }),
@@ -113,8 +120,21 @@ describe.skipIf(!HAS_DB)("domain events by company (integration)", () => {
         payload: { legalEntity: "london_auction_xchange" },
       }),
       await event("bidBooksOff", "books_connection.disconnected", { aggregateId: bidBooks }),
+      await event("movedBid", "books_connection.connected", {
+        aggregateId: movedBooks,
+        payload: { legalEntity: "london_auction_xchange" },
+      }),
+      await event("movedOff", "books_connection.disconnected", { aggregateId: movedBooks }),
+      // The disconnect's own company wins over the connect event's.
+      await event("ownOff", "books_connection.disconnected", {
+        aggregateId: artBooks,
+        payload: { legalEntity: "london_auction_xchange" },
+      }),
+      // No company recorded anywhere: nothing says it is the other company's.
+      await event("unknownOff", "books_connection.disconnected"),
     ];
     const hidden = [
+      movedFrom,
       await event("shopPaid", "shop.order.paid", { actorUserId: shopActor }),
       await event("shopRefund", "shop.refund.completed"),
       await event("shopArtwork", "shop.artwork.updated"),
@@ -127,6 +147,9 @@ describe.skipIf(!HAS_DB)("domain events by company (integration)", () => {
         payload: { legalEntity: "london_art_exchange" },
       }),
       await event("artBooksOff", "books_connection.disconnected", { aggregateId: artBooks }),
+      await event("artOwnOff", "books_connection.disconnected", {
+        payload: { legalEntity: "london_art_exchange" },
+      }),
     ];
 
     return {
@@ -147,6 +170,18 @@ describe.skipIf(!HAS_DB)("domain events by company (integration)", () => {
       const result = await reader.searchAuditLog({ limit: 50, offset: 0, aggregateType });
       expect(ascending(result.rows)).toEqual(visibleIds);
       expect(result.total).toBe(visibleIds.length);
+    });
+  });
+
+  it("stays scoped under a text search", async () => {
+    await inRollback(async ({ reader, aggregateType, run, visibleIds, hiddenIds }) => {
+      for (const q of [run, "accounting_document", "books_connection"]) {
+        const result = await reader.searchAuditLog({ limit: 50, offset: 0, aggregateType, q });
+        expect(result.rows.filter((row) => hiddenIds.has(row.id))).toEqual([]);
+        expect(result.total).toBe(result.rows.length);
+        expect(result.rows.length).toBeGreaterThan(0);
+        expect(visibleIds).toEqual(expect.arrayContaining(ascending(result.rows)));
+      }
     });
   });
 

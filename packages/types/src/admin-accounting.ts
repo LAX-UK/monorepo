@@ -24,6 +24,9 @@ export function isAccountingQueueTab(value: string): value is AccountingQueueTab
 export const ACCOUNTING_ORGANISATIONS = ["london_auction_xchange", "london_art_exchange"] as const;
 export type AccountingOrganisation = (typeof ACCOUNTING_ORGANISATIONS)[number];
 
+/** The companies whose records Bid admin may read. */
+export const BID_ADMIN_COMPANIES: readonly AccountingOrganisation[] = ["london_auction_xchange"];
+
 export const ACCOUNTING_ORGANISATION_LABELS: Readonly<Record<AccountingOrganisation, string>> = {
   london_auction_xchange: "London Auction Xchange",
   london_art_exchange: "London Art Exchange",

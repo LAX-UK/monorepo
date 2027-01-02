@@ -5,6 +5,13 @@ export const BOOKS_CONNECTION_AGGREGATE = "books_connection";
 export const BOOKS_CONNECTED = "books_connection.connected";
 export const BOOKS_DISCONNECTED = "books_connection.disconnected";
 
+export type BooksDisconnection = {
+  actorUserId: string;
+  organizationId: string;
+  /** Null when the removed connection belonged to no company, or it could not be read. */
+  legalEntity: LegalEntity | null;
+};
+
 /** What the staff audit log keeps of a Books connect or disconnect. Never a token. */
 export interface IBooksConnectionAuditTrail {
   connected(input: {
@@ -14,7 +21,7 @@ export interface IBooksConnectionAuditTrail {
     legalEntity: LegalEntity;
     replacedOrganizationIds: readonly string[];
   }): Promise<void>;
-  disconnected(input: { actorUserId: string; organizationId: string }): Promise<void>;
+  disconnected(input: BooksDisconnection): Promise<void>;
 }
 
 /** Writes them as domain events, so they appear in the staff audit log with their actor. */
@@ -43,12 +50,15 @@ export class DomainEventBooksConnectionAuditTrail implements IBooksConnectionAud
     });
   }
 
-  async disconnected(input: { actorUserId: string; organizationId: string }): Promise<void> {
+  async disconnected(input: BooksDisconnection): Promise<void> {
     await this.sink.publish({
       aggregateType: BOOKS_CONNECTION_AGGREGATE,
       aggregateId: input.organizationId,
       eventType: BOOKS_DISCONNECTED,
-      payload: { organizationId: input.organizationId },
+      payload: {
+        organizationId: input.organizationId,
+        ...(input.legalEntity ? { legalEntity: input.legalEntity } : {}),
+      },
       producer: "apps/api",
       actorUserId: input.actorUserId,
     });

@@ -125,6 +125,8 @@ export class AdminBooksConnectionApplicationService implements IBooksConnectionA
    */
   async disconnect(input: { organizationId: string; actorUserId: string }) {
     const subject = { organizationId: input.organizationId, actorUserId: input.actorUserId };
+    // Read before removing: afterwards the connection no longer says whose it was.
+    const legalEntity = await this.legalEntityOf(input.organizationId);
     let removed: boolean;
     try {
       removed = await this.registry.disconnect(input.organizationId);
@@ -135,10 +137,20 @@ export class AdminBooksConnectionApplicationService implements IBooksConnectionA
     if (removed) {
       this.log.info(subject, "books_connection.disconnected");
       await this.record("books_connection.disconnected", input.organizationId, () =>
-        this.audit.disconnected(input),
+        this.audit.disconnected({ ...subject, legalEntity }),
       );
     }
     return { ok: true as const };
+  }
+
+  /** Null when unknown: a store that cannot be listed must not stop a connection being removed. */
+  private async legalEntityOf(organizationId: string): Promise<LegalEntity | null> {
+    try {
+      const rows = await this.registry.list();
+      return rows.find((row) => row.organizationId === organizationId)?.legalEntity ?? null;
+    } catch {
+      return null;
+    }
   }
 
   private async record(event: string, organizationId: string, write: () => Promise<void>) {

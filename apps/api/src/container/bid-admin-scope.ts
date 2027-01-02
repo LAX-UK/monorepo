@@ -1,6 +1,5 @@
 import {
   type ILegalEntityAccessPolicy,
-  type LegalEntity,
   type StaffSurface,
   SurfaceLegalEntityAccessPolicy,
 } from "@auction/finance-runtime";
@@ -16,8 +15,3 @@ export const BID_ADMIN_SCOPE: AccountingScope = {
   access: new SurfaceLegalEntityAccessPolicy(),
   surface: "bid_admin",
 };
-
-/** The companies whose records Bid admin may read. */
-export const BID_ADMIN_COMPANIES: readonly LegalEntity[] = BID_ADMIN_SCOPE.access.entitiesFor(
-  BID_ADMIN_SCOPE.surface,
-);

@@ -100,9 +100,31 @@ describe("AdminBooksConnectionApplicationService status", () => {
     const input = { organizationId: "20121345788", actorUserId: "u" };
     expect(await service.disconnect(input)).toEqual({ ok: true });
     expect(removedIds).toEqual(["20121345788"]);
-    expect(disconnected).toEqual([input]);
+    expect(disconnected).toEqual([{ ...input, legalEntity: null }]);
     expect(log.info).toHaveBeenCalledWith(input, "books_connection.disconnected");
     expect(log.error).not.toHaveBeenCalled();
+  });
+
+  it("audits a disconnect with the company the removed connection belonged to", async () => {
+    const disconnected = vi.fn(async () => {});
+    const service = new AdminBooksConnectionApplicationService(
+      null,
+      {
+        connect: async () => ({ replacedOrganizationIds: [] }),
+        list: async () => [row()],
+        disconnect: async () => true,
+      },
+      { findById: async () => null },
+      { connected: async () => {}, disconnected },
+      new SurfaceLegalEntityAccessPolicy(),
+      "bid_admin",
+    );
+    await service.disconnect({ organizationId: "20121345788", actorUserId: "u" });
+    expect(disconnected).toHaveBeenCalledWith({
+      organizationId: "20121345788",
+      actorUserId: "u",
+      legalEntity: "london_auction_xchange",
+    });
   });
 
   it("says the store is unavailable when removing the connection fails, and logs ids only", async () => {
