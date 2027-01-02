@@ -134,7 +134,7 @@ describe("LotMoreFromRail", () => {
   it("gives staff no heart on a lot run on ATG", () => {
     render(
       <AuthSessionContext.Provider
-        value={{ user: { id: "s", role: "admin" } as SessionUser, pending: false } as never}
+        value={{ user: { id: "s", role: "admin" }, pending: false } as never}
       >
         <LotMoreFromRail rail={atgRail()} isAuthenticated watchedLotIds={[]} density="compact" />
       </AuthSessionContext.Provider>,
