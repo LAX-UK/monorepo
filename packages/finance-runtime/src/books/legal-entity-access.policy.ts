@@ -1,4 +1,5 @@
 import { LEGAL_ENTITIES, type LegalEntity } from "@auction/accounting-domain";
+import { BID_ADMIN_COMPANIES } from "@auction/types";
 
 export type { LegalEntity };
 
@@ -16,7 +17,7 @@ export interface ILegalEntityAccessPolicy {
 }
 
 const ENTITIES_BY_SURFACE: Readonly<Record<StaffSurface, readonly LegalEntity[]>> = {
-  bid_admin: ["london_auction_xchange"],
+  bid_admin: BID_ADMIN_COMPANIES,
   lax_admin: ["london_art_exchange"],
 };
 

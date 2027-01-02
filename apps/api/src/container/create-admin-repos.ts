@@ -53,7 +53,7 @@ import {
   DrizzleLegalEntityLifecycleAdminRepository,
   DrizzleStaffRoster,
 } from "@auction/persistence/repositories";
-import { BID_ADMIN_COMPANIES } from "./bid-admin-scope.js";
+import { BID_ADMIN_COMPANIES } from "@auction/types";
 
 export type AdminRepositories = {
   adminUserReader: IAdminUserReader;

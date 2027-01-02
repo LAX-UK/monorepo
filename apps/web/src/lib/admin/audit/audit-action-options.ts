@@ -1,9 +1,13 @@
 import { domainEventLabel } from "@/lib/admin/domain-event-labels";
-import { ALL_LIVE_DOMAIN_EVENT_TYPES, eventNamespacesHiddenFrom } from "@auction/types";
+import {
+  ALL_LIVE_DOMAIN_EVENT_TYPES,
+  BID_ADMIN_COMPANIES,
+  eventNamespacesHiddenFrom,
+} from "@auction/types";
 
 export type AuditActionOption = { value: string; label: string };
 
-const HIDDEN_NAMESPACES = new Set(eventNamespacesHiddenFrom(["london_auction_xchange"]));
+const HIDDEN_NAMESPACES = new Set(eventNamespacesHiddenFrom(BID_ADMIN_COMPANIES));
 
 /**
  * Every event type Bid admin can show (the other company's are never listed by the API), as options for the log's action filter, sorted by what

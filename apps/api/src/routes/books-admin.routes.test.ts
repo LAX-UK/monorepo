@@ -286,6 +286,7 @@ describe("Books connection routes", () => {
     expect(audit.disconnected).toHaveBeenCalledWith({
       actorUserId: "staff-1",
       organizationId: BID_ORG,
+      legalEntity: BID,
     });
     // Disconnecting what is not connected writes nothing more.
     await post(app as never, "/disconnect", { organizationId: BID_ORG });

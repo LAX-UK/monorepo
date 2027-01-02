@@ -13,19 +13,26 @@ type HiddenRecords = (hidden: AccountingOrganisation[]) => SQL;
 const inNamespace = (namespace: string): SQL =>
   sql`${domainEvent.eventType} like ${startsWithPattern(`${namespace}.`)}`;
 
+/** The company on an organisation's latest connect event. */
+const latestConnectedCompany = sql`(
+  select connected.payload->>'legalEntity' from ${domainEvent} as connected
+  where connected.event_type = 'books_connection.connected'
+    and connected.aggregate_id = ${domainEvent.aggregateId}
+  order by connected.id desc
+  limit 1
+)`;
+
 /** How to tell, for each shared namespace, that a stored event's record is a hidden company's. */
 const HIDDEN_RECORDS: Readonly<Record<PerRecordEventNamespace, HiddenRecords>> = {
-  accounting_document: (hidden) => sql`exists (
-    select 1 from ${accountingDocument}
-    where ${accountingDocument.id}::text = ${domainEvent.aggregateId}
-      and ${inArray(accountingDocument.legalEntity, hidden)}
+  accounting_document: (hidden) => sql`${domainEvent.aggregateId} in (
+    select ${accountingDocument.id}::text from ${accountingDocument}
+    where ${inArray(accountingDocument.legalEntity, hidden)}
   )`,
-  // A disconnect carries only the organisation id; its company is on the connect event.
-  books_connection: (hidden) => sql`${domainEvent.aggregateId} in (
-    select connected.aggregate_id from ${domainEvent} as connected
-    where connected.event_type = 'books_connection.connected'
-      and ${inArray(sql`connected.payload->>'legalEntity'`, hidden)}
-  )`,
+  // The event's own company; older disconnects carry none. No company known means not hidden.
+  books_connection: (hidden) => {
+    const company = sql`coalesce(${domainEvent.payload}->>'legalEntity', ${latestConnectedCompany})`;
+    return sql`coalesce(${inArray(company, hidden)}, false)`;
+  },
 };
 
 /**

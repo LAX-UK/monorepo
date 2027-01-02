@@ -673,7 +673,7 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "legalEntity",
     "replacedOrganizationIds",
   ]),
-  "books_connection.disconnected": new Set(["organizationId"]),
+  "books_connection.disconnected": new Set(["organizationId", "legalEntity"]),
   "failed_job.discarded": new Set(["queue", "jobName", "reason", "note"]),
   "failed_job.restored": new Set(["queue", "jobName"]),
   /** A contact form message arrived or was handled: the topic only; what the sender wrote stays on the enquiry. */

@@ -39,6 +39,7 @@ import {
   DrizzleStaffRoster,
   DrizzleWatchlistReminderRepository,
 } from "@auction/persistence/repositories";
+import { BID_ADMIN_COMPANIES } from "@auction/types";
 import { PartyDealRetentionHolds } from "./container/adapters/drizzle-data-request-deal-holds.js";
 import { DrizzleDataRequestErasureHistory } from "./container/adapters/drizzle-data-request-erasure-history.js";
 import { DrizzleHeldErasures } from "./container/adapters/drizzle-data-request-held-erasures.js";
@@ -1190,4 +1191,3 @@ export type {
   TelephoneBookingRoutePort,
   TelephoneBidBookingServicePort,
 } from "./container/container-slices.js";
-import { BID_ADMIN_COMPANIES } from "./container/bid-admin-scope.js";
