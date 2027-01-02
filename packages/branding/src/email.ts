@@ -26,7 +26,7 @@ export const EMAIL_LOGO_URL = `${EMAIL_SITE_URL}/email/lax-logo.png`;
 export const EMAIL_LOGO_URL_2X = `${EMAIL_SITE_URL}/email/lax-logo@2x.png`;
 
 export const EMAIL_LOGO_SRC_WIDTH = 480;
-export const EMAIL_LOGO_SRC_HEIGHT = 140;
+export const EMAIL_LOGO_SRC_HEIGHT = 145;
 /** Display width in email HTML (height scales) */
 export const EMAIL_LOGO_DISPLAY_WIDTH = 160;
 

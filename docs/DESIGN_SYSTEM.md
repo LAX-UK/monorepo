@@ -226,6 +226,25 @@ A lockup is the LAX mark plus a product descriptor. `packages/branding/src/locku
   - *`<img>` on a surface that follows the operating system* (hosted pages, documents): the `-auto` file, whose `<style>` switches colour with `prefers-color-scheme: dark`. It reacts to the OS only, never to a site's own toggle, and some consumers (email clients, many image proxies) ignore `<style>` in SVG, so do not use it there.
 - **Copies.** Apps serve some lockups from their own files (`packages/branding/src/lockup/lockup-copies.ts`); `generate:lockups` writes them and a test fails if one drifts.
 
+## Email dark mode
+
+Every email in `packages/email` renders through one `Layout`, which declares `color-scheme: light`.
+Apple Mail therefore shows it light. Gmail's apps and Outlook recolour it themselves, cannot be
+styled, and never recolour images.
+
+| Part | Under a mail app's forced dark |
+| --- | --- |
+| Text, fact card, framed lot picture | Readable |
+| Primary button | Keeps its shape: black with a 1px `--lax-subtle` edge (`COLORS.ctaEdge`), also shown in light |
+| Header wordmarks and lockups | Not covered: the black strokes all but disappear. They need a light edge in the image itself |
+| Bid's navy eyebrow dot | Dim. Decorative; the eyebrow text carries the meaning |
+| Designed dark version (Apple Mail) | Not built |
+
+Rules for a new email: build it from the shared components, take colours from `@auction/branding`,
+give any filled control an edge, and rely on neither a white image background nor a logo's colour.
+The fact card keeps a 16px inset on both sides, and its values wrap rather than widen the email.
+Check changes with the [render matrix](../packages/email/README.md).
+
 ## Bid organisation workspace
 
 The signed-in Bid area for organisation members is built to the organisation workspace standard: its rules carry `OW-*` IDs and each one names the check an auditor makes. The standard lives with the design programme documents; this file keeps only what the code leans on.

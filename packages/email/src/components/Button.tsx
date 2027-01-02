@@ -15,7 +15,7 @@ export function Button({ href, children, tone = "primary" }: ButtonProps) {
       href={href}
       style={{
         backgroundColor: isPrimary ? COLORS.ctaBg : COLORS.surface,
-        border: isPrimary ? "none" : `1px solid ${COLORS.border}`,
+        border: `1px solid ${isPrimary ? COLORS.ctaEdge : COLORS.border}`,
         borderRadius: `${EMAIL_RADIUS_PX}px`,
         boxSizing: "border-box" as const,
         color: isPrimary ? COLORS.ctaOn : COLORS.textPrimary,

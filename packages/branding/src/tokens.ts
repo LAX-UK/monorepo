@@ -44,6 +44,11 @@ export const COLORS = {
   ctaBg: BRAND_COLORS.obsidian,
   /** `--color-cta-on` */
   ctaOn: BRAND_COLORS.lightCream,
+  /**
+   * `--lax-subtle` (light). The 1px edge of the primary email button, so its shape survives a mail
+   * app's forced dark mode.
+   */
+  ctaEdge: "#666969",
 } as const;
 
 /** Mirrors `--radius-lg` (0.25rem) */

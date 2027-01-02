@@ -15,6 +15,9 @@ type FactCardProps = {
   rows: FactCardRow[];
 };
 
+/** Space between the card's border and its content, on both sides. */
+const CARD_INSET_PX = 16;
+
 const monoStack = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace';
 
 export function FactCard({ rows }: FactCardProps) {
@@ -43,7 +46,7 @@ export function FactCard({ rows }: FactCardProps) {
                   fontSize: "12px",
                   fontWeight: 600,
                   lineHeight: "18px",
-                  padding: "10px 12px 10px 0",
+                  padding: `10px 12px 10px ${CARD_INSET_PX}px`,
                   verticalAlign: "top",
                   width: "36%",
                 }}
@@ -57,8 +60,10 @@ export function FactCard({ rows }: FactCardProps) {
                   fontFamily: row.mono ? monoStack : FONT_STACK_BODY,
                   fontSize: "14px",
                   lineHeight: "22px",
-                  padding: "10px 0",
+                  padding: `10px ${CARD_INSET_PX}px 10px 0`,
                   verticalAlign: "top",
+                  // An email address or reference has no spaces to wrap at.
+                  wordBreak: "break-word",
                 }}
               >
                 {row.value}

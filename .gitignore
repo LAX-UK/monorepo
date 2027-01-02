@@ -54,3 +54,6 @@ blob-report/
 
 # real-page-shots output (if passed via --out inside the repo)
 .real-page-shots/
+
+# Email render matrix output
+packages/email/.render-matrix/
