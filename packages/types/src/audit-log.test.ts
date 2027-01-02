@@ -32,6 +32,14 @@ describe("audit log views", () => {
     }
   });
 
+  it("offers no London Art Exchange events in any view", () => {
+    for (const id of AUDIT_LOG_VIEW_IDS) {
+      expect(AUDIT_LOG_VIEW_PREFIXES[id].filter((prefix) => prefix.startsWith("shop."))).toEqual(
+        [],
+      );
+    }
+  });
+
   it("leaves only machine-driven shop, bid, alert and export events outside the views", () => {
     const unplaced = ALL_LIVE_DOMAIN_EVENT_TYPES.filter((type) => viewsOf(type).length === 0);
     expect(unplaced.every((type) => /^(shop\.|bid\.|alert\.|export\.)/.test(type))).toBe(true);

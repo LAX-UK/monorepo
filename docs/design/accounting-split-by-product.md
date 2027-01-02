@@ -214,8 +214,10 @@ Nothing here depends on it, and LAX Admin gets no Xero item.
 | --- | --- | --- |
 | Finance › Accounting | Yes: both companies, filter, both connection rows | Yes, this design |
 | Failed jobs, source "Zoho Books documents" | Yes: unscoped | Scope to Auction Xchange (D6) |
+| Audit log (domain events), its `GET /admin/audit/domain-events` feed and the domain events export | Yes: every Shop and Art event, and their accounting documents and Books connection | Scoped to Auction Xchange and shared platform events, in the query. Each event's company comes from its catalogue namespace; accounting document and Books connection events take their record's company |
+| Failed jobs, integrations source, `accounting` consumer | Yes, when a Shop or Art projection dead-letters | Not yet: LAX Admin needs its own view of these first, so nobody loses sight of them |
 | Finance overview | No accounting data; Bid payments, payouts, disputes only | No |
-| Payments, Payouts, Disputes | Bid money only (Shop has its own Payouts and Disputes in LAX Admin) | No |
+| Payments, Payouts, Disputes | Bid money only (Shop has its own Payouts and Disputes in LAX Admin). Disputes assumes each company has its own Stripe account | No |
 | Accounting alerts (Sentry) | Mixed, untagged | Route by company (D6) |
 | People › Staff (LAX Admin roles) | Grants LAX Admin roles, no money data | No: one Staff screen in Bid admin is the agreed design |
 

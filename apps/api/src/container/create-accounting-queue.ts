@@ -2,9 +2,6 @@ import type { Database } from "@auction/db";
 import {
   AccountingQueueService,
   type IAccountingQueueService,
-  type ILegalEntityAccessPolicy,
-  type StaffSurface,
-  SurfaceLegalEntityAccessPolicy,
   createBooksDocumentLinks,
 } from "@auction/finance-runtime";
 import type { IAccountingDocumentBrowser } from "@auction/persistence/interfaces";
@@ -16,18 +13,7 @@ import {
 import type { Env } from "../env.js";
 import { DomainEventAccountingAuditTrail } from "../services/admin/accounting/accounting-audit-trail.js";
 import type { IDomainEventSink } from "../services/domain-event-sink.js";
-
-/** Which company this API's staff app may see: the surface is fixed here, never by a request. */
-export type AccountingScope = {
-  access: ILegalEntityAccessPolicy;
-  surface: StaffSurface;
-};
-
-/** This API serves Bid admin, so it sees London Auction Xchange's books only. */
-const BID_ADMIN_SCOPE: AccountingScope = {
-  access: new SurfaceLegalEntityAccessPolicy(),
-  surface: "bid_admin",
-};
+import { type AccountingScope, BID_ADMIN_SCOPE } from "./bid-admin-scope.js";
 
 export type ContainerAccountingQueue = {
   /** The scope every accounting read and action is held to. */

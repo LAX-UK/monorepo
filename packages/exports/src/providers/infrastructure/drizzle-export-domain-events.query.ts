@@ -1,8 +1,8 @@
 import type { Database } from "@auction/db";
 import { domainEvent } from "@auction/db/schema";
-import { startsWithPattern } from "@auction/persistence/lib";
-import { redactDomainEventPayload } from "@auction/types";
-import { and, asc, desc, eq, like, sql } from "drizzle-orm";
+import { domainEventCompanyScope, startsWithPattern } from "@auction/persistence/lib";
+import { type AccountingOrganisation, redactDomainEventPayload } from "@auction/types";
+import { type SQL, and, asc, desc, eq, like, sql } from "drizzle-orm";
 import type {
   IExportDomainEventsQuery,
   RedactedDomainEventRow,
@@ -38,8 +38,16 @@ function redactRows(
   }));
 }
 
+/** Every read is limited to the events of `companies` and the shared ones. */
 export class DrizzleExportDomainEventsQuery implements IExportDomainEventsQuery {
-  constructor(private readonly db: Database) {}
+  private readonly companyScope: SQL | undefined;
+
+  constructor(
+    private readonly db: Database,
+    companies: readonly AccountingOrganisation[],
+  ) {
+    this.companyScope = domainEventCompanyScope(companies);
+  }
 
   async listRedacted(input: {
     limit: number;
@@ -57,17 +65,30 @@ export class DrizzleExportDomainEventsQuery implements IExportDomainEventsQuery 
       const rows = await this.db
         .select(DOMAIN_EVENT_LIST_COLUMNS)
         .from(domainEvent)
-        .where(and(eq(domainEvent.aggregateType, aggType), eq(domainEvent.aggregateId, aggId)))
+        .where(
+          and(
+            this.companyScope,
+            eq(domainEvent.aggregateType, aggType),
+            eq(domainEvent.aggregateId, aggId),
+          ),
+        )
         .orderBy(asc(domainEvent.occurredAt), asc(domainEvent.id))
         .offset(offset)
         .limit(input.limit);
       return redactRows(rows, input.includePii);
     }
-    let q = this.db.select(DOMAIN_EVENT_LIST_COLUMNS).from(domainEvent);
-    if (prefix) {
-      q = q.where(like(domainEvent.eventType, startsWithPattern(prefix))) as typeof q;
-    }
-    const rows = await q.orderBy(desc(domainEvent.id)).offset(offset).limit(input.limit);
+    const rows = await this.db
+      .select(DOMAIN_EVENT_LIST_COLUMNS)
+      .from(domainEvent)
+      .where(
+        and(
+          this.companyScope,
+          prefix ? like(domainEvent.eventType, startsWithPattern(prefix)) : undefined,
+        ),
+      )
+      .orderBy(desc(domainEvent.id))
+      .offset(offset)
+      .limit(input.limit);
     return redactRows(rows, input.includePii);
   }
 
@@ -81,10 +102,19 @@ export class DrizzleExportDomainEventsQuery implements IExportDomainEventsQuery 
       const [row] = await this.db
         .select({ n: sql<number>`count(*)::int` })
         .from(domainEvent)
-        .where(and(eq(domainEvent.aggregateType, aggType), eq(domainEvent.aggregateId, aggId)));
+        .where(
+          and(
+            this.companyScope,
+            eq(domainEvent.aggregateType, aggType),
+            eq(domainEvent.aggregateId, aggId),
+          ),
+        );
       return row?.n ?? 0;
     }
-    const [row] = await this.db.select({ n: sql<number>`count(*)::int` }).from(domainEvent);
+    const [row] = await this.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(domainEvent)
+      .where(this.companyScope);
     return row?.n ?? 0;
   }
 }

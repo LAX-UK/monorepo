@@ -8,6 +8,7 @@ import {
 } from "@auction/exports/infrastructure";
 import type { IExportProviderDeps } from "@auction/exports/providers";
 import { DrizzlePaymentRepository } from "@auction/persistence/repositories";
+import { BID_ADMIN_COMPANIES } from "./bid-admin-scope.js";
 import type { ContainerRepositories } from "./create-repositories.js";
 
 export type CreateExportProviderDepsInput = Pick<
@@ -28,7 +29,7 @@ export function createExportProviderDeps(
     adminUserReader: new DrizzleExportAdminUserReader(db),
     // The staff Payments list's own query, so an export holds exactly the rows the list shows.
     paymentRepo: new DrizzlePaymentRepository(db),
-    domainEvents: new DrizzleExportDomainEventsQuery(db),
+    domainEvents: new DrizzleExportDomainEventsQuery(db, BID_ADMIN_COMPANIES),
     payoutRepo: new DrizzleExportPayoutReader(db),
     legalEntityRepo: new DrizzleExportLegalEntityReader(db),
     staffState: new ExportStaffStateReader({
