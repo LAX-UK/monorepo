@@ -4,7 +4,11 @@ import { auctionsSignInIssuer } from "@/lib/auth/auctions-sign-in.server";
 import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
 import { buildAuctionsSignInFirstUrl } from "@auction/identity-contracts/auctions-sign-in";
 import type { Sale } from "@auction/types";
-import { parseWhiteLabelSaleLink, whiteLabelReturnPath } from "@auction/validators";
+import {
+  parseOptionalBooleanFlag,
+  parseWhiteLabelSaleLink,
+  whiteLabelReturnPath,
+} from "@auction/validators";
 
 /** What the link reads from a sale: the page staff entered for it on ATG, if any. */
 type AtgLinkSale = Pick<Sale, "atgWhiteLabelUrl">;
@@ -14,7 +18,7 @@ type AtgLinkSale = Pick<Sale, "atgWhiteLabelUrl">;
  * until ATG accepts the sign-in tokens.
  */
 export function atgSignInFirstEnabled(): boolean {
-  return process.env.ATG_SSO_LINKS_ENABLED?.trim().toLowerCase() === "true";
+  return parseOptionalBooleanFlag(process.env.ATG_SSO_LINKS_ENABLED) === true;
 }
 
 /** The sale's own page on ATG, or null when none is set or it is not on the site's host. */

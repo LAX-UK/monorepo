@@ -1,4 +1,7 @@
-import { partnerClosingTodaySettingsNote } from "@auction/domain/partner-closing-today";
+import {
+  CLOSING_SOON_ALERT_NAME,
+  partnerClosingTodaySettingsNote,
+} from "@auction/domain/partner-closing-today";
 
 /**
  * The words of Bid settings' "Where alerts reach you" table: each row's name and line, and why an
@@ -8,10 +11,10 @@ import { partnerClosingTodaySettingsNote } from "@auction/domain/partner-closing
 export const ALERT_ROW_COPY = {
   outbid: { label: "Outbid", description: "When someone bids over you" },
   closing: {
-    label: "Lot closing soon",
+    label: CLOSING_SOON_ALERT_NAME,
     description: ["Before a lot you bid on or watch closes", partnerClosingTodaySettingsNote()]
       .filter(Boolean)
-      .join(". "),
+      .join("; "),
   },
   won: { label: "You won a lot", description: "With the invoice and how to pay" },
   lost: {

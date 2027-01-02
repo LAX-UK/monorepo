@@ -92,6 +92,12 @@ describe("PartnerClosingTodayEmailJob", () => {
     expect(t.markCovered).not.toHaveBeenCalled();
   });
 
+  it("reads only first closes up to the end of the London day", async () => {
+    const t = setup();
+    await t.run();
+    expect(t.listWatches).toHaveBeenCalledWith(NOW, new Date("2027-01-19T23:59:59.999Z"));
+  });
+
   it("sends one email per person and sale, lots in order, and records them", async () => {
     const t = setup();
     await expect(t.run()).resolves.toEqual({ sent: 1, failed: 0 });

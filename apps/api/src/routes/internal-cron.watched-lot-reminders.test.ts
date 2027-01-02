@@ -42,9 +42,58 @@ describe("POST /internal/jobs/watched-lot-reminders", () => {
     });
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({
-      data: { sent: 3, dropped: 1, closingToday: { sent: 0, failed: 0 } },
+      data: {
+        reminders: { status: "completed", sent: 3, dropped: 1 },
+        closingToday: { status: "completed", sent: 0, failed: 0 },
+      },
     });
     expect(closingToday).toHaveBeenCalledOnce();
     expect(sendDue).toHaveBeenCalledOnce();
+  });
+
+  it("still sends the closing-today emails when the reminders throw", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { app, sendDue, closingToday } = setup();
+    sendDue.mockRejectedValue(new Error("reminders down"));
+    const res = await app.request("/internal/jobs/watched-lot-reminders", {
+      method: "POST",
+      headers: { "x-cron-secret": CRON_SECRET },
+    });
+    expect(res.status).toBe(500);
+    await expect(res.json()).resolves.toEqual({
+      data: {
+        reminders: { status: "failed" },
+        closingToday: { status: "completed", sent: 0, failed: 0 },
+      },
+    });
+    expect(closingToday).toHaveBeenCalledOnce();
+    expect(log).toHaveBeenCalledWith(
+      "[internal-cron] watched-lot-reminders failed",
+      expect.anything(),
+    );
+    log.mockRestore();
+  });
+
+  it("keeps the reminders' result when the closing-today job throws", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { app, sendDue, closingToday } = setup();
+    closingToday.mockRejectedValue(new Error("reader down"));
+    const res = await app.request("/internal/jobs/watched-lot-reminders", {
+      method: "POST",
+      headers: { "x-cron-secret": CRON_SECRET },
+    });
+    expect(res.status).toBe(500);
+    await expect(res.json()).resolves.toEqual({
+      data: {
+        reminders: { status: "completed", sent: 3, dropped: 1 },
+        closingToday: { status: "failed" },
+      },
+    });
+    expect(sendDue).toHaveBeenCalledOnce();
+    expect(log).toHaveBeenCalledWith(
+      "[internal-cron] partner-closing-today failed",
+      expect.anything(),
+    );
+    log.mockRestore();
   });
 });

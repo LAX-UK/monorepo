@@ -2019,5 +2019,6 @@ export {
   partnerClosingTodayEmailKey,
   partnerClosingTodaySettingsNote,
   partnerClosingTodayUkTime,
+  partnerClosingTodayWindowEnd,
 } from "./partner-closing-today.js";
 export { lotPriceLine, type LotPriceLineFacts } from "./lot-price-line.js";

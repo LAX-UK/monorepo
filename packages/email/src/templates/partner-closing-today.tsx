@@ -1,6 +1,6 @@
 import { COLORS, FONT_STACK_BODY } from "@auction/branding";
-import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
-import { SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
+import { CLOSING_SOON_ALERT_NAME } from "@auction/domain/partner-closing-today";
+import { PARTNER_SIGN_IN_NO_NEW_ACCOUNT, SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
 import { Link, Text } from "@react-email/components";
 import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
@@ -63,9 +63,9 @@ export default function PartnerClosingTodayEmail(vars: Vars) {
       eyebrow={PARTNER.on}
       preview={`${saleTitle}: ${opening}.`}
       title={HEADING}
-      footerReason="You're getting this because you watch lots in this sale and Ending soon emails are on. You can change this in Settings."
+      footerReason={`You're getting this because you watch lots in this sale and ${CLOSING_SOON_ALERT_NAME} emails are on. You can change this in Settings.`}
       unsubscribeUrl={vars.unsubscribeUrl}
-      unsubscribeLabel="Turn off closing soon emails"
+      unsubscribeLabel={`Turn off ${CLOSING_SOON_ALERT_NAME} emails`}
       {...manage}
     >
       <TextBlock>Hi {userName || "there"},</TextBlock>
@@ -92,7 +92,7 @@ export default function PartnerClosingTodayEmail(vars: Vars) {
       <Button href={vars.partnerSaleUrl}>{`Watch the closing on ${PARTNER.name}`}</Button>
       <Text style={goingNote}>
         {PARTNER.address}
-        {vars.signInWithAccount ? ` Sign in with your ${LAX_PRODUCT_NAMES.account}.` : null}
+        {vars.signInWithAccount ? ` ${PARTNER_SIGN_IN_NO_NEW_ACCOUNT}` : null}
       </Text>
     </Layout>
   );

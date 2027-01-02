@@ -224,11 +224,12 @@ nor anyone's bids there. Watchers of those lots get a separate email instead, ap
 | --- | --- |
 | Who | People watching at least one lot of a publicly listed timed ATG sale, one email per person per sale. |
 | When | From 09:00 UK time on the day the sale's first lot closes, until closing starts. Never earlier or later. |
+| Early first close | A sale whose first lot closes before 09:00 UK time is currently skipped: no email is sent for it. |
 | Switch and mutes | The Ending soon email switch, through the dispatcher's delivery rule. Quiet hours do not hold email. |
 | Own reminder | A lot whose "1 day before" reminder email reaches the person is left out. |
 | Left out | Withdrawn or already ended lots, live (auctioneer-run) auctions, sales no longer on public sale. |
 | Once only | Outbox key `partner_closing_today:{sale}:{user}`, and one `closing_soon_email_lot` row per lot told. |
-| Run | The watched-lot reminder tick, every 5 minutes. |
+| Run | The watched-lot reminder tick, every 5 minutes. The two jobs on it run on their own: one failing does not stop the other, and the tick is still reported as failed. |
 
 **Switching it on:** set `PARTNER_CLOSING_TODAY_EMAIL_ON` to `true` in
 `packages/domain/src/partner-closing-today.ts` and release. That starts the email and adds its line
