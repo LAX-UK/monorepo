@@ -3,6 +3,10 @@ import {
   BiddingOnPartnerAnswer,
 } from "@/components/marketing/faq/bidding-on-partner-answer";
 import {
+  WATCHING_ON_PARTNER_TITLE,
+  watchingOnPartnerBody,
+} from "@/components/marketing/faq/watching-on-partner-answer";
+import {
   SITE_BUYERS_PREMIUM_ABOVE_THRESHOLD,
   SITE_BUYERS_PREMIUM_STANDARD,
   SITE_BUYERS_PREMIUM_THRESHOLD,
@@ -67,6 +71,11 @@ export const faqGroups: FaqGroup[] = [
         title: `Why do some sales say "${PARTNER.marker}"?`,
         body: BIDDING_ON_PARTNER_BODY,
         bodyNode: createElement(BiddingOnPartnerAnswer),
+      },
+      {
+        id: "watching-on-atg",
+        title: WATCHING_ON_PARTNER_TITLE,
+        body: watchingOnPartnerBody(),
       },
       {
         id: "lot-closing-extensions",
