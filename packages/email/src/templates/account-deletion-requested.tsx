@@ -4,6 +4,7 @@ import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { darkClass } from "../components/dark-mode.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = emailSubjects.accountDeletionRequested;
@@ -38,13 +39,17 @@ export default function AccountDeletionRequestedEmail({
           { label: "Device", value: deviceLabel },
         ]}
       />
-      <Text style={subheading}>To keep your account</Text>
+      <Text className={darkClass("fg")} style={subheading}>
+        To keep your account
+      </Text>
       <TextBlock>
         Sign in and cancel the request from the Delete your account page. Nothing is lost if you
         cancel before the deletion date.
       </TextBlock>
       <Button href={cancelDeletionUrl}>Cancel deletion</Button>
-      <Text style={subheading}>If this wasn't you</Text>
+      <Text className={darkClass("fg")} style={subheading}>
+        If this wasn't you
+      </Text>
       <TextBlock>
         Cancel the request above, then secure your account by signing out everywhere and changing
         your password from your lax account security page.

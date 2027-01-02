@@ -150,14 +150,11 @@ Skipped rows are recorded as skipped (reason), not failed, so they do not retry.
 
 ### D10. Light and dark
 
-The shared layout declares `color-scheme: light` and only supports light, so every lax email
-renders in light, including this one. **Recommended: follow the layout; do not add dark styles
-to this email alone.** A mail app that forces its own dark mode still recolours the email, and does not recolour images.
-Body text, the fact card, the framed lot picture and the button (which has a 1px edge) stay
-readable and keep their shape. The black wordmark all but disappears on the darkened card until
-the header images carry a light edge. The state of each part is listed in
-[DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md#email-dark-mode). Designed dark styles are a change to the
-shared layout, for every email, and are out of scope here.
+The shared layout decides this for every lax email, and this one adds no dark styles of its own.
+It has a designed dark version where a mail app follows the email's styles, such as Apple Mail.
+Where an app recolours the email itself and leaves images alone, the text, fact card, framed lot
+picture, button (1px edge) and lockup (light edge) stay readable and keep their shape. The state
+of each part is listed in [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md#email-dark-mode).
 
 ## Mock (single lot, leading)
 
@@ -214,7 +211,7 @@ time to bid again.", the card shows `Your bid £1,250 (outbid)`, and the button 
 | Q3 | Group lots into one email when several close together? | Yes, 2 or more in the same run (D4). |
 | Q4 | Tell people when a close is extended after the email? | No second email (D7). |
 | Q5 | Include people who bid and were outbid long ago? | Yes, like the in-app alert. |
-| Q6 | Dark email styling? | Not in this work; follow the shared layout (D10). |
+| Q6 | Dark email styling? | Follow the shared layout (D10). |
 
 ## Sales on ATG: "Closing starts today"
 

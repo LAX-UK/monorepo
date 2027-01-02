@@ -6,6 +6,7 @@ import { Layout } from "../components/Layout.js";
 import { MomentValue } from "../components/MomentValue.js";
 import { TextBlock } from "../components/TextBlock.js";
 import { ZoneNoteLine } from "../components/ZoneNoteLine.js";
+import { darkClass } from "../components/dark-mode.js";
 import type { TemplateVarsByName } from "../types.js";
 
 type Vars = TemplateVarsByName["payment-invoice"];
@@ -49,7 +50,10 @@ function BillTo({
       ))}
       {billTo.vatLine}
       {billTo.addressLines.length === 0 && addBillingAddressUrl ? (
-        <span style={{ color: COLORS.textMuted, fontFamily: FONT_STACK_BODY }}>
+        <span
+          className={darkClass("muted")}
+          style={{ color: COLORS.textMuted, fontFamily: FONT_STACK_BODY }}
+        >
           No billing address yet.{" "}
           <Link href={addBillingAddressUrl} style={{ color: COLORS.link }}>
             Add a billing address

@@ -1,12 +1,7 @@
-import {
-  COLORS,
-  EMAIL_ACCOUNT_LOCKUP_ALT,
-  EMAIL_ACCOUNT_LOCKUP_DISPLAY_HEIGHT,
-  EMAIL_ACCOUNT_LOCKUP_DISPLAY_WIDTH,
-  EMAIL_ACCOUNT_LOCKUP_URL,
-  EMAIL_ACCOUNT_LOCKUP_URL_2X,
-} from "@auction/branding";
-import { Img, Section } from "@react-email/components";
+import { COLORS } from "@auction/branding";
+import { Section } from "@react-email/components";
+import { Lockup } from "./Lockup.js";
+import { darkClass } from "./dark-mode.js";
 
 /**
  * Header for mail sent by lax account: the Account lockup instead of the London Art Exchange
@@ -16,15 +11,8 @@ import { Img, Section } from "@react-email/components";
 export function AccountHeader() {
   return (
     <Section style={section}>
-      <Img
-        alt={EMAIL_ACCOUNT_LOCKUP_ALT}
-        height={EMAIL_ACCOUNT_LOCKUP_DISPLAY_HEIGHT}
-        src={EMAIL_ACCOUNT_LOCKUP_URL}
-        srcSet={`${EMAIL_ACCOUNT_LOCKUP_URL} 1x, ${EMAIL_ACCOUNT_LOCKUP_URL_2X} 2x`}
-        style={img}
-        width={EMAIL_ACCOUNT_LOCKUP_DISPLAY_WIDTH}
-      />
-      <div style={rule} />
+      <Lockup product="account" style={img} />
+      <div className={darkClass("lineFill")} style={rule} />
     </Section>
   );
 }

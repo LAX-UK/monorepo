@@ -3,6 +3,7 @@ import { Text } from "@react-email/components";
 import { Button } from "../components/Button.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { darkClass } from "../components/dark-mode.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = emailSubjects.accountDeletionHeld;
@@ -21,8 +22,10 @@ export default function AccountDeletionHeldEmail({
     <Layout category="account" eyebrow="Security" header="account" preview={basis} title={title}>
       <TextBlock>Hi {userName || "there"},</TextBlock>
       <TextBlock>{basis}</TextBlock>
-      <Text style={subheading}>{reasonsIntro}</Text>
-      <ul style={list}>
+      <Text className={darkClass("fg")} style={subheading}>
+        {reasonsIntro}
+      </Text>
+      <ul className={darkClass("fg")} style={list}>
         {reasons.map((reason) => (
           <li key={reason} style={item}>
             {reason}

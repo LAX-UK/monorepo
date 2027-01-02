@@ -307,7 +307,7 @@ describe("digest cover pictures", () => {
     const img =
       rendered.html.match(/<a href="https:\/\/lax\.bid\/sales\/1"[^>]*><img [^>]*>/)?.[0] ?? "";
     expect(img).toMatchInlineSnapshot(
-      `"<a href="https://lax.bid/sales/1" style="color:#067df7;text-decoration-line:none;display:block;margin:0 0 10px;text-decoration:none" target="_blank"><img alt="A bronze horse on a stone plinth" src="https://media.lax.bid/uploads/pending/sales/u1/spring.email-640.jpg" style="display:block;outline:none;border:1px solid #e6e8eb;text-decoration:none;background-color:#f2f1df;border-radius:4px;color:#525252;font-family:&quot;Outfit&quot;, Helvetica, Arial, &quot;Helvetica Neue&quot;, sans-serif;font-size:13px;height:auto;max-width:100%;width:532px" width="532"/>"`,
+      `"<a href="https://lax.bid/sales/1" style="color:#067df7;text-decoration-line:none;display:block;margin:0 0 10px;text-decoration:none" target="_blank"><img class="lx-cover" alt="A bronze horse on a stone plinth" src="https://media.lax.bid/uploads/pending/sales/u1/spring.email-640.jpg" style="display:block;outline:none;border:1px solid #e6e8eb;text-decoration:none;background-color:#f2f1df;border-radius:4px;color:#525252;font-family:&quot;Outfit&quot;, Helvetica, Arial, &quot;Helvetica Neue&quot;, sans-serif;font-size:13px;height:auto;max-width:100%;width:532px" width="532"/>"`,
     );
   });
 

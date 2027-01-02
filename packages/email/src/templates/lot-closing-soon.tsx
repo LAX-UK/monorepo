@@ -8,6 +8,7 @@ import { LotRow, LotRowLine } from "../components/LotRow.js";
 import { MomentValue } from "../components/MomentValue.js";
 import { TextBlock } from "../components/TextBlock.js";
 import { ZoneNoteLine } from "../components/ZoneNoteLine.js";
+import { darkClass } from "../components/dark-mode.js";
 import type { TemplateVarsByName } from "../types.js";
 import { shortLotTitle } from "./short-lot-title.js";
 import type { ClosingSoonLot, ClosingSoonStanding } from "./types/bidding.js";
@@ -72,8 +73,7 @@ function standingLine(lot: ClosingSoonLot): string {
 
 /**
  * A reminder about an hour before a timed lot closes, built from live figures. One lot gets the
- * full layout; two or more are listed. Follows the shared light layout (it does not add dark
- * styles of its own): the picture sits in a bordered block and the button has its own colour.
+ * full layout; two or more are listed. Light and dark both come from the shared layout.
  */
 export default function LotClosingSoonEmail(vars: Vars) {
   const { userName, lots, moreCount = 0, zoneNote, unsubscribeUrl, manageUrl } = vars;
@@ -123,7 +123,11 @@ export default function LotClosingSoonEmail(vars: Vars) {
               </LotRowLine>
             </LotRow>
           ))}
-          {moreCount > 0 ? <Text style={moreLine}>and {moreCount} more</Text> : null}
+          {moreCount > 0 ? (
+            <Text className={darkClass("secondary")} style={moreLine}>
+              and {moreCount} more
+            </Text>
+          ) : null}
           <ZoneNoteLine note={zoneNote} />
           <Button href={lot.lotUrl}>View lots</Button>
         </>

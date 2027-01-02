@@ -4,6 +4,7 @@ import type { AlertDigestGroup as Group } from "../templates/types/sale-alerts.j
 import { LotCover } from "./LotCover.js";
 import { LotRow, LotRowLine } from "./LotRow.js";
 import { MomentValue } from "./MomentValue.js";
+import { darkClass } from "./dark-mode.js";
 
 /** One topic of a digest: its heading, the items under it, and a link to all when some are left out. */
 export function AlertDigestGroup({
@@ -17,14 +18,22 @@ export function AlertDigestGroup({
   return (
     <Section style={wrap}>
       {showHeading ? (
-        <Heading as="h2" style={heading}>
+        <Heading as="h2" className={darkClass("fg")} style={heading}>
           {group.heading}
         </Heading>
       ) : null}
       {group.subgroups.map((sub, i) => (
         <Section key={sub.label ?? `items-${i}`} style={subgroup}>
-          {sub.label ? <Text style={label}>{sub.label}</Text> : null}
-          {sub.criteria ? <Text style={criteria}>{sub.criteria}</Text> : null}
+          {sub.label ? (
+            <Text className={darkClass("fg")} style={label}>
+              {sub.label}
+            </Text>
+          ) : null}
+          {sub.criteria ? (
+            <Text className={darkClass("secondary")} style={criteria}>
+              {sub.criteria}
+            </Text>
+          ) : null}
           {sub.items.map((item) => (
             <LotRow
               href={item.url}

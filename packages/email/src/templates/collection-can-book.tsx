@@ -3,6 +3,7 @@ import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { darkClass } from "../components/dark-mode.js";
 import type { TemplateVarsByName } from "../types.js";
 import { collectionContactLine } from "./collection-contact.js";
 
@@ -42,7 +43,7 @@ export default function CollectionCanBookEmail({
         {`${one ? "Your lot is paid for and ready to collect." : "Your lots are paid for and ready to collect."} Book a time to collect ${one ? "it" : "them"} from ${placeName}, and tell us who is coming.`}
       </TextBlock>
       <FactCard rows={[{ label: "Where", value: `${placeName}, ${address}` }]} />
-      <ul style={list}>
+      <ul className={darkClass("fg")} style={list}>
         {lots.map((lot) => (
           <li key={lot}>{lot}</li>
         ))}

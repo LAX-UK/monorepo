@@ -1,5 +1,6 @@
 import { COLORS, EMAIL_RADIUS_PX, FONT_STACK_BODY } from "@auction/branding";
 import { Img, Link } from "@react-email/components";
+import { darkClass } from "./dark-mode.js";
 
 /**
  * The cover's width: the inside of the email's card (600, less its border and 32 padding each
@@ -15,7 +16,13 @@ export const LOT_COVER_WIDTH_PX = 532;
 export function LotCover({ href, src, alt }: { href: string; src: string; alt: string }) {
   return (
     <Link href={href} style={coverLink}>
-      <Img alt={alt} src={src} style={cover} width={LOT_COVER_WIDTH_PX} />
+      <Img
+        alt={alt}
+        className={darkClass("cover")}
+        src={src}
+        style={cover}
+        width={LOT_COVER_WIDTH_PX}
+      />
     </Link>
   );
 }

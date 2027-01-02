@@ -14,6 +14,7 @@ import { Eyebrow } from "./Eyebrow.js";
 import { Header } from "./Header.js";
 import { DocumentHeading } from "./Heading.js";
 import { LegalFooter } from "./LegalFooter.js";
+import { darkClass, darkStylesheet } from "./dark-mode.js";
 
 export type LayoutProps = {
   preview: string;
@@ -57,13 +58,14 @@ export function Layout({
     <Html lang="en">
       <Head>
         <title>{title}</title>
-        <meta content="light" name="color-scheme" />
-        <meta content="light" name="supported-color-schemes" />
+        <meta content="light dark" name="color-scheme" />
+        <meta content="light dark" name="supported-color-schemes" />
+        <style>{darkStylesheet(resolvedProduct, category)}</style>
       </Head>
       <Preview>{preview}</Preview>
-      <Body style={body}>
+      <Body className={darkClass("page")} style={body}>
         <Container style={container}>
-          <Section style={inner}>
+          <Section className={darkClass("card")} style={inner}>
             {header === "account" ? <AccountHeader /> : <Header product={resolvedProduct} />}
             <Eyebrow accentColor={accent} label={eyebrow} />
             <DocumentHeading accentColor={accent}>{title}</DocumentHeading>

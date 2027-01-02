@@ -81,5 +81,68 @@ export function samples(coverImageUrl: string): Sample[] {
       template: "verify-email",
       vars: { userName: "Sam", verificationUrl: "https://account.lax.bid/verify" },
     },
+    {
+      name: "bid-alert-digest",
+      template: "alert-digest",
+      vars: {
+        subject: "New for your alerts",
+        product: "bid",
+        dateLabel: "Thu 12 Nov",
+        title: "New for your alerts",
+        groups: [
+          {
+            heading: "Paintings",
+            total: 4,
+            subgroups: [
+              {
+                label: "Harbour scenes",
+                criteria: "Paintings under £5,000",
+                items: [
+                  {
+                    title: "Harbour at Dusk",
+                    url: "https://lax.bid/lots/harbour-at-dusk",
+                    imageUrl: coverImageUrl,
+                    subtitle: "Estimate £2,000 to £3,000",
+                  },
+                ],
+              },
+            ],
+            more: { label: "See all new paintings", url: "https://lax.bid/lots" },
+          },
+          {
+            heading: "Watches",
+            total: 1,
+            subgroups: [
+              {
+                items: [
+                  {
+                    title: "Steel chronograph",
+                    url: "https://lax.bid/lots/steel-chronograph",
+                    detail: "Estimate £800 to £1,200",
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        reason: "You get this because you follow these alerts.",
+        manageUrl: "https://lax.bid/settings",
+        unsubscribeUrl: "https://lax.bid/unsubscribe",
+        listUnsubscribeUrl: "https://lax.bid/unsubscribe",
+        stopLabel: "Stop these alerts",
+      },
+    },
+    {
+      name: "bid-source-of-funds-documents-requested",
+      template: "source-of-funds-documents-requested",
+      vars: {
+        userName: "Sam",
+        settlementSummary: "Invoice INV-1042",
+        uploadUrl: "https://lax.bid/documents",
+        documentTypes: ["Bank statement", "Proof of sale"],
+        requestNote: "Three months is enough.",
+        supportContactEmail: "support@lax.bid",
+      },
+    },
   ];
 }
