@@ -153,6 +153,26 @@ and sends only new positions (append-only; see Gotchas).
 **White Label login:** the production White Label already uses `/Membership/SignUpOrIn` for
 sign-up and login.
 
+### What watchers and followers get
+
+ATG runs the bidding, so LAX never knows who is winning and shows no LAX price or clock for an
+ATG lot. Nothing about watchers or followers is sent to ATG.
+
+- **Watch:** the heart saves an ordinary watchlist row while the lot can still be bid on. Staff
+  get no heart for ATG lots on Home, lot grids or their quick look.
+- **Watching:** the row shows where the sale stands, the estimate or starting bid, then the
+  hammer price once ATG reports it, with a link to ATG while bidding is to come or on.
+- **Reminders:** "When bidding opens" and "1 day before lots start closing". There is no
+  hour-before reminder, because lots close one by one and late bids extend them.
+- **Alerts:** followed artists, saved searches and new-sale alerts include public ATG sales and
+  lots, linking to their lax.bid pages. The new-sale alert follows the sale's announce choice.
+- **"Closing starts today" email:** one per person per sale, switched off until
+  `PARTNER_CLOSING_TODAY_EMAIL_ON` in `packages/domain/src/partner-closing-today.ts` is `true`.
+  See [the closing-soon email design](../design/closing-soon-email.md).
+- **Not sent:** the one-hour closing-soon email, and outbid, winning, won or results emails.
+
+The decisions and wording are in [watch, follow and alerts](../design/atg-watch-follow.md).
+
 ### Automatic re-sync (design note)
 
 Enqueueing a push from the API sale and lot update paths was considered and rejected. Instead
