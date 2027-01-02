@@ -1,6 +1,7 @@
 import { Button } from "../components/Button.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = "You already have a lax account";
@@ -24,7 +25,8 @@ export default function AccountExists({
       </TextBlock>
       <Button href={signInUrl}>Sign in</Button>
       <TextBlock>
-        If you have forgotten your password, you can <a href={resetPasswordUrl}>reset it here</a>.
+        If you have forgotten your password, you can{" "}
+        <TextLink href={resetPasswordUrl}>reset it here</TextLink>.
       </TextBlock>
       <TextBlock>If this was not you, you can ignore this email.</TextBlock>
     </Layout>

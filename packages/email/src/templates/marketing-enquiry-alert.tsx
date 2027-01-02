@@ -1,6 +1,6 @@
-import { Link } from "@react-email/components";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 type Vars = TemplateVarsByName["marketing-enquiry-alert"];
@@ -30,7 +30,7 @@ export default function MarketingEnquiryAlertEmail({
       {sourcePage ? <TextBlock>Sent from: {sourcePage}</TextBlock> : null}
       <TextBlock>Message: {message}</TextBlock>
       <TextBlock>
-        <Link href={adminEnquiryUrl}>Open the enquiry</Link> to reply and mark it handled.
+        <TextLink href={adminEnquiryUrl}>Open the enquiry</TextLink> to reply and mark it handled.
       </TextBlock>
     </Layout>
   );

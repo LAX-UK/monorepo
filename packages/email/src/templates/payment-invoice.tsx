@@ -51,10 +51,8 @@ function BillTo({
       {billTo.addressLines.length === 0 && addBillingAddressUrl ? (
         <InlineNote>
           No billing address yet.{" "}
-          <TextLink href={addBillingAddressUrl} underline={false}>
-            Add a billing address
-          </TextLink>{" "}
-          so it appears on your invoice.
+          <TextLink href={addBillingAddressUrl}>Add a billing address</TextLink> so it appears on
+          your invoice.
         </InlineNote>
       ) : null}
     </>
