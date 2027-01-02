@@ -1,4 +1,4 @@
-import { COLORS, emailLinkColor } from "@auction/branding";
+import { COLORS, SUSPENSION_EFFECT_SENTENCE, emailLinkColor } from "@auction/branding";
 import { describe, expect, it } from "vitest";
 import { renderEmail } from "./render.js";
 
@@ -51,11 +51,15 @@ describe("email link colours", () => {
   });
 
   it("sends the suspension notice as lax bid, which is what suspends", async () => {
-    const { html, subject } = await renderEmail("account-suspended", {
+    const { html, subject, text } = await renderEmail("account-suspended", {
       userName: "Sam",
       supportContactEmail: "support@lax.bid",
     });
     expect(subject).toBe("Your lax bid account has been suspended");
+    // Suspension leaves the lax account open, so neither part may say sign-in is blocked.
+    expect(text).toContain("Your lax bid account has been suspended.");
+    expect(text.replace(/\s+/g, " ")).toContain(SUSPENSION_EFFECT_SENTENCE);
+    expect(`${html}${text}`).not.toMatch(/sign in/i);
     expect(html).toContain('alt="lax bid"');
     expect(html).not.toContain('alt="lax account"');
     expect(html).not.toContain("lax account sends this email");
