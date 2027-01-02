@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PRODUCT_ACCENTS_ON_DARK } from "../src/brand-identity.js";
-import { COLORS, EMAIL_DARK, emailAccentColorOnDark, emailLinkColorOnDark } from "../src/tokens.js";
+import { EMAIL_DARK, emailAccentColorOnDark, emailLinkColorOnDark } from "../src/email-dark.js";
+import { COLORS } from "../src/tokens.js";
 
 describe("email branding URLs", () => {
   const originalAssets = process.env.EMAIL_ASSETS_BASE_URL;
