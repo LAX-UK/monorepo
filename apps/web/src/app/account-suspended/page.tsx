@@ -4,6 +4,7 @@ import { BidClientLockup } from "@/components/layout/bid-client-lockup";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { SuspendedNotice } from "@/components/marketing/suspended-notice";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import { SUSPENSION_EFFECT_SENTENCE } from "@auction/branding";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { MAIN_ID } from "@auction/ui/lax/main-id";
 import type { Metadata } from "next";
@@ -20,7 +21,7 @@ export default function AccountSuspendedPage() {
       <AuthLayout
         lockup={<BidClientLockup />}
         title="Account suspended"
-        description="Bidding and some account actions are unavailable until your account is restored."
+        description={SUSPENSION_EFFECT_SENTENCE}
       >
         <div className="flex w-full flex-col gap-8">
           <SuspendedNotice />

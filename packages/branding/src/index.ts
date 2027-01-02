@@ -21,3 +21,4 @@ export * from "./lockup/bid-mark.js";
 export * from "./lockup/lockup-heights.js";
 export * from "./kyc-notice-copy.js";
 export * from "./sale-cancelled-copy.js";
+export * from "./suspension-copy.js";
