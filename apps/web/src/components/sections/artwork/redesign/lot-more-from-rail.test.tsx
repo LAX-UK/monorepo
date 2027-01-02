@@ -111,12 +111,11 @@ describe("LotMoreFromRail", () => {
     expect(screen.getByRole("link", { name: /^bid$/i })).toBeInTheDocument();
   });
 
-  const atgRail = (watchClosed?: true): LotRailWithNodes => ({
+  const atgRail = (status: "active" | "ended" = "active"): LotRailWithNodes => ({
     ...rail,
     cards: rail.cards.map((card) => ({
       ...card,
-      atgLine: { label: "Bidding", value: "On ATG" },
-      ...(watchClosed ? { watchClosed } : {}),
+      atgLine: { label: "Bidding", value: "On ATG", status },
     })),
   });
 
@@ -126,7 +125,12 @@ describe("LotMoreFromRail", () => {
     );
     expect(screen.getByTestId("watchlist-lot-a")).toBeInTheDocument();
     view.rerender(
-      <LotMoreFromRail rail={atgRail(true)} isAuthenticated watchedLotIds={[]} density="compact" />,
+      <LotMoreFromRail
+        rail={atgRail("ended")}
+        isAuthenticated
+        watchedLotIds={[]}
+        density="compact"
+      />,
     );
     expect(screen.queryByTestId("watchlist-lot-a")).not.toBeInTheDocument();
   });

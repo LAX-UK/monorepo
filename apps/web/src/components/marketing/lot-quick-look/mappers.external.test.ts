@@ -2,11 +2,13 @@ import type { LotRailCardVM } from "@/components/sections/artwork/artwork-view-m
 import type { HomeLotCard } from "@/lib/home-sections/types";
 import type { CatalogLotVM } from "@auction/types";
 import { describe, expect, it } from "vitest";
+import { mergeLotQuickLookEnrichment } from "./fetch-lot-quick-look-enrichment.client";
 import { lotQuickLookFromHomeLot } from "./home-lot-quick-look";
 import { lotQuickLookFromLot, lotQuickLookFromRailCard } from "./mappers";
+import type { LotQuickLookVM } from "./types";
 
 describe("quick look of a lot run on ATG", () => {
-  it("says where it is bid on, and marks it bid on elsewhere (external)", () => {
+  it("says where it is bid on, and offers no Bid (external)", () => {
     const rail = {
       id: "l1",
       href: "/lot/x/l1",
@@ -18,12 +20,12 @@ describe("quick look of a lot run on ATG", () => {
       saleId: "s",
       sellerId: "u",
       deliveryMode: "online",
-      atgLine: { label: "Bidding", value: "On ATG", outbound: true },
+      atgLine: { label: "Bidding", value: "On ATG", outbound: true, status: "active" },
     } as LotRailCardVM;
     const vm = lotQuickLookFromRailCard(rail, { status: "active" } as never);
     expect(vm).toMatchObject({
       external: true,
-      status: "ended",
+      status: "active",
       currentBidLabel: "Bidding",
       currentBidValue: "On ATG",
       currentBidOutbound: true,
@@ -62,33 +64,10 @@ describe("quick look of a lot run on ATG", () => {
     expect(lotQuickLookFromLot(lot).external).toBeUndefined();
   });
 
-  it("marks Watch closed once bidding has closed, and only then", () => {
-    const rail = { atgLine: { label: "Sold", value: "£9,200 hammer" }, watchClosed: true };
-    expect(lotQuickLookFromRailCard(rail as unknown as LotRailCardVM).watchClosed).toBe(true);
-    const home = (watchable: boolean) =>
-      lotQuickLookFromHomeLot({
-        image: { src: null },
-        line: { external: true },
-        watchable,
-      } as unknown as HomeLotCard);
-    expect(home(true).watchClosed).toBeUndefined();
-    expect(home(false).watchClosed).toBe(true);
-    const lot = (over: Partial<CatalogLotVM>) =>
-      lotQuickLookFromLot({
-        id: "l",
-        title: "t",
-        images: [],
-        imageAlts: [],
-        status: "active",
-        currentPrice: "1",
-        startingPrice: "1",
-        auctionType: "english",
-        marketingDetails: {},
-        medium: null,
-        atgSaleState: "live",
-        ...over,
-      } as unknown as CatalogLotVM);
-    expect(lot({}).watchClosed).toBeUndefined();
-    expect(lot({ status: "ended", atgClosed: true }).watchClosed).toBe(true);
+  it("keeps the card's status when the lot's own read still holds LAX's draft", () => {
+    const vm = { id: "l", external: true, status: "ended" } as LotQuickLookVM;
+    expect(mergeLotQuickLookEnrichment(vm, { status: "draft" }).status).toBe("ended");
+    const own = { id: "l", status: "scheduled" } as LotQuickLookVM;
+    expect(mergeLotQuickLookEnrichment(own, { status: "active" }).status).toBe("active");
   });
 });

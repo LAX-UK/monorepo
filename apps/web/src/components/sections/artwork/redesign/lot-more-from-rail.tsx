@@ -19,7 +19,6 @@ import {
   AdaptiveMediaFrameContainer,
 } from "@/components/ui/adaptive-media-frame";
 import { useViewerMayTakePart } from "@/lib/auth/use-viewer-may-take-part";
-import { atgHeartWithheld } from "@/lib/catalog/is-atg-run-lot";
 import { lotCardBidAction } from "@/lib/lot-card/lot-card-bid-action";
 import { useLotRailLive } from "@/lib/marketing/artwork/lot-rail-live.client";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
@@ -102,6 +101,8 @@ export function LotMoreFromRail({
       </div>
       <ul className="flex list-none gap-5 overflow-x-auto pb-3">
         {rail.cards.map((c, cardIndex) => {
+          // No Watch on a lot run on ATG once its bidding has closed, and none for staff.
+          const noWatch = c.atgLine && (c.atgLine.status === "ended" || mayTakePart === false);
           const cardLive = live?.get(c.id) ?? null;
           const endTime = cardLive?.endTime ?? null;
           const closing =
@@ -138,10 +139,7 @@ export function LotMoreFromRail({
                       <OwnerBadge owned={Boolean(currentUserId && c.sellerId === currentUserId)} />
                     }
                     save={
-                      atgHeartWithheld(
-                        { external: c.atgLine !== undefined, closed: c.watchClosed },
-                        mayTakePart,
-                      ) ? null : (
+                      noWatch ? null : (
                         <MarketingWatchlistHeart
                           lotId={c.id}
                           lotTitle={c.title}
@@ -288,10 +286,7 @@ export function LotMoreFromRail({
                           <Link href={`${c.href}#lot-bid-entry`}>Bid</Link>
                         </Button>
                       ) : null}
-                      {atgHeartWithheld(
-                        { external: c.atgLine !== undefined, closed: c.watchClosed },
-                        mayTakePart,
-                      ) ? null : (
+                      {noWatch ? null : (
                         <div className="min-w-0 w-full">
                           <ArtworkWatchToggle
                             lotId={c.id}

@@ -2,7 +2,7 @@
 
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import type { SaleLotCardVM } from "@/components/sections/saleroom/view-models";
-import { atgHeartWithheld } from "@/lib/catalog/is-atg-run-lot";
+import { atgHeartWithheld } from "@/lib/catalog/atg-grid-heart";
 import { LotQuickLookTrigger } from "./lot-quick-look-trigger";
 import { type SaleroomQuickLookBid, saleroomLotQuickLook } from "./saleroom-lot-quick-look";
 
@@ -18,10 +18,7 @@ export function SaleroomLotListActions({ lot, isAuthenticated, bid }: Props) {
   const quickLook = saleroomLotQuickLook(lot, isAuthenticated, bid);
   return (
     <div className="flex shrink-0 items-center gap-2">
-      {atgHeartWithheld(
-        { external: lot.cardLine.external, closed: lot.watchClosed },
-        bid?.canParticipate,
-      ) ? null : (
+      {atgHeartWithheld(lot.cardLine.external, lot.status, bid?.canParticipate) ? null : (
         <MarketingWatchlistHeart
           lotId={lot.id}
           lotTitle={lot.title}

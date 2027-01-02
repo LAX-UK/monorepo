@@ -428,7 +428,7 @@ describe("footer", () => {
   });
 
   it("leaves Watch out once bidding on a lot run on ATG has closed", () => {
-    footer({ ...baseVm, external: true, watchClosed: true }, signedIn);
+    footer({ ...baseVm, external: true, status: "ended" }, signedIn);
     expect(screen.queryByRole("button", { name: /watch/i })).toBeNull();
   });
 

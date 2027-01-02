@@ -20,8 +20,8 @@ import {
   AdaptiveMediaFrameContainer,
 } from "@/components/ui/adaptive-media-frame";
 import { MediaImage } from "@/components/ui/media-image";
-import { atgLotWatchClosed } from "@/lib/catalog/atg-lot-result";
-import { atgHeartWithheld, isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
+import { atgHeartWithheld } from "@/lib/catalog/atg-grid-heart";
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { isPublicLotStatus } from "@/lib/catalog/public-catalog-visibility";
 import { lotCardLineModel, lotCardShowsStatusBadge } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
@@ -290,10 +290,7 @@ export function CatalogLotListView({
                       key="owner-badge"
                       owned={Boolean(currentUserId && a.sellerId === currentUserId)}
                     />
-                    {atgHeartWithheld(
-                      { external: isAtgRunLot(a), closed: atgLotWatchClosed(a) },
-                      canParticipate,
-                    ) ? null : (
+                    {atgHeartWithheld(isAtgRunLot(a), a.status, canParticipate) ? null : (
                       <LotWatchlistHeart
                         key="watchlist"
                         lot={a}

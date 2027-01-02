@@ -50,7 +50,6 @@ describe("watch hearts on lot cards", () => {
       href: "/lot/x/l1",
       status: closed ? "ended" : "active",
       viewerIsWatching: false,
-      ...(closed ? { watchClosed: true } : {}),
       cardLine: {
         label: "Bidding",
         value: "On ATG",

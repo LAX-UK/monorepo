@@ -59,7 +59,8 @@ export function mergeLotQuickLookEnrichment(
   const base = enrichment.status ? known : vm;
   return {
     ...(enrichment.status === "ended" ? withoutResult(base) : base),
-    ...(enrichment.status ? { status: enrichment.status } : {}),
+    // A lot run on ATG keeps the status its card showed: the lot's own read holds LAX's draft.
+    ...(enrichment.status && !vm.external ? { status: enrichment.status } : {}),
     ...(enrichment.startTime ? { startTime: enrichment.startTime } : {}),
     ...(enrichment.endTime ? { endTime: enrichment.endTime } : {}),
     ...(enrichment.timeZone ? { timeZone: enrichment.timeZone } : {}),
