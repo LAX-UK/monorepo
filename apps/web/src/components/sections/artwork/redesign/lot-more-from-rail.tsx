@@ -19,6 +19,7 @@ import {
   AdaptiveMediaFrameContainer,
 } from "@/components/ui/adaptive-media-frame";
 import { useViewerMayTakePart } from "@/lib/auth/use-viewer-may-take-part";
+import { atgHeartWithheld } from "@/lib/catalog/is-atg-run-lot";
 import { lotCardBidAction } from "@/lib/lot-card/lot-card-bid-action";
 import { useLotRailLive } from "@/lib/marketing/artwork/lot-rail-live.client";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
@@ -137,8 +138,10 @@ export function LotMoreFromRail({
                       <OwnerBadge owned={Boolean(currentUserId && c.sellerId === currentUserId)} />
                     }
                     save={
-                      // A lot run on ATG is watched on ATG, not here.
-                      c.atgLine ? null : (
+                      atgHeartWithheld(
+                        { external: c.atgLine !== undefined, closed: c.watchClosed },
+                        mayTakePart,
+                      ) ? null : (
                         <MarketingWatchlistHeart
                           lotId={c.id}
                           lotTitle={c.title}
@@ -285,7 +288,10 @@ export function LotMoreFromRail({
                           <Link href={`${c.href}#lot-bid-entry`}>Bid</Link>
                         </Button>
                       ) : null}
-                      {c.atgLine ? null : (
+                      {atgHeartWithheld(
+                        { external: c.atgLine !== undefined, closed: c.watchClosed },
+                        mayTakePart,
+                      ) ? null : (
                         <div className="min-w-0 w-full">
                           <ArtworkWatchToggle
                             lotId={c.id}

@@ -6,7 +6,7 @@ import { lotQuickLookFromHomeLot } from "./home-lot-quick-look";
 import { lotQuickLookFromLot, lotQuickLookFromRailCard } from "./mappers";
 
 describe("quick look of a lot run on ATG", () => {
-  it("says where it is bid on, and offers no Bid or Watch (external)", () => {
+  it("says where it is bid on, and marks it bid on elsewhere (external)", () => {
     const rail = {
       id: "l1",
       href: "/lot/x/l1",
@@ -60,5 +60,35 @@ describe("quick look of a lot run on ATG", () => {
     } as unknown as CatalogLotVM;
     expect(lotQuickLookFromLot({ ...lot, atgSaleState: "live" }).external).toBe(true);
     expect(lotQuickLookFromLot(lot).external).toBeUndefined();
+  });
+
+  it("marks Watch closed once bidding has closed, and only then", () => {
+    const rail = { atgLine: { label: "Sold", value: "£9,200 hammer" }, watchClosed: true };
+    expect(lotQuickLookFromRailCard(rail as unknown as LotRailCardVM).watchClosed).toBe(true);
+    const home = (watchable: boolean) =>
+      lotQuickLookFromHomeLot({
+        image: { src: null },
+        line: { external: true },
+        watchable,
+      } as unknown as HomeLotCard);
+    expect(home(true).watchClosed).toBeUndefined();
+    expect(home(false).watchClosed).toBe(true);
+    const lot = (over: Partial<CatalogLotVM>) =>
+      lotQuickLookFromLot({
+        id: "l",
+        title: "t",
+        images: [],
+        imageAlts: [],
+        status: "active",
+        currentPrice: "1",
+        startingPrice: "1",
+        auctionType: "english",
+        marketingDetails: {},
+        medium: null,
+        atgSaleState: "live",
+        ...over,
+      } as unknown as CatalogLotVM);
+    expect(lot({}).watchClosed).toBeUndefined();
+    expect(lot({ status: "ended", atgClosed: true }).watchClosed).toBe(true);
   });
 });

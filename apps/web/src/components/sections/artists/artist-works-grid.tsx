@@ -8,7 +8,7 @@ import { LotStatusBadge } from "@/components/marketing/lot-status-badge";
 import { OwnerBadge } from "@/components/marketing/owner-badge";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import { MediaImage } from "@/components/ui/media-image";
-import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
+import { atgHeartWithheld, isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { lotCardLineModel, lotCardShowsStatusBadge } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { toCatalogLotVM } from "@/lib/lot/to-catalog-lot-vm";
@@ -59,8 +59,10 @@ function ArtistWork({
   const href = lotPath(lot);
   const line = lotCardLineModel(lot, new Date());
   const owned = Boolean(currentUserId && lot.sellerId === currentUserId);
-  // A lot run on ATG is watched on ATG, not here.
-  const watchable = !isAtgRunLot(lot) && (lot.status === "active" || lot.status === "scheduled");
+  // A lot run on ATG reads active or scheduled while it can still be bid on, as a LAX lot does.
+  const watchable =
+    (lot.status === "active" || lot.status === "scheduled") &&
+    !atgHeartWithheld({ external: isAtgRunLot(lot), closed: false }, watch.canParticipate);
   return (
     <LotCard
       href={href}

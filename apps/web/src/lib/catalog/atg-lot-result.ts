@@ -41,6 +41,20 @@ export function atgLotResult(lot: AtgLotFacts): AtgLotResult | null {
   return null;
 }
 
+/**
+ * A lot run on ATG is watched while it can still be bid on: before, live and closing, when its
+ * result is still open.
+ */
+export function atgResultWatchable(result: AtgLotResult): boolean {
+  return result.kind === "open";
+}
+
+/** True once bidding on a lot run on ATG has closed, by its own tags. False for a lot LAX runs. */
+export function atgLotWatchClosed(lot: AtgLotFacts): boolean {
+  const result = atgLotResult(lot);
+  return result !== null && !atgResultWatchable(result);
+}
+
 /** The ATG tags of a lot, and nothing else of it. */
 export function atgLotFactsOf(lot: AtgLotFacts): AtgLotFacts {
   return {

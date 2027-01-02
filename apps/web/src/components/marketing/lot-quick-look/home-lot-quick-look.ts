@@ -23,5 +23,6 @@ export function lotQuickLookFromHomeLot(card: HomeLotCard): LotQuickLookVM {
     ...(card.estimate ? { estimateLabel: "Estimate", estimateValue: card.estimate } : {}),
     ...(card.inRoomOnly ? { inRoom: true as const } : {}),
     ...(card.line.external ? { external: true as const } : {}),
+    ...(card.line.external && !card.watchable ? { watchClosed: true as const } : {}),
   };
 }

@@ -7,6 +7,7 @@ import { LotCardSaleLine } from "@/components/lot-card/lot-card-sale-line";
 import { lotQuickLookFromHomeLot } from "@/components/marketing/lot-quick-look/home-lot-quick-look";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import { MediaImage } from "@/components/ui/media-image";
+import { atgHeartWithheld } from "@/lib/catalog/is-atg-run-lot";
 import type { HomeLotCard } from "@/lib/home-sections/types";
 
 export type HomeLotWatch = {
@@ -56,7 +57,8 @@ export function HomeLot({
         />
       }
       save={
-        lot.watchable && !lot.line.external ? (
+        lot.watchable &&
+        !atgHeartWithheld({ external: lot.line.external, closed: false }, watch.canParticipate) ? (
           <MarketingWatchlistHeart
             lotId={lot.id}
             lotTitle={lot.title}

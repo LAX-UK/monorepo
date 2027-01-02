@@ -414,8 +414,26 @@ describe("footer", () => {
     expect(screen.getByRole("button", { name: "Share Blue Horizon" })).toBeInTheDocument();
   });
 
-  it("leaves Watch out for a lot run on ATG", () => {
+  it("keeps Watch, and no Bid, on a lot run on ATG that can still be bid on", () => {
     footer({ ...baseVm, external: true }, signedIn);
+    expect(screen.getByRole("button", { name: "Watch Blue Horizon" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Bid" })).toBeNull();
+  });
+
+  it("asks a signed-out visitor to sign in to watch a lot run on ATG", () => {
+    footer({ ...baseVm, external: true }, signedOut);
+    expect(
+      screen.getByRole("button", { name: "Sign in to watch Blue Horizon" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves Watch out once bidding on a lot run on ATG has closed", () => {
+    footer({ ...baseVm, external: true, watchClosed: true }, signedIn);
+    expect(screen.queryByRole("button", { name: /watch/i })).toBeNull();
+  });
+
+  it("gives staff no Watch on a lot run on ATG", () => {
+    footer({ ...baseVm, external: true }, { ...signedIn, bidOffered: false });
     expect(screen.queryByRole("button", { name: /watch/i })).toBeNull();
   });
 });

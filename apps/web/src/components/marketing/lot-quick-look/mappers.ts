@@ -1,5 +1,6 @@
 import type { LotRailCardVM } from "@/components/sections/artwork/artwork-view-models";
 import type { SaleLotCardVM } from "@/components/sections/saleroom/view-models";
+import { atgLotWatchClosed } from "@/lib/catalog/atg-lot-result";
 import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { lotPriceDisplay } from "@/lib/lot-price-display";
@@ -43,6 +44,7 @@ export function lotQuickLookFromRailCard(
           currentBidValue: card.atgLine.value,
           ...(card.atgLine.outbound ? { currentBidOutbound: true as const } : {}),
           external: true as const,
+          ...(card.watchClosed ? { watchClosed: true as const } : {}),
         }
       : live
         ? { currentBidLabel: live.currentBidLabel, currentBidValue: live.currentBidValue }
@@ -83,6 +85,7 @@ export function lotQuickLookFromLot(
       : {}),
     ...(lot.inRoomOnly ? { inRoom: true as const } : {}),
     ...(isAtgRunLot(lot) ? { external: true as const } : {}),
+    ...(atgLotWatchClosed(lot) ? { watchClosed: true as const } : {}),
   };
 }
 
@@ -114,6 +117,7 @@ export function lotQuickLookFromSaleLotCard(lot: SaleLotCardVM): LotQuickLookVM 
       : { currentBidLabel: lot.currentBidLabel, currentBidValue: lot.currentBidValue }),
     ...(lot.cardLine.outbound ? { currentBidOutbound: true as const } : {}),
     ...(lot.cardLine.external ? { external: true as const } : {}),
+    ...(lot.watchClosed ? { watchClosed: true as const } : {}),
   };
 }
 

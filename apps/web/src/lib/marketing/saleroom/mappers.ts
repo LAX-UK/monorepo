@@ -1,4 +1,5 @@
 import { mapPressRefToVM } from "@/components/sections/press/mappers";
+import { atgLotWatchClosed } from "@/lib/catalog/atg-lot-result";
 import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { formatEstimateRangeWhole } from "@/lib/format-currency";
 import { lotCardLineModel } from "@/lib/lot-card/lot-card-line";
@@ -258,6 +259,7 @@ export function mapLotToCardVM(
     currentBidLabel: price.label,
     currentBidValue: price.value,
     cardLine,
+    ...(atgLotWatchClosed(lot) ? { watchClosed: true as const } : {}),
     bidsCountLabel: null,
     closingLabel: lot.status === "active" && !isAtg ? formatLongDateTime(lot.endTime) : null,
     closingShort,

@@ -20,6 +20,8 @@ import {
   AdaptiveMediaFrameContainer,
 } from "@/components/ui/adaptive-media-frame";
 import { MediaImage } from "@/components/ui/media-image";
+import { atgLotWatchClosed } from "@/lib/catalog/atg-lot-result";
+import { atgHeartWithheld, isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { isPublicLotStatus } from "@/lib/catalog/public-catalog-visibility";
 import { lotCardLineModel, lotCardShowsStatusBadge } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
@@ -243,6 +245,7 @@ export function CatalogLotListView({
   loginNextPath,
   catalogLinkParams,
   saleLines,
+  canParticipate,
 }: CatalogLotViewsProps) {
   return (
     <div className={MARKETING_CATALOG_LIST_SHELL}>
@@ -287,15 +290,20 @@ export function CatalogLotListView({
                       key="owner-badge"
                       owned={Boolean(currentUserId && a.sellerId === currentUserId)}
                     />
-                    <LotWatchlistHeart
-                      key="watchlist"
-                      lot={a}
-                      isAuthenticated={isAuthenticated}
-                      watchedLotIds={watchedLotIds}
-                      loginNextPath={loginNextPath}
-                      layout="inline"
-                      surface="inline"
-                    />
+                    {atgHeartWithheld(
+                      { external: isAtgRunLot(a), closed: atgLotWatchClosed(a) },
+                      canParticipate,
+                    ) ? null : (
+                      <LotWatchlistHeart
+                        key="watchlist"
+                        lot={a}
+                        isAuthenticated={isAuthenticated}
+                        watchedLotIds={watchedLotIds}
+                        loginNextPath={loginNextPath}
+                        layout="inline"
+                        surface="inline"
+                      />
+                    )}
                   </div>
                 }
                 footer={

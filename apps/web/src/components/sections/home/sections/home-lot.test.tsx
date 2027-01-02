@@ -35,9 +35,20 @@ describe("HomeLot watch heart", () => {
     expect(screen.getByTestId("watch-heart")).toBeInTheDocument();
   });
 
-  it("hides the heart on a lot run on ATG, whatever the card says", () => {
-    const line = { ...card().line, external: true as const };
-    render(<HomeLot lot={card({ watchable: true, line })} watch={watch} />);
+  const atg = { ...card().line, external: true as const };
+
+  it("shows the heart on a lot run on ATG that can still be bid on", () => {
+    render(<HomeLot lot={card({ line: atg })} watch={watch} />);
+    expect(screen.getByTestId("watch-heart")).toBeInTheDocument();
+  });
+
+  it("hides it once bidding has closed", () => {
+    render(<HomeLot lot={card({ line: atg, watchable: false })} watch={watch} />);
+    expect(screen.queryByTestId("watch-heart")).not.toBeInTheDocument();
+  });
+
+  it("gives staff no heart on a lot run on ATG", () => {
+    render(<HomeLot lot={card({ line: atg })} watch={{ ...watch, canParticipate: false }} />);
     expect(screen.queryByTestId("watch-heart")).not.toBeInTheDocument();
   });
 });

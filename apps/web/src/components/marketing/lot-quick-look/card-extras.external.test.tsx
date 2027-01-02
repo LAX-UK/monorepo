@@ -25,18 +25,32 @@ describe("watch hearts on lot cards", () => {
     medium: null,
   } as unknown as CatalogLotVM;
 
-  it("keeps the heart on a lot LAX runs and drops it on a lot run on ATG (search cards)", () => {
-    expect(catalogLotCardExtras(catalogLot, viewer).save).not.toBeNull();
-    expect(catalogLotCardExtras({ ...catalogLot, atgSaleState: "live" }, viewer).save).toBeNull();
+  const staff = { ...viewer, canParticipate: false };
+
+  it.each([
+    ["LAX runs", {}, true],
+    ["ATG runs, before bidding opens", { status: "scheduled", atgSaleState: "live" }, true],
+    ["ATG runs, live or closing", { atgSaleState: "live", atgClosed: false }, true],
+    ["ATG has ended", { status: "ended", atgSaleState: "live", atgClosed: true }, false],
+    ["ATG has sold", { status: "ended", atgSaleState: "ended", atgSold: true }, false],
+  ] as const)("search cards: a lot %s", (_, over, shown) => {
+    const { save } = catalogLotCardExtras({ ...catalogLot, ...over }, viewer);
+    expect(save !== null).toBe(shown);
   });
 
-  const saleCard = (external: boolean) =>
+  it("gives staff no heart on a lot run on ATG, and leaves a LAX lot's as it was", () => {
+    expect(catalogLotCardExtras({ ...catalogLot, atgSaleState: "live" }, staff).save).toBeNull();
+    expect(catalogLotCardExtras(catalogLot, staff).save).not.toBeNull();
+  });
+
+  const saleCard = (external: boolean, closed = false) =>
     ({
       id: "l1",
       title: "t",
       href: "/lot/x/l1",
-      status: "active",
+      status: closed ? "ended" : "active",
       viewerIsWatching: false,
+      ...(closed ? { watchClosed: true } : {}),
       cardLine: {
         label: "Bidding",
         value: "On ATG",
@@ -48,7 +62,13 @@ describe("watch hearts on lot cards", () => {
     }) as unknown as SaleLotCardVM;
 
   it("does the same on the sale page's cards", () => {
-    expect(saleroomLotCardExtras(saleCard(false), true).save).not.toBeNull();
-    expect(saleroomLotCardExtras(saleCard(true), true).save).toBeNull();
+    const bid = { sale: null, viewer: null, canParticipate: true };
+    expect(saleroomLotCardExtras(saleCard(false), true, bid).save).not.toBeNull();
+    expect(saleroomLotCardExtras(saleCard(true), true, bid).save).not.toBeNull();
+    // Signed out, the heart is there and asks them to sign in.
+    expect(saleroomLotCardExtras(saleCard(true), false, bid).save).not.toBeNull();
+    expect(saleroomLotCardExtras(saleCard(true, true), true, bid).save).toBeNull();
+    const staffBid = { ...bid, canParticipate: false };
+    expect(saleroomLotCardExtras(saleCard(true), true, staffBid).save).toBeNull();
   });
 });

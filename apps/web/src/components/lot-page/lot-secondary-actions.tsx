@@ -16,7 +16,7 @@ type Props = {
   initialWatching: boolean;
   signedIn: boolean;
   lotPath: string;
-  /** False for a lot run on ATG: the Watch button is left out. */
+  /** False for a lot run on ATG once bidding on it has closed: the Watch button is left out. */
   watchable?: boolean;
 };
 
@@ -87,7 +87,7 @@ function ShareButton({ url, title }: { url: string; title: string }) {
 
 /**
  * Watch and share, side by side with full labels. Hidden where the lot is no longer in a sale.
- * A lot run on ATG is not watched here (its clock and bids are on ATG): Share alone.
+ * A lot run on ATG is watched while it can still be bid on; after that, Share alone.
  */
 export function LotSecondaryActions({
   lotId,

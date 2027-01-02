@@ -98,6 +98,8 @@ export type SaleLotCardVM = {
   currentBidValue: string;
   /** The price and clock line a card prints: the lot page's own words for the lot's lifecycle. */
   cardLine: LotCardLineModel;
+  /** A lot run on ATG whose bidding has closed: no Watch. */
+  watchClosed?: true;
   /** Public lot payloads omit bid count; keep null until the API adds it. */
   bidsCountLabel: string | null;
   closingLabel: string | null;

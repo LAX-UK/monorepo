@@ -1,5 +1,6 @@
 "use client";
 
+import { atgHeartWithheld } from "@/lib/catalog/is-atg-run-lot";
 import { Button } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
@@ -33,7 +34,10 @@ export function QuickLookFooter({ vm, options, action, onCtaNavigate, onSignInNa
   return (
     <div className="sticky bottom-0 flex shrink-0 items-center justify-between gap-3 bg-lax-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
       <div className="flex items-center gap-2">
-        {vm.external ? null : (
+        {atgHeartWithheld(
+          { external: vm.external, closed: vm.watchClosed },
+          options.bidOffered,
+        ) ? null : (
           <QuickLookWatchButton
             // One lot's message never carries over to the next lot of the deck; its saved state is
             // the visit's (`WatchlistStoreProvider`), so it is right when the deck comes back.
