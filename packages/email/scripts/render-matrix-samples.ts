@@ -49,7 +49,7 @@ export function samples(coverImageUrl: string): Sample[] {
         orderReference: "LS-10482",
         totalAmount: "£480.00",
         vatAmount: "£80.00",
-        orderUrl: "https://lax.shop/orders/LS-10482",
+        orderUrl: "https://shop.lax.art/orders/LS-10482",
         lineSummary: "Tidal Forms, print, edition 4 of 10\nFraming: black oak",
         guest: false,
       },
