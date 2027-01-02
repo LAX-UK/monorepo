@@ -1,6 +1,7 @@
 import { COLORS } from "@auction/branding";
 import { Link } from "@react-email/components";
 import type { ReactNode } from "react";
+import { useLinkColor } from "./use-link-color.js";
 
 type TextLinkProps = {
   href: string;
@@ -12,15 +13,16 @@ type TextLinkProps = {
 };
 
 /**
- * A link within text, always underlined so that colour is not the only cue. It carries no dark class: the layout's stylesheet gives every unclassed
- * link the product's on-dark colour.
+ * A link within text, always underlined so that colour is not the only cue. It takes the product's link colour, and carries no
+ * dark class: the layout's stylesheet gives every unclassed link the product's on-dark colour.
  */
 export function TextLink({ href, children, tone = "link", strong = false }: TextLinkProps) {
+  const linkColor = useLinkColor();
   return (
     <Link
       href={href}
       style={{
-        color: tone === "ink" ? COLORS.textPrimary : COLORS.link,
+        color: tone === "ink" ? COLORS.textPrimary : linkColor,
         textDecoration: "underline",
         ...(strong ? { fontWeight: 600 } : {}),
       }}

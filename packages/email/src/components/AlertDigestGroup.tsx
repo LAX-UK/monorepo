@@ -5,6 +5,7 @@ import { LotCover } from "./LotCover.js";
 import { LotRow, LotRowLine } from "./LotRow.js";
 import { MomentValue } from "./MomentValue.js";
 import { darkClass } from "./dark-mode.js";
+import { useLinkColor } from "./use-link-color.js";
 
 /** One topic of a digest: its heading, the items under it, and a link to all when some are left out. */
 export function AlertDigestGroup({
@@ -15,6 +16,7 @@ export function AlertDigestGroup({
   /** False when the group is the whole email: its heading would only repeat the title. */
   showHeading?: boolean;
 }) {
+  const linkColor = useLinkColor();
   return (
     <Section style={wrap}>
       {showHeading ? (
@@ -60,7 +62,7 @@ export function AlertDigestGroup({
       ))}
       {group.more ? (
         <Text style={more}>
-          <Link href={group.more.url} style={moreLink}>
+          <Link href={group.more.url} style={{ color: linkColor, ...moreLink }}>
             {group.more.label}
           </Link>
         </Text>
@@ -97,7 +99,6 @@ const criteria = {
 const thumb = { borderRadius: "4px", display: "block", margin: "0 0 8px" };
 const more = { margin: "4px 0 0" };
 const moreLink = {
-  color: COLORS.link,
   fontFamily: FONT_STACK_BODY,
   fontSize: "14px",
   fontWeight: 600,

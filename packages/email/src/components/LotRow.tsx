@@ -2,6 +2,7 @@ import { COLORS, FONT_STACK_BODY } from "@auction/branding";
 import { Link, Section, Text } from "@react-email/components";
 import type { ReactNode } from "react";
 import { darkClass } from "./dark-mode.js";
+import { useLinkColor } from "./use-link-color.js";
 
 /** One item in a list of lots: an optional picture, the title as a link, then its lines. */
 export function LotRow({
@@ -16,10 +17,11 @@ export function LotRow({
   picture?: ReactNode;
   children?: ReactNode;
 }) {
+  const color = useLinkColor();
   return (
     <Section className={darkClass("line")} style={row}>
       {picture}
-      <Link href={href} style={rowTitle}>
+      <Link href={href} style={{ color, ...rowTitle }}>
         {title}
       </Link>
       {children}
@@ -38,7 +40,6 @@ export function LotRowLine({ children }: { children: ReactNode }) {
 
 const row = { borderTop: `1px solid ${COLORS.border}`, padding: "12px 0" };
 const rowTitle = {
-  color: COLORS.link,
   fontFamily: FONT_STACK_BODY,
   fontSize: "15px",
   fontWeight: 600,
