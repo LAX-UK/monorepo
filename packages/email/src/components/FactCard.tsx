@@ -1,6 +1,7 @@
 import { COLORS, EMAIL_RADIUS_PX, FONT_STACK_BODY } from "@auction/branding";
 import { Section } from "@react-email/components";
 import type { ReactNode } from "react";
+import { darkClass } from "./dark-mode.js";
 
 export type FactCardRow = {
   /** Distinguishes rows that share a label; defaults to the label. */
@@ -25,7 +26,7 @@ export function FactCard({ rows }: FactCardProps) {
   if (visible.length === 0) return null;
 
   return (
-    <Section style={card}>
+    <Section className={darkClass("line")} style={card}>
       <table
         cellPadding={0}
         cellSpacing={0}
@@ -39,6 +40,7 @@ export function FactCard({ rows }: FactCardProps) {
           {visible.map((row) => (
             <tr key={row.id ?? row.label}>
               <td
+                className={darkClass("secondary", "lineSoft")}
                 style={{
                   borderBottom: `1px solid ${COLORS.borderSoft}`,
                   color: COLORS.textMuted,
@@ -54,6 +56,7 @@ export function FactCard({ rows }: FactCardProps) {
                 {row.label}
               </td>
               <td
+                className={darkClass("fg", "lineSoft")}
                 style={{
                   borderBottom: `1px solid ${COLORS.borderSoft}`,
                   color: COLORS.textPrimary,

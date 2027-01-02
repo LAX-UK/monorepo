@@ -1,4 +1,5 @@
 import { COLORS, FONT_STACK_BODY } from "@auction/branding";
+import { darkClass } from "../components/dark-mode.js";
 
 const list = {
   color: COLORS.textPrimary,
@@ -28,13 +29,17 @@ export function StorageLotList({
   notes: readonly (string | null | undefined)[];
 }) {
   return (
-    <ul style={list}>
+    <ul className={darkClass("fg")} style={list}>
       {lots.map((lot, index) => {
         const text = notes[index];
         return (
           <li key={lot}>
             {lot}
-            {text ? <span style={note}>{text}</span> : null}
+            {text ? (
+              <span className={darkClass("secondary")} style={note}>
+                {text}
+              </span>
+            ) : null}
           </li>
         );
       })}

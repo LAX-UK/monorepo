@@ -1,27 +1,13 @@
-import {
-  COLORS,
-  EMAIL_PRODUCT_LOGOS,
-  EMAIL_SITE_URL,
-  type LaxBrandProduct,
-} from "@auction/branding";
-import { Img, Link, Section } from "@react-email/components";
+import { COLORS, EMAIL_SITE_URL, type LaxBrandProduct } from "@auction/branding";
+import { Link, Section } from "@react-email/components";
+import { Lockup } from "./Lockup.js";
 
 /**
  * The lockup of the product that sends the email. Only Bid's links home: the hosted email
  * assets and `EMAIL_SITE_URL` belong to lax bid.
  */
 export function Header({ product }: { product: LaxBrandProduct }) {
-  const logo = EMAIL_PRODUCT_LOGOS[product];
-  const image = (
-    <Img
-      alt={logo.alt}
-      height={logo.displayHeight}
-      src={logo.url}
-      srcSet={`${logo.url} 1x, ${logo.url2x} 2x`}
-      style={img}
-      width={logo.displayWidth}
-    />
-  );
+  const image = <Lockup product={product} style={img} />;
   return (
     <Section style={product === "bid" ? section : { ...section, margin: "0 0 24px" }}>
       {product === "bid" ? (

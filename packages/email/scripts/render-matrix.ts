@@ -6,21 +6,38 @@ import { mkdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { type Browser, type Page, chromium } from "@playwright/test";
+import { checkDesignedDark, checkLayout } from "./render-matrix-checks.js";
 
 const ASSET_ORIGIN = "http://email-assets.invalid";
 const REPO_ROOT = resolve(import.meta.dirname, "../../..");
 const COVER_PATH = "/fixtures/cover.webp";
 const COVER_FILE = "apps/web/public/images/gallery-team/gallery.webp";
 
-const MODES = [
-  { name: "light", args: [], keepImages: false },
+type Mode = {
+  name: "light" | "forced-dark" | "designed-dark";
+  args: string[];
+  colorScheme: "light" | "dark";
+};
+
+const MODES: Mode[] = [
+  { name: "light", args: [], colorScheme: "light" },
   {
-    // What Gmail's apps and Outlook do: they recolour the email and leave images alone.
+    // What Gmail's apps and Outlook for Windows do: they recolour the email themselves, without
+    // its dark styles, and leave images alone.
     name: "forced-dark",
     args: ["--blink-settings=forceDarkModeEnabled=true"],
-    keepImages: true,
+    colorScheme: "light",
   },
-] as const;
+  // What Apple Mail does in dark mode: it follows the email's own dark styles.
+  { name: "designed-dark", args: [], colorScheme: "dark" },
+];
+
+/** The email as a mail app that reads none of its dark styles sees it. */
+function withoutDarkStyles(html: string): string {
+  return html
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, "")
+    .replace(/<meta [^>]*color-schemes?"[^>]*>/g, "");
+}
 
 const WIDTHS = [900, 375] as const;
 
@@ -62,31 +79,6 @@ function rgb(hex: string): string {
   return `rgb(${value >> 16}, ${(value >> 8) & 255}, ${value & 255})`;
 }
 
-type Colours = { fill: string; edge: string };
-
-/** Layout rules the screenshot has to satisfy; returns what it breaks. */
-async function check(page: Page, colours: Colours): Promise<string[]> {
-  return page.evaluate(({ fill, edge }) => {
-    const problems: string[] = [];
-    const overflow = document.documentElement.scrollWidth - window.innerWidth;
-    if (overflow > 0) problems.push(`scrolls sideways by ${overflow}px`);
-    for (const img of Array.from(document.images)) {
-      if (!img.complete || img.naturalWidth === 0) problems.push(`image not loaded: ${img.src}`);
-    }
-    const buttons = Array.from(document.querySelectorAll("a")).filter(
-      (a) => getComputedStyle(a).backgroundColor === fill,
-    );
-    if (buttons.length === 0) problems.push("no primary button found");
-    for (const button of buttons) {
-      const { borderTopWidth, borderTopStyle, borderTopColor } = getComputedStyle(button);
-      if (borderTopWidth !== "1px" || borderTopStyle !== "solid" || borderTopColor !== edge) {
-        problems.push(`primary button has no 1px edge (${borderTopWidth} ${borderTopStyle})`);
-      }
-    }
-    return problems;
-  }, colours);
-}
-
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: { out: { type: "string" } } });
   const out = resolve(values.out ?? join(import.meta.dirname, "../.render-matrix"));
@@ -94,10 +86,11 @@ async function main(): Promise<void> {
 
   // The asset origin is read when the branding module loads, so set it before importing.
   process.env.EMAIL_ASSETS_BASE_URL = ASSET_ORIGIN;
-  const { COLORS } = await import("@auction/branding");
+  const { COLORS, EMAIL_DARK } = await import("@auction/branding");
   const { renderEmail } = await import("../src/render.js");
   const { samples } = await import("./render-matrix-samples.js");
-  const colours: Colours = { fill: rgb(COLORS.ctaBg), edge: rgb(COLORS.ctaEdge) };
+  const lightButton = { fill: rgb(COLORS.ctaBg), edge: rgb(COLORS.ctaEdge) };
+  const darkButton = { fill: rgb(EMAIL_DARK.ctaBg), edge: rgb(EMAIL_DARK.ctaBg) };
 
   const emails = await Promise.all(
     samples(`${ASSET_ORIGIN}${COVER_PATH}`).map(async ({ name, template, vars }) => ({
@@ -112,17 +105,23 @@ async function main(): Promise<void> {
     try {
       for (const width of WIDTHS) {
         const context = await browser.newContext({
-          colorScheme: "light",
+          colorScheme: mode.colorScheme,
           deviceScaleFactor: 2,
           viewport: { width, height: 800 },
         });
         const page = await context.newPage();
         await serveAssets(page);
+        const forced = mode.name === "forced-dark";
+        const designed = mode.name === "designed-dark";
         for (const { name, html } of emails) {
           const shot = `${name}-${width}-${mode.name}`;
-          await page.setContent(html, { waitUntil: "load" });
-          for (const problem of await check(page, colours)) failures.push(`${shot}: ${problem}`);
-          if (mode.keepImages) await drawImagesAsAuthored(page);
+          await page.setContent(forced ? withoutDarkStyles(html) : html, { waitUntil: "load" });
+          // tsx wraps named functions in a helper that the page does not have.
+          await page.evaluate("globalThis.__name = (fn) => fn");
+          const problems = await checkLayout(page, designed ? darkButton : lightButton);
+          if (designed) problems.push(...(await checkDesignedDark(page, darkButton.fill)));
+          failures.push(...problems.map((problem) => `${shot}: ${problem}`));
+          if (forced) await drawImagesAsAuthored(page);
           await page.screenshot({ path: join(out, `${shot}.png`), fullPage: true });
         }
         await context.close();

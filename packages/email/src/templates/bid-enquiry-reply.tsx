@@ -13,6 +13,7 @@ import { Fragment, type ReactNode } from "react";
 import { Divider } from "../components/Divider.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { darkClass } from "../components/dark-mode.js";
 import type { TemplateVarsByName } from "../types.js";
 
 type Vars = TemplateVarsByName["bid-enquiry-reply"];
@@ -83,8 +84,10 @@ export default function BidEnquiryReplyEmail(vars: Vars) {
       {quote ? (
         <>
           <Divider />
-          <Text style={quoteIntro}>{enquiryReplyQuoteIntro(quotedAt)}</Text>
-          <Text style={quoteBody}>
+          <Text className={darkClass("muted")} style={quoteIntro}>
+            {enquiryReplyQuoteIntro(quotedAt)}
+          </Text>
+          <Text className={darkClass("secondary", "lineSoft")} style={quoteBody}>
             <Lines text={quote} />
           </Text>
         </>

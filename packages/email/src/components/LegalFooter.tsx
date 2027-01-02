@@ -12,6 +12,7 @@ import {
 import { Link, Section, Text } from "@react-email/components";
 import { useContext } from "react";
 import { EmailProductContext } from "../email-product.js";
+import { darkClass } from "./dark-mode.js";
 
 /** Why the person receives mail from each product. */
 const WHY: Readonly<Record<LaxBrandProduct, string>> = {
@@ -57,7 +58,7 @@ export function LegalFooter({
 
   return (
     <Section style={wrap}>
-      <Text style={muted}>
+      <Text className={darkClass("muted")} style={muted}>
         {reason ?? WHY[resolved]}
         {privacyUrl ? (
           <>
@@ -69,7 +70,7 @@ export function LegalFooter({
         ) : null}
       </Text>
       {unsubscribeUrl && unsubscribeLabel ? (
-        <Text style={muted}>
+        <Text className={darkClass("muted")} style={muted}>
           {manage ? (
             <>
               <Link href={manage.href} style={link}>
@@ -83,7 +84,7 @@ export function LegalFooter({
           </Link>
         </Text>
       ) : unsubscribeUrl ? (
-        <Text style={muted}>
+        <Text className={darkClass("muted")} style={muted}>
           Prefer not to receive this type of notification?{" "}
           <Link href={unsubscribeUrl} style={link}>
             Unsubscribe from this notification type
@@ -91,17 +92,19 @@ export function LegalFooter({
           .
         </Text>
       ) : manage ? (
-        <Text style={muted}>
+        <Text className={darkClass("muted")} style={muted}>
           <Link href={manage.href} style={link}>
             {manage.label}
           </Link>
         </Text>
       ) : null}
-      <Text style={company}>
+      <Text className={darkClass("secondary")} style={company}>
         {legalOperatorSentence(resolved)} Registered office: {registeredOffice}
         {contact}
       </Text>
-      <Text style={copyright}>{productCopyrightLine(resolved)}</Text>
+      <Text className={darkClass("muted")} style={copyright}>
+        {productCopyrightLine(resolved)}
+      </Text>
     </Section>
   );
 }

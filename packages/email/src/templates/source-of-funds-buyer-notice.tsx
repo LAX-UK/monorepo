@@ -1,6 +1,7 @@
 import { HelpBlock } from "../components/HelpBlock.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { darkClass } from "../components/dark-mode.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = (_vars: TemplateVarsByName["source-of-funds-buyer-notice"]) =>
@@ -35,6 +36,7 @@ export default function SourceOfFundsBuyerNoticeEmail(
         documents we may ask for include:
       </TextBlock>
       <ul
+        className={darkClass("fg")}
         style={{
           fontFamily: "inherit",
           fontSize: "14px",

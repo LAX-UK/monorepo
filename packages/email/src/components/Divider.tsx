@@ -1,8 +1,9 @@
 import { COLORS } from "@auction/branding";
 import { Hr } from "@react-email/components";
+import { darkClass } from "./dark-mode.js";
 
 export function Divider() {
-  return <Hr style={hr} />;
+  return <Hr className={darkClass("lineSoft")} style={hr} />;
 }
 
 const hr = {
