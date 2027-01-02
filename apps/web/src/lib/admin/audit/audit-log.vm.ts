@@ -60,18 +60,6 @@ const ENTITY_LABELS: Record<string, string> = {
   telephone_bid_booking: "Telephone booking",
   data_export: "Export",
   platform: "Platform",
-  shop_order: "Shop order",
-  shop_order_line: "Shop order line",
-  shop_artwork: "Shop artwork",
-  shop_edition: "Shop edition",
-  shop_refund: "Shop refund",
-  shop_fulfilment: "Shop fulfilment",
-  shop_dispute: "Shop dispute",
-  shop_payout_ledger: "Shop payout",
-  shop_stock_hold: "Shop stock hold",
-  shop_return: "Shop return",
-  shop_production_task: "Shop production task",
-  shop_original_sale: "Shop original sale",
 };
 
 /** Entity types offered as a filter, in the order staff look for them. */

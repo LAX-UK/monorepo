@@ -195,3 +195,4 @@ export {
   type ISaleStaffStateFactsService,
 } from "./sale-staff-state-facts.js";
 export { LotStaffReadService, type ILotStaffReadService } from "./lot-staff-read.js";
+export { domainEventCompanyScope } from "./domain-event-company-scope.js";

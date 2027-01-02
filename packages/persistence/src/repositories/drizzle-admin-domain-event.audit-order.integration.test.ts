@@ -58,7 +58,7 @@ describe.skipIf(!HAS_DB)("audit log ordering (integration)", () => {
         }
 
         await run({
-          reader: new DrizzleAdminDomainEventReader(tx),
+          reader: new DrizzleAdminDomainEventReader(tx, ["london_auction_xchange"]),
           aggregateType,
           first: ids.first as number,
           second: ids.second as number,

@@ -1,7 +1,7 @@
 import type { Database } from "@auction/db";
 import { bidIdentityDirectory, bidUserProfile, domainEvent } from "@auction/db/schema";
-import { redactDomainEventPayload } from "@auction/types";
-import { and, asc, desc, eq, ilike, inArray, like, or, sql } from "drizzle-orm";
+import { type AccountingOrganisation, redactDomainEventPayload } from "@auction/types";
+import { type SQL, and, asc, desc, eq, ilike, inArray, like, or, sql } from "drizzle-orm";
 import type { IAdminDomainEventReader } from "../interfaces/admin-domain-event.reader.js";
 import type {
   AuditActorRecord,
@@ -10,6 +10,7 @@ import type {
   AuditLogSearchResult,
   RedactedDomainEventRow,
 } from "../interfaces/admin-read-models.js";
+import { domainEventCompanyScope } from "../lib/domain-event-company-scope.js";
 import { containsPattern, startsWithPattern } from "../lib/like-pattern.js";
 import { buildAuditLogWhere } from "./audit-log-sql.js";
 
@@ -43,8 +44,16 @@ function redactRows(
   }));
 }
 
+/** Every read is limited to the events of `companies` and the shared ones. */
 export class DrizzleAdminDomainEventReader implements IAdminDomainEventReader {
-  constructor(private readonly db: Database) {}
+  private readonly companyScope: SQL | undefined;
+
+  constructor(
+    private readonly db: Database,
+    companies: readonly AccountingOrganisation[],
+  ) {
+    this.companyScope = domainEventCompanyScope(companies);
+  }
 
   async listRedacted(input: {
     limit: number;
@@ -66,6 +75,7 @@ export class DrizzleAdminDomainEventReader implements IAdminDomainEventReader {
         .from(domainEvent)
         .where(
           and(
+            this.companyScope,
             eq(domainEvent.aggregateType, aggType),
             eq(domainEvent.aggregateId, aggId),
             input.eventTypes ? inArray(domainEvent.eventType, [...input.eventTypes]) : undefined,
@@ -80,11 +90,18 @@ export class DrizzleAdminDomainEventReader implements IAdminDomainEventReader {
         .limit(input.limit);
       return redactRows(rows, input.includePii);
     }
-    let q = this.db.select(DOMAIN_EVENT_LIST_COLUMNS).from(domainEvent);
-    if (prefix) {
-      q = q.where(like(domainEvent.eventType, startsWithPattern(prefix))) as typeof q;
-    }
-    const rows = await q.orderBy(desc(domainEvent.id)).offset(offset).limit(input.limit);
+    const rows = await this.db
+      .select(DOMAIN_EVENT_LIST_COLUMNS)
+      .from(domainEvent)
+      .where(
+        and(
+          this.companyScope,
+          prefix ? like(domainEvent.eventType, startsWithPattern(prefix)) : undefined,
+        ),
+      )
+      .orderBy(desc(domainEvent.id))
+      .offset(offset)
+      .limit(input.limit);
     return redactRows(rows, input.includePii);
   }
 
@@ -108,22 +125,31 @@ export class DrizzleAdminDomainEventReader implements IAdminDomainEventReader {
       const [row] = await this.db
         .select({ n: sql<number>`count(*)::int` })
         .from(domainEvent)
-        .where(and(eq(domainEvent.aggregateType, aggType), eq(domainEvent.aggregateId, aggId)));
+        .where(
+          and(
+            this.companyScope,
+            eq(domainEvent.aggregateType, aggType),
+            eq(domainEvent.aggregateId, aggId),
+          ),
+        );
       return row?.n ?? 0;
     }
-    const [row] = await this.db.select({ n: sql<number>`count(*)::int` }).from(domainEvent);
+    const [row] = await this.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(domainEvent)
+      .where(this.companyScope);
     return row?.n ?? 0;
   }
 
   async searchAuditLog(input: AuditLogSearchInput): Promise<AuditLogSearchResult> {
-    const where = buildAuditLogWhere(input);
+    const where = and(this.companyScope, buildAuditLogWhere(input));
 
     const countQuery = this.db
       .select({ n: sql<number>`count(*)::int` })
       .from(domainEvent)
       .leftJoin(bidIdentityDirectory, eq(bidIdentityDirectory.subjectId, domainEvent.actorUserId))
       .leftJoin(bidUserProfile, eq(bidUserProfile.userId, domainEvent.actorUserId));
-    const [countRow] = where ? await countQuery.where(where) : await countQuery;
+    const [countRow] = await countQuery.where(where);
 
     const rowsQuery = this.db
       .select({
@@ -135,6 +161,7 @@ export class DrizzleAdminDomainEventReader implements IAdminDomainEventReader {
       .from(domainEvent)
       .leftJoin(bidIdentityDirectory, eq(bidIdentityDirectory.subjectId, domainEvent.actorUserId))
       .leftJoin(bidUserProfile, eq(bidUserProfile.userId, domainEvent.actorUserId))
+      .where(where)
       .orderBy(
         ...(input.sort === "at_asc"
           ? [asc(domainEvent.occurredAt), asc(domainEvent.id)]
@@ -142,7 +169,7 @@ export class DrizzleAdminDomainEventReader implements IAdminDomainEventReader {
       )
       .limit(input.limit)
       .offset(input.offset);
-    const rows = where ? await rowsQuery.where(where) : await rowsQuery;
+    const rows = await rowsQuery;
 
     return {
       total: countRow?.n ?? 0,
@@ -165,7 +192,10 @@ export class DrizzleAdminDomainEventReader implements IAdminDomainEventReader {
     const text = input.q?.trim();
     const contains = text ? containsPattern(text) : null;
     const clauses = [
-      sql`exists (select 1 from ${domainEvent} where ${domainEvent.actorUserId} = ${bidIdentityDirectory.subjectId})`,
+      sql`exists (select 1 from ${domainEvent} where ${and(
+        eq(domainEvent.actorUserId, bidIdentityDirectory.subjectId),
+        this.companyScope,
+      )})`,
       input.staffOnly ? eq(bidUserProfile.role, "staff") : undefined,
       contains
         ? or(

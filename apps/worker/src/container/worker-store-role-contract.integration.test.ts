@@ -126,6 +126,13 @@ class AtgSyncStoreOnDb extends DrizzleAtgSyncStore {
   }
 }
 
+/** The export query also takes the companies the container limits it to. */
+class ExportDomainEventsQueryOnDb extends DrizzleExportDomainEventsQuery {
+  constructor(db: WorkerDb) {
+    super(db, ["london_auction_xchange"]);
+  }
+}
+
 /** Every store a container file builds on the worker database, by class name. */
 const STORES: Record<string, Store> = {
   BidAlertSubscriberStore,
@@ -176,7 +183,7 @@ const STORES: Record<string, Store> = {
   DrizzlePaymentRepository,
   DrizzleRecipientZoneReader,
   DrizzleExportAdminUserReader,
-  DrizzleExportDomainEventsQuery,
+  DrizzleExportDomainEventsQuery: ExportDomainEventsQueryOnDb,
   DrizzleExportPayoutReader,
   DrizzleExportLegalEntityReader,
   DrizzleAtgLinkReader,

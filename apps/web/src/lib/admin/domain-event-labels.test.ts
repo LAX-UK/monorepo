@@ -1,4 +1,4 @@
-import { ALL_LIVE_DOMAIN_EVENT_TYPES } from "@auction/types";
+import { ALL_LIVE_DOMAIN_EVENT_TYPES, eventCompanyOf } from "@auction/types";
 import { describe, expect, it } from "vitest";
 import { auditActionOptions } from "./audit/audit-action-options";
 import { domainEventLabel, hasDomainEventLabel } from "./domain-event-labels";
@@ -42,9 +42,12 @@ describe("domainEventLabel", () => {
 });
 
 describe("auditActionOptions", () => {
-  it("offers each live event once, sorted by label", () => {
+  it("offers each event Bid admin can show once, sorted by label", () => {
     const options = auditActionOptions();
-    expect(options).toHaveLength(new Set(ALL_LIVE_DOMAIN_EVENT_TYPES).size);
+    const shown = ALL_LIVE_DOMAIN_EVENT_TYPES.filter(
+      (type) => eventCompanyOf(type) !== "london_art_exchange",
+    );
+    expect(options.map((option) => option.value).sort()).toEqual([...new Set(shown)].sort());
     const labels = options.map((option) => option.label);
     expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));
   });

@@ -148,3 +148,9 @@ export {
   payoutPaidPayloadSchemaV1,
   payoutSettlementCreatedPayloadSchemaV1,
 } from "./financial-payload-schemas.js";
+export {
+  eventCompanyOf,
+  eventNamespacesHiddenFrom,
+  type EventCompany,
+  type PerRecordEventNamespace,
+} from "./event-company.js";

@@ -533,7 +533,7 @@ export function createContainer(env: Env): Container {
     transactionRunner: platform.transactionRunner,
     events: platform.domainEventSink,
     drafts: enquiryDrafts,
-    history: new DrizzleAdminDomainEventReader(db),
+    history: new DrizzleAdminDomainEventReader(db, BID_ADMIN_COMPANIES),
     storage: infra.objectStorage,
   });
   const organisationNames = {
@@ -1190,3 +1190,4 @@ export type {
   TelephoneBookingRoutePort,
   TelephoneBidBookingServicePort,
 } from "./container/container-slices.js";
+import { BID_ADMIN_COMPANIES } from "./container/bid-admin-scope.js";

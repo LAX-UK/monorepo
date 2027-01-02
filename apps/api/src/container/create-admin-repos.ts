@@ -53,6 +53,7 @@ import {
   DrizzleLegalEntityLifecycleAdminRepository,
   DrizzleStaffRoster,
 } from "@auction/persistence/repositories";
+import { BID_ADMIN_COMPANIES } from "./bid-admin-scope.js";
 
 export type AdminRepositories = {
   adminUserReader: IAdminUserReader;
@@ -108,7 +109,7 @@ export function createAdminRepositories(
   const adminManualReviewPaymentReader = new DrizzleAdminManualReviewPaymentReader(db);
   const adminManualReviewPaymentEnrichmentReader =
     new DrizzleAdminManualReviewPaymentEnrichmentReader(db);
-  const adminDomainEventReader = new DrizzleAdminDomainEventReader(db);
+  const adminDomainEventReader = new DrizzleAdminDomainEventReader(db, BID_ADMIN_COMPANIES);
   const adminDisputeCaseEnrichmentReader = new DrizzleAdminDisputeCaseEnrichmentReader(db);
   const disputeAllocationQueueReader = new DrizzleDisputeCaseRepository(db);
   const legalEntityLifecycleAdminRepository = new DrizzleLegalEntityLifecycleAdminRepository(db);

@@ -45,7 +45,7 @@ describe.skipIf(!HAS_DB)("enquiry history reads (integration)", () => {
           name: "Seed Staffer",
           identityCreatedAt: at(0),
         });
-        const reader = new DrizzleAdminDomainEventReader(tx as never);
+        const reader = new DrizzleAdminDomainEventReader(tx as never, ["london_auction_xchange"]);
         const wanted = [
           "marketing_enquiry.assigned",
           "marketing_enquiry.status_changed",

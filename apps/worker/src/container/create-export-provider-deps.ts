@@ -7,6 +7,7 @@ import {
   ExportStaffStateReader,
 } from "@auction/exports/infrastructure";
 import type { IExportProviderDeps } from "@auction/exports/providers";
+import { SurfaceLegalEntityAccessPolicy } from "@auction/finance-runtime";
 import {
   DrizzleAtgLinkReader,
   DrizzleItemSubmissionRepository,
@@ -29,7 +30,11 @@ export function createExportProviderDeps(
     adminUserReader: new DrizzleExportAdminUserReader(db),
     // The staff Payments list's own query, so an export holds exactly the rows the list shows.
     paymentRepo: new DrizzlePaymentRepository(db),
-    domainEvents: new DrizzleExportDomainEventsQuery(db),
+    // Exports are asked for in Bid admin, so the event export holds that company's events only.
+    domainEvents: new DrizzleExportDomainEventsQuery(
+      db,
+      new SurfaceLegalEntityAccessPolicy().entitiesFor("bid_admin"),
+    ),
     payoutRepo: new DrizzleExportPayoutReader(db),
     legalEntityRepo: new DrizzleExportLegalEntityReader(db),
     staffState: new ExportStaffStateReader({

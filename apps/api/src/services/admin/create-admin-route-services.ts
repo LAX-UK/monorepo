@@ -45,7 +45,7 @@ import type {
   IXeroWebhookEventRepository,
 } from "@auction/persistence/interfaces";
 import type { Redis } from "ioredis";
-import type { AccountingScope } from "../../container/create-accounting-queue.js";
+import type { AccountingScope } from "../../container/bid-admin-scope.js";
 import type { ContainerBooksConnection } from "../../container/create-books-connection.js";
 import type { Env } from "../../env.js";
 import type { PlatformCatalogLegalEntityIdProvider } from "../../lib/platform-catalog-legal-entity.js";
