@@ -1,9 +1,8 @@
-import { COLORS } from "@auction/branding";
-import { Link } from "@react-email/components";
 import { FactCard } from "../components/FactCard.js";
 import { HelpBlock } from "../components/HelpBlock.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = (vars: TemplateVarsByName["lot-voided-anti-shilling-admin"]) =>
@@ -30,9 +29,7 @@ export default function LotVoidedAntiShillingAdminEmail(
         ]}
       />
       <TextBlock>
-        <Link href={adminLotUrl} style={{ color: COLORS.link, textDecoration: "underline" }}>
-          Review in admin
-        </Link>
+        <TextLink href={adminLotUrl}>Review in admin</TextLink>
       </TextBlock>
       <HelpBlock email={supportContactEmail} />
     </Layout>

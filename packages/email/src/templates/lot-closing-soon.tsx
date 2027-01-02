@@ -1,14 +1,12 @@
-import { COLORS, FONT_STACK_BODY } from "@auction/branding";
-import { Text } from "@react-email/components";
 import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { LotCover } from "../components/LotCover.js";
 import { LotRow, LotRowLine } from "../components/LotRow.js";
 import { MomentValue } from "../components/MomentValue.js";
+import { Note } from "../components/Note.js";
 import { TextBlock } from "../components/TextBlock.js";
 import { ZoneNoteLine } from "../components/ZoneNoteLine.js";
-import { darkClass } from "../components/dark-mode.js";
 import type { TemplateVarsByName } from "../types.js";
 import { shortLotTitle } from "./short-lot-title.js";
 import type { ClosingSoonLot, ClosingSoonStanding } from "./types/bidding.js";
@@ -123,11 +121,7 @@ export default function LotClosingSoonEmail(vars: Vars) {
               </LotRowLine>
             </LotRow>
           ))}
-          {moreCount > 0 ? (
-            <Text className={darkClass("secondary")} style={moreLine}>
-              and {moreCount} more
-            </Text>
-          ) : null}
+          {moreCount > 0 ? <Note endsList>and {moreCount} more</Note> : null}
           <ZoneNoteLine note={zoneNote} />
           <Button href={lot.lotUrl}>View lots</Button>
         </>
@@ -156,12 +150,3 @@ export default function LotClosingSoonEmail(vars: Vars) {
     </Layout>
   );
 }
-
-/** "and N more" ends the list, with room before what follows (the zone note, then the button). */
-const moreLine = {
-  color: COLORS.textSecondary,
-  fontFamily: FONT_STACK_BODY,
-  fontSize: "14px",
-  lineHeight: "20px",
-  margin: "8px 0 14px",
-};

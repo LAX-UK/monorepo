@@ -1,9 +1,8 @@
-import { COLORS } from "@auction/branding";
-import { Link } from "@react-email/components";
 import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = (vars: TemplateVarsByName["payout-clawback-required-notice"]) =>
@@ -34,11 +33,8 @@ export default function PayoutClawbackRequiredNoticeEmail(
           ]}
         />
         <TextBlock>
-          Open the{" "}
-          <Link href={vars.payoutsUrl} style={{ color: COLORS.link, textDecoration: "underline" }}>
-            admin payouts dashboard
-          </Link>{" "}
-          to resolve it.
+          Open the <TextLink href={vars.payoutsUrl}>admin payouts dashboard</TextLink> to resolve
+          it.
         </TextBlock>
       </Layout>
     );

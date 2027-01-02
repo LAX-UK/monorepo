@@ -1,10 +1,9 @@
-import { COLORS, FONT_STACK_BODY, emailSubjects } from "@auction/branding";
-import { Text } from "@react-email/components";
+import { emailSubjects } from "@auction/branding";
 import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
+import { Subheading } from "../components/Subheading.js";
 import { TextBlock } from "../components/TextBlock.js";
-import { darkClass } from "../components/dark-mode.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = emailSubjects.dataExportReady;
@@ -31,9 +30,7 @@ export default function DataExportReadyEmail({
       </TextBlock>
       <FactCard rows={[{ label: "Available until", value: expiresDisplay }]} />
       <Button href={dataExportUrl}>Go to your data</Button>
-      <Text className={darkClass("fg")} style={subheading}>
-        How long it stays
-      </Text>
+      <Subheading>How long it stays</Subheading>
       <TextBlock>
         The copy stays available for {retentionDays} days and is then deleted. You can delete it
         yourself sooner from the same page, and ask for a new one at any time.
@@ -44,12 +41,3 @@ export default function DataExportReadyEmail({
     </Layout>
   );
 }
-
-const subheading = {
-  color: COLORS.ink,
-  fontFamily: FONT_STACK_BODY,
-  fontSize: "16px",
-  fontWeight: 700,
-  lineHeight: "24px",
-  margin: "20px 0 6px",
-};

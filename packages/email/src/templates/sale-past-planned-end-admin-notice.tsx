@@ -1,8 +1,7 @@
-import { COLORS } from "@auction/branding";
-import { Link } from "@react-email/components";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = (vars: TemplateVarsByName["sale-past-planned-end-admin-notice"]) =>
@@ -38,9 +37,7 @@ export default function SalePastPlannedEndAdminNoticeEmail(
         ]}
       />
       <TextBlock>
-        <Link href={consoleUrl} style={{ color: COLORS.link, textDecoration: "underline" }}>
-          Open the clerk console or use End sale
-        </Link>
+        <TextLink href={consoleUrl}>Open the clerk console or use End sale</TextLink>
       </TextBlock>
     </Layout>
   );

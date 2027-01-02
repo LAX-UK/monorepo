@@ -1,10 +1,9 @@
-import { COLORS } from "@auction/branding";
-import { Link } from "@react-email/components";
 import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
 import { HelpBlock } from "../components/HelpBlock.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = (vars: TemplateVarsByName["payout-transfer-blocked-notice"]) =>
@@ -50,11 +49,8 @@ export default function PayoutTransferBlockedNoticeEmail(
         />
         <TextBlock>
           The payout will stay scheduled until the Connect account can receive payouts. Please
-          review the{" "}
-          <Link href={payoutsUrl} style={{ color: COLORS.link, textDecoration: "underline" }}>
-            admin payouts dashboard
-          </Link>{" "}
-          and complete any outstanding Stripe Connect requirements.
+          review the <TextLink href={payoutsUrl}>admin payouts dashboard</TextLink> and complete any
+          outstanding Stripe Connect requirements.
         </TextBlock>
         <HelpBlock email={supportContactEmail} />
       </Layout>
@@ -86,11 +82,7 @@ export default function PayoutTransferBlockedNoticeEmail(
       </TextBlock>
       <Button href={sellerPayoutSetupUrl || payoutsUrl}>Set up your payout account</Button>
       <TextBlock>
-        You can follow the payout in{" "}
-        <Link href={payoutsUrl} style={{ color: COLORS.link, textDecoration: "underline" }}>
-          Sold &amp; payouts
-        </Link>
-        .
+        You can follow the payout in <TextLink href={payoutsUrl}>Sold &amp; payouts</TextLink>.
       </TextBlock>
       <HelpBlock email={supportContactEmail} />
     </Layout>

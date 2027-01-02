@@ -1,8 +1,7 @@
-import { COLORS } from "@auction/branding";
-import { Link } from "@react-email/components";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 type Vars = TemplateVarsByName["staff-role-changed"];
@@ -62,12 +61,7 @@ export default function StaffRoleChangedEmail(vars: Vars) {
       />
       {recipient === "administrator" && vars.adminStaffAccessUrl ? (
         <TextBlock>
-          <Link
-            href={vars.adminStaffAccessUrl}
-            style={{ color: COLORS.link, textDecoration: "underline" }}
-          >
-            Review staff access
-          </Link>
+          <TextLink href={vars.adminStaffAccessUrl}>Review staff access</TextLink>
         </TextBlock>
       ) : null}
     </Layout>

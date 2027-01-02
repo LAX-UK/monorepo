@@ -1,16 +1,17 @@
-import { COLORS, FONT_STACK_BODY } from "@auction/branding";
+import { FONT_STACK_BODY } from "@auction/branding";
 import { CLOSING_SOON_ALERT_NAME } from "@auction/domain/partner-closing-today";
 import { PARTNER_SIGN_IN_NO_NEW_ACCOUNT, SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
-import { Link, Text } from "@react-email/components";
+import { Text } from "@react-email/components";
 import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { LotCover } from "../components/LotCover.js";
 import { LotRow, LotRowLine } from "../components/LotRow.js";
 import { MomentValue } from "../components/MomentValue.js";
+import { Note } from "../components/Note.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import { ZoneNoteLine } from "../components/ZoneNoteLine.js";
-import { darkClass } from "../components/dark-mode.js";
 import type { TemplateVarsByName } from "../types.js";
 import { shortLotTitle } from "./short-lot-title.js";
 import type { PartnerClosingTodayLot } from "./types/bidding.js";
@@ -86,16 +87,14 @@ export default function PartnerClosingTodayEmail(vars: Vars) {
       ))}
       {moreCount > 0 ? (
         <Text style={moreLine}>
-          <Link href={saleUrl} style={moreLink}>
-            and {moreCount} more in this sale
-          </Link>
+          <TextLink href={saleUrl}>and {moreCount} more in this sale</TextLink>
         </Text>
       ) : null}
       <Button href={vars.partnerSaleUrl}>{`Watch the closing on ${PARTNER.name}`}</Button>
-      <Text className={darkClass("secondary")} style={goingNote}>
+      <Note size="small">
         {PARTNER.address}
         {vars.signInWithAccount ? ` ${PARTNER_SIGN_IN_NO_NEW_ACCOUNT}` : null}
-      </Text>
+      </Note>
     </Layout>
   );
 }
@@ -105,12 +104,4 @@ const moreLine = {
   fontSize: "14px",
   lineHeight: "20px",
   margin: "8px 0 0",
-};
-const moreLink = { color: COLORS.link, textDecoration: "underline" };
-const goingNote = {
-  color: COLORS.textSecondary,
-  fontFamily: FONT_STACK_BODY,
-  fontSize: "13px",
-  lineHeight: "20px",
-  margin: "0 0 14px",
 };

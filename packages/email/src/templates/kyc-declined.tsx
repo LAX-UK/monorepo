@@ -1,8 +1,8 @@
-import { COLORS, KYC_DECLINED_COPY, emailSubjects } from "@auction/branding";
-import { Link } from "@react-email/components";
+import { KYC_DECLINED_COPY, emailSubjects } from "@auction/branding";
 import { Button } from "../components/Button.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = emailSubjects.kycDeclined;
@@ -23,11 +23,7 @@ export default function KycDeclinedEmail({
       <TextBlock>{KYC_DECLINED_COPY.detail}</TextBlock>
       <Button href={retryUrl}>{KYC_DECLINED_COPY.retryLabel}</Button>
       <TextBlock>
-        Need a hand?{" "}
-        <Link href={contactUrl} style={{ color: COLORS.link, textDecoration: "underline" }}>
-          {KYC_DECLINED_COPY.contactLabel}
-        </Link>
-        .
+        Need a hand? <TextLink href={contactUrl}>{KYC_DECLINED_COPY.contactLabel}</TextLink>.
       </TextBlock>
     </Layout>
   );

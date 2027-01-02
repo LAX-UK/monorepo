@@ -1,10 +1,9 @@
-import { COLORS, FONT_STACK_BODY, emailSubjects } from "@auction/branding";
-import { Text } from "@react-email/components";
+import { emailSubjects } from "@auction/branding";
 import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
+import { Subheading } from "../components/Subheading.js";
 import { TextBlock } from "../components/TextBlock.js";
-import { darkClass } from "../components/dark-mode.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = emailSubjects.accountDeletionRequested;
@@ -39,17 +38,13 @@ export default function AccountDeletionRequestedEmail({
           { label: "Device", value: deviceLabel },
         ]}
       />
-      <Text className={darkClass("fg")} style={subheading}>
-        To keep your account
-      </Text>
+      <Subheading>To keep your account</Subheading>
       <TextBlock>
         Sign in and cancel the request from the Delete your account page. Nothing is lost if you
         cancel before the deletion date.
       </TextBlock>
       <Button href={cancelDeletionUrl}>Cancel deletion</Button>
-      <Text className={darkClass("fg")} style={subheading}>
-        If this wasn't you
-      </Text>
+      <Subheading>If this wasn't you</Subheading>
       <TextBlock>
         Cancel the request above, then secure your account by signing out everywhere and changing
         your password from your lax account security page.
@@ -61,12 +56,3 @@ export default function AccountDeletionRequestedEmail({
     </Layout>
   );
 }
-
-const subheading = {
-  color: COLORS.ink,
-  fontFamily: FONT_STACK_BODY,
-  fontSize: "16px",
-  fontWeight: 700,
-  lineHeight: "24px",
-  margin: "20px 0 6px",
-};

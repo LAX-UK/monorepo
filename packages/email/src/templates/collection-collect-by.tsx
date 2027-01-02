@@ -1,8 +1,8 @@
-import { COLORS } from "@auction/branding";
 import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import { collectByReminderCopy } from "../storage-reminder-copy.js";
 import type { TemplateVarsByName } from "../types.js";
 import { collectionContactLine } from "./collection-contact.js";
@@ -21,8 +21,6 @@ const copyOf = (vars: Vars) =>
   });
 
 export const subject = (vars: Vars) => copyOf(vars).subject;
-
-const link = { color: COLORS.textPrimary, textDecoration: "underline" };
 
 export default function CollectionCollectByEmail(vars: Vars) {
   const {
@@ -55,13 +53,13 @@ export default function CollectionCollectByEmail(vars: Vars) {
       <Button href={bookUrl}>Book a collection time</Button>
       <TextBlock>
         Read the{" "}
-        <a href={storagePolicyUrl} style={link}>
+        <TextLink href={storagePolicyUrl} tone="ink">
           storage policy
-        </a>
+        </TextLink>
         , or{" "}
-        <a href={quoteUrl} style={link}>
+        <TextLink href={quoteUrl} tone="ink">
           ask us for a courier quote
-        </a>{" "}
+        </TextLink>{" "}
         instead.
       </TextBlock>
       <TextBlock>{collectionContactLine(contactEmail, contactPhone)}</TextBlock>

@@ -1,12 +1,11 @@
-import { COLORS, FONT_STACK_BODY } from "@auction/branding";
-import { Link } from "@react-email/components";
 import { Button } from "../components/Button.js";
 import { FactCard } from "../components/FactCard.js";
 import { Layout } from "../components/Layout.js";
 import { MomentValue } from "../components/MomentValue.js";
+import { InlineNote } from "../components/Note.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import { ZoneNoteLine } from "../components/ZoneNoteLine.js";
-import { darkClass } from "../components/dark-mode.js";
 import type { TemplateVarsByName } from "../types.js";
 
 type Vars = TemplateVarsByName["payment-invoice"];
@@ -50,16 +49,13 @@ function BillTo({
       ))}
       {billTo.vatLine}
       {billTo.addressLines.length === 0 && addBillingAddressUrl ? (
-        <span
-          className={darkClass("muted")}
-          style={{ color: COLORS.textMuted, fontFamily: FONT_STACK_BODY }}
-        >
+        <InlineNote>
           No billing address yet.{" "}
-          <Link href={addBillingAddressUrl} style={{ color: COLORS.link }}>
+          <TextLink href={addBillingAddressUrl} underline={false}>
             Add a billing address
-          </Link>{" "}
+          </TextLink>{" "}
           so it appears on your invoice.
-        </span>
+        </InlineNote>
       ) : null}
     </>
   );

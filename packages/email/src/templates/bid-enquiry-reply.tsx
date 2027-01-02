@@ -1,4 +1,3 @@
-import { COLORS, FONT_STACK_BODY } from "@auction/branding";
 import {
   ENQUIRY_REPLY_MAX_QUOTE_LENGTH,
   type EnquiryReplySegment,
@@ -8,12 +7,12 @@ import {
   enquiryReplyQuotedExcerpt,
   enquiryReplySubject,
 } from "@auction/domain";
-import { Link, Text } from "@react-email/components";
 import { Fragment, type ReactNode } from "react";
 import { Divider } from "../components/Divider.js";
 import { Layout } from "../components/Layout.js";
+import { QuotedText } from "../components/QuotedText.js";
 import { TextBlock } from "../components/TextBlock.js";
-import { darkClass } from "../components/dark-mode.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 type Vars = TemplateVarsByName["bid-enquiry-reply"];
@@ -29,9 +28,9 @@ function linkify(line: string): ReactNode[] {
   return enquiryReplyLineSegments(line).map((part: EnquiryReplySegment, index) =>
     part.kind === "link" ? (
       // biome-ignore lint/suspicious/noArrayIndexKey: static, ordered parts
-      <Link href={part.url} key={index} style={link}>
+      <TextLink href={part.url} key={index}>
         {part.url}
-      </Link>
+      </TextLink>
     ) : (
       part.text
     ),
@@ -84,37 +83,11 @@ export default function BidEnquiryReplyEmail(vars: Vars) {
       {quote ? (
         <>
           <Divider />
-          <Text className={darkClass("muted")} style={quoteIntro}>
-            {enquiryReplyQuoteIntro(quotedAt)}
-          </Text>
-          <Text className={darkClass("secondary", "lineSoft")} style={quoteBody}>
+          <QuotedText intro={enquiryReplyQuoteIntro(quotedAt)}>
             <Lines text={quote} />
-          </Text>
+          </QuotedText>
         </>
       ) : null}
     </Layout>
   );
 }
-
-const link = {
-  color: COLORS.link,
-  textDecoration: "underline",
-};
-
-const quoteIntro = {
-  color: COLORS.textMuted,
-  fontFamily: FONT_STACK_BODY,
-  fontSize: "13px",
-  lineHeight: "20px",
-  margin: "0 0 6px",
-};
-
-const quoteBody = {
-  borderLeft: `3px solid ${COLORS.borderSoft}`,
-  color: COLORS.textSecondary,
-  fontFamily: FONT_STACK_BODY,
-  fontSize: "14px",
-  lineHeight: "22px",
-  margin: "0 0 14px",
-  padding: "0 0 0 12px",
-};
