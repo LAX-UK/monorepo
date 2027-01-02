@@ -1,6 +1,11 @@
 import { type IncomingMessage, type Server, type ServerResponse, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { buildContact, buildInvoice } from "@auction/accounting-domain";
+import {
+  bookedOn,
+  buildContact,
+  buildInvoice,
+  isLockedPeriodReason,
+} from "@auction/accounting-domain";
 import { type TransportRequest, createFetchTransport } from "@auction/accounting-zoho-books";
 import type { SimulatedBooks } from "@auction/accounting-zoho-books/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -139,6 +144,30 @@ describe("composed Books HTTP adapter over a local stub", () => {
     expect(again?.status).toBe("issued");
     // Books refuses the second create as a duplicate of our reference; the adapter adopts the first.
     expect(again).toEqual(first);
+  });
+
+  it("sends a locked-period refusal again booked on the new day, under the same reference", async () => {
+    const built = await compose([BID_ORG_ID]);
+    const ports = built?.byMode.test_org;
+    const { contact, invoice } = documents("bid", "it-5");
+    await ports?.contacts.upsertContact(contact);
+
+    books.faults.inject("locked_period");
+    const refused = await ports?.invoices.issueInvoice(invoice);
+    const again = await ports?.invoices.issueInvoice(
+      bookedOn(invoice, "2027-01-05") as typeof invoice,
+    );
+
+    expect(refused?.status === "rejected" && isLockedPeriodReason(refused.reason)).toBe(true);
+    expect(again?.status).toBe("issued");
+    const bodies = seen
+      .filter(({ request }) => request.method === "POST")
+      .filter(({ request }) => new URL(request.url).pathname === "/api/v3/invoices")
+      .map(({ request }) => JSON.parse(request.body ?? "{}") as Record<string, unknown>);
+    expect(bodies).toHaveLength(2);
+    const [first, second] = bodies;
+    expect(first).toMatchObject({ date: "2026-11-12", due_date: "2026-11-26" });
+    expect(second).toEqual({ ...first, date: "2027-01-05", due_date: "2027-01-05" });
   });
 
   it("sends no create or update for a product that is not bound, and no request to its organisation", async () => {

@@ -10,6 +10,7 @@ import type {
   BooksStatusSnapshot,
   BooksSwitchConfig,
   CreditNote,
+  DateMove,
   DocumentKind,
   DocumentRecord,
   DocumentTarget,
@@ -52,7 +53,10 @@ export interface StoredAccountingDocument {
   readonly kind: DocumentKind;
   readonly reference: string;
   readonly sourceEventRef: string;
+  /** Exactly as it was made. Send, compare with the books or show it through `asBooked`. */
   readonly document: AccountingDocument;
+  /** The day it was made for and the day it is booked on instead, when staff moved it. */
+  readonly redated?: DateMove;
   readonly totals: Totals;
   /** Where the document was last sent; null until the first claim. */
   readonly provider: AccountingProvider | null;
@@ -260,7 +264,12 @@ export type DocumentTransition =
    * document kept (`hold` in the domain): never requeued, released or cancelled from there.
    */
   | { readonly action: "hold"; readonly reason: string }
-  | { readonly action: "cancel" };
+  | { readonly action: "cancel" }
+  /**
+   * A document refused for a locked period, queued again by the staff user who asked, booked on
+   * `today`. Refused (`bad_state`) unless `bookTodayMove` offers it as the row reads under lock.
+   */
+  | { readonly action: "book_today"; readonly requestedBy: string; readonly today: string };
 
 /**
  * Move a document along its life cycle. The pure domain function decides; the new state and its
@@ -476,6 +485,13 @@ export interface PayoutBillGap {
   readonly status: string;
 }
 
+/** A payout that was paid: which of its bills is live, and the one transfer it records, if any. */
+export interface PaidPayout {
+  readonly payoutId: string;
+  readonly billVersion: number;
+  readonly stripeTransferId: string | null;
+}
+
 export interface IPayoutAccountingFactsReader {
   /**
    * Payouts that stopped taking lines (or, with no recorded freeze, were created) since `since` and
@@ -489,6 +505,11 @@ export interface IPayoutAccountingFactsReader {
    * before it was sent. 1 for a payout that is not found.
    */
   billVersionOf(payoutId: string): Promise<number>;
+  /**
+   * The seller's payouts that were paid (whatever happened to them since), newest first; only
+   * `payoutId`'s when given.
+   */
+  paidPayouts(legalEntityId: string, payoutId?: string): Promise<readonly PaidPayout[]>;
   /**
    * A Bid seller payout. `paid` is set only while the payout is `paid` (with the day it was paid,
    * and whether a Stripe transfer paid it). Skips `payout_not_found`, and `payout_nothing_owed`

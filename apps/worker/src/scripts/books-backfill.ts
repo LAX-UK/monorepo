@@ -5,11 +5,13 @@
  * see docs/runbooks/zoho-books-go-live.md.
  */
 import { createDb } from "@auction/db";
-import { createBooksAccountingAdapters } from "@auction/finance-runtime";
+import { UnappliedMoneyRecorder, createBooksAccountingAdapters } from "@auction/finance-runtime";
 import {
   DrizzleBidAccountingFactsReader,
   DrizzlePayoutAccountingFactsReader,
   DrizzleShopAccountingFactsReader,
+  DrizzleTransactionRunner,
+  DrizzleUnappliedMoneyReader,
   createAccountingRepositories,
 } from "@auction/persistence/repositories";
 import pino from "pino";
@@ -17,6 +19,9 @@ import { loadWorkerEnv } from "../env.js";
 import { createAccountingAlertSink } from "../finance/accounting/accounting-alerts.js";
 import { AccountingProjection } from "../finance/accounting/accounting-projection.service.js";
 import { BooksBackfill } from "../finance/accounting/books-backfill.service.js";
+import { payoutReturnTaskOpener } from "../finance/accounting/payout-return-task.js";
+import { WorkerDomainEventPublisher } from "../lib/domain-event-publisher.js";
+import { WorkerDomainEventSink } from "../lib/worker-domain-event-sink.js";
 import { DrizzleBooksBackfillReader } from "../repositories/drizzle-books-backfill.reader.js";
 import { parseBackfillArgs } from "./books-backfill-args.js";
 
@@ -35,6 +40,18 @@ async function main(): Promise<void> {
     registry: repos.registry,
     books: { lookup: repos.lookup, creditNotes: repos.creditNotes, transitions: repos.transitions },
     alerts: createAccountingAlertSink(pino({ name: "books-backfill" })),
+    tasks: payoutReturnTaskOpener(
+      new UnappliedMoneyRecorder(
+        new DrizzleUnappliedMoneyReader(db),
+        new WorkerDomainEventSink(
+          new WorkerDomainEventPublisher({
+            publishValidateMode: env.DOMAIN_EVENT_PUBLISH_VALIDATE,
+          }),
+          db,
+        ),
+      ),
+      new DrizzleTransactionRunner(db),
+    ),
   });
   const report = await new BooksBackfill({
     reader: new DrizzleBooksBackfillReader(db),

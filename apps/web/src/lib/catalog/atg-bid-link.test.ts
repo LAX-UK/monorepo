@@ -31,12 +31,19 @@ describe("atgBidHref with sign-in first off", () => {
 });
 
 describe("atgBidHref with sign-in first on", () => {
-  it("is off unless the flag is exactly true", () => {
+  it("is off when unset or not a yes value", () => {
     expect(atgSignInFirstEnabled()).toBe(false);
-    vi.stubEnv("ATG_SSO_LINKS_ENABLED", "yes");
-    expect(atgSignInFirstEnabled()).toBe(false);
-    vi.stubEnv("ATG_SSO_LINKS_ENABLED", "true");
-    expect(atgSignInFirstEnabled()).toBe(true);
+    for (const value of ["false", "off", "maybe", ""]) {
+      vi.stubEnv("ATG_SSO_LINKS_ENABLED", value);
+      expect(atgSignInFirstEnabled()).toBe(false);
+    }
+  });
+
+  it("reads the flag the way the API does", () => {
+    for (const value of ["true", "1", "yes", "on"]) {
+      vi.stubEnv("ATG_SSO_LINKS_ENABLED", value);
+      expect(atgSignInFirstEnabled()).toBe(true);
+    }
   });
 
   it("goes through the authorise address and lands on the sale's page", () => {

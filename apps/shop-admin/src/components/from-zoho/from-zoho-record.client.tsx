@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminBreadcrumbs } from "@/components/admin-breadcrumbs";
 import { CatalogueChanges } from "@/components/from-zoho/catalogue-changes.client";
 import { ConflictCard } from "@/components/from-zoho/conflict-card.client";
 import { GallerySaleNotice } from "@/components/from-zoho/reopen-gallery-sale.client";
@@ -38,10 +39,8 @@ import {
   type OverflowAction,
   OverflowMenu,
   Section,
-  StaffBreadcrumbs,
   StaffButton,
   StaffDate,
-  type StaffLinkComponent,
   Timeline,
   WhereItIsChip,
   WhereItIsSection,
@@ -51,8 +50,6 @@ import {
 import { Copy, ExternalLink, Gavel, Globe, MoveRight } from "@auction/staff-ui/icons";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
-const NextLink: StaffLinkComponent = Link;
 
 const imagesLine = (count: number) =>
   count === 0 ? "None yet" : `${count} ${count === 1 ? "image" : "images"}`;
@@ -187,9 +184,9 @@ export function FromZohoRecord({
     <>
       <DetailPage
         breadcrumbs={
-          <StaffBreadcrumbs
-            Link={NextLink}
-            items={[{ label: "From Zoho", href: ZOHO_QUEUE_PATH }, { label: detail.title }]}
+          <AdminBreadcrumbs
+            list={{ label: "From Zoho", href: ZOHO_QUEUE_PATH }}
+            current={detail.title}
           />
         }
         title={detail.title}

@@ -534,6 +534,17 @@ describe("DOMAIN_EVENT_REGISTRY", () => {
     expect(DOMAIN_EVENT_REGISTRY["shop.payout.paid"].consumers).toEqual(["accounting"]);
   });
 
+  it("routes returned payout money to the accounting consumer; the retired event to none", () => {
+    for (const type of [
+      "payout.reversed",
+      "payout.disbursement_reversed",
+      "payout.recovery_recorded",
+    ] as const) {
+      expect(DOMAIN_EVENT_REGISTRY[type].consumers).toEqual(["accounting"]);
+    }
+    expect(DOMAIN_EVENT_REGISTRY["payout.transfer_reversed"].consumers).toEqual([]);
+  });
+
   it("routes a paid Shop original sale to the accounting consumer; references only", () => {
     const entry = DOMAIN_EVENT_REGISTRY["shop.accounting.original_sale_paid"];
     expect(entry.consumers).toEqual(["accounting"]);

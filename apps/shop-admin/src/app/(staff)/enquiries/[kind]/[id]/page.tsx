@@ -1,7 +1,9 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { EnquiryConversation } from "@/components/enquiries/enquiry-conversation.client";
 import { RecordLoading } from "@/components/loading/record-loading";
+import { RecordTrailProvider } from "@/components/records/record-trail.client";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
+import { loadRecordTrail } from "@/server/application/load-record-trail";
 import { getShopAdminContainer } from "@/server/container";
 import { enquiryContextLinks } from "@/server/domain/enquiry-detail.vm";
 import {
@@ -26,15 +28,18 @@ export default function EnquiryDetailPage(props: Parameters<typeof EnquiryDetail
 
 async function EnquiryDetailBody({
   params,
+  searchParams,
 }: {
   params: Promise<{ kind: string; id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { kind, id } = await params;
   if (!ENQUIRY_KINDS.some((known) => known === kind) || !UUID_PATTERN.test(id)) notFound();
 
-  const [detailResult, sessionResult] = await Promise.all([
+  const [detailResult, sessionResult, trail] = await Promise.all([
     fetchAdminJson<AdminEnquiryDetail>(`enquiries/${kind}/${id}`),
     loadAdminSession(),
+    loadRecordTrail("enquiry", `${kind}/${id}`, searchParams),
   ]);
   if (detailResult.status === "unauthorized" || sessionResult.status === "unauthorized") {
     redirect("/login");
@@ -54,15 +59,17 @@ async function EnquiryDetailBody({
   }
 
   return (
-    <EnquiryConversation
-      detail={detailResult.data}
-      assignees={assignees?.status === "ok" ? assignees.data.items : []}
-      currentSubject={session.subject}
-      canWrite={canWrite}
-      contextLinks={enquiryContextLinks(
-        detailResult.data,
-        getShopAdminContainer().config.artPublicUrl ?? null,
-      )}
-    />
+    <RecordTrailProvider trail={trail}>
+      <EnquiryConversation
+        detail={detailResult.data}
+        assignees={assignees?.status === "ok" ? assignees.data.items : []}
+        currentSubject={session.subject}
+        canWrite={canWrite}
+        contextLinks={enquiryContextLinks(
+          detailResult.data,
+          getShopAdminContainer().config.artPublicUrl ?? null,
+        )}
+      />
+    </RecordTrailProvider>
   );
 }

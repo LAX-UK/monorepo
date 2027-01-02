@@ -339,10 +339,10 @@ describe("order list sort and record links", () => {
     ]);
   });
 
-  it("links an order with the list it was opened from, without the page", () => {
+  it("links an order with the list it was opened from, page included", () => {
     expect(orderRecordHref({ status: "paid", sort: "total", cursor: "c2" }, "o-1")).toBe(
-      "/orders/o-1?list=status%3Dpaid%26sort%3Dtotal",
+      "/orders/o-1?list=status%3Dpaid%26sort%3Dtotal%26cursor%3Dc2%26via%3Dorders",
     );
-    expect(orderRecordHref({}, "o-1")).toBe("/orders/o-1");
+    expect(orderRecordHref({}, "o-1")).toBe("/orders/o-1?list=via%3Dorders");
   });
 });

@@ -563,6 +563,11 @@ export const API_ACCOUNTING_RELEASE_COLUMNS = [
   "vat_pence",
   "gross_pence",
 ] as const;
+/**
+ * What "Book on today's date" also writes (migration 0452). The trigger refuses a change to it on
+ * every other update.
+ */
+export const API_ACCOUNTING_BOOK_TODAY_COLUMNS = ["booked_on"] as const;
 export const WORKER_ACCOUNTING_APPEND_ONLY_TABLES = ["accounting_document_event"] as const;
 /**
  * The worker reads which documents' history already holds an action, and when a document moved
@@ -813,6 +818,7 @@ export const SHOP_ACCOUNTING_QUEUE_UPDATE_TABLES = API_ACCOUNTING_REQUEUE_TABLES
 export const SHOP_ACCOUNTING_QUEUE_UPDATE_COLUMNS = [
   ...API_ACCOUNTING_REQUEUE_COLUMNS,
   ...API_ACCOUNTING_RELEASE_COLUMNS,
+  ...API_ACCOUNTING_BOOK_TODAY_COLUMNS,
 ] as const;
 export const SHOP_ACCOUNTING_QUEUE_HISTORY_TABLES = API_ACCOUNTING_HISTORY_TABLES;
 /**
@@ -2133,6 +2139,7 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
               await grantColumnUpdateIfExists(client, "api_app", tableName, [
                 ...API_ACCOUNTING_REQUEUE_COLUMNS,
                 ...API_ACCOUNTING_RELEASE_COLUMNS,
+                ...API_ACCOUNTING_BOOK_TODAY_COLUMNS,
               ]);
             }
             if ((API_ACCOUNTING_HISTORY_TABLES as readonly string[]).includes(tableName)) {

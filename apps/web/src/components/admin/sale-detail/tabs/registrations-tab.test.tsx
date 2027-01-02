@@ -1,12 +1,14 @@
 import { SaleRegistrationsTab } from "@/components/admin/sale-detail/tabs/registrations-tab";
 import { useSaleRegistrationActions } from "@/components/admin/sale-detail/tabs/use-sale-registration-actions";
 import type { AdminSaleRegistrationRow } from "@/lib/data/http/admin-sale-registrations.types";
+import { SALES_ACCESS } from "@/lib/navigation/staff-nav-access";
 import type { Sale } from "@auction/types";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/actions/admin", () => ({
   adminDecideSaleRegistrationResultAction: vi.fn(),
+  adminSetSaleRegistrationBidLimitResultAction: vi.fn(),
   adminChangePaddleResultAction: vi.fn(),
   adminUndoCheckInResultAction: vi.fn(),
 }));
@@ -199,16 +201,41 @@ describe("useSaleRegistrationActions", () => {
     expect(labels()).toEqual(["Approve", "Open client", "Reject"]);
   });
 
-  it("offers nothing to decide on an approved online registration", () => {
+  it("offers only the bid limit on an approved online registration", () => {
     render(<Menu row={registration({ status: "approved" })} />);
 
-    expect(labels()).toEqual(["Open client"]);
+    expect(labels()).toEqual(["Set bid limit", "Open client"]);
+  });
+
+  it("offers to change a limit the registration already has", () => {
+    render(<Menu row={registration({ status: "approved", bidLimit: "25000.00" })} />);
+
+    expect(labels()).toEqual(["Change bid limit", "Open client"]);
+  });
+
+  it("needs the sales permission the bid limit route asks for", () => {
+    const required: unknown[] = [];
+    function Probe() {
+      const { actionsFor } = useSaleRegistrationActions({
+        saleId: "sale-1",
+        saleroom: false,
+        hybrid: false,
+      });
+      required.push(
+        actionsFor(registration({ status: "approved" })).find((a) => a.id === "bid-limit")
+          ?.requires,
+      );
+      return null;
+    }
+    render(<Probe />);
+
+    expect(required[0]).toBe(SALES_ACCESS);
   });
 
   it("offers a paddle to an approved saleroom bidder who has none", () => {
     render(<Menu row={registration({ status: "approved" })} saleroom />);
 
-    expect(labels()).toEqual(["Assign paddle", "Open client"]);
+    expect(labels()).toEqual(["Assign paddle", "Set bid limit", "Open client"]);
   });
 
   it("offers Change paddle, never Clear paddle, to an approved saleroom bidder who holds one", () => {
@@ -223,7 +250,7 @@ describe("useSaleRegistrationActions", () => {
       />,
     );
 
-    expect(labels()).toEqual(["Change paddle", "Open client"]);
+    expect(labels()).toEqual(["Change paddle", "Set bid limit", "Open client"]);
     expect(labels().join(" ")).not.toMatch(/clear/i);
   });
 
@@ -237,7 +264,7 @@ describe("useSaleRegistrationActions", () => {
         />,
       );
 
-      expect(labels()).toEqual(["Check in", "Change paddle", "Open client"]);
+      expect(labels()).toEqual(["Check in", "Change paddle", "Set bid limit", "Open client"]);
       unmount();
     }
   });
@@ -255,7 +282,7 @@ describe("useSaleRegistrationActions", () => {
       />,
     );
 
-    expect(labels()).toEqual(["Change paddle", "Open client"]);
+    expect(labels()).toEqual(["Change paddle", "Set bid limit", "Open client"]);
   });
 
   it("offers no paddle action on a registration that is not approved", () => {
@@ -273,6 +300,6 @@ describe("useSaleRegistrationActions", () => {
   it("lets a hybrid sale mark an approved bidder present", () => {
     render(<Menu row={registration({ status: "approved" })} saleroom hybrid />);
 
-    expect(labels()).toEqual(["Mark present", "Assign paddle", "Open client"]);
+    expect(labels()).toEqual(["Mark present", "Assign paddle", "Set bid limit", "Open client"]);
   });
 });

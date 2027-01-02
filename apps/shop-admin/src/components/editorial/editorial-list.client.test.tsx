@@ -180,7 +180,7 @@ describe("the exhibitions list", () => {
   it("makes each row a link to the item's page, remembering the list", () => {
     renderList({ view: "published", q: "Summer" });
     const row = rowOf("Summer Show");
-    const href = `/editorial/exhibitions/${SUMMER}?list=${encodeURIComponent("view=published&q=Summer")}`;
+    const href = `/editorial/exhibitions/${SUMMER}?list=${encodeURIComponent("view=published&q=Summer&via=editorial%2Fexhibitions")}`;
     expect(within(row).getByRole("link", { name: "Summer Show" })).toHaveAttribute("href", href);
     expect(screen.queryByRole("dialog")).toBeNull();
   });

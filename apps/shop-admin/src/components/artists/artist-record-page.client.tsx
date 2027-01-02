@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminBreadcrumbs } from "@/components/admin-breadcrumbs";
 import {
   ArtistArchiveDialog,
   type ArtistArchiveTarget,
@@ -42,7 +43,6 @@ import {
   PersonCell,
   PrimaryCell,
   Section,
-  StaffBreadcrumbs,
   StaffButton,
   StaffDate,
   type StaffLinkComponent,
@@ -344,9 +344,9 @@ export function ArtistRecordPage({
     <>
       <DetailPage
         breadcrumbs={
-          <StaffBreadcrumbs
-            Link={NextLink}
-            items={[{ label: "Artists", href: ARTIST_LIST_PATH }, { label: artist.displayName }]}
+          <AdminBreadcrumbs
+            list={{ label: "Artists", href: ARTIST_LIST_PATH }}
+            current={artist.displayName}
           />
         }
         title={artist.displayName}

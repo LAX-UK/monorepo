@@ -2,8 +2,10 @@ import { LONDON_TIME_ZONE, formatMoment } from "@auction/datetime";
 import {
   WATCHED_LOT_REMINDER_KINDS,
   type WatchedLotReminderKind,
+  isWatchedLotReminderKindOffered,
   watchedLotReminderDueAt,
 } from "@auction/domain";
+import { SALE_PLATFORM_WORDS } from "@auction/domain/sale-words";
 
 /** A watched lot's reminder as the row and the dialog use it. */
 export type WatchedLotReminderVm = { kind: WatchedLotReminderKind; note: string | null };
@@ -13,6 +15,16 @@ const OPTION_LABEL: Record<WatchedLotReminderKind, string> = {
   day_before_close: "1 day before it closes",
   hour_before_close: "1 hour before it closes",
 };
+
+/** The same choices where a partner runs the bidding, and its lots close one by one. */
+const PARTNER_OPTION_LABEL: Record<WatchedLotReminderKind, string> = {
+  ...OPTION_LABEL,
+  sale_start: "When bidding opens",
+  day_before_close: "1 day before lots start closing",
+};
+
+/** Said under a partner-sale lot's choices: why there is no reminder nearer the close. */
+export const PARTNER_REMINDER_NOTE = `Closing times on ${SALE_PLATFORM_WORDS.atg.name} can move with late bids, so we remind you a day ahead.`;
 
 /** "reminder 1 day before", for the row's meta line. */
 const ROW_LABEL: Record<WatchedLotReminderKind, string> = {
@@ -38,18 +50,23 @@ export type ReminderOption = {
  * (the sale already started, less than a day left) can't be chosen, and says so.
  */
 export function reminderOptions(
-  lot: { startsAt: number; closesAt: number },
+  lot: { startsAt: number; closesAt: number; biddingElsewhere?: boolean },
   now: Date,
 ): ReminderOption[] {
   const times = { startTime: new Date(lot.startsAt), endTime: new Date(lot.closesAt) };
-  return WATCHED_LOT_REMINDER_KINDS.map((kind) => {
+  const venue = { biddingElsewhere: lot.biddingElsewhere ?? false };
+  const labels = venue.biddingElsewhere ? PARTNER_OPTION_LABEL : OPTION_LABEL;
+  const offered = WATCHED_LOT_REMINDER_KINDS.filter((kind) =>
+    isWatchedLotReminderKindOffered(kind, venue),
+  );
+  return offered.map((kind) => {
     const due = watchedLotReminderDueAt(kind, times);
     const passed = !due || due.getTime() <= now.getTime();
     // UK time, as the row says when the lot closes.
     const when = due ? formatMoment(due, LONDON_TIME_ZONE, now) : "";
     return {
       value: kind,
-      label: OPTION_LABEL[kind],
+      label: labels[kind],
       description: when,
       ...(passed
         ? {

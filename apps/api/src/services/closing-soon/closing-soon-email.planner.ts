@@ -118,6 +118,9 @@ export class ClosingSoonEmailPlanner {
         .map((r) => r.lotId),
     );
 
+    // The partner-sale "Closing starts today" email records its lots in this ledger too. A lot is
+    // LAX's own or a partner's, so the two never claim the same one; the cost of the shared table
+    // is that its rows alone do not say which email covered a lot.
     const covered = await this.deps.sent.coveredLotIds(input.userId, ids);
     const accountOf = (lotId: string): string | null =>
       input.accountByLot?.[lotId] ?? (lotId === input.lotId ? input.legalEntityId : null);

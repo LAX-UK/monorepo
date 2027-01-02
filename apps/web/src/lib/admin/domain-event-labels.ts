@@ -83,6 +83,7 @@ const LABELS: Record<string, string> = {
 
   "failed_job.retried": "Failed job retried",
   "accounting_document.retry_requested": "Accounting document tried again",
+  "accounting_document.book_today_requested": "Accounting document booked on today's date",
   "accounting_document.release_requested": "Parked accounting document released",
   "books_connection.connected": "Books organisation connected",
   "books_connection.disconnected": "Books organisation disconnected",
@@ -146,6 +147,7 @@ const LABELS: Record<string, string> = {
   "lot.attached_to_sale": "Attached to sale",
   "lot.detached_from_sale": "Detached from sale",
   "lot.published": "Lot scheduled",
+  "lot.partner_listed": "Lot added to partner sale",
   "lot.unpublished": "Lot reverted to draft",
   "lot.estimate_changed": "Lot estimate changed",
   "lot.updated_by_staff": "Lot edited by staff",
@@ -284,6 +286,7 @@ const LABELS: Record<string, string> = {
 
   "sale.created": "Sale created",
   "sale.published": "Sale published",
+  "sale.partner_listed": "Sale listed on partner platform",
   "sale.unpublished": "Sale reverted to draft",
   "sale.rescheduled": "Sale start time changed",
   "sale.test_flag_changed": "Sale test setting changed",

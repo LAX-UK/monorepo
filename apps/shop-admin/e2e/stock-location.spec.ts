@@ -66,7 +66,8 @@ async function openFixtureList(page: Page) {
 async function openFixtureRecord(page: Page, title: string): Promise<string> {
   await openFixtureList(page);
   await rowOf(page, title).getByText(title, { exact: true }).click();
-  await page.waitForURL(/\/from-zoho\/[0-9a-f-]{36}$/);
+  // The link also carries the list it was opened from, for the record pager.
+  await page.waitForURL(/\/from-zoho\/[0-9a-f-]{36}(\?|$)/);
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   return new URL(page.url()).pathname;
 }

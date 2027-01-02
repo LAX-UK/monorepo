@@ -25,6 +25,20 @@ const BEFORE_CLOSE: Record<Exclude<WatchedLotReminderKind, "sale_start">, number
 
 export type ReminderLotTimes = { startTime: Date | null; endTime: Date | null };
 
+/** Whether bidding on the lot runs on a partner platform rather than on LAX. */
+export type ReminderLotVenue = { biddingElsewhere: boolean };
+
+/**
+ * A partner platform closes lots one by one and late bids extend them, so the live close is not
+ * known here and an hour-before reminder could arrive after the lot has closed.
+ */
+export function isWatchedLotReminderKindOffered(
+  kind: WatchedLotReminderKind,
+  lot: ReminderLotVenue,
+): boolean {
+  return !(lot.biddingElsewhere && kind === "hour_before_close");
+}
+
 /** When the reminder is due, or `null` while the lot has no such time yet. */
 export function watchedLotReminderDueAt(
   kind: WatchedLotReminderKind,
@@ -38,7 +52,8 @@ export function watchedLotReminderDueAt(
  * - `send`: due now, and the moment it is about has not passed;
  * - `wait`: not yet due (or no time known yet);
  * - `expire`: the moment passed without it being sent (the lot closed, or the sale started more
- *   than an hour ago), so it is dropped rather than sent late.
+ *   than an hour ago), so it is dropped rather than sent late. A reminder the lot does not offer
+ *   is dropped the same way.
  */
 export type WatchedLotReminderStep = "send" | "wait" | "expire";
 
@@ -47,9 +62,10 @@ const START_GRACE = HOUR;
 
 export function watchedLotReminderStep(
   kind: WatchedLotReminderKind,
-  lot: ReminderLotTimes & { closed: boolean },
+  lot: ReminderLotTimes & ReminderLotVenue & { closed: boolean },
   now: Date,
 ): WatchedLotReminderStep {
+  if (!isWatchedLotReminderKindOffered(kind, lot)) return "expire";
   if (lot.closed || (lot.endTime && lot.endTime.getTime() <= now.getTime())) return "expire";
   const due = watchedLotReminderDueAt(kind, lot);
   if (!due || due.getTime() > now.getTime()) return "wait";

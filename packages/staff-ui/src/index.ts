@@ -230,6 +230,7 @@ export type { AttentionStripItem } from "./display/attention-strip.js";
 // Forms
 export { Field, FieldError, useField as useStaffField } from "@auction/ui/lax";
 export type { FieldProps } from "@auction/ui/lax";
+export { useFormErrors } from "@auction/ui/lax/use-form-errors";
 export { MoneyInput } from "./forms/money-input.js";
 export { DateInput, DateTimeInput } from "./forms/date-input.js";
 export type { DateInputProps, DateTimeInputProps } from "./forms/date-input.js";
@@ -462,6 +463,7 @@ export { initialsOf } from "./lib/initials.js";
 export { buildStaffProducts } from "./shell/staff-products.js";
 export { CommandPalette } from "./shell/command-palette.js";
 export { StaffBreadcrumbs } from "./shell/breadcrumbs.js";
+export { BreadcrumbRow } from "./shell/breadcrumb-row.js";
 export { RecordPager, recordPosition } from "./shell/record-pager.js";
 export { ListRecordPager } from "./shell/list-record-pager.js";
 export { listRecordPager, loadListRecordPager } from "./data/list-record.js";

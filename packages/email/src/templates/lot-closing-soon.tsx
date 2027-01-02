@@ -9,18 +9,12 @@ import { MomentValue } from "../components/MomentValue.js";
 import { TextBlock } from "../components/TextBlock.js";
 import { ZoneNoteLine } from "../components/ZoneNoteLine.js";
 import type { TemplateVarsByName } from "../types.js";
+import { shortLotTitle } from "./short-lot-title.js";
 import type { ClosingSoonLot, ClosingSoonStanding } from "./types/bidding.js";
 
 type Vars = TemplateVarsByName["lot-closing-soon"];
 
-const MAX_TITLE = 60;
 const LATE_BID = "A late bid can extend the close.";
-
-/** Lot titles are cut at 60 characters in the subject and heading. */
-function short(title: string): string {
-  const t = title.trim();
-  return t.length > MAX_TITLE ? `${t.slice(0, MAX_TITLE - 1).trimEnd()}…` : t;
-}
 
 const STANDING_WORDS: Record<ClosingSoonStanding, string> = {
   leading: "leading",
@@ -47,7 +41,7 @@ function first(vars: Vars): ClosingSoonLot {
 export const subject = (vars: Vars) =>
   total(vars) > 1
     ? `${total(vars)} lots you follow close within the hour`
-    : `${short(first(vars).lotTitle)} closes in about an hour`;
+    : `${shortLotTitle(first(vars).lotTitle)} closes in about an hour`;
 
 function singlePreview(lot: ClosingSoonLot): string {
   const closes = `Closes ${lot.closesAt.official}.`;
@@ -93,8 +87,8 @@ export default function LotClosingSoonEmail(vars: Vars) {
     <Layout
       category="auction"
       eyebrow="Closing soon"
-      preview={several ? `Closing first: ${short(lot.lotTitle)}.` : singlePreview(lot)}
-      title={several ? `${total(vars)} lots close within the hour` : short(lot.lotTitle)}
+      preview={several ? `Closing first: ${shortLotTitle(lot.lotTitle)}.` : singlePreview(lot)}
+      title={several ? `${total(vars)} lots close within the hour` : shortLotTitle(lot.lotTitle)}
       footerReason={
         several
           ? "You get this because you bid on, or watch, these lots."

@@ -1,5 +1,6 @@
 "use client";
 
+import { OutboundMark } from "@/components/marketing/outbound-mark";
 import { MediaImage } from "@/components/ui/media-image";
 import { ListEmpty, ListLoadError, ListNoResults } from "@/components/workspace/list-states";
 import { useListQuery } from "@/components/workspace/use-list-query";
@@ -43,6 +44,7 @@ import { InlineActionMenu } from "@auction/ui/components/inline-action-menu";
 import { RecordList, RecordRow, RecordRowMedia } from "@auction/ui/components/record-row";
 import { Button } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import { ListToolbar, ShowingCount, SortMenu } from "@auction/ui/lax/list-toolbar";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import type { TabNavItem } from "@auction/ui/lax/tab-nav";
@@ -290,6 +292,33 @@ export function WatchingView({
   );
 }
 
+function viewLotItems(href: string | null) {
+  if (!href) return [];
+  return [
+    { type: "item" as const, label: "View lot", onSelect: () => window.location.assign(href) },
+  ];
+}
+
+/** Where a partner-sale lot is bid on: a sentence link that leaves in this tab. */
+function PartnerLink({
+  lot,
+  link,
+}: {
+  lot: WatchedLotRowVm;
+  link: NonNullable<WatchedLotRowVm["partnerLink"]>;
+}) {
+  return (
+    <InlineTextLink
+      href={link.href}
+      aria-label={`${link.label}, ${lot.title}`}
+      className="inline-block py-0.5 text-lax-13 font-medium text-lax-fg"
+    >
+      {link.label}
+      <OutboundMark className="ml-1 inline align-text-bottom" />
+    </InlineTextLink>
+  );
+}
+
 /** The lot's picture as its department shows it: whole where the style does, filling where not. */
 function WatchedLotThumb({ lot }: { lot: WatchedLotRowVm }) {
   const frame = lotCardMediaFrame(lot.displayStyle);
@@ -348,12 +377,22 @@ function LotsList({
     <RecordRow
       key={lot.lotId}
       aria-label={`${lot.title}, ${lot.standing.label}`}
-      href={lot.href}
-      linkAs={Link}
+      {...(lot.href ? { href: lot.href, linkAs: Link } : {})}
       leading={<WatchedLotThumb lot={lot} />}
       title={lot.title}
-      meta={[lot.lotLabel, lot.saleTitle, lot.moment, reminderRowLabel(lot.reminder)]}
-      figures={[lot.figure]}
+      meta={[
+        lot.lotLabel,
+        lot.saleTitle,
+        // When it opens or closes wraps on a phone rather than losing its end.
+        lot.moment ? (
+          <span key="moment" className="whitespace-normal">
+            {lot.moment}
+          </span>
+        ) : null,
+        reminderRowLabel(lot.reminder),
+      ]}
+      figures={lot.figure ? [lot.figure] : []}
+      figureFoot={lot.partnerLink ? <PartnerLink lot={lot} link={lot.partnerLink} /> : null}
       aligned
       status={
         <StatusBadge tone={lot.standing.tone} shape={lot.standing.shape}>
@@ -364,11 +403,7 @@ function LotsList({
         <InlineActionMenu
           label={`More for ${lot.title}`}
           items={[
-            {
-              type: "item",
-              label: "View lot",
-              onSelect: () => window.location.assign(lot.href),
-            },
+            ...viewLotItems(lot.href),
             ...(lot.ended
               ? []
               : [
@@ -378,7 +413,7 @@ function LotsList({
                     onSelect: () => onRemind(lot),
                   },
                 ]),
-            { type: "separator" },
+            ...(lot.href || !lot.ended ? [{ type: "separator" as const }] : []),
             {
               type: "item",
               label: "Stop watching",

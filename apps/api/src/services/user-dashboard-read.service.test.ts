@@ -33,6 +33,114 @@ describe("UserDashboardReadService", () => {
     expect(rows[0]?.lot?.checkoutPricing).toBeDefined();
   });
 
+  describe("watched lots on ATG", () => {
+    const startTime = new Date("2027-01-10T18:00:00Z");
+    const endTime = new Date("2027-01-19T19:00:00Z");
+    const draftSale = { id: "sale-1", status: "draft", startTime, endTime, isTest: false };
+    const draftLot = {
+      id: "lot-1",
+      saleId: "sale-1",
+      status: "draft",
+      images: [],
+    } as unknown as Lot;
+    const owned = {
+      saleStatus: "draft",
+      sellingPlatform: "atg",
+      atgRemoteStatus: "published",
+      atgLinked: true,
+      atgDistribution: "public_marketplace",
+      atgLotCount: 1,
+      atgEndedLotCount: 0,
+      atgSoldLotCount: 0,
+      atgWhiteLabelUrl: "https://auctions.lax.bid/auctions/1/sale",
+    };
+
+    function read(
+      ownership: Record<string, unknown>,
+      opts: { lot?: Lot; sale?: Record<string, unknown>; result?: Record<string, unknown> } = {},
+    ) {
+      const saleChannels = {
+        getSaleOwnerships: vi.fn().mockResolvedValue(new Map([["sale-1", ownership]])),
+        getLotResults: vi
+          .fn()
+          .mockResolvedValue(new Map(opts.result ? [["lot-1", opts.result]] : [])),
+      };
+      const service = new UserDashboardReadService(
+        {} as DashboardQueryService,
+        {
+          listWithLots: vi
+            .fn()
+            .mockResolvedValue([{ watchlistId: "w1", lotId: "lot-1", lot: opts.lot ?? draftLot }]),
+        } as unknown as WatchlistService,
+        undefined,
+        { findByIds: vi.fn().mockResolvedValue([opts.sale ?? draftSale]) },
+        undefined,
+        undefined,
+        undefined,
+        saleChannels as never,
+      );
+      return { rows: service.listWatchlistForUser("user-1"), saleChannels };
+    }
+
+    it("tags the lot and describes the sale while ATG is taking bids", async () => {
+      const [row] = await read(owned).rows;
+      expect(row?.lot).toMatchObject({ atgSaleState: "live", atgClosed: false });
+      expect(row?.atgSale).toEqual({
+        listing: "listed",
+        status: "draft",
+        sellingPlatform: "atg",
+        atgAuctionState: "live",
+        atgDistribution: "public_marketplace",
+        atgBiddingClosed: false,
+        atgWhiteLabelUrl: "https://auctions.lax.bid/auctions/1/sale",
+        startTime,
+        endTime,
+      });
+    });
+
+    it("carries the result and hammer once the auction has closed", async () => {
+      const [row] = await read(
+        { ...owned, atgRemoteStatus: "closed", atgEndedLotCount: 1, atgSoldLotCount: 1 },
+        { result: { outcome: "sold", hammerPrice: "1200.00", numberOfBids: 3 } },
+      ).rows;
+      expect(row?.lot).toMatchObject({
+        atgSaleState: "ended",
+        atgSold: true,
+        atgHammerPrice: "1200.00",
+      });
+      expect(row?.atgSale).toMatchObject({ atgAuctionState: "ended", atgBiddingClosed: true });
+    });
+
+    it("says a sale that closed with nothing sold is no longer shown, with no tags", async () => {
+      const [row] = await read({
+        ...owned,
+        sellingPlatform: "free",
+        atgRemoteStatus: "closed",
+      }).rows;
+      expect(row?.atgSale).toEqual({ listing: "no_longer_shown" });
+      expect(row?.lot?.atgSaleState).toBeUndefined();
+    });
+
+    it.each([
+      ["a private test auction", { atgDistribution: "private_test" }, {}],
+      ["a test sale", {}, { isTest: true }],
+    ])("says nothing about %s", async (_name, ownership, sale) => {
+      const [row] = await read({ ...owned, ...ownership }, { sale: { ...draftSale, ...sale } })
+        .rows;
+      expect(row?.atgSale).toBeUndefined();
+      expect(row?.lot?.atgSaleState).toBeUndefined();
+    });
+
+    it("reads nothing about ATG when no watched lot is a draft", async () => {
+      const { rows, saleChannels } = read(owned, {
+        lot: { ...draftLot, status: "active" } as Lot,
+      });
+      const [row] = await rows;
+      expect(row?.atgSale).toBeUndefined();
+      expect(saleChannels.getSaleOwnerships).not.toHaveBeenCalled();
+    });
+  });
+
   describe("a lot that has been invoiced", () => {
     const invoice = {
       totalPence: 125_000,

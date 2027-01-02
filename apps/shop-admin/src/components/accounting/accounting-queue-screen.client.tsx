@@ -7,6 +7,7 @@ import {
 } from "@/components/step-up-reauth.client";
 import { useListNavigation } from "@/components/use-list-navigation.client";
 import {
+  bookTodayAccountingDocument,
   releaseAccountingDocument,
   tryAgainAccountingDocument,
 } from "@/server/application/admin-accounting-actions.server";
@@ -16,7 +17,6 @@ import { legalEntityFor } from "@auction/branding";
 import { STAFF_STEP_UP_REQUIRED } from "@auction/identity-contracts/staff-step-up";
 import { toast, useStaffStepUp } from "@auction/staff-ui";
 import {
-  type AccountingActionInput,
   type AccountingActionResult,
   AccountingQueueList,
   type AccountingQueueListProps,
@@ -70,8 +70,8 @@ export function AccountingQueueScreen(props: Props) {
     alreadyReauthenticated: recentStepUpReauth,
   });
   const run =
-    <T,>(action: (input: AccountingActionInput) => Promise<AdminMutationResult<T>>) =>
-    async (input: AccountingActionInput) => {
+    <I, T>(action: (input: I) => Promise<AdminMutationResult<T>>) =>
+    async (input: I) => {
       const result = toAccountingActionResult(await action(input));
       if (result.ok) clearStepUpReauth();
       return result;
@@ -87,6 +87,7 @@ export function AccountingQueueScreen(props: Props) {
         actions: {
           tryAgain: run(tryAgainAccountingDocument),
           release: run(releaseAccountingDocument),
+          bookToday: run(bookTodayAccountingDocument),
         },
         stepUp,
         notify: notifier,

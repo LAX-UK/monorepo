@@ -1192,6 +1192,7 @@ export {
   WATCHED_LOT_REMINDER_KINDS,
   WATCHED_LOT_REMINDER_NOTE_MAX,
   WATCHED_LOT_REMINDER_NOTIFICATION,
+  isWatchedLotReminderKindOffered,
   watchedLotReminderDueAt,
   watchedLotReminderNotice,
   watchedLotReminderStep,
@@ -1525,6 +1526,8 @@ export {
   unappliedMoneyAggregate,
   unappliedMoneyDedupeKey,
   unappliedMoneyPayload,
+  BOOKS_PAYOUT_RETURN_WORDING,
+  booksPayoutReturnText,
   unappliedMoneyWorkItemWording,
   type UnappliedMoney,
   type UnappliedMoneyPayload,
@@ -2009,3 +2012,13 @@ export {
   publicSaleStatus,
   tallySaleLots,
 } from "./sale-public-state.js";
+export {
+  PARTNER_CLOSING_TODAY_EMAIL_ON,
+  PARTNER_CLOSING_TODAY_SEND_TIME,
+  isPartnerClosingTodayDue,
+  partnerClosingTodayEmailKey,
+  partnerClosingTodaySettingsNote,
+  partnerClosingTodayUkTime,
+  partnerClosingTodayWindowEnd,
+} from "./partner-closing-today.js";
+export { lotPriceLine, type LotPriceLineFacts } from "./lot-price-line.js";

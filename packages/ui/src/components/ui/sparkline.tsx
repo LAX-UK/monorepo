@@ -7,13 +7,12 @@ export type SparklineProps = {
   /** Stroke color — CSS color or token class applied via stroke-current */
   tone?:
     | "primary"
-    | "lot-orange"
+    | "warning"
     | "live-red"
     | "secondary"
     | "product-accent"
     | "info"
     | "success"
-    | "accent-gold"
     | "muted";
   width?: number;
   height?: number;
@@ -22,13 +21,12 @@ export type SparklineProps = {
 
 const toneClass: Record<NonNullable<SparklineProps["tone"]>, string> = {
   primary: "text-primary",
-  "lot-orange": "text-lot-orange",
+  warning: "text-warning-on-surface",
   "live-red": "text-live-red",
   secondary: "text-secondary",
   "product-accent": "text-product-accent",
   info: "text-info",
   success: "text-success",
-  "accent-gold": "text-accent-gold",
   muted: "text-on-surface-variant",
 };
 

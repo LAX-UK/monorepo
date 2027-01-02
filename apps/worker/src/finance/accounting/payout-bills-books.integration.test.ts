@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import {
   type DestinationBinding,
   type PayoutBooking,
@@ -12,19 +12,26 @@ import {
 } from "@auction/accounting-zoho-books/testing";
 import { type Database, closeDb, createDb } from "@auction/db";
 import { accountingDocument, domainEvent } from "@auction/db/schema";
+import { UnappliedMoneyRecorder } from "@auction/finance-runtime";
 import {
+  DrizzleAdminWorkItemsReader,
   DrizzlePayoutAccountingFactsReader,
   DrizzleStripeReconciliationStore,
+  DrizzleTransactionRunner,
+  DrizzleUnappliedMoneyReader,
   createAccountingRepositories,
 } from "@auction/persistence/repositories";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { WorkerDomainEventPublisher } from "../../lib/domain-event-publisher.js";
+import { WorkerDomainEventSink } from "../../lib/worker-domain-event-sink.js";
 import { holdAccountingTablesLock } from "../../testing/accounting-tables-lock.js";
 import type { SenderPorts } from "./accounting-dispatch.js";
 import { ACCOUNTING_EVENT_ROUTES, payoutEventRoutes } from "./accounting-event-routes.js";
 import { AccountingPayoutBillReconcile } from "./accounting-payout-bill-reconcile.service.js";
 import { AccountingProjection } from "./accounting-projection.service.js";
 import { AccountingSender } from "./accounting-sender.service.js";
+import { payoutReturnTaskOpener } from "./payout-return-task.js";
 
 const OWNER_URL = process.env.DATABASE_URL;
 const WORKER_URL = process.env.DATABASE_URL_WORKER;
@@ -1048,6 +1055,85 @@ describe.skipIf(!HAS_DB)(
       expect(paid).toMatchObject({ created: 3, parked: 0 });
       const [bill] = await docsOf([`LAX-SHOP-BILL-${refunded.payoutId}`]);
       expect(bill?.grossPence).toBe(25_500);
+    });
+
+    it("tells finance, once, of money returned after a payout was booked; Books is left alone", async () => {
+      await aim("bid", "dry_run");
+      const seed = await seedBidPayout(owner);
+      const recorder = new UnappliedMoneyRecorder(
+        new DrizzleUnappliedMoneyReader(worker),
+        new WorkerDomainEventSink(
+          new WorkerDomainEventPublisher({ publishValidateMode: "enforce" }),
+          worker,
+        ),
+      );
+      const withTasks = new AccountingProjection({
+        facts: {} as never,
+        payoutFacts,
+        settings: repos.settingReader,
+        registry: repos.registry,
+        books: {
+          lookup: repos.lookup,
+          creditNotes: repos.creditNotes,
+          transitions: repos.transitions,
+        },
+        routes: {
+          ...ACCOUNTING_EVENT_ROUTES,
+          ...payoutEventRoutes({ bid: ANSWERED, shop: ANSWERED }),
+        },
+        tasks: payoutReturnTaskOpener(recorder, new DrizzleTransactionRunner(worker)),
+      });
+      const transferId = `tr_${randomUUID().replace(/-/g, "")}`;
+      // A task is keyed by its event's id, which a reused database must not have seen before.
+      const newEvent = (eventType: string, payload: unknown) => ({
+        ...event(eventType, seed.payoutId, payload),
+        id: randomInt(10_000_000, 2_000_000_000),
+      });
+      const reversal = newEvent("payout.disbursement_reversed", {
+        legalEntityId: seed.sellerId,
+        stripeTransferId: transferId,
+        amountMinor: 2_500,
+      });
+      const open = async () =>
+        (await new DrizzleAdminWorkItemsReader(owner).listUnappliedMoney(500)).filter((item) =>
+          item.href.endsWith(seed.payoutId),
+        );
+
+      // Nothing is booked yet: nothing to tell.
+      expect(await withTasks.project(reversal)).not.toHaveProperty("tasks");
+
+      await withTasks.project(await billDue(seed));
+      await markBidPaid(owner, seed.payoutId);
+      await withTasks.project(event("payout.paid", seed.payoutId));
+      await drain("dry_run", createZohoBooksDryRunAdapter({ orgs: testOrgConfigs() }), {});
+      const before = await docsOf(bidRefs(seed));
+      expect(before.map((d) => d.state)).toEqual(["issued", "issued", "issued"]);
+
+      expect(await withTasks.project(reversal)).toMatchObject({ created: 0, tasks: 1 });
+      await withTasks.project(reversal);
+      const items = await open();
+      expect(items).toHaveLength(1);
+      expect(items[0]).toMatchObject({
+        title: "Transfer taken back after Books payment",
+        subtitle: expect.stringContaining("£25.00"),
+        href: `/admin/payouts?payout=${seed.payoutId}`,
+      });
+      expect(items[0]?.hint).toContain("Seller: ");
+      expect(items[0]?.hint).toContain(transferId);
+      expect(items[0]?.hint).toContain(`LAX-BID-BPAY-${seed.payoutId}`);
+
+      // Money the seller paid back names no payout: their booked payment holds it all the same.
+      expect(
+        await withTasks.project(
+          newEvent("payout.recovery_recorded", {
+            legalEntityId: seed.sellerId,
+            via: "money_received",
+            amountMinor: 900,
+          }),
+        ),
+      ).toMatchObject({ tasks: 1 });
+      expect(await open()).toHaveLength(2);
+      expect(await docsOf(bidRefs(seed))).toEqual(before);
     });
 
     it("reconciles the day's payouts against their bills and payments to the penny", async () => {

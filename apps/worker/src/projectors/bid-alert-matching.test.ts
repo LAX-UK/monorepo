@@ -57,6 +57,7 @@ describe("processBidAlertMatching", () => {
         lotStart: async () => 0,
         handle,
         handleLots: vi.fn(),
+        handleSaleLots: vi.fn(),
       },
     });
     expect(handle).not.toHaveBeenCalled();
@@ -77,6 +78,7 @@ describe("processBidAlertMatching", () => {
         lotStart: async () => 0,
         handle,
         handleLots: vi.fn(),
+        handleSaleLots: vi.fn(),
       },
     });
     expect(handle.mock.calls.map((c) => c[0].saleId)).toEqual(["s1", "s2"]);
@@ -101,6 +103,7 @@ describe("processBidAlertMatching", () => {
         lotStart: async () => 0,
         handle,
         handleLots: vi.fn(),
+        handleSaleLots: vi.fn(),
       },
     });
     expect(handle).toHaveBeenCalledTimes(2);
@@ -119,9 +122,47 @@ describe("processBidAlertMatching", () => {
         lotStart: async () => 0,
         handle,
         handleLots: vi.fn(),
+        handleSaleLots: vi.fn(),
       },
     });
     expect(advanceCursor).toHaveBeenCalledWith(BID_ALERT_MATCHING_PROJECTOR, 11);
+  });
+
+  describe("partner listings", () => {
+    const listed = (announce: boolean): Row => ({
+      id: 11,
+      aggregateId: "s1",
+      payload: { saleId: "s1", announce, lotCount: 2 },
+      eventType: "sale.partner_listed",
+    });
+
+    it.each([true, false])(
+      "announces the sale before matching its lots, keeping announce=%s",
+      async (announce) => {
+        const calls: unknown[] = [];
+        const s = setup([
+          listed(announce),
+          { id: 12, aggregateId: "late", payload: {}, eventType: "lot.partner_listed" },
+        ]);
+        await processBidAlertMatching({
+          ctx: s.ctx,
+          log,
+          matching: {
+            isSeeded: async () => true,
+            lotStart: async () => 0,
+            handle: async (event) => calls.push(["sale", event]),
+            handleSaleLots: async (saleId) => calls.push(["saleLots", saleId]),
+            handleLots: async (events) => calls.push(["lots", events]),
+          },
+        });
+        expect(calls).toEqual([
+          ["sale", { saleId: "s1", announce, lotCount: 2 }],
+          ["saleLots", "s1"],
+          ["lots", [{ lotId: "late" }]],
+        ]);
+        expect(s.advanceCursor).toHaveBeenCalledWith(BID_ALERT_MATCHING_PROJECTOR, 12);
+      },
+    );
   });
 
   describe("published lots", () => {
@@ -137,7 +178,13 @@ describe("processBidAlertMatching", () => {
       return processBidAlertMatching({
         ctx: s.ctx,
         log,
-        matching: { isSeeded: async () => true, lotStart: async () => 0, handle, handleLots },
+        matching: {
+          isSeeded: async () => true,
+          lotStart: async () => 0,
+          handle,
+          handleLots,
+          handleSaleLots: vi.fn(),
+        },
       }).then(() => s);
     };
 
@@ -184,6 +231,7 @@ describe("processBidAlertMatching", () => {
           lotStart: async () => 10,
           handle: vi.fn(),
           handleLots,
+          handleSaleLots: vi.fn(),
         },
       });
       expect(handleLots.mock.calls[0]?.[0]).toEqual([{ lotId: "a" }, { lotId: "b" }]);
@@ -201,6 +249,7 @@ describe("processBidAlertMatching", () => {
           lotStart: async () => 12,
           handle: vi.fn(),
           handleLots,
+          handleSaleLots: vi.fn(),
         },
       });
       expect(handleLots.mock.calls.map((c) => c[0])).toEqual([[{ lotId: "new" }]]);
@@ -218,6 +267,7 @@ describe("processBidAlertMatching", () => {
           lotStart: async () => 50,
           handle: vi.fn(),
           handleLots,
+          handleSaleLots: vi.fn(),
         },
       });
       expect(handleLots).not.toHaveBeenCalled();
@@ -238,6 +288,7 @@ describe("processBidAlertMatching", () => {
           lotStart: async () => 0,
           handle: vi.fn(),
           handleLots,
+          handleSaleLots: vi.fn(),
         },
       });
       expect(handleLots.mock.calls.map((c) => c[0].map((x: { lotId: string }) => x.lotId))).toEqual(

@@ -49,10 +49,6 @@
   /* Bid's product accent, the shared name every LAX product defines (Shop aubergine, Account teal). */
   --color-product-accent: var(--color-brand-midnight);
 
-  --color-accent-gold: #d4af37;
-  /** Web accent: blue in light mode; the `.dark` root override maps brand accent to gold. */
-  --color-accent-blue: #2b7fff;
-  --color-lot-orange: #e17100;
   --color-live-red: #e83030;
   --color-success: var(--lax-success-fg);
   --color-on-success: #ffffff;
@@ -75,7 +71,6 @@
   --color-surface-container-high: #e8e8e8;
   --color-surface-container-low: #f3f3f3;
   --color-on-surface-variant: var(--lax-muted);
-  --color-on-primary-fixed-variant: var(--color-accent-gold);
   --color-primary: var(--color-brand-obsidian);
   --color-outline: var(--color-brand-light-gray);
   --color-on-secondary-fixed-variant: #474746;
@@ -95,7 +90,6 @@
   --color-on-tertiary-fixed: #1b1c1c;
   --color-tertiary-fixed: #e3e2e2;
   --color-primary-container: color-mix(in srgb, var(--color-brand-midnight) 12%, white);
-  --color-primary-fixed-dim: color-mix(in srgb, var(--color-accent-gold) 75%, white);
   --color-secondary-container: color-mix(in srgb, var(--color-brand-midnight) 8%, white);
   --color-on-primary-container: var(--color-brand-midnight);
   --color-inverse-surface: #2f3131;
@@ -107,7 +101,6 @@
   --color-surface-variant: #e2e2e2;
   --color-on-primary-fixed: var(--color-brand-obsidian);
   --color-secondary-fixed-dim: #c8c6c5;
-  --color-primary-fixed: color-mix(in srgb, var(--color-accent-gold) 35%, white);
   --color-on-primary: #ffffff;
   --color-surface: #ffffff;
   --color-on-tertiary: #ffffff;
@@ -123,10 +116,6 @@
   /* Shell semantic borders — prefer over border-outline-variant/NN in dashboard + admin */
   --color-border-hairline: color-mix(in srgb, var(--color-outline-variant) 15%, transparent);
   --color-border-soft: color-mix(in srgb, var(--color-outline-variant) 30%, transparent);
-  /** Positive KPI / delta accent (maps to lot-orange light, emerald dark via utilities) */
-  --color-delta-positive: var(--color-lot-orange);
-  --color-accent-buying: var(--color-accent-gold);
-  --color-accent-selling: var(--color-lot-orange);
   --color-accent-live: var(--color-live-red);
 
   /* Status tints and the text on them come from the LAX system's one status palette

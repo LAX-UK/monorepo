@@ -1,10 +1,10 @@
-import type { LotStatus } from "@auction/types";
+import type { Lot, LotStatus } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import { type WatchedRow, clearEndedWatched, clearedEndedMessage } from "./clear-ended";
 
 const row = (lotId: string, status: LotStatus | null): WatchedRow => ({
   lotId,
-  lot: status ? { status } : null,
+  lot: status ? ({ status } as Lot) : null,
 });
 
 describe("clearEndedWatched", () => {

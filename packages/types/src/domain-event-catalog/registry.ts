@@ -167,6 +167,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "failed_job.retried",
   "accounting_document.retry_requested",
   "accounting_document.release_requested",
+  "accounting_document.book_today_requested",
   "books_connection.connected",
   "books_connection.disconnected",
   "data_request.viewed",
@@ -234,6 +235,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "lot.bid_ceiling_changed",
   "lot.updated_by_staff",
   "lot.estimate_changed",
+  "lot.partner_listed",
   "lot.published",
   "lot.reawarded",
   "lot.reoffer_accepted",
@@ -351,6 +353,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "sale.created",
   "sale.ended",
   "sale.lot_premiums_reset",
+  "sale.partner_listed",
   "sale.published",
   "sale.rescheduled",
   "sale.soft_deleted",
@@ -654,6 +657,14 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     ],
     piiClassification: "none",
   },
+  /** A lot joined a partner platform's sale after it was listed; read by the alert matcher. */
+  "lot.partner_listed": {
+    schema: LotEventSchemas["lot.partner_listed"],
+    producers: ["apps/worker"],
+    consumers: [],
+    idempotencyPolicy: "aggregate_event_unique",
+    piiClassification: "none",
+  },
   "lot.published": {
     schema: LotEventSchemas["lot.published"],
     consumers: ["lot_lifecycle_snapshot", "zoho_artwork_listing"],
@@ -866,6 +877,13 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   },
   "payment.requires_manual_review": { consumers: ["notification_fanout"] },
   "payout.clawback_required": { consumers: ["notification_fanout"] },
+  /**
+   * Payout money coming back (a staff reversal, a Stripe transfer reversal, money the seller
+   * paid). Once the books hold the payout's payment, finance is told; no document reverses it.
+   */
+  "payout.reversed": { consumers: ["accounting"] },
+  "payout.disbursement_reversed": { consumers: ["accounting"] },
+  "payout.recovery_recorded": { consumers: ["accounting"] },
   /**
    * Pay was pressed (or the send was queued again): the worker sends the payout's transfers. The
    * request that pressed pay has already returned.
@@ -1110,6 +1128,12 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     piiClassification: "operational",
   },
   "accounting_document.retry_requested": {
+    producers: ["apps/api"],
+    consumers: [],
+    idempotencyPolicy: "none",
+    piiClassification: "operational",
+  },
+  "accounting_document.book_today_requested": {
     producers: ["apps/api"],
     consumers: [],
     idempotencyPolicy: "none",
@@ -1656,6 +1680,14 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     schema: shopSaleFeeApprovedPayloadSchemaV1,
     producers: ["shop-api"],
     consumers: ["zoho"],
+    idempotencyPolicy: "aggregate_event_unique",
+    piiClassification: "none",
+  },
+  /** A partner platform's sale went on public sale; read by the alert matcher. */
+  "sale.partner_listed": {
+    schema: SaleEventSchemas["sale.partner_listed"],
+    producers: ["apps/worker"],
+    consumers: [],
     idempotencyPolicy: "aggregate_event_unique",
     piiClassification: "none",
   },

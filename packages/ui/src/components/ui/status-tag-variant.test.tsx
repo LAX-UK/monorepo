@@ -23,10 +23,10 @@ describe("status pill tones", () => {
     expect(STATUS_TAG_VARIANT.warning.iconBg).toBe("bg-warning-on-surface");
   });
 
-  it("keeps the glyph ink on the light gold circle", () => {
+  it("draws the featured glyph in cream on an ink circle", () => {
     const { container } = render(<DotStatusPill label="Featured" tone="accent" />);
     const glyph = container.querySelector("svg");
-    expect(glyph).toHaveClass("text-brand-900");
+    expect(glyph).toHaveClass("text-brand-light-cream");
     expect(glyph).not.toHaveClass("text-on-primary");
   });
 

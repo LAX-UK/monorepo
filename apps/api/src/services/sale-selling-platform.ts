@@ -73,6 +73,9 @@ export async function withSellingPlatform<T extends Sale>(
 
 type AtgSaleState = "live" | "ended";
 
+/** All the tagging rule reads of a lot, so any presentation of one can be tagged. */
+type TaggableLot = Pick<Lot, "id" | "saleId" | "status">;
+
 /**
  * What a public read says about one lot of an ATG-run sale. Whether it has ended comes from
  * ATG's polled status. Its result (sold, hammer) is only given once the auction is closed:
@@ -105,7 +108,7 @@ function atgLotFields(
  * cards can show the ATG state instead of the LAX draft status and price. Other lots, and lots of
  * other sales, pass through. Callers that hold the sales use this directly.
  */
-export async function withAtgLotsOfSales<T extends ReadableLot>(
+export async function withAtgLotsOfSales<T extends TaggableLot>(
   reader: Pick<ISaleChannelReader, "getLotResults"> | null | undefined,
   sales: ReadonlyArray<Pick<Sale, "id" | "atgAuctionState">>,
   lots: T[],

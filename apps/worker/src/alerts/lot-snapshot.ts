@@ -1,5 +1,6 @@
 import type { MatchSnapshot } from "@auction/alerts";
-import type { ArtistAlertCriteria } from "@auction/domain";
+import { type ArtistAlertCriteria, lotPriceLine } from "@auction/domain";
+import { salePlatformWords } from "@auction/domain/sale-words";
 import type { AlertableLot } from "@auction/persistence/interfaces";
 import { artistPath, formatMoneyAmount, lotPath } from "@auction/types";
 
@@ -12,21 +13,15 @@ function money(amount: string, currency = "GBP"): string {
   });
 }
 
-/** "Estimate £2,000 to £3,000", or the start price when the lot has no estimate. */
-export function lotPriceLine(lot: AlertableLot): string {
-  if (lot.estimate) {
-    const { low, high, currency } = lot.estimate;
-    return `Estimate ${money(low, currency)} to ${money(high, currency)}`;
-  }
-  return `Starting at ${money(lot.startingPrice)}`;
-}
-
 /** What an email shows about a lot, whichever alert it matched. */
 export function lotSnapshot(
   lot: AlertableLot,
   group?: { label: string; criteria?: string; path?: string },
 ): MatchSnapshot {
-  const subtitle = [lot.medium, lot.saleTitle].filter((part): part is string => Boolean(part));
+  const marker = salePlatformWords(lot.partner ?? undefined)?.marker;
+  const subtitle = [lot.medium, lot.saleTitle, marker].filter((part): part is string =>
+    Boolean(part),
+  );
   return {
     title: lot.title,
     ...(subtitle.length > 0 ? { subtitle: subtitle.join(" · ") } : {}),

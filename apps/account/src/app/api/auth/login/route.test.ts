@@ -124,10 +124,13 @@ describe("GET /api/auth/login", () => {
     expect(pendingSaved().reauthSubject).toBeUndefined();
   });
 
-  it("does not look at the session for an ordinary sign-in", async () => {
+  it("never turns an ordinary sign-in into a step-up, even with a live session", async () => {
     cookieValues.set("lax_account_session", "sess-1");
-    await GET(new Request("https://account.test/api/auth/login?returnTo=/account"));
-    expect(sessionGet).not.toHaveBeenCalled();
+    sessionGet.mockResolvedValue({ subject: "user-a" });
+    const response = await GET(
+      new Request("https://account.test/api/auth/login?returnTo=/account"),
+    );
+    expect(new URL(response.headers.get("location") ?? "").searchParams.has("prompt")).toBe(false);
     expect(pendingSaved().reauth).toBeUndefined();
   });
 
@@ -181,5 +184,34 @@ describe("GET /api/auth/login", () => {
     expect(response.headers.get("location")).toBe("https://account.test/?error=rate_limited");
     expect(response.headers.get("retry-after")).toBe("90");
     expect(cookieSet).not.toHaveBeenCalled();
+  });
+
+  const signInReason = async (response: Promise<Response>) =>
+    new URL((await response).headers.get("location") ?? "").searchParams.get("sign_in_reason");
+  const plainLogin = () =>
+    GET(new Request("https://account.test/api/auth/login?returnTo=/account/security"));
+
+  it("says the session timed out when the cookie's session is gone, keeping the return path", async () => {
+    cookieValues.set("lax_account_session", "sess-1");
+    sessionGet.mockResolvedValue(null);
+    expect(await signInReason(plainLogin())).toBe("session_expired");
+    expect(pendingSaved()).toMatchObject({ returnTo: "/account/security" });
+  });
+
+  it("gives no reason on a first visit, for a live session or when it cannot be read", async () => {
+    expect(await signInReason(plainLogin())).toBeNull();
+    cookieValues.set("lax_account_session", "sess-1");
+    sessionGet.mockResolvedValue({ subject: "user-a" });
+    expect(await signInReason(plainLogin())).toBeNull();
+    sessionGet.mockRejectedValue(new Error("store unavailable"));
+    expect(await signInReason(plainLogin())).toBeNull();
+  });
+
+  it("takes no reason from the address", async () => {
+    expect(
+      await signInReason(
+        GET(new Request("https://account.test/api/auth/login?sign_in_reason=session_expired")),
+      ),
+    ).toBeNull();
   });
 });

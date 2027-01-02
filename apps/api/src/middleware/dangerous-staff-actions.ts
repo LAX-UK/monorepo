@@ -184,6 +184,7 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
   a("accounting_sync", "payment.xero-sync", "POST", "/admin/payments/:id/xero-sync"),
   a("accounting_sync", "accounting.try-again", "POST", "/admin/finance/accounting/:id/try-again"),
   a("accounting_sync", "accounting.release", "POST", "/admin/finance/accounting/:id/release"),
+  a("accounting_sync", "accounting.book-today", "POST", "/admin/finance/accounting/:id/book-today"),
   // Money paid back by bank outside Stripe: asking, approving (by a second person), recording,
   // and naming the account a payment's money came from (the only account a refund may go to)
   a("refund", "bank-refund.request", "POST", "/admin/finance/bank-refunds"),

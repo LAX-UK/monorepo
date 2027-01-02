@@ -36,6 +36,9 @@ export const HOSTED_AUTH_TOKENS = {
   /** On dark, error is the danger text tone, readable on the dark surfaces and error tints. */
   errorOnDark: "#f6a49c",
   successOnDark: "#86d59a",
+  /** The info notice's icon (`--lax-info-dot`). */
+  infoDot: "#2f62cf",
+  darkInfoDot: "#6f9bf2",
   /**
    * Form-control edges, lax account's `--color-control-border`: 3.45:1 on white and 3.6:1 on the
    * dark surface, so fields and the divider clear WCAG 1.4.11.

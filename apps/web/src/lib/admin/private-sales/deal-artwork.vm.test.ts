@@ -1,9 +1,12 @@
 import { dealRecord } from "@/components/admin/private-sales/deal.fixture";
+import { pinClock } from "@/test/pin-clock";
 import { describe, expect, it } from "vitest";
 import { artworkMoveTitle, artworkSectionLine } from "./deal-artwork.vm";
 
 const linked = dealRecord();
 const artwork = linked.artwork as NonNullable<typeof linked.artwork>;
+
+pinClock();
 
 describe("artworkSectionLine", () => {
   it.each([

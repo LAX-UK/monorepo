@@ -10,7 +10,12 @@ import { bidSchema } from "@/lib/data/http/bid.schema";
 import { lotSchema } from "@/lib/data/http/lot.schema";
 import { toObjectRecord } from "@/lib/data/http/object-guards";
 import { zCoerceDate } from "@/lib/data/http/schema-coerce";
-import type { ManualReviewReason, PaymentStatus, PortfolioRow } from "@auction/types";
+import {
+  type ManualReviewReason,
+  type PaymentStatus,
+  type PortfolioRow,
+  saleStatuses,
+} from "@auction/types";
 import { z } from "zod";
 
 export type { ArtistFollowRow, BidWithLot, WatchlistListParams, WatchlistWithLotRow };
@@ -93,12 +98,36 @@ const portfolioRowSchema = z
     };
   }) as z.ZodType<PortfolioRow>;
 
+/** What a watched lot's row is told about its partner sale; a payload it cannot read says so. */
+const watchedAtgSaleSchema = z
+  .discriminatedUnion("listing", [
+    z.object({
+      listing: z.literal("listed"),
+      status: z.enum(saleStatuses),
+      sellingPlatform: z.enum(["free", "lax", "atg", "cancelled"]).optional(),
+      atgAuctionState: z.enum(["live", "ended"]).optional(),
+      atgDistribution: z.enum(["public_marketplace", "private_test"]).optional(),
+      atgBiddingClosed: z.boolean().optional(),
+      atgWhiteLabelUrl: z.string().optional(),
+      startTime: zCoerceDate,
+      endTime: zCoerceDate,
+    }),
+    z.object({ listing: z.literal("no_longer_shown") }),
+    z.object({ listing: z.literal("unreadable") }),
+  ])
+  .catch({ listing: "unreadable" });
+
 const watchlistWithLotRowSchema = z.preprocess(toObjectRecord, z.record(z.unknown())).transform(
   (row): WatchlistWithLotRow => ({
     watchlistId: String(row.watchlistId ?? ""),
     lotId: String(row.lotId ?? ""),
     createdAt: zCoerceDate.parse(row.createdAt),
     lot: row.lot == null ? null : lotSchema.parse(row.lot),
+    ...(row.atgSale === undefined
+      ? {}
+      : {
+          atgSale: watchedAtgSaleSchema.parse(row.atgSale) as WatchlistWithLotRow["atgSale"] & {},
+        }),
   }),
 ) as z.ZodType<WatchlistWithLotRow>;
 

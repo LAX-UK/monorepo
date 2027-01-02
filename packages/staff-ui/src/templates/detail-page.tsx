@@ -7,6 +7,7 @@ import { type KeyValueItem, KeyValueList } from "../display/key-value-list.js";
 import { AccessDeniedState, ErrorState, Skeleton, ViewOnlyBadge } from "../display/states.js";
 import { cn } from "../lib/cn.js";
 import { StaffButton } from "../primitives/button.js";
+import { BreadcrumbRow } from "../shell/breadcrumb-row.js";
 import { PageHeader } from "../shell/page-header.js";
 import type { ListPageAccess } from "./list-page.js";
 
@@ -113,12 +114,7 @@ export function DetailPage({
   const roleLabel = roleLabelProp ?? page.roleLabel;
   const readOnly = access === "read-only";
   const crumbs =
-    breadcrumbs || pager ? (
-      <div className="flex min-h-control-sm items-center justify-between gap-3">
-        <div className="min-w-0">{breadcrumbs}</div>
-        {pager ? <div className="shrink-0">{pager}</div> : null}
-      </div>
-    ) : null;
+    breadcrumbs || pager ? <BreadcrumbRow breadcrumbs={breadcrumbs} pager={pager} /> : null;
   const statusNode =
     status || readOnly ? (
       <>

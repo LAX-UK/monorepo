@@ -1,7 +1,9 @@
 import {
+  BOOKS_PAYOUT_RETURN_WORDING,
   GROUP_INVOICE_REFUNDED_WITH_DELIVERY_TEXT,
   type UnappliedMoneyPayload,
   type UnappliedMoneyReason,
+  booksPayoutReturnText,
   booksPossiblyLaxOwnText,
   misappliedTransferText,
   possibleSourceText,
@@ -10,7 +12,11 @@ import type { IEmailService } from "@auction/email";
 import { formatMoneyMajor } from "@auction/email";
 import { FINANCE_ACCESS, adminRoutes, laxAdminRoutes } from "@auction/types";
 import type { IStaffOpsRecipientReader } from "../../interfaces/staff-ops-recipient.reader.js";
-import { centsToAmount, listStaffAlertTargets } from "./notification-fanout-helpers.js";
+import {
+  type StaffAlertTarget,
+  centsToAmount,
+  listStaffAlertTargets,
+} from "./notification-fanout-helpers.js";
 
 /** What finance is told happened, for each kind of money we could not apply. */
 const SITUATION: Record<UnappliedMoneyReason, string> = {
@@ -68,6 +74,10 @@ const SITUATION: Record<UnappliedMoneyReason, string> = {
     "A transfer to a seller was asked for, but Stripe's answer was never confirmed and the transfer cannot be found. It may have been made. Check the payout in Stripe before paying it again.",
   payout_late_transfer:
     "Stripe made a transfer to a seller that lax had recorded as refused or never sent. The money has gone to the seller. If the lot was paid by another transfer too, the seller may have been paid twice: check the payout in Stripe.",
+  books_payout_reversed: BOOKS_PAYOUT_RETURN_WORDING.books_payout_reversed.happened,
+  books_payout_transfer_reversed:
+    BOOKS_PAYOUT_RETURN_WORDING.books_payout_transfer_reversed.happened,
+  books_payout_money_recovered: BOOKS_PAYOUT_RETURN_WORDING.books_payout_money_recovered.happened,
   seller_bank_payout_failed:
     "A seller's own bank returned a payout from their Stripe account. The money is back in their Stripe balance. Check their bank details with them.",
 };
@@ -83,8 +93,10 @@ export type UnappliedMoneyAlert = {
   /** The Shop order the money was paid for, when it is one's: its id, for the link to lax admin. */
   shopOrderId: string | null;
   reference: string;
-  /** Full wording for money applied to a different invoice than its reference names; else null. */
+  /** Full wording where the task's own details are needed (a transfer, a Books reference). */
   situationText: string | null;
+  /** The payout the money came back from, when the task is one's: its panel is the link. */
+  payoutId: string | null;
   amountCents: number;
   currency: string;
 };
@@ -100,7 +112,8 @@ export function alertFromUnappliedMoney(payload: UnappliedMoneyPayload): Unappli
     situationText:
       payload.reason === "transfer_applied_to_other_invoice"
         ? misappliedTransferText(payload)
-        : null,
+        : booksPayoutReturnText(payload),
+    payoutId: payload.payoutId ?? null,
     reference:
       payload.privateSaleDealReference ??
       payload.shopOrderReference ??
@@ -112,6 +125,16 @@ export function alertFromUnappliedMoney(payload: UnappliedMoneyPayload): Unappli
     amountCents: payload.amountCents,
     currency: payload.currency,
   };
+}
+
+/** The ops inbox is always told, once: skipped only when a recipient already has it. */
+function withOpsInbox(
+  targets: StaffAlertTarget[],
+  opsInbox: string | undefined,
+): StaffAlertTarget[] {
+  const has = (email: string) => email.trim().toLowerCase() === opsInbox?.trim().toLowerCase();
+  if (!opsInbox || targets.some((target) => has(target.to))) return targets;
+  return [...targets, { to: opsInbox, firstName: "Ops Team", keySuffix: "admin", snapshot: true }];
 }
 
 export async function fanoutUnappliedMoney(options: {
@@ -135,16 +158,20 @@ export async function fanoutUnappliedMoney(options: {
     ? laxAdminRoutes.orders.order(alert.shopOrderId)
     : alert.dealReference
       ? adminRoutes.privateSales.deal(alert.dealReference)
-      : alert.paymentId
-        ? adminRoutes.payments.panel(alert.paymentId)
-        : adminRoutes.payments.list();
+      : alert.payoutId
+        ? adminRoutes.payouts.panel(alert.payoutId)
+        : alert.paymentId
+          ? adminRoutes.payments.panel(alert.paymentId)
+          : adminRoutes.payments.list();
   const amount =
     formatMoneyMajor(centsToAmount(alert.amountCents), alert.currency) ??
     `${alert.currency} ${centsToAmount(alert.amountCents)}`;
-  const targets = await listStaffAlertTargets(
+  const staff = await listStaffAlertTargets(
     { listRecipients: () => options.staffOpsRecipientReader.listRecipients(FINANCE_ACCESS) },
     options.adminEmailAddress,
   );
+  // Returned payout money is also copied to the ops inbox, as an unmatched dispute is.
+  const targets = alert.payoutId ? withOpsInbox(staff, options.adminEmailAddress) : staff;
   // A Shop order with no lax admin address has no link to give, and a payment for an order that
   // does not exist has no page to open at all.
   const hasNoPageToOpen =

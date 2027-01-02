@@ -381,6 +381,12 @@ export * from "./data-requests.js";
 export * from "./legal-documents.js";
 export { HOSTED_CONTEXTS, type HostedContext, parseHostedContext } from "./hosted-context.js";
 export {
+  HOSTED_SIGN_IN_REASON_PARAM,
+  HOSTED_SIGN_IN_REASONS,
+  type HostedSignInReason,
+  parseHostedSignInReason,
+} from "./hosted-sign-in-reason.js";
+export {
   HOSTED_THEME_PARAM,
   HOSTED_THEMES,
   type HostedThemeHint,

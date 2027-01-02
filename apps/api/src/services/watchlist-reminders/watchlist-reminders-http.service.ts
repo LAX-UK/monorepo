@@ -1,3 +1,4 @@
+import { isWatchedLotReminderKindOffered } from "@auction/domain";
 import type {
   IWatchlistReminderRepository,
   WatchlistReminderRow,
@@ -36,6 +37,18 @@ export class WatchlistRemindersHttpService
     lotId: string,
     body: WatchlistReminderBody,
   ): Promise<UserRouteOutcome<WatchlistReminderView>> {
+    const venue = { biddingElsewhere: await this.reminders.isBiddingElsewhere(lotId) };
+    if (!isWatchedLotReminderKindOffered(body.kind, venue)) {
+      return {
+        kind: "err",
+        error: {
+          message:
+            "This lot's closing time can move, so an hour-before reminder isn't available. Choose another time.",
+          status: 422,
+          code: "reminder_kind_unavailable",
+        },
+      };
+    }
     const row = await this.reminders.set(userId, lotId, { kind: body.kind, note: body.note });
     if (!row) {
       return {

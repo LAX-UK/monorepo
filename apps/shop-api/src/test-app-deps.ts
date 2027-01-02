@@ -440,6 +440,7 @@ export function createMinimalShopApiTestDeps(
       accountingQueue: {
         list: unstubbed("accountingQueue.list"),
         tryAgain: unstubbed("accountingQueue.tryAgain"),
+        bookToday: unstubbed("accountingQueue.bookToday"),
         release: unstubbed("accountingQueue.release"),
       },
       accountingBooksStatus: { read: unstubbed("accountingBooksStatus.read") },

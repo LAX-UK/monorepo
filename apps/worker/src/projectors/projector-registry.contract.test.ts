@@ -149,6 +149,7 @@ describe("createDefaultProjectorRegistry", () => {
           handle: async () => undefined,
           lotStart: async () => 0,
           handleLots: async () => undefined,
+          handleSaleLots: async () => undefined,
         },
       }),
     );

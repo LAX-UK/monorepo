@@ -130,8 +130,21 @@ Everything here runs against the in-memory fake and `SimulatedBooks`; nothing re
     seller transfer, whole or part) and `payout.recovery_recorded` (money recovered from a seller, by a
     reversal or money they paid) after a bill payment: hold for a person with an alert (no automatic
     reversing document). `payout.transfer_reversed` is retired and no longer written.
+    **Built.** Once the payout's bill payment is in Books (issued, or possibly there), each such event
+    opens a finance task in the work inbox (`books_payout_*`, one per event), emails finance and
+    copies the ops inbox; staff record it in Books by hand and mark the task handled. While the
+    payment is queued or being sent the event waits for it. Before it is booked (none, cancelled,
+    refused or parked) nothing changes. A Stripe reversal's recovery is told once, by its
+    `payout.disbursement_reversed`. Money a seller paid another way names no payout, so any booked
+    payment to that seller holds it.
 12. **Locked-period re-date.** "Book on today's date" action for `*_period_locked` (today Try again
-    resends the same document).
+    resends the same document). **Built** (migration 0452): `accounting_document.booked_on` holds the
+    new date beside the untouched payload, so the reference, the amounts, the registry's replay
+    check and the documents planned from it stay as they were; everything sent to Books or shown for
+    the document, including a retry, uses the new date. An invoice's or bill's due date, or a credit
+    note's refund date, earlier than the new date moves to it. Payments and credit notes that depend
+    on a re-dated invoice are separate documents and keep their earlier dates: confirm in the Books
+    test organisation before go-live that Books accepts them; a refusal there is a follow-up.
 13. **Opening restatement for Stripe sync** at a mode switch (follow-up noted in #1376), so test → live
     starts the clearing figure from the go-live day.
 14. **Xero removal, code that is dead under D2 regardless of the proof:** everything in section 4 that

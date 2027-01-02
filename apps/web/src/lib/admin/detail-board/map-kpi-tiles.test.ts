@@ -9,7 +9,7 @@ describe("mapDetailBoardKpiTiles", () => {
         label: "Lots",
         value: "5",
         trend: [0.2, 0.4, 0.6, 0.8, 1],
-        trendTone: "lot-orange",
+        trendTone: "warning",
         deltaPercent: "12%",
         deltaDirection: "up",
         compareHint: "vs prior 30 days",
@@ -19,7 +19,7 @@ describe("mapDetailBoardKpiTiles", () => {
     expect(tiles[0]).toMatchObject({
       id: "lots",
       trend: [0.2, 0.4, 0.6, 0.8, 1],
-      trendTone: "lot-orange",
+      trendTone: "warning",
       deltaPercent: "12%",
       deltaDirection: "up",
     });

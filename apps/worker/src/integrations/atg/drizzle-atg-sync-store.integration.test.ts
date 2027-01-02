@@ -3,13 +3,16 @@ import {
   artistProfile,
   atgAuctionLink,
   atgLotLink,
+  domainEvent,
   legalEntity,
   lot,
   sale,
   user,
 } from "@auction/db/schema";
-import { eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { WorkerDomainEventPublisher } from "../../lib/domain-event-publisher.js";
+import { WorkerDomainEventSink } from "../../lib/worker-domain-event-sink.js";
 import { DrizzleAtgSyncStore } from "./drizzle-atg-sync-store.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
@@ -79,13 +82,96 @@ async function withSeededSale(run: (store: DrizzleAtgSyncStore, db: Database) =>
         { ...base, id: lotIds[3], lotNumber: 4, title: "Cancelled", status: "cancelled" as const },
       ]);
       const txDb = tx as unknown as Database;
-      await run(new DrizzleAtgSyncStore(txDb), txDb);
+      const events = new WorkerDomainEventSink(
+        new WorkerDomainEventPublisher({ publishValidateMode: "enforce" }),
+        txDb,
+      );
+      await run(new DrizzleAtgSyncStore(txDb, events), txDb);
       throw rollback;
     });
   } catch (err) {
     if (err !== rollback) throw err;
   }
 }
+
+async function listingEvents(db: Database) {
+  return db
+    .select({
+      type: domainEvent.eventType,
+      aggregateId: domainEvent.aggregateId,
+      payload: domainEvent.payload,
+    })
+    .from(domainEvent)
+    .where(
+      and(
+        inArray(domainEvent.aggregateId, [saleId, ...lotIds]),
+        inArray(domainEvent.eventType, ["sale.partner_listed", "lot.partner_listed"]),
+      ),
+    )
+    .orderBy(asc(domainEvent.id));
+}
+
+function linkOf(lotId: string, atgLotId: string) {
+  return { lotId, saleId, atgLotId, payloadHash: "p", lockedFieldsHash: "l" };
+}
+
+async function publishOnAtg(
+  db: Database,
+  distribution: "public_marketplace" | "private_test" = "public_marketplace",
+) {
+  await db
+    .insert(atgAuctionLink)
+    .values({ saleId, atgAuctionId: "atg-1", remoteStatus: "published", distribution });
+}
+
+describe.skipIf(!HAS_DB)("DrizzleAtgSyncStore listing events (integration)", () => {
+  it("records a public listing once, then each lot that joins it", async () => {
+    await withSeededSale(async (store, db) => {
+      await publishOnAtg(db);
+      await store.insertLotLink(linkOf(lotIds[0], "atg-lot-1"));
+      expect(await listingEvents(db)).toEqual([]);
+
+      await store.recordSaleListing(saleId);
+      await store.recordSaleListing(saleId);
+      await store.insertLotLink(linkOf(lotIds[1], "atg-lot-2"));
+      // A lot relinked after a removal is not news twice.
+      await store.deleteLotLink(lotIds[1]);
+      await store.insertLotLink(linkOf(lotIds[1], "atg-lot-3"));
+      await store.recordSaleListing(saleId);
+
+      expect(await listingEvents(db)).toEqual([
+        {
+          type: "sale.partner_listed",
+          aggregateId: saleId,
+          payload: { saleId, announce: true, lotCount: 1 },
+        },
+        { type: "lot.partner_listed", aggregateId: lotIds[1], payload: { saleId } },
+      ]);
+    });
+  });
+
+  it("records nothing for a private test auction, a test sale or an unpublished one", async () => {
+    await withSeededSale(async (store, db) => {
+      await publishOnAtg(db, "private_test");
+      await store.recordSaleListing(saleId);
+      await db
+        .update(atgAuctionLink)
+        .set({ distribution: "public_marketplace" })
+        .where(eq(atgAuctionLink.saleId, saleId));
+      await db.update(sale).set({ isTest: true }).where(eq(sale.id, saleId));
+      await store.recordSaleListing(saleId);
+      await db.update(sale).set({ isTest: false }).where(eq(sale.id, saleId));
+      await db
+        .update(atgAuctionLink)
+        .set({ remoteStatus: "created" })
+        .where(eq(atgAuctionLink.saleId, saleId));
+      await store.recordSaleListing(saleId);
+      await store.insertLotLink(linkOf(lotIds[0], "atg-lot-1"));
+
+      expect(await listingEvents(db)).toEqual([]);
+    });
+  });
+});
 
 describe.skipIf(!HAS_DB)("DrizzleAtgSyncStore (integration)", () => {
   it("loads non-deleted, non-cancelled lots in lot-number order", async () => {

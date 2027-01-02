@@ -3,6 +3,7 @@ import "server-only";
 import { redirectIfAuthenticated } from "@/lib/auth/guards.server";
 import { redirect } from "next/navigation";
 import { resolveHostedAuthEntry } from "./auth-entry-intent.server";
+import { bidSessionHasEnded } from "./ended-session.server";
 import {
   buildBidHostedRecoveryUrl,
   buildBidOidcLoginStartUrl,
@@ -33,5 +34,12 @@ export async function ensureHostedAuthRedirect(options: {
     const token = options.searchParams.get("token") ?? undefined;
     redirect(buildBidHostedRecoveryUrl("/reset-password", token));
   }
-  redirect(buildBidOidcLoginStartUrl(entry));
+  // The reason comes from the session itself, never from this page's address.
+  const { signInReason: _fromAddress, ...requested } = entry;
+  const expired = options.route === "login" && (await bidSessionHasEnded());
+  redirect(
+    buildBidOidcLoginStartUrl(
+      expired ? { ...requested, signInReason: "session_expired" } : requested,
+    ),
+  );
 }

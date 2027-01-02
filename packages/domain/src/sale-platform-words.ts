@@ -1,3 +1,4 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { SaleBiddingPlatform } from "./sale-bidding-platform.js";
 
 /** A platform other than LAX's own bidding. */
@@ -27,6 +28,12 @@ export type SalePlatformWords = {
   register: string;
   /** Lot card and pick lines: where the lot is bid on. */
   on: string;
+  /** Watching row of a live sale: the words before the moment its lots start closing. */
+  closesFrom: string;
+  /** Watching row of a sale whose lots are closing now. */
+  closingOn: string;
+  /** Watching figure of a closed lot with no result to show: where the result is. */
+  resultOn: string;
   /** Results band for a lot that sold there. */
   sold: string;
   /** The line under the button, naming the site the bidder goes to. */
@@ -37,6 +44,9 @@ export type SalePlatformWords = {
    */
   bidsPointerLead: string;
 };
+
+/** How a person signs in on a partner's site: pages and emails say it in these words. */
+export const PARTNER_SIGN_IN_NO_NEW_ACCOUNT = `Sign in with your ${LAX_PRODUCT_NAMES.account}; no new account needed.`;
 
 /** The partner platform's name: every wording below is built from it, so it is typed once. */
 const ATG_NAME = "ATG";
@@ -53,6 +63,9 @@ export const SALE_PLATFORM_WORDS: Readonly<Record<PartnerBiddingPlatform, SalePl
     bid: `Bid on ${ATG_NAME}`,
     register: `Register on ${ATG_NAME}`,
     on: `On ${ATG_NAME}`,
+    closesFrom: "lots close from",
+    closingOn: `closing on ${ATG_NAME}`,
+    resultOn: `result on ${ATG_NAME}`,
     sold: `Sold on ${ATG_NAME}`,
     address: `You'll go to ${ATG_HOST}, our ${ATG_NAME} bidding site.`,
     bidsPointerLead: `Bids in sales on ${ATG_NAME} are on `,

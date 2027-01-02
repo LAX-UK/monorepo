@@ -1,4 +1,4 @@
-import { STAFF_DEFAULT_PAGE_SIZE, parseStaffPageSize, recordHrefInList } from "@auction/staff-ui";
+import { STAFF_DEFAULT_PAGE_SIZE, parseStaffPageSize } from "@auction/staff-ui";
 import {
   type RawSearchParams,
   calendarDayParam,
@@ -6,6 +6,7 @@ import {
   oneOf,
   singleParam,
 } from "./list-url-state";
+import { recordHrefFromList } from "./record-list.vm";
 
 /*
  * The URL state of a sales or operations work list: the view, a search, the list's own
@@ -168,11 +169,12 @@ export function defineWorkList<F extends string>(config: WorkListConfig<F>) {
       return listHref(config.path, { ...params(state), [config.panelParam]: id ?? undefined });
     },
     /**
-     * A record's page that remembers this list (view, search, filters and sort, not the page),
-     * as `?list=`, so the record's pager and its way back keep the same list.
+     * A record's page that remembers this list (view, search, filters, sort and page), so the
+     * record's pager steps through the same rows and its way back returns to them.
      */
     recordHref(state: WorkListState<F>, recordHref: string): string {
-      return recordHrefInList(recordHref, href(state).split("?")[1] ?? "");
+      const listed = { ...params(state), [config.panelParam]: undefined };
+      return recordHrefFromList(listHref(config.path, listed), recordHref);
     },
     /** What the list API is asked for. */
     apiQuery(state: WorkListState<F>): Record<string, string> {

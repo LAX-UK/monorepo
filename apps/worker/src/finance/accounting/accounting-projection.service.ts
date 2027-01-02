@@ -4,11 +4,13 @@ import {
   type DocumentRecord,
   type DocumentTarget,
   type HeldDocument,
+  type PayoutReturn,
   type Product,
   booksTargetMode,
   documentTarget,
   heldReasonCode,
   parkReasonFor,
+  paymentBooking,
   whenReferenceHeld,
 } from "@auction/accounting-domain";
 import type {
@@ -29,6 +31,7 @@ import {
   type BooksView,
   type RouteOutcome,
 } from "./accounting-event-routes.js";
+import { type PayoutReturnTaskOpener, payoutReturnTask } from "./payout-return-task.js";
 
 export type ProjectionOutcome =
   | { readonly outcome: "skipped"; readonly reason: string }
@@ -49,6 +52,8 @@ export type ProjectionOutcome =
        * present only when one was.
        */
       readonly held?: number;
+      /** Finance tasks this event opened for money a seller returned; present only when one was. */
+      readonly tasks?: number;
     };
 
 type ReadyRoute = Extract<RouteOutcome, { status: "ready" }>;
@@ -82,8 +87,8 @@ export class AccountingProjectionRefusedError extends Error {
 export class AccountingProjectionNotYetError extends Error {
   readonly retryable = true;
   /**
-   * A credit note the event must decide on is still being sent, or its outcome is not known yet
-   * (`credit_in_flight`): the event waits for it to settle without using up delivery attempts
+   * A document the event must decide on is still being sent, or its outcome is not known yet
+   * (`credit_in_flight`, `payment_in_flight`): the event waits for it to settle without using up delivery attempts
    * (tried again every `retryAfterMs`), so a reversal is never dead-lettered while it waits.
    */
   readonly waiting: boolean;
@@ -100,14 +105,15 @@ export class AccountingProjectionNotYetError extends Error {
 }
 
 /** Refusals that wait for a document to settle in the books, without using up delivery attempts. */
-const WAITS_FOR_SETTLING: ReadonlySet<string> = new Set(["credit_in_flight"]);
-/** How often an event waiting for a credit note to settle is tried again. */
+const WAITS_FOR_SETTLING: ReadonlySet<string> = new Set(["credit_in_flight", "payment_in_flight"]);
+/** How often an event waiting for a document to settle is tried again. */
 const SETTLING_RETRY_MS = 5 * 60_000;
 
 /** Refusals that a later attempt, reading the facts again, can get past. */
 const NOT_YET: ReadonlySet<string> = new Set([
   "invoice_in_flight",
   "credit_in_flight",
+  "payment_in_flight",
   "credit_exceeds_invoice",
   "credit_prior_changed",
 ]);
@@ -144,6 +150,11 @@ export interface AccountingProjectionDeps {
   readonly routes?: Readonly<Record<string, AccountingEventRoute>>;
   /** Where an issued document held for a person is reported (`refund_reversed_after_credit`). */
   readonly alerts?: AccountingAlertSink;
+  /**
+   * Where a seller's returned payout money is told to finance. Absent where it is not wired (such
+   * an event is then tried again, never dropped).
+   */
+  readonly tasks?: PayoutReturnTaskOpener;
 }
 
 /** Where an invoice stands in the books, as a buyer default reads it. */
@@ -267,6 +278,7 @@ export class AccountingProjection {
       }
       kept += 1;
     }
+    const tasks = await this.openReturnTasks(projection.returned ?? [], event);
     return {
       outcome: "projected",
       created,
@@ -275,7 +287,20 @@ export class AccountingProjection {
       parked,
       cancelled,
       ...(held > 0 ? { held } : {}),
+      ...(tasks > 0 ? { tasks } : {}),
     };
+  }
+
+  /** One finance task per returned payment, keyed by the event, so a replay opens nothing new. */
+  private async openReturnTasks(
+    returned: readonly PayoutReturn[],
+    event: AccountingEvent,
+  ): Promise<number> {
+    if (returned.length === 0) return 0;
+    const tasks = this.deps.tasks;
+    if (!tasks) throw new AccountingProjectionNotYetError("tasks_missing", event.eventType);
+    for (const item of returned) await tasks.open(payoutReturnTask(item, event.id));
+    return returned.length;
   }
 
   /**
@@ -374,6 +399,14 @@ export class AccountingProjection {
       },
       awaitCreditRegistrations: (invoiceReference) =>
         this.deps.registry.awaitCreditRegistrations(product, invoiceReference, target),
+      billPayment: async (reference) => {
+        const found = await books.lookup.findByReference(product, reference, target);
+        if (!found.ok) throw new AccountingProjectionRefusedError(found.refusal.code, reference);
+        return {
+          booking: paymentBooking(found.value?.record ?? null),
+          grossPence: found.value?.totals.grossPence ?? 0,
+        };
+      },
     };
   }
 

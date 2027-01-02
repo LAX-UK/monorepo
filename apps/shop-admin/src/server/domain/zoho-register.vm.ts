@@ -30,6 +30,7 @@ import {
 import { bidLotUrl } from "../../lib/offer-at-auction-links";
 import type { CodeRegistryKind } from "./code-registry.vm";
 import { type RawSearchParams, listHref, oneOf, singleParam } from "./list-url-state";
+import { recordHrefFromList } from "./record-list.vm";
 
 export const ZOHO_QUEUE_PATH = "/from-zoho";
 
@@ -193,6 +194,14 @@ export function zohoQueueHref(
   if (!("page" in change)) next.page = undefined;
   for (const [key, value] of Object.entries(change)) next[key] = value ?? undefined;
   return listHref(ZOHO_QUEUE_PATH, next);
+}
+
+/** A register record's page that remembers this queue tab, for its pager and its way back. */
+export function queueRecordHref(query: ZohoQueueQuery, registerId: string): string {
+  return recordHrefFromList(
+    zohoQueueHref(query, { page: query.page ?? null }),
+    `${ZOHO_QUEUE_PATH}/${encodeURIComponent(registerId)}`,
+  );
 }
 
 /** The query the queue endpoints expect for this URL state. */

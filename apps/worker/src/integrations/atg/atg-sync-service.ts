@@ -11,7 +11,7 @@ import {
   type AtgRemoteAuction,
   type AtgRemoteDates,
 } from "./atg-gateway.js";
-import type { AtgImageInspector } from "./atg-image-inspector.js";
+import type { AtgImagePreparer } from "./atg-image-preparer.js";
 import { AtgLotSyncer, AtgPartialSyncError } from "./atg-lot-syncer.js";
 import { AtgMappingError, mapSaleToAuctionFields, payloadHash } from "./atg-mappers.js";
 import { mergeSaleResults } from "./atg-merge-sale-results.js";
@@ -39,7 +39,7 @@ export class AtgSyncPreconditionError extends Error {
 export type AtgSyncServiceDeps = {
   gateway: AtgGateway;
   store: AtgSyncStore;
-  imageInspector: AtgImageInspector;
+  imagePreparer: AtgImagePreparer;
   config: AtgSyncConfig;
   now?: () => Date;
   /** Per-sale tick failure; the tick carries on with the next sale. */
@@ -122,7 +122,7 @@ export class AtgSyncService {
     this.lotSyncer = new AtgLotSyncer({
       gateway: deps.gateway,
       store: deps.store,
-      imageInspector: deps.imageInspector,
+      imagePreparer: deps.imagePreparer,
       config: deps.config,
       now: this.now,
     });
@@ -446,6 +446,10 @@ export class AtgSyncService {
     }
     if (link.remoteStatus === "created" && canPush) {
       await attempt(() => this.checkApproval(link));
+    }
+    if (link.remoteStatus !== "closed") {
+      // After the steps that publish; the store decides whether the sale is publicly listed.
+      await attempt(() => this.store.recordSaleListing(link.saleId));
     }
     if (link.remoteStatus === "published" || link.remoteStatus === "closed") {
       outcome.polled = await attempt(() => this.pollSale(link.saleId));

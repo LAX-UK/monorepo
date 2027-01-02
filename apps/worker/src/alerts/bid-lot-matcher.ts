@@ -34,6 +34,12 @@ export class BidLotMatcher {
     },
   ) {}
 
+  /** A partner platform's sale is listed with its lots already in it. */
+  async handleSale(saleId: string): Promise<LotMatchOutcome> {
+    const lotIds = await this.deps.lots.partnerLotIds(saleId);
+    return this.handle(lotIds.map((lotId) => ({ lotId })));
+  }
+
   async handle(events: readonly LotPublishedEvent[]): Promise<LotMatchOutcome> {
     const ids = [...new Set(events.map((e) => e.lotId))];
     // A sale staff chose not to announce never produces lot alerts, however its lots match.

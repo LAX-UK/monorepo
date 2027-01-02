@@ -1,9 +1,10 @@
 import {
   type IBidInvoiceBatchReader,
   type IPublicLotResultReader,
+  type ISaleChannelReader,
   bidInvoiceKey,
 } from "@auction/persistence/interfaces";
-import type { Bid, Lot, Sale, StaffRoles } from "@auction/types";
+import type { Bid, Lot, Sale, StaffRoles, WatchedLotAtgSale } from "@auction/types";
 import { computeLotCheckoutPricing } from "../lib/lot-checkout-pricing.js";
 import { maskLotForPublicView } from "../lib/lot-public-view.js";
 import { presentLotsImages } from "../lib/media-presenters.js";
@@ -18,6 +19,7 @@ import type { DashboardQueryService } from "./dashboard-query.service.js";
 import type { ScheduledMaximum } from "./interfaces/scheduled-maximum.js";
 import type { MediaAssetEnricher } from "./media-asset-enricher.js";
 import type { MediaUrlResolver } from "./media-url-resolver.js";
+import { readWatchedAtgLots } from "./watched-atg-lots.js";
 import type {
   WatchlistListOptions,
   WatchlistService,
@@ -28,7 +30,11 @@ import type {
 export type DashboardLot = ReadableAnyLot;
 export type UserBidWithLot = { bid: Bid; lot: DashboardLot | null };
 export type UserScheduledMaximumWithLot = { maximum: ScheduledMaximum; lot: DashboardLot | null };
-export type UserWatchlistRow = Omit<WatchlistWithLot, "lot"> & { lot: DashboardLot | null };
+export type UserWatchlistRow = Omit<WatchlistWithLot, "lot"> & {
+  lot: DashboardLot | null;
+  /** Set when the lot's sale is on ATG. */
+  atgSale?: WatchedLotAtgSale;
+};
 
 /** The reader's role, which decides whether lots carry staff-only figures such as the reserve. */
 export type DashboardViewerAccess = {
@@ -56,6 +62,8 @@ export class UserDashboardReadService {
     private readonly invoices?: IBidInvoiceBatchReader,
     /** Lots whose result is still open; another reader's view of them shows only that they ended. */
     private readonly publicLotResults?: IPublicLotResultReader,
+    /** Where draft sales sell, so a watched ATG lot reads as it does in the public lot lists. */
+    private readonly saleChannels?: Pick<ISaleChannelReader, "getSaleOwnerships" | "getLotResults">,
   ) {}
 
   async listBidsForUser(userId: string, access?: DashboardViewerAccess): Promise<UserBidWithLot[]> {
@@ -114,7 +122,28 @@ export class UserDashboardReadService {
     access?: DashboardViewerAccess,
   ): Promise<UserWatchlistRow[]> {
     const rows = await this.watchlistService.listWithLots(userId, options);
-    return this.attachEnrichedLots(rows, { userId, accountId: null, access });
+    return this.withAtgFacts(
+      await this.attachEnrichedLots(rows, { userId, accountId: null, access }),
+    );
+  }
+
+  /** Only a draft lot can be on ATG, so a list without one reads nothing more. */
+  private async withAtgFacts(rows: UserWatchlistRow[]): Promise<UserWatchlistRow[]> {
+    if (!this.saleChannels) return rows;
+    const drafts = rows.flatMap((row) => (row.lot?.status === "draft" ? [row.lot] : []));
+    const saleIds = [...new Set(drafts.flatMap((lot) => (lot.saleId ? [lot.saleId] : [])))];
+    if (saleIds.length === 0) return rows;
+    const { lots, sales } = await readWatchedAtgLots(
+      this.saleChannels,
+      await this.saleLookup.findByIds(saleIds),
+      drafts,
+    );
+    const tagged = new Map(lots.map((lot) => [lot.id, lot]));
+    return rows.map((row) => {
+      if (row.lot?.status !== "draft") return row;
+      const atgSale = row.lot.saleId ? sales.get(row.lot.saleId) : undefined;
+      return atgSale ? { ...row, lot: tagged.get(row.lot.id) ?? row.lot, atgSale } : row;
+    });
   }
 
   /**

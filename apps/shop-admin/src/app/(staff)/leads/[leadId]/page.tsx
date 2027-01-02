@@ -1,7 +1,9 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { LeadDetailView } from "@/components/leads/lead-detail-view";
 import { RecordLoading } from "@/components/loading/record-loading";
+import { RecordTrailProvider } from "@/components/records/record-trail.client";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
+import { loadRecordTrail } from "@/server/application/load-record-trail";
 import { getShopAdminContainer } from "@/server/container";
 import { crmRecordUrl, leadName } from "@/server/domain/lead-list.vm";
 import type { AdminGuestErasureState, AdminLeadDetail } from "@auction/shop-contracts";
@@ -16,19 +18,24 @@ export async function generateMetadata({ params }: { params: Promise<{ leadId: s
 
 export default function LeadPage(props: Parameters<typeof LeadBody>[0]) {
   return (
-    <Suspense
-      fallback={<RecordLoading railWidth="360px" withMeta metaWraps withActions plainBreadcrumbs />}
-    >
+    <Suspense fallback={<RecordLoading railWidth="360px" withMeta metaWraps withActions />}>
       <LeadBody {...props} />
     </Suspense>
   );
 }
 
-async function LeadBody({ params }: { params: Promise<{ leadId: string }> }) {
+async function LeadBody({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ leadId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { leadId } = await params;
-  const [result, session] = await Promise.all([
+  const [result, session, trail] = await Promise.all([
     fetchAdminJson<AdminLeadDetail>(`leads/${leadId}`),
     loadAdminSession(),
+    loadRecordTrail("lead", leadId, searchParams),
   ]);
   if (result.status === "unauthorized" || session.status === "unauthorized") redirect("/login");
   if (result.status === "not_found") notFound();
@@ -39,13 +46,15 @@ async function LeadBody({ params }: { params: Promise<{ leadId: string }> }) {
     ? await fetchAdminJson<AdminGuestErasureState>(`guests/${leadId}/erasure`)
     : null;
   return (
-    <LeadDetailView
-      lead={result.data}
-      crmUrl={crmRecordUrl(
-        getShopAdminContainer().config.crmRecordUrlTemplate,
-        result.data.crmRecord,
-      )}
-      erasure={erasure?.status === "ok" ? erasure.data : null}
-    />
+    <RecordTrailProvider trail={trail}>
+      <LeadDetailView
+        lead={result.data}
+        crmUrl={crmRecordUrl(
+          getShopAdminContainer().config.crmRecordUrlTemplate,
+          result.data.crmRecord,
+        )}
+        erasure={erasure?.status === "ok" ? erasure.data : null}
+      />
+    </RecordTrailProvider>
   );
 }

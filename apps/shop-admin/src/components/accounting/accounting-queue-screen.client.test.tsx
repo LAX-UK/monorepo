@@ -8,12 +8,14 @@ import type * as React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+  bookTodayAccountingDocument,
   tryAgainAccountingDocument,
   releaseAccountingDocument,
   refresh,
   success,
   startStepUpReauth,
 } = vi.hoisted(() => ({
+  bookTodayAccountingDocument: vi.fn(),
   tryAgainAccountingDocument: vi.fn(),
   releaseAccountingDocument: vi.fn(),
   refresh: vi.fn(),
@@ -22,6 +24,7 @@ const {
 }));
 
 vi.mock("@/server/application/admin-accounting-actions.server", () => ({
+  bookTodayAccountingDocument,
   tryAgainAccountingDocument,
   releaseAccountingDocument,
 }));
@@ -92,7 +95,13 @@ async function confirmTryAgain() {
 
 describe("LAX Admin Accounting screen", () => {
   beforeEach(() => {
-    for (const fn of [tryAgainAccountingDocument, releaseAccountingDocument, refresh, success]) {
+    for (const fn of [
+      bookTodayAccountingDocument,
+      tryAgainAccountingDocument,
+      releaseAccountingDocument,
+      refresh,
+      success,
+    ]) {
       fn.mockReset();
     }
     startStepUpReauth.mockReset();
@@ -153,6 +162,48 @@ describe("LAX Admin Accounting screen", () => {
     await confirmTryAgain();
     expect(await screen.findByText("This document cannot be tried again.")).toBeTruthy();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("books a locked-period failure on the day the dialog named, under an idempotency key", async () => {
+    bookTodayAccountingDocument.mockResolvedValue({
+      ok: true,
+      data: { id: ROW.id, reference: ROW.reference, outcome: "requeued", bookedOn: "2026-11-20" },
+    });
+    const row = { ...ROW, bookToday: { from: "2026-09-30", to: "2026-11-20" } };
+    render(
+      <StaffTooltipProvider>
+        <StaffAccessProvider access={laxStaffAccess(["accounting.read"], "Finance")}>
+          <AccountingQueueScreen
+            search={{ tab: "failed" }}
+            tab="failed"
+            rows={toAccountingStaffRows([row])}
+            counts={{ needs_person: 0, failed: 1, waiting: 0, issued: 0 }}
+            issuedToday={0}
+            lastSent={null}
+            reference=""
+            referenceError={null}
+            pageSize={50}
+            pagination={null}
+            filtered={false}
+            loadError={null}
+            canAct
+            rehearsal={false}
+            unreadable={0}
+          />
+        </StaffAccessProvider>
+      </StaffTooltipProvider>,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "Book today" })[0] as HTMLElement);
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Book on today's date" }));
+    await waitFor(() => expect(bookTodayAccountingDocument).toHaveBeenCalledTimes(1));
+    expect(bookTodayAccountingDocument.mock.calls[0]?.[0]).toMatchObject({
+      documentId: ROW.id,
+      date: "2026-11-20",
+      idempotencyKey: expect.any(String),
+    });
+    await waitFor(() => expect(success).toHaveBeenCalledTimes(1));
+    expect(refresh).toHaveBeenCalled();
   });
 
   it.each([

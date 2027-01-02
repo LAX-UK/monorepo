@@ -7,7 +7,15 @@ export const saleRescheduledPayloadSchema = z.object({
   newStartAt: z.string().datetime(),
 });
 
+/** A partner platform's sale went on public sale, with the choice and count the alerts read. */
+export const salePartnerListedPayloadSchema = z.object({
+  saleId: z.string().uuid(),
+  announce: z.boolean(),
+  lotCount: z.number().int().nonnegative(),
+});
+
 export const SaleEventSchemas = {
+  "sale.partner_listed": salePartnerListedPayloadSchema,
   "sale.rescheduled": saleRescheduledPayloadSchema,
 } as const;
 

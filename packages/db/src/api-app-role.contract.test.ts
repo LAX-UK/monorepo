@@ -2,6 +2,7 @@ import pg from "pg";
 import { describe, expect, it } from "vitest";
 import { readUserReadCutoverFromEnv } from "./applied-user-read-cutover.js";
 import {
+  API_ACCOUNTING_BOOK_TODAY_COLUMNS,
   API_ACCOUNTING_RELEASE_COLUMNS,
   API_ACCOUNTING_REQUEUE_COLUMNS,
   API_ACCOUNTING_SETTING_TABLES,
@@ -540,7 +541,11 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
       );
       const updatable = columns.rows.filter((row) => row.allowed).map((row) => row.column_name);
       expect(updatable.sort()).toEqual(
-        [...API_ACCOUNTING_REQUEUE_COLUMNS, ...API_ACCOUNTING_RELEASE_COLUMNS].sort(),
+        [
+          ...API_ACCOUNTING_REQUEUE_COLUMNS,
+          ...API_ACCOUNTING_RELEASE_COLUMNS,
+          ...API_ACCOUNTING_BOOK_TODAY_COLUMNS,
+        ].sort(),
       );
       for (const fixed of ["kind", "lax_reference", "product", "provider", "target_mode"]) {
         expect(updatable, fixed).not.toContain(fixed);

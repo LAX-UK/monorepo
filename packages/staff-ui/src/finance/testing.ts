@@ -27,6 +27,8 @@ export function accountingRow(overrides: Partial<AccountingQueueRow> = {}): Acco
     books: null,
     canTryAgain: true,
     canRelease: false,
+    bookToday: null,
+    redated: null,
     ...overrides,
   };
   // The label follows the document unless a test names one, as the API words it.

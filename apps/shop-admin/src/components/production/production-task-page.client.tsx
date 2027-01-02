@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminBreadcrumbs } from "@/components/admin-breadcrumbs";
 import {
   UNASSIGNED,
   useProductionTaskActions,
@@ -26,16 +27,12 @@ import {
   MetaItem,
   OverflowMenu,
   Section,
-  StaffBreadcrumbs,
   StaffButton,
-  type StaffLinkComponent,
   Timeline,
   formatStaffDateTime,
 } from "@auction/staff-ui";
 import { ReceiptText } from "@auction/staff-ui/icons";
 import Link from "next/link";
-
-const NextLink: StaffLinkComponent = Link;
 
 /**
  * One production task on the staff record template: what it is and where it stands in the
@@ -61,9 +58,9 @@ export function ProductionTaskPage({
     <>
       <DetailPage
         breadcrumbs={
-          <StaffBreadcrumbs
-            Link={NextLink}
-            items={[{ label: "Production", href: PRODUCTION_LIST_PATH }, { label: title }]}
+          <AdminBreadcrumbs
+            list={{ label: "Production", href: PRODUCTION_LIST_PATH }}
+            current={title}
           />
         }
         title={title}

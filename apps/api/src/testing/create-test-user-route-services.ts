@@ -42,6 +42,7 @@ export function createTestUserRouteServicesInput(
       clear: vi.fn(),
       listPending: vi.fn(async () => []),
       markSent: vi.fn(async () => true),
+      isBiddingElsewhere: vi.fn(async () => false),
     },
     userService: { listPublicArtists: vi.fn(), getById: vi.fn() } as never,
     mediaUrlResolver: { resolve: vi.fn(async (x: string | null) => x) } as never,

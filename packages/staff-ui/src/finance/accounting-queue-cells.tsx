@@ -16,33 +16,46 @@ import {
   type AccountingPartFundedRow,
   type AccountingStaffRow,
   type AccountingUnattributedRow,
+  BOOK_TODAY_LABEL,
+  BOOK_TODAY_ROW_LABEL,
   rowMetaParts,
   waitingForLine,
 } from "./accounting-queue.vm.js";
 
 /** The Accounting list's row cells, row menu and the part-received panel. */
 
-export type RowActionKind = "try_again" | "release";
+export type RowActionKind = "try_again" | "release" | "book_today";
 
 /**
- * The row's main action as a button: try a failed one again, release a parked one, or open an
- * issued one in Books.
+ * The row's main action as a button: book a locked-period one on today's date, try a failed one
+ * again, release a parked one, or open an issued one in Books.
  */
 export function RowAction({
   row,
   canAct,
   onTryAgain,
   onRelease,
+  onBookToday,
 }: {
   row: AccountingStaffRow;
   canAct: boolean;
   onTryAgain: (row: AccountingStaffRow) => void;
   onRelease: (row: AccountingStaffRow) => void;
+  onBookToday: (row: AccountingStaffRow) => void;
 }) {
   if (canAct && row.canRelease) {
     return (
       <StaffButton size="sm" variant="secondary" onClick={() => onRelease(row)}>
         Release
+      </StaffButton>
+    );
+  }
+  // Trying again alone repeats a locked-period refusal, so this comes first (Try again stays in
+  // the row's menu, for once the accountant has reopened the period).
+  if (canAct && row.bookToday) {
+    return (
+      <StaffButton size="sm" variant="secondary" onClick={() => onBookToday(row)}>
+        {BOOK_TODAY_ROW_LABEL}
       </StaffButton>
     );
   }
@@ -76,15 +89,19 @@ type RowMenuDeps = {
   notify: AccountingNotifier;
   onTryAgain: (row: AccountingStaffRow) => void;
   onRelease: (row: AccountingStaffRow) => void;
+  onBookToday: (row: AccountingStaffRow) => void;
 };
 
 export function rowMenuActions(
   row: AccountingStaffRow,
-  { canAct, notify, onTryAgain, onRelease }: RowMenuDeps,
+  { canAct, notify, onTryAgain, onRelease, onBookToday }: RowMenuDeps,
 ) {
   return [
     ...(canAct && row.canRelease
       ? [{ id: "release", label: "Release", onSelect: () => onRelease(row) }]
+      : []),
+    ...(canAct && row.bookToday
+      ? [{ id: "book-today", label: BOOK_TODAY_LABEL, onSelect: () => onBookToday(row) }]
       : []),
     ...(canAct && row.canTryAgain
       ? [{ id: "try-again", label: "Try again", onSelect: () => onTryAgain(row) }]

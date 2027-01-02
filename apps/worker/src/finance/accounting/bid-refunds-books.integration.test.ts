@@ -495,6 +495,43 @@ describe.skipIf(!HAS_DB)(
       expect(notes.map((n) => n.grossPence).sort((a, b) => a - b)).toEqual([1_000, 2_000]);
     });
 
+    it("a credit note booked on a later day does not stop the next refund's credit note", async () => {
+      const books = new InMemoryAccounting();
+      const { raised } = await paidAndSent(books);
+      const first = await refunded(raised.payment.id, 4_321);
+      await projection().project(await refundedEvent(raised.payment.id));
+      books.faults.inject("locked_period");
+      await sendAll("test_org", books);
+      const firstRef = ref("credit_note", first.id.toLowerCase());
+      const refusedNote = await rowOf(firstRef, "test_org");
+      expect(refusedNote).toMatchObject({ state: "failed" });
+
+      // As the owner: the API roles may not date a document past today, and these fixtures are
+      // dated years ahead.
+      const staff = createAccountingRepositories(owner, { now: () => new Date() });
+      const moved = await staff.transitions.apply(refusedNote.id, {
+        action: "book_today",
+        requestedBy: "staff-1",
+        today: "2031-12-01",
+      });
+      expect(moved.ok).toBe(true);
+
+      const second = await refunded(raised.payment.id, 1_000);
+      expect(await projection().project(await refundedEvent(raised.payment.id))).toMatchObject({
+        outcome: "projected",
+        created: 1,
+      });
+      await sendAll("test_org", books);
+      expect(await rowOf(firstRef, "test_org")).toMatchObject({
+        state: "issued",
+        bookedOn: "2031-12-01",
+      });
+      expect(await rowOf(ref("credit_note", second.id.toLowerCase()), "test_org")).toMatchObject({
+        state: "issued",
+        bookedOn: null,
+      });
+    });
+
     it("F8: a refund counted then taken back (it failed) makes no credit note; an event with no refund makes nothing", async () => {
       const books = new InMemoryAccounting();
       const { raised } = await paidAndSent(books);
@@ -691,7 +728,11 @@ describe.skipIf(!HAS_DB)(
           browser: apiRepos.browser,
           partFunded: apiRepos.partFunded,
           transitions: apiRepos.transitions,
-          audit: { retryRequested: async () => {}, releaseRequested: async () => {} },
+          audit: {
+            retryRequested: async () => {},
+            bookTodayRequested: async () => {},
+            releaseRequested: async () => {},
+          },
           booksLink: () => null,
           facts: new DrizzleBidAccountingFactsReader(api),
           lookup: apiRepos.lookup,

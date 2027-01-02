@@ -47,6 +47,12 @@ export interface AtgSyncStore {
   getLotLink(lotId: string): Promise<AtgLotLink | null>;
   /** Links for the given LAX lots, whichever sale they were pushed under. */
   findLotLinks(lotIds: string[]): Promise<AtgLotLink[]>;
+  /**
+   * Records, once, that the sale is on public sale on ATG, for the alerts. Does nothing until it is:
+   * published, on the public marketplace and not a test sale.
+   */
+  recordSaleListing(saleId: string): Promise<void>;
+  /** A lot linked to an already listed sale is recorded for the alerts with the link. */
   insertLotLink(
     link: Pick<AtgLotLink, "lotId" | "saleId" | "atgLotId"> & {
       payloadHash: string;

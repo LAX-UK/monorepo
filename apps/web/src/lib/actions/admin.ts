@@ -143,6 +143,10 @@ export const adminResendInvitationAction = _adminResendInvitationAction;
 import { adminDecideSaleRegistrationResultAction as _adminDecideSaleRegistrationResultAction } from "./admin/admin-sale-registrations";
 export const adminDecideSaleRegistrationResultAction = _adminDecideSaleRegistrationResultAction;
 
+import { adminSetSaleRegistrationBidLimitResultAction as _adminSetSaleRegistrationBidLimitResultAction } from "./admin/admin-sale-registrations";
+export const adminSetSaleRegistrationBidLimitResultAction =
+  _adminSetSaleRegistrationBidLimitResultAction;
+
 import { adminTelephoneBookingResultAction as _adminTelephoneBookingResultAction } from "./admin/admin-telephone";
 export const adminTelephoneBookingResultAction = _adminTelephoneBookingResultAction;
 

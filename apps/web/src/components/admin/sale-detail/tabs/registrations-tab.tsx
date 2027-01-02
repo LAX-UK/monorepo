@@ -35,6 +35,7 @@ import {
   StaffMoney,
   StatusBadge,
   TableSearch,
+  formatStaffMoney,
   rowActionsColumn,
 } from "@auction/staff-ui";
 import type { Sale } from "@auction/types";
@@ -78,6 +79,7 @@ export function SaleRegistrationsTab({
     saleId,
     saleroom,
     hybrid: sale.deliveryMode === "hybrid",
+    currency: saleCurrency,
   });
 
   const filtered = useMemo(
@@ -178,6 +180,17 @@ export function SaleRegistrationsTab({
         cell: (row) => (
           <StaffMoney minor={decimalToMinorUnits(row.bidLimit)} currency={saleCurrency} />
         ),
+      },
+      {
+        // On a phone the limit needs its name beside the amount.
+        id: "limit-phone",
+        header: "Bid limit",
+        phoneOnly: true,
+        mobile: "meta",
+        cell: (row) => {
+          const minor = decimalToMinorUnits(row.bidLimit);
+          return minor == null ? null : `Limit ${formatStaffMoney(minor, saleCurrency)}`;
+        },
       },
       {
         id: "requested",

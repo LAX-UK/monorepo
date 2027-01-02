@@ -6,10 +6,7 @@ import {
   FROM_ZOHO_TITLE,
   useQueueFrame,
 } from "@/components/from-zoho/use-queue-frame.client";
-import {
-  registerRecordHref as recordHref,
-  useRegisterRowActions,
-} from "@/components/from-zoho/use-register-row-actions.client";
+import { useRegisterRowActions } from "@/components/from-zoho/use-register-row-actions.client";
 import {
   CONFLICT_FIELD_LABEL,
   GAP_LABEL,
@@ -19,6 +16,7 @@ import {
   pageLinks,
   pageSummary,
   presentConflictValue,
+  queueRecordHref,
   zohoQueueHref,
 } from "@/server/domain/zoho-register.vm";
 import type {
@@ -37,18 +35,19 @@ import {
   StatusBadge,
 } from "@auction/staff-ui";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
-export function artworkCell(row: AdminRegisterArtworkSummary) {
+export function artworkCell(row: AdminRegisterArtworkSummary, href: string) {
   return (
-    <PrimaryCell
-      href={recordHref(row.registerId)}
-      Link={Link}
-      secondary={`${row.artistName} · ${row.stockCode}`}
-    >
+    <PrimaryCell href={href} Link={Link} secondary={`${row.artistName} · ${row.stockCode}`}>
       {row.title}
     </PrimaryCell>
   );
+}
+
+/** A queue's record addresses, each remembering the tab, filters and page it was opened from. */
+export function useQueueRecordHref(query: ZohoQueueQuery) {
+  return useCallback((registerId: string) => queueRecordHref(query, registerId), [query]);
 }
 
 const MISSING_COLUMN: DataColumn<AdminRegisterArtworkSummary> = {
@@ -94,11 +93,17 @@ export function NewFromZohoList({
 }) {
   const { pending, navigate, ListLink, views } = useQueueFrame(query, page.counts, unlinked);
   const filtered = hasActiveZohoFilters(query);
+  const recordHref = useQueueRecordHref(query);
   const artistName = page.artists.find((artist) => artist.code === query.artist)?.name;
 
   const columns = useMemo<DataColumn<AdminRegisterArtworkSummary>[]>(
     () => [
-      { id: "artwork", header: "Artwork", mobile: "title", cell: artworkCell },
+      {
+        id: "artwork",
+        header: "Artwork",
+        mobile: "title",
+        cell: (row) => artworkCell(row, recordHref(row.registerId)),
+      },
       MISSING_COLUMN,
       {
         id: "edited",
@@ -109,7 +114,7 @@ export function NewFromZohoList({
         cell: (row) => <StaffDate value={row.zohoModifiedAt} />,
       },
     ],
-    [],
+    [recordHref],
   );
 
   const activeFilters = [
@@ -137,6 +142,7 @@ export function NewFromZohoList({
     navigate,
     zohoUrlTemplate,
     bidAdminUrl,
+    recordHref,
   });
 
   return (
@@ -233,10 +239,12 @@ export function NeedsDecisionList({
 }) {
   const { pending, navigate, ListLink, views } = useQueueFrame(query, page.counts, unlinked);
   // A conflict is settled on the record, so a row offers no new listing from here.
+  const recordHref = useQueueRecordHref(query);
   const { actionsFor, dialogs } = useRegisterRowActions({
     navigate,
     zohoUrlTemplate,
     bidAdminUrl: null,
+    recordHref,
   });
   const links = pageLinks(query, page);
 
@@ -246,7 +254,7 @@ export function NeedsDecisionList({
         id: "artwork",
         header: "Artwork",
         mobile: "title",
-        cell: (row) => artworkCell(row.artwork),
+        cell: (row) => artworkCell(row.artwork, recordHref(row.artwork.registerId)),
       },
       {
         id: "differs",
@@ -281,7 +289,7 @@ export function NeedsDecisionList({
         cell: (row) => <StaffDate value={row.conflict.zohoModifiedAt} />,
       },
     ],
-    [],
+    [recordHref],
   );
 
   return (

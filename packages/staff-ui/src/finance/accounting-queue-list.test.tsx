@@ -5,9 +5,10 @@ import { AccountingQueueList, type AccountingQueueListProps } from "./accounting
 import { type AccountingHref, toAccountingStaffRows } from "./accounting-queue.vm.js";
 import { accountingRow } from "./testing.js";
 
-const { tryAgain, release, refresh, navigate } = vi.hoisted(() => ({
+const { tryAgain, release, bookToday, refresh, navigate } = vi.hoisted(() => ({
   tryAgain: vi.fn(),
   release: vi.fn(),
+  bookToday: vi.fn(),
   refresh: vi.fn(),
   navigate: vi.fn(),
 }));
@@ -54,7 +55,7 @@ function Wired(props: ListData) {
       ports={{
         href,
         navigation: { pending: false, navigate, Link: PlainLink },
-        actions: { tryAgain, release },
+        actions: { tryAgain, release, bookToday },
         stepUp,
         notify: { success: vi.fn(), error: vi.fn() },
         refresh,
@@ -101,6 +102,7 @@ async function openActions(reference: string) {
 describe("AccountingQueueList", () => {
   beforeEach(() => {
     tryAgain.mockReset();
+    bookToday.mockReset();
     refresh.mockReset();
     navigate.mockReset();
   });
@@ -605,5 +607,71 @@ describe("AccountingQueueList: payments", () => {
     expect(within(sheet).getAllByText("Waiting for the accountant").length).toBeGreaterThan(0);
     expect(within(sheet).getByText(/^VAT on delivery\. This stays out of Books/)).toBeTruthy();
     expect(within(sheet).queryByText(/Waiting for the accountant: VAT/)).toBeNull();
+  });
+});
+
+describe("AccountingQueueList: book on today's date", () => {
+  const locked = toAccountingStaffRows([
+    accountingRow({
+      lockedPeriod: true,
+      problem: "This falls in a period your accountant has closed.",
+      bookToday: { from: "2026-11-12", to: "2027-01-05" },
+    }),
+  ]);
+
+  beforeEach(() => {
+    bookToday.mockReset();
+    refresh.mockReset();
+  });
+
+  async function openDialog() {
+    renderList({ rows: locked, tab: "needs_person" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Book today" })[0] as Element);
+    return screen.findByRole("dialog");
+  }
+
+  it("states both days in the confirm, and sends today with the request", async () => {
+    bookToday.mockResolvedValue({ ok: true, data: { outcome: "requeued" } });
+    const dialog = await openDialog();
+
+    expect(dialog).toHaveTextContent("Book LAX-BID-INV-01hx3 on today's date?");
+    expect(dialog).toHaveTextContent("Current date");
+    expect(dialog).toHaveTextContent("Thu 12 Nov 2026");
+    expect(dialog).toHaveTextContent("Tue 5 Jan 2027");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Book on today's date" }));
+
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(bookToday).toHaveBeenCalledTimes(1);
+    expect(bookToday).toHaveBeenCalledWith({
+      documentId: locked[0]?.id,
+      idempotencyKey: expect.any(String),
+      date: "2027-01-05",
+    });
+  });
+
+  it("keeps the dialog open with the reason when it is refused", async () => {
+    bookToday.mockResolvedValue({ ok: false, error: "The date has changed." });
+    const dialog = await openDialog();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Book on today's date" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The document was not booked on today's date",
+    );
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("keeps Try again in the row's menu, for a reopened period", async () => {
+    renderList({ rows: locked, tab: "needs_person" });
+    const menu = await openActions("LAX-BID-INV-01hx3");
+
+    expect(within(menu).getByRole("menuitem", { name: "Try again" })).toBeInTheDocument();
+    expect(
+      within(menu).getByRole("menuitem", { name: "Book on today's date" }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers it to nobody who may only look", () => {
+    renderList({ rows: locked, tab: "needs_person", canAct: false });
+    expect(screen.queryByRole("button", { name: "Book today" })).toBeNull();
   });
 });

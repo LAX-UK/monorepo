@@ -144,6 +144,7 @@ function serve(surface: StaffSurface) {
     transitions: store,
     audit: {
       retryRequested: async (input) => void audits.push(input),
+      bookTodayRequested: async (input) => void audits.push(input),
       releaseRequested: async (input) => void audits.push(input),
     },
     booksLink: () => null,

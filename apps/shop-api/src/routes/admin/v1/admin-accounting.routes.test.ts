@@ -93,6 +93,15 @@ async function buildApp(
       ok: true,
       value: { id: DOC_ID, reference: "LAX-SHOP-INV-01", outcome: "released", rebuilt: false },
     })),
+    bookToday: vi.fn(async () => ({
+      ok: true,
+      value: {
+        id: DOC_ID,
+        reference: "LAX-SHOP-INV-01",
+        outcome: "requeued",
+        bookedOn: "2027-01-05",
+      },
+    })),
     ...options.queue,
   };
   const status = booksStatusOf([]);
@@ -189,14 +198,20 @@ describe("LAX Admin Accounting routes", () => {
   });
 
   describe.each([
-    ["try-again", "tryAgain"],
-    ["release", "release"],
-  ] as const)("%s", (path, method) => {
+    ["try-again", "tryAgain", undefined],
+    ["release", "release", undefined],
+    ["book-today", "bookToday", { date: "2027-01-05" }],
+  ] as const)("%s", (path, method, body) => {
     const url = `/admin/v1/finance/accounting/${DOC_ID}/${path}`;
 
     it.each(SHOP_STAFF_ROLES)("%s may act only with accounting.write", async (role) => {
       const { app, queue } = await buildApp(role);
-      const res = await app.inject({ method: "POST", url, headers: actHeaders });
+      const res = await app.inject({
+        method: "POST",
+        url,
+        headers: actHeaders,
+        ...(body ? { payload: body } : {}),
+      });
       await app.close();
       expect(res.statusCode).toBe(CAN_ACT.includes(role) ? 200 : 403);
       expect(queue[method]).toHaveBeenCalledTimes(CAN_ACT.includes(role) ? 1 : 0);
@@ -205,7 +220,12 @@ describe("LAX Admin Accounting routes", () => {
     it("is on the step-up list and asks for a recent sign-in", async () => {
       expect(isStepUpPath(url.replace("/admin/v1", "/admin/v1"))).toBe(true);
       const { app, queue } = await buildApp("finance", { authTime: nowSeconds() - 3 * 3600 });
-      const res = await app.inject({ method: "POST", url, headers: actHeaders });
+      const res = await app.inject({
+        method: "POST",
+        url,
+        headers: actHeaders,
+        ...(body ? { payload: body } : {}),
+      });
       await app.close();
       expect(res.statusCode).toBe(403);
       expect(res.json()).toMatchObject({ code: SHOP_API_ERROR_CODES.STEP_UP_REQUIRED });
@@ -214,7 +234,12 @@ describe("LAX Admin Accounting routes", () => {
 
     it("runs without an Idempotency-Key: asking twice is the service's own no-op", async () => {
       const { app, queue } = await buildApp("finance");
-      const res = await app.inject({ method: "POST", url, headers });
+      const res = await app.inject({
+        method: "POST",
+        url,
+        headers,
+        ...(body ? { payload: body } : {}),
+      });
       await app.close();
       expect(res.statusCode).toBe(200);
       expect(queue[method]).toHaveBeenCalledTimes(1);
@@ -229,13 +254,19 @@ describe("LAX Admin Accounting routes", () => {
         const { app, queue } = await buildApp("finance", {
           queue: { [method]: vi.fn(async () => ({ ok: false, refusal, message: "No." })) },
         });
-        const res = await app.inject({ method: "POST", url, headers: actHeaders });
+        const res = await app.inject({
+          method: "POST",
+          url,
+          headers: actHeaders,
+          ...(body ? { payload: body } : {}),
+        });
         await app.close();
         expect(res.statusCode).toBe(status);
         expect(res.json()).toEqual({ error: "No.", code: refusal });
         expect(queue[method]).toHaveBeenCalledWith({
           documentId: DOC_ID,
           actorUserId: "finance-subject",
+          ...(body ?? {}),
         });
       }
     });
@@ -348,7 +379,7 @@ describe("the LAX Admin surface holds the real queue service to London Art Excha
     expect(store.queries.map((q) => q.legalEntities)).toEqual([["london_art_exchange"]]);
   });
 
-  it.each(["try-again", "release"] as const)(
+  it.each(["try-again", "release", "book-today"] as const)(
     "answers 404 to %s for another company's document",
     async (path) => {
       const { app, store } = await realQueueAppReady();
@@ -356,6 +387,7 @@ describe("the LAX Admin surface holds the real queue service to London Art Excha
         method: "POST",
         url: `/admin/v1/finance/accounting/${DOC_ID}/${path}`,
         headers: actHeaders,
+        ...(path === "book-today" ? { payload: { date: "2027-01-05" } } : {}),
       });
       await app.close();
       expect(res.statusCode).toBe(404);
@@ -372,7 +404,11 @@ describe("the LAX Admin surface holds the real queue service to London Art Excha
       browser: store,
       partFunded: { list: async () => [] },
       transitions: store,
-      audit: { retryRequested: async () => {}, releaseRequested: async () => {} },
+      audit: {
+        retryRequested: async () => {},
+        bookTodayRequested: async () => {},
+        releaseRequested: async () => {},
+      },
       booksLink: () => null,
       facts: NO_BID_ACCOUNTING_FACTS,
       lookup: {} as never,

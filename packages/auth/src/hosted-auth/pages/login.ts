@@ -13,6 +13,7 @@ import {
   viewChrome,
 } from "../html.js";
 import { hostedLegalProduct } from "../legal-links.js";
+import { hostedInfoNotice } from "../notice.js";
 import { PASSKEY_COPY } from "../passkey-copy.js";
 import { HOSTED_AUTH_ASSET_VERSION } from "../policy.js";
 import { signUpViaAttribute } from "../sign-up-via-attribute.js";
@@ -41,6 +42,12 @@ function phoneAndSignUp(view: HostedAuthView): string {
     ${oneAccountSection(`?v=${HOSTED_AUTH_ASSET_VERSION}`, view.capabilities.offeredProducts)}`;
 }
 
+/** Why the person is being asked again, when the product said. */
+function signInNotice(view: HostedAuthView): string {
+  const reason = view.flow.signInReason;
+  return reason ? hostedInfoNotice(HOSTED_COPY.signInNotices[reason]) : "";
+}
+
 function magicLinkInsteadButton(view: HostedAuthView): string {
   if (view.flow.audience === "staff") return "";
   return hostedButton({
@@ -54,6 +61,7 @@ function magicLinkInsteadButton(view: HostedAuthView): string {
 
 function emailFirstBody(view: HostedAuthView): string {
   return `<div id="login-root" class="auth-stack" data-email-first="true" data-legal-product="${hostedLegalProduct(view.flow.product)}"${signUpViaAttribute(view)}>
+    ${signInNotice(view)}
     ${socialActions(view, HOSTED_COPY.socialSignInAgreement, { passkey: true })}
     <form id="login-form" class="auth-form" novalidate>
       <div class="auth-step" data-login-step="email">
@@ -93,6 +101,7 @@ function emailFirstBody(view: HostedAuthView): string {
 
 function combinedBody(view: HostedAuthView): string {
   return `<div id="login-root" class="auth-stack" data-email-first="false" data-legal-product="${hostedLegalProduct(view.flow.product)}"${signUpViaAttribute(view)}>
+    ${signInNotice(view)}
     ${socialActions(view, HOSTED_COPY.socialSignInAgreement, { passkey: true })}
     <form id="login-form" class="auth-form" novalidate>
       ${floatingInput({ id: "email", label: "Email address", type: "email", autocomplete: emailAutocomplete(view), ...(view.flow.loginHint ? { value: view.flow.loginHint } : {}) })}

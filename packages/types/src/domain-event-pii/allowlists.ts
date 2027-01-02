@@ -260,6 +260,10 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "booksPossiblyLaxOwn",
     // An invoice refund on a combined payment with courier delivery: payment id and pence.
     "invoiceRefundKey",
+    // Payout money returned after Books recorded it paid: ids only.
+    "payoutId",
+    "payoutSellerLegalEntityId",
+    "stripeTransferId",
   ]),
   /** A refund of the charge was reported: the task key, the charge and the pence refunded. */
   "payment.unapplied_money_refund_seen": new Set([
@@ -405,6 +409,8 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
   "lot.seller_agreement_recorded": new Set(["reason", "commissionPercent"]),
   "lot.seller_settled_outside_lax": new Set(["reason"]),
   "sale.created": new Set(["from_status", "to_status", "deliveryMode", "lotCount", "isTest"]),
+  "sale.partner_listed": new Set(["saleId", "announce", "lotCount"]),
+  "lot.partner_listed": new Set(["saleId"]),
   "sale.published": new Set(["from_status", "to_status", "lotCount", "deliveryMode"]),
   "sale.unpublished": new Set(["from_status", "to_status"]),
   "sale.rescheduled": new Set(["saleId", "previousStartAt", "newStartAt"]),
@@ -641,6 +647,16 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "organisation",
     "fromState",
     "reason",
+  ]),
+  "accounting_document.book_today_requested": new Set([
+    "reference",
+    "documentType",
+    "product",
+    "organisation",
+    "fromState",
+    "reason",
+    "previousDate",
+    "bookedOn",
   ]),
   "accounting_document.release_requested": new Set([
     "reference",

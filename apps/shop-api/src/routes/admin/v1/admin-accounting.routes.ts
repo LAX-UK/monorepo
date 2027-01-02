@@ -2,6 +2,7 @@ import { Sentry } from "@auction/observability";
 import { SHOP_API_ERROR_CODES } from "@auction/shop-contracts";
 import { ShopApiErrorBodySchema } from "@auction/shop-contracts";
 import {
+  AdminAccountingBookTodaySchema,
   AdminAccountingBooksStatusSchema,
   AdminAccountingDocumentParamsSchema,
   AdminAccountingQuerySchema,
@@ -72,8 +73,9 @@ type AccountingDeps = Pick<
  * Finance › Accounting for LAX Admin: the documents London Art Exchange Ltd sends to Zoho Books.
  *
  * - Reading the list, its counts and the Books connection: `accounting.read`.
- * - Trying a refused document again and releasing a parked one: `accounting.write` and a recent
- *   sign-in (`SHOP_ADMIN_STEP_UP_PATHS` lists both). Neither needs an `Idempotency-Key`: the
+ * - Trying a refused document again, booking it on today's date and releasing a parked one:
+ *   `accounting.write` and a recent sign-in (`SHOP_ADMIN_STEP_UP_PATHS` lists each). None needs an
+ *   `Idempotency-Key`: the
  *   service answers a document that is already queued as such and changes nothing, so a retry is
  *   safe by construction.
  *
@@ -145,6 +147,35 @@ export async function registerAdminAccountingRoutes(
         const answer = await deps.accountingQueue.tryAgain({
           documentId,
           actorUserId: requireShopAdminSubject(request),
+        });
+        if (!answer.ok) {
+          return reply
+            .code(TRY_AGAIN_STATUS[answer.refusal])
+            .send({ error: answer.message, code: answer.refusal });
+        }
+        return answer.value;
+      },
+    );
+
+    app.post(
+      "/finance/accounting/:documentId/book-today",
+      {
+        schema: {
+          ...SCHEMA,
+          params: AdminAccountingDocumentParamsSchema,
+          body: AdminAccountingBookTodaySchema,
+          response: { ...ACT_ERRORS },
+        },
+      },
+      async (request, reply) => {
+        requireShopStaffCapability(request, "accounting.write");
+        requireRecentAuthentication(request, deps.stepUpMaxAuthAgeSeconds);
+        const { documentId } = request.params as { documentId: string };
+        const { date } = request.body as { date: string };
+        const answer = await deps.accountingQueue.bookToday({
+          documentId,
+          actorUserId: requireShopAdminSubject(request),
+          date,
         });
         if (!answer.ok) {
           return reply

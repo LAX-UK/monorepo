@@ -65,12 +65,12 @@ describe("buildWatchedLots", () => {
       userId: "me",
       now: NOW,
     });
-    expect(rows.map((row) => [row.standing.label, row.figure.label, row.moment])).toEqual([
+    expect(rows.map((row) => [row.standing.label, row.figure?.label, row.moment])).toEqual([
       ["Winning", "current bid", "closes today 15:00"],
       ["Not bidding", "estimate", "opens 20 Nov"],
       ["Sold", "hammer price", "closed 30 Oct"],
     ]);
-    expect(rows[1]?.figure.value).toBe("£2,000.00 – £3,000.00");
+    expect(rows[1]?.figure?.value).toBe("£2,000.00 – £3,000.00");
   });
 
   it("reads an ended lot whose result is still open as ended, with no price", () => {
@@ -92,7 +92,7 @@ describe("buildWatchedLots", () => {
       userId: "me",
       now: NOW,
     });
-    expect(rows.map((row) => [row.standing.label, row.figure.value, row.figure.label])).toEqual([
+    expect(rows.map((row) => [row.standing.label, row.figure?.value, row.figure?.label])).toEqual([
       ["Ended", "–", "ended"],
       ["Sold", "£2,600.00", "hammer price"],
     ]);

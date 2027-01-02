@@ -3,6 +3,7 @@
 import {
   ACCOUNTING_LOCKED_PERIOD_ACKNOWLEDGEMENT,
   ACCOUNTING_LOCKED_PERIOD_TEXT,
+  type AccountingBookTodayResult,
   type AccountingLastSent,
   type AccountingQueueTab,
   type AccountingReleaseResult,
@@ -13,6 +14,7 @@ import { type ReactNode, useCallback, useId, useMemo, useState, useTransition } 
 import { PrimaryCell, StaffDate } from "../data/cells.js";
 import { DataViews, TableSearch } from "../data/toolbar.js";
 import type { DataColumn } from "../data/types.js";
+import { KeyValueList } from "../display/key-value-list.js";
 import { RelativeTime } from "../display/relative-time.js";
 import { ConfirmActionDialog } from "../panels/staff-dialog.js";
 import type { useStaffStepUp } from "../panels/step-up.js";
@@ -39,7 +41,10 @@ import {
   type AccountingSearch,
   type AccountingStaffRow,
   type AccountingUnattributedRow,
+  BOOK_TODAY_UNAVAILABLE_TEXT,
   accountingTabs,
+  bookTodayCopy,
+  bookTodayToast,
   lockedPeriodTitle,
   releaseCopy,
   releaseToast,
@@ -60,7 +65,7 @@ export type AccountingActionResult<T> =
 
 export type AccountingActionInput = { documentId: string; idempotencyKey?: string };
 
-/** The two things a person can do to a document; each app supplies its own server calls. */
+/** What a person can do to a document; each app supplies its own server calls. */
 export type AccountingQueueActions = {
   tryAgain: (
     input: AccountingActionInput,
@@ -68,6 +73,10 @@ export type AccountingQueueActions = {
   release: (
     input: AccountingActionInput,
   ) => Promise<AccountingActionResult<AccountingReleaseResult>>;
+  /** `date`: the day the person confirmed, "YYYY-MM-DD". */
+  bookToday: (
+    input: AccountingActionInput & { date: string },
+  ) => Promise<AccountingActionResult<AccountingBookTodayResult>>;
 };
 
 /**
@@ -128,8 +137,9 @@ export type AccountingQueueListProps = {
 /**
  * Finance › Accounting on the staff list template: what LAX sends to Zoho Books for one company,
  * one tab per stage (needs a person, failed, waiting, in Books). "Try again" sends the
- * same document under the same LAX reference, after a confirm; "Release" queues a parked one once
- * its reason is settled (the API checks that against the stored rows). Both are offered only to
+ * same document under the same LAX reference, after a confirm; "Book on today's date" does the
+ * same for a locked-period refusal, dated today; "Release" queues a parked one once
+ * its reason is settled (the API checks that against the stored rows). All are offered only to
  * people with the finance write permission and only where the document's state allows it. The header names the
  * source and when it last reached Books; a row opens a details sheet, and each row's main action
  * is a visible button as well as an entry in its … menu.
@@ -141,7 +151,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
   const [confirming, setConfirming] = useState<{
     row: AccountingStaffRow;
     key: string;
-    /** Try a refused document again, or release a parked one. */
+    /** Try a refused document again, book it on today's date, or release a parked one. */
     action: RowActionKind;
   } | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -159,6 +169,12 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
     setFailure(null);
     setAcknowledged(false);
     setConfirming({ row, key: crypto.randomUUID(), action: "release" });
+  }, []);
+
+  const askBookToday = useCallback((row: AccountingStaffRow) => {
+    setFailure(null);
+    setAcknowledged(false);
+    setConfirming({ row, key: crypto.randomUUID(), action: "book_today" });
   }, []);
 
   const columns = useMemo<DataColumn<AccountingStaffRow>[]>(
@@ -263,11 +279,17 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
         truncate: false,
         mobile: "actions",
         cell: (row) => (
-          <RowAction row={row} canAct={canAct} onTryAgain={askTryAgain} onRelease={askRelease} />
+          <RowAction
+            row={row}
+            canAct={canAct}
+            onTryAgain={askTryAgain}
+            onRelease={askRelease}
+            onBookToday={askBookToday}
+          />
         ),
       },
     ],
-    [tab, canAct, askTryAgain, askRelease],
+    [tab, canAct, askTryAgain, askRelease, askBookToday],
   );
 
   const copy = ACCOUNTING_EMPTY_COPY[tab];
@@ -278,39 +300,28 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
     setFailure(null);
     startTransition(async () => {
       const input = { documentId: row.id, idempotencyKey: key };
-      const result =
-        action === "release" ? await actions.release(input) : await actions.tryAgain(input);
+      const { result, done, verb } = await send(actions, action, row, input);
       if (result.ok) {
         setConfirming(null);
-        const outcome = result.data?.outcome;
-        notify.success(
-          action === "release"
-            ? releaseToast(outcome === "already_queued" ? outcome : "released", row.reference)
-            : tryAgainToast(outcome === "already_queued" ? outcome : "requeued", row.reference),
-        );
+        notify.success(done);
         refresh();
         return;
       }
-      if (
-        stepUp.handle(
-          result,
-          action === "release" ? "release this document" : "resend this document",
-        )
-      ) {
-        return;
-      }
+      if (stepUp.handle(result, verb)) return;
       setFailure(result.error);
     });
   };
 
   const dialogRow = confirming?.row ?? null;
-  const releasing = confirming?.action === "release";
+  const action = confirming?.action ?? "try_again";
+  const bookingCopy = dialogRow && action === "book_today" ? bookTodayCopy(dialogRow) : null;
   const dialogCopy = dialogRow
-    ? releasing
-      ? releaseCopy(dialogRow, dialogRow.productLabel)
-      : tryAgainCopy(dialogRow)
+    ? (bookingCopy ??
+      (action === "release"
+        ? releaseCopy(dialogRow, dialogRow.productLabel)
+        : tryAgainCopy(dialogRow)))
     : null;
-  const lockedConfirm = !releasing && Boolean(dialogRow?.lockedPeriod);
+  const lockedConfirm = action === "try_again" && Boolean(dialogRow?.lockedPeriod);
   const locked = rows.filter((row) => row.lockedPeriod).length;
   const partFunded = props.partFunded ?? [];
   const unattributed = props.unattributed ?? [];
@@ -408,6 +419,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
                 notify,
                 onTryAgain: askTryAgain,
                 onRelease: askRelease,
+                onBookToday: askBookToday,
               }),
           },
         }}
@@ -429,6 +441,10 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
           setDetails(null);
           askRelease(row);
         }}
+        onBookToday={(row) => {
+          setDetails(null);
+          askBookToday(row);
+        }}
       />
       <ConfirmActionDialog
         open={confirming !== null}
@@ -442,6 +458,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
         confirmDisabled={lockedConfirm && !acknowledged}
         onConfirm={submit}
       >
+        {bookingCopy ? <KeyValueList items={bookingCopy.dates} /> : null}
         {lockedConfirm ? (
           <ChoiceRow
             htmlFor={acknowledgeId}
@@ -456,11 +473,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
           />
         ) : null}
         {failure ? (
-          <Notice
-            tone="danger"
-            alert
-            title={releasing ? "The document was not released" : "The document was not sent again"}
-          >
+          <Notice tone="danger" alert title={FAILURE_TITLE[action]}>
             {failure}
           </Notice>
         ) : null}
@@ -468,6 +481,61 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
       {stepUp.dialog}
     </>
   );
+}
+
+const FAILURE_TITLE: Readonly<Record<RowActionKind, string>> = {
+  try_again: "The document was not sent again",
+  release: "The document was not released",
+  book_today: "The document was not booked on today's date",
+};
+
+/**
+ * Runs one confirmed action, with what to say when it is done and what a stale sign-in was
+ * stopping. The toast is read only when the result is ok.
+ */
+async function send(
+  actions: AccountingQueueActions,
+  action: RowActionKind,
+  row: AccountingStaffRow,
+  input: AccountingActionInput,
+): Promise<{
+  result: AccountingActionResult<unknown>;
+  done: string;
+  verb: string;
+}> {
+  if (action === "release") {
+    const result = await actions.release(input);
+    const already = result.ok && result.data?.outcome === "already_queued";
+    return {
+      result,
+      done: releaseToast(already ? "already_queued" : "released", row.reference),
+      verb: "release this document",
+    };
+  }
+  if (action === "book_today") {
+    const verb = "book this document on today's date";
+    if (!row.bookToday) {
+      return { result: { ok: false, error: BOOK_TODAY_UNAVAILABLE_TEXT }, done: "", verb };
+    }
+    const result = await actions.bookToday({ ...input, date: row.bookToday.toKey });
+    const already = result.ok && result.data?.outcome === "already_queued";
+    return {
+      result,
+      done: bookTodayToast(
+        already ? "already_queued" : "requeued",
+        row.reference,
+        row.bookToday.to,
+      ),
+      verb,
+    };
+  }
+  const result = await actions.tryAgain(input);
+  const already = result.ok && result.data?.outcome === "already_queued";
+  return {
+    result,
+    done: tryAgainToast(already ? "already_queued" : "requeued", row.reference),
+    verb: "resend this document",
+  };
 }
 
 /**

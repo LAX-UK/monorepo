@@ -89,24 +89,28 @@ beforeEach(() => {
 describe("an old panel link opens the record's page", { timeout: 30_000 }, () => {
   it("Clients", async () => {
     const { default: page } = await import("./clients/page");
-    expect(await landsOn(page, { client: ID, q: "Ada" })).toBe(`/clients/${ID}?${list("q=Ada")}`);
+    expect(await landsOn(page, { client: ID, q: "Ada" })).toBe(
+      `/clients/${ID}?${list("q=Ada&via=clients")}`,
+    );
   });
 
   it("Artists", async () => {
     const { default: page } = await import("./artists/page");
-    expect(await landsOn(page, { artist: ID })).toBe(`/artists/${ID}`);
+    expect(await landsOn(page, { artist: ID })).toBe(`/artists/${ID}?${list("via=artists")}`);
   });
 
   it("Artworks", async () => {
     const { default: page } = await import("./artworks/page");
     expect(await landsOn(page, { artwork: ID, state: "draft" })).toBe(
-      `/artworks/${ID}?${list("state=draft")}`,
+      `/artworks/${ID}?${list("state=draft&via=artworks")}`,
     );
   });
 
   it("Merchandise", async () => {
     const { default: page } = await import("./merchandise/page");
-    expect(await landsOn(page, { product: ID })).toBe(`/merchandise/${ID}`);
+    expect(await landsOn(page, { product: ID })).toBe(
+      `/merchandise/${ID}?${list("via=merchandise")}`,
+    );
   });
 
   it("Editorial", async () => {
@@ -117,24 +121,28 @@ describe("an old panel link opens the record's page", { timeout: 30_000 }, () =>
       searchParams.then((params) =>
         EditorialListPage({ kind: "stories", state: parseEditorialList("stories", params) }),
       );
-    expect(await landsOn(page, { item: ID })).toBe(`/editorial/stories/${ID}`);
+    expect(await landsOn(page, { item: ID })).toBe(
+      `/editorial/stories/${ID}?${list("via=editorial%2Fstories")}`,
+    );
   });
 
   it("Help questions", async () => {
     const { default: page } = await import("./help/page");
-    expect(await landsOn(page, { article: ID })).toBe(`/help/${ID}`);
+    expect(await landsOn(page, { article: ID })).toBe(`/help/${ID}?${list("via=help")}`);
   });
 
   it("Artist applications", async () => {
     const { default: page } = await import("./artist-applications/page");
     expect(await landsOn(page, { application: ID, view: "all" })).toBe(
-      `/artist-applications/${ID}?${list("view=all")}`,
+      `/artist-applications/${ID}?${list("view=all&via=artist-applications")}`,
     );
   });
 
   it("Enquiries, to the conversation", async () => {
     const { default: page } = await import("./enquiries/page");
-    expect(await landsOn(page, { enquiry: `general:${ID}` })).toBe(`/enquiries/general/${ID}`);
+    expect(await landsOn(page, { enquiry: `general:${ID}` })).toBe(
+      `/enquiries/general/${ID}?${list("via=enquiries")}`,
+    );
   });
 
   it("Disputes, to the dispute's order at its payment", async () => {
@@ -156,7 +164,9 @@ describe("an old panel link opens the record's page", { timeout: 30_000 }, () =>
       },
     });
     const { default: page } = await import("./disputes/page");
-    expect(await landsOn(page, { dispute: ID })).toBe(`/orders/${ORDER}#payment`);
+    expect(await landsOn(page, { dispute: ID })).toBe(
+      `/orders/${ORDER}?${list("via=disputes")}#payment`,
+    );
   });
 
   it("Disputes, showing the list when the dispute is not found", async () => {
