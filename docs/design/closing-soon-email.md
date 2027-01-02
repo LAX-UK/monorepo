@@ -152,10 +152,12 @@ Skipped rows are recorded as skipped (reason), not failed, so they do not retry.
 
 The shared layout declares `color-scheme: light` and only supports light, so every lax email
 renders in light, including this one. **Recommended: follow the layout; do not add dark styles
-to this email alone.** The email is built to survive a mail app's forced dark mode: the picture
-sits in a bordered block, text colours come from the brand colours, the button has its own
-background, and nothing relies on a white image background. Real dark support is a change to
-the shared layout, for every email, and is out of scope here.
+to this email alone.** A mail app that forces its own dark mode still recolours the email, and does not recolour images.
+Body text, the fact card, the framed lot picture and the button (which has a 1px edge) stay
+readable and keep their shape. The black wordmark all but disappears on the darkened card until
+the header images carry a light edge. The state of each part is listed in
+[DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md#email-dark-mode). Designed dark styles are a change to the
+shared layout, for every email, and are out of scope here.
 
 ## Mock (single lot, leading)
 

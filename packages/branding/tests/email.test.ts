@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EMAIL_LOGO_SRC_HEIGHT, EMAIL_LOGO_SRC_WIDTH } from "../src/email.js";
+import { COLORS } from "../src/tokens.js";
 
 describe("email branding URLs", () => {
   const originalAssets = process.env.EMAIL_ASSETS_BASE_URL;
@@ -52,5 +55,23 @@ describe("email branding URLs", () => {
     const { EMAIL_SITE_URL, EMAIL_LOGO_URL } = await import("../src/email.js");
     expect(EMAIL_SITE_URL).toBe("https://cdn.example");
     expect(EMAIL_LOGO_URL).toBe("https://cdn.example/email/lax-logo.png");
+  });
+});
+
+describe("email brand values", () => {
+  it("states the size of the lax bid wordmark file", () => {
+    const png = readFileSync(
+      new URL("../../../apps/web/public/email/lax-logo.png", import.meta.url),
+    );
+    // A PNG's width and height are the first two fields of its header chunk.
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([
+      EMAIL_LOGO_SRC_WIDTH,
+      EMAIL_LOGO_SRC_HEIGHT,
+    ]);
+  });
+
+  it("edges the primary button with the light --lax-subtle token", () => {
+    const css = readFileSync(new URL("../public/lax-system.css", import.meta.url), "utf8");
+    expect(css).toContain(`--lax-subtle: light-dark(${COLORS.ctaEdge},`);
   });
 });
