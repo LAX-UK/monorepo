@@ -1,6 +1,7 @@
 import { HelpBlock } from "../components/HelpBlock.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = (vars: TemplateVarsByName["dispute-opened-notice"]) =>
@@ -43,7 +44,9 @@ export default function DisputeOpenedNoticeEmail(
       </TextBlock>
       {vars.reviewUrl ? (
         <TextBlock>
-          <a href={vars.reviewUrl}>Open the dispute</a>
+          <TextLink href={vars.reviewUrl} strong>
+            Open the dispute
+          </TextLink>
         </TextBlock>
       ) : null}
       <HelpBlock email={vars.supportContactEmail} />

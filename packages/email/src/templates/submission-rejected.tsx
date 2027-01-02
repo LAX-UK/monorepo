@@ -2,6 +2,7 @@ import { emailSubjects } from "@auction/branding";
 import { Button } from "../components/Button.js";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = emailSubjects.submissionRejected;
@@ -36,7 +37,7 @@ export default function SubmissionRejectedEmail({
       </TextBlock>
       <Button href={resubmitUrl}>Submit again</Button>
       <TextBlock>
-        <a href={submissionUrl}>View submission details</a>
+        <TextLink href={submissionUrl}>View submission details</TextLink>
       </TextBlock>
     </Layout>
   );

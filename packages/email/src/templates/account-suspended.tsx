@@ -1,6 +1,7 @@
 import { SITE_SHORT_NAME } from "@auction/branding";
 import { Layout } from "../components/Layout.js";
 import { TextBlock } from "../components/TextBlock.js";
+import { TextLink } from "../components/TextLink.js";
 import type { TemplateVarsByName } from "../types.js";
 
 export const subject = `Your ${SITE_SHORT_NAME} account has been suspended`;
@@ -23,8 +24,8 @@ export default function AccountSuspendedEmail({
       </TextBlock>
       <TextBlock>
         If you believe this is a mistake, contact{" "}
-        <a href={`mailto:${supportContactEmail}`}>{supportContactEmail}</a> and include the email
-        address on this account.
+        <TextLink href={`mailto:${supportContactEmail}`}>{supportContactEmail}</TextLink> and
+        include the email address on this account.
       </TextBlock>
     </Layout>
   );

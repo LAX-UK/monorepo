@@ -9,26 +9,19 @@ type TextLinkProps = {
   tone?: "link" | "ink";
   /** A link that is its own paragraph, as the next step. */
   strong?: boolean;
-  underline?: boolean;
 };
 
 /**
- * A link within text. It carries no dark class: the layout's stylesheet gives every unclassed
+ * A link within text, always underlined so that colour is not the only cue. It carries no dark class: the layout's stylesheet gives every unclassed
  * link the product's on-dark colour.
  */
-export function TextLink({
-  href,
-  children,
-  tone = "link",
-  strong = false,
-  underline = true,
-}: TextLinkProps) {
+export function TextLink({ href, children, tone = "link", strong = false }: TextLinkProps) {
   return (
     <Link
       href={href}
       style={{
         color: tone === "ink" ? COLORS.textPrimary : COLORS.link,
-        ...(underline ? { textDecoration: "underline" } : {}),
+        textDecoration: "underline",
         ...(strong ? { fontWeight: 600 } : {}),
       }}
     >
