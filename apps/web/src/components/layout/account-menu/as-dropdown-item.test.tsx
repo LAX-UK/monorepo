@@ -110,5 +110,9 @@ describe("the avatar menu's row fills", () => {
     }
     expect(current).toHaveClass("data-[highlighted]:bg-lax-selected");
     expect(other).toHaveClass("data-[highlighted]:bg-lax-hover");
+    // Without a stated style the item's `outline-none` hides a row's keyboard ring.
+    expect(screen.getByRole("menuitem", { name: /Notifications/ })).toHaveClass(
+      "focus-visible:outline-solid",
+    );
   });
 });

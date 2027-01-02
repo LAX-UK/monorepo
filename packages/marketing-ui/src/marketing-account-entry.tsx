@@ -78,7 +78,7 @@ const CREATE_ACCOUNT_ROW = "min-h-11 cursor-pointer justify-center font-label te
  * outline style because every menu item sets `outline-none`.
  */
 const SIGN_IN_ROW = cn(
-  "min-h-11 cursor-pointer justify-center bg-cta-bg px-3 py-2 font-label text-sm font-semibold text-cta-on focus:bg-cta-bg hover:focus:bg-cta-hover active:focus:bg-cta-pressed",
+  "min-h-11 cursor-pointer justify-center bg-cta-bg px-3 py-2 font-label text-sm font-semibold text-cta-on cta-row focus:bg-cta-bg",
   FOCUS_RING,
   "focus-visible:outline-solid",
 );

@@ -101,9 +101,8 @@ describe("MarketingAccountEntry signed out", () => {
     expect(classes.filter((name) => /(^|:)bg-/.test(name))).toEqual([
       "bg-cta-bg",
       "focus:bg-cta-bg",
-      "hover:focus:bg-cta-hover",
-      "active:focus:bg-cta-pressed",
     ]);
+    expect(classes).toContain("cta-row");
     // Without an outline style the item's `outline-none` hides the keyboard ring.
     expect(classes).toContain("focus-visible:outline-solid");
     expect(classes).toContain("focus-visible:outline-2");

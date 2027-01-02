@@ -20,10 +20,10 @@ const ROW: Record<AccountMenuSurface, string> = {
 };
 
 const ROW_BASE =
-  "flex w-full items-center gap-2.5 rounded-md px-2.5 font-body text-on-surface transition-colors hover:bg-surface-container-low data-[highlighted]:bg-surface-container-low focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "flex w-full items-center gap-2.5 rounded-md px-2.5 font-body text-on-surface transition-colors hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const CURRENT_ROW =
-  "bg-[color-mix(in_srgb,var(--color-product-accent)_9%,transparent)] font-medium text-product-accent hover:bg-[color-mix(in_srgb,var(--color-product-accent)_13%,transparent)] data-[highlighted]:bg-[color-mix(in_srgb,var(--color-product-accent)_13%,transparent)]";
+  "bg-[color-mix(in_srgb,var(--color-product-accent)_9%,transparent)] font-medium text-product-accent hover:bg-[color-mix(in_srgb,var(--color-product-accent)_13%,transparent)]";
 
 const COUNT_TONE: Record<AttentionCount["tone"], string> = {
   danger: "bg-danger-container text-danger-on-surface",

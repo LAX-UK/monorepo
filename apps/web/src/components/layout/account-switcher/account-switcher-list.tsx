@@ -54,7 +54,7 @@ type Props = {
 
 /** A menu row: 36px in the popover, 44px on a phone; account rows are 52px and 60px. */
 export const SWITCHER_ROW =
-  "lax-focus-inset flex h-auto w-full items-center justify-start gap-3 whitespace-normal rounded-lax-control px-3 text-left font-normal text-lax-14 text-lax-fg transition-colors hover:bg-lax-hover data-[highlighted]:bg-lax-hover disabled:cursor-wait [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-lax-muted";
+  "lax-focus-inset flex h-auto w-full items-center justify-start gap-3 whitespace-normal rounded-lax-control px-3 text-left font-normal text-lax-14 text-lax-fg transition-colors hover:bg-lax-hover disabled:cursor-wait [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-lax-muted";
 const ROW_HEIGHT: Record<Density, string> = { popover: "min-h-9", sheet: "min-h-11" };
 const ACCOUNT_HEIGHT: Record<Density, string> = { popover: "min-h-[52px]", sheet: "min-h-[60px]" };
 
@@ -97,8 +97,7 @@ function AccountRow({
         SWITCHER_ROW,
         ACCOUNT_HEIGHT[density],
         "py-2",
-        option.current &&
-          "bg-lax-selected hover:bg-lax-selected data-[highlighted]:bg-lax-selected",
+        option.current && "bg-lax-selected hover:bg-lax-selected",
       )}
       data-testid={`switch-account-${option.kind}`}
     >

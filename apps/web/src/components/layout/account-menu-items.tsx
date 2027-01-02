@@ -14,7 +14,7 @@ export type AccountMenuVariant = "header" | "shell" | "drawer";
 
 const ITEM_CLASS: Record<AccountMenuVariant, string> = {
   header:
-    "block px-3 py-2.5 font-label text-sm font-medium text-lax-fg transition-colors hover:bg-page-bg focus-visible:bg-page-bg focus-visible:outline-none data-[highlighted]:bg-page-bg dark:text-on-surface dark:hover:bg-surface-container-low dark:data-[highlighted]:bg-surface-container-low",
+    "block px-3 py-2.5 font-label text-sm font-medium text-lax-fg transition-colors hover:bg-page-bg focus-visible:bg-page-bg focus-visible:outline-none dark:text-on-surface dark:hover:bg-surface-container-low",
   shell:
     "block px-4 py-2.5 font-label text-sm font-medium text-on-surface transition-colors hover:bg-surface-container-low focus-visible:bg-surface-container-low focus-visible:outline-none",
   drawer: cn(
