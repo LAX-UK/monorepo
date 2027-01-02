@@ -15,8 +15,8 @@ export function checkLayout(page: Page, colours: ButtonColours): Promise<string[
     const buttons = Array.from(document.querySelectorAll("a")).filter(
       (a) => getComputedStyle(a).backgroundColor === fill,
     );
-    // An email that only links has no button to check.
-    const wanted = document.querySelector("a[style*='mso-padding-alt']") !== null;
+    // An email that only links, or only has a quiet button, has no primary button to check.
+    const wanted = document.querySelector("a.lx-button") !== null;
     if (wanted && buttons.length === 0) problems.push("no primary button found");
     for (const button of buttons) {
       const { borderTopWidth, borderTopStyle, borderTopColor } = getComputedStyle(button);

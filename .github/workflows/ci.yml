@@ -437,6 +437,74 @@ jobs:
           LAX_REQUIRE_CHROMIUM: "1"
         run: pnpm --filter @auction/ui exec vitest run src/lax/motion-resolved.test.ts src/lax/hover-press-resolved.test.ts src/lax/skeleton-resolved.test.ts src/lax/image-fade-resolved.test.ts src/lax/field-row-resolved.test.tsx src/lax/focus-ring-resolved.test.tsx src/lax/overlays-resolved.test.tsx src/lax/disclosure-details-resolved.test.ts src/lax/disclosure-details-motion-resolved.test.ts src/lax/tab-panel-fade-resolved.test.ts --maxWorkers=2
 
+  email-render-matrix:
+    # Screenshots sample emails as mail apps show them (light, forced dark, designed dark; 900 and
+    # 375 wide) and fails on the rules packages/email/README.md lists. Only when an email, the
+    # palette, a hosted email image or this workflow has changed.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
+        id: paths
+        with:
+          filters: |
+            email:
+              - "packages/email/**"
+              - "packages/branding/**"
+              - "apps/web/public/email/**"
+              - "apps/web/public/images/gallery-team/gallery.webp"
+              - "pnpm-lock.yaml"
+              - ".github/workflows/ci.yml"
+
+      - uses: pnpm/action-setup@v4
+        if: steps.paths.outputs.email == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.paths.outputs.email == 'true'
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        if: steps.paths.outputs.email == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore shared turbo build cache
+        if: steps.paths.outputs.email == 'true'
+        uses: ./.github/actions/restore-turbo-build-cache
+
+      - name: Build email package dependencies
+        if: steps.paths.outputs.email == 'true'
+        run: pnpm turbo run build --filter=@auction/email^...
+
+      - name: Cache Playwright browsers
+        if: steps.paths.outputs.email == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install pinned Chromium
+        if: steps.paths.outputs.email == 'true'
+        run: pnpm --filter @auction/email exec playwright install chromium --with-deps
+
+      - name: Email render matrix
+        if: steps.paths.outputs.email == 'true'
+        run: pnpm --filter @auction/email render-matrix
+
+      - name: Upload screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: email-render-matrix
+          path: packages/email/.render-matrix
+          # The folder's name starts with a dot.
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
   identity-boundary:
     name: identity boundary conformance
     needs: build-packages
@@ -1604,6 +1672,7 @@ jobs:
       - build-packages
       - test
       - ui-chromium
+      - email-render-matrix
       - identity-boundary
       - api-vitest
       - web-vitest

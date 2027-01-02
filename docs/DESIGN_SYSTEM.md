@@ -254,8 +254,10 @@ Rules for a new email:
 
 - Build it from the shared components. They mark themselves with `darkClass`
   (`components/dark-mode.ts`).
-- Take colours from `@auction/branding`. Anything that sets a colour of its own needs a dark
-  class; a link needs none.
+- Templates set no colour of their own (a test fails on one). Text, links, lists, notes and
+  quotes come from `TextBlock`, `TextLink`, `BulletList`, `Note` and `QuotedText`.
+- A shared component takes its colours from `@auction/branding`. Anything that sets one needs a
+  dark class; a link needs none.
 - Give any filled control an edge, and rely on neither a white image background nor a logo's
   colour.
 - The fact card keeps a 16px inset on both sides, and its values wrap rather than widen the email.
