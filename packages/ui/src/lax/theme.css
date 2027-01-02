@@ -248,6 +248,24 @@ main[tabindex="-1"]:focus {
 /* The one focus treatment: a 2px ring offset from the control, inset on rows and cells where an
    outside ring would be clipped. Important on purpose: wrapped Radix primitives switch their own
    outline off on focus, and the one ring must win whatever order the stylesheets land in. */
+/*
+ * The shared primary (call to action) button's hover and pressed fills, for a call to action that
+ * is not the button itself (a menu row). Named here so its class names stay short in scripts.
+ */
+@utility bg-cta-hover {
+  background-color: var(
+    --color-cta-bg-hover,
+    color-mix(in srgb, var(--color-cta-bg) 82%, var(--color-cta-on))
+  );
+}
+
+@utility bg-cta-pressed {
+  background-color: var(
+    --color-cta-bg-pressed,
+    color-mix(in srgb, var(--color-cta-bg) 70%, var(--color-cta-on))
+  );
+}
+
 @utility lax-focus {
   &:focus-visible {
     outline: var(--lax-focus-width) solid var(--lax-focus) !important;
