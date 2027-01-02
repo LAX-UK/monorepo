@@ -1,5 +1,6 @@
 import { DropdownMenuItem } from "@auction/ui/lax/menu-primitives";
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { cutAccountEntryName } from "./account-entry-name.js";
 import { MarketingAccountEntry } from "./marketing-account-entry.js";
@@ -68,10 +69,42 @@ describe("MarketingAccountEntry signed out", () => {
   it("makes Sign in the primary action", () => {
     render(<MarketingAccountEntry viewer={null} {...SIGNED_OUT} />);
     open(screen.getByRole("button", { name: "Account menu" }));
-    expect(screen.getByRole("menuitem", { name: "Sign in" }).className).toContain("bg-cta-bg");
-    expect(screen.getByRole("menuitem", { name: "Create account" }).className).not.toContain(
-      "bg-cta-bg",
+    expect(screen.getByRole("menuitem", { name: "Sign in" })).toHaveClass("bg-cta-bg");
+    expect(screen.getByRole("menuitem", { name: "Create account" })).not.toHaveClass("bg-cta-bg");
+  });
+
+  // The menu item's own text and fill classes would otherwise sit beside the button's, and the
+  // stylesheet's order would decide: text the colour of the fill, in light and dark alike.
+  it.each([
+    ["the default link", undefined],
+    [
+      "a product's own link",
+      ({ href, className, children }: { href: string; className: string; children: ReactNode }) => (
+        <a href={href} className={className}>
+          {children}
+        </a>
+      ),
+    ],
+  ])("keeps the call-to-action colours on Sign in with %s", (_, renderAuthLink) => {
+    render(
+      <MarketingAccountEntry
+        viewer={null}
+        {...SIGNED_OUT}
+        {...(renderAuthLink ? { renderAuthLink } : {})}
+      />,
     );
+    open(screen.getByRole("button", { name: "Account menu" }));
+    const classes = [...screen.getByRole("menuitem", { name: "Sign in" }).classList];
+    // One text colour and one fill per state, with no theme variant beside them: light and dark
+    // both come from the product's call-to-action tokens.
+    expect(classes.filter((name) => /(^|:)text-/.test(name))).toEqual(["text-sm", "text-cta-on"]);
+    expect(classes.filter((name) => /(^|:)bg-/.test(name))).toEqual([
+      "bg-cta-bg",
+      "focus:bg-cta-bg",
+    ]);
+    // Without an outline style the item's `outline-none` hides the keyboard ring.
+    expect(classes).toContain("focus-visible:outline-solid");
+    expect(classes).toContain("focus-visible:outline-2");
   });
 });
 

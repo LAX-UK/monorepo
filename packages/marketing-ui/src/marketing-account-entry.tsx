@@ -69,6 +69,19 @@ export type MarketingAccountEntryProps = {
 
 const DEFAULT_INTRO = `One ${LAX_PRODUCT_NAMES.account} for ${LAX_PRODUCT_NAMES.art}, ${LAX_PRODUCT_NAMES.shop} and ${LAX_PRODUCT_NAMES.bid}`;
 
+const CREATE_ACCOUNT_ROW = "min-h-11 cursor-pointer justify-center font-label text-sm font-medium";
+
+/**
+ * The primary action as a menu row. Moving to a row with the pointer or the keyboard focuses it,
+ * so the focused fill stays the call to action's; the keyboard ring needs its own outline style
+ * because every menu item sets `outline-none`.
+ */
+const SIGN_IN_ROW = cn(
+  "min-h-11 cursor-pointer justify-center bg-cta-bg px-3 py-2 font-label text-sm font-semibold text-cta-on hover:opacity-95 focus:bg-cta-bg",
+  FOCUS_RING,
+  "focus-visible:outline-solid",
+);
+
 /**
  * The header's single account control. Signed out it is a person icon and "Account" that opens a
  * small menu (what the account is, Sign in, Create account). Signed in it is the avatar, the
@@ -103,13 +116,13 @@ export function MarketingAccountEntry({
       : onOpenChange
         ? { onOpenChange }
         : {};
-  const authLink = (href: string, linkClass: string, children: ReactNode) =>
+  // The links carry no classes: the menu item merges its own and the row's, so each conflict is
+  // settled there. Classes on the link would only be appended after the item's.
+  const authLink = (href: string, children: ReactNode) =>
     renderAuthLink ? (
-      renderAuthLink({ href, className: linkClass, children })
+      renderAuthLink({ href, className: "", children })
     ) : (
-      <Link href={href} className={linkClass}>
-        {children}
-      </Link>
+      <Link href={href}>{children}</Link>
     );
   const dot = attention ? (
     <span
@@ -184,18 +197,11 @@ export function MarketingAccountEntry({
         ) : (
           <div className="flex flex-col gap-3 p-3">
             <p className="m-0 font-body text-sm text-on-surface">{signedOutIntro}</p>
-            <DropdownMenuItem asChild className="p-0 focus:bg-transparent">
-              {authLink(
-                signInHref,
-                cn(
-                  "inline-flex min-h-11 w-full items-center justify-center rounded bg-cta-bg px-3 py-2 font-label text-sm font-semibold text-cta-on hover:opacity-95",
-                  FOCUS_RING,
-                ),
-                signInLabel,
-              )}
+            <DropdownMenuItem asChild className={SIGN_IN_ROW}>
+              {authLink(signInHref, signInLabel)}
             </DropdownMenuItem>
-            <DropdownMenuItem asChild className="min-h-11 cursor-pointer justify-center">
-              {authLink(createAccountHref, "font-label text-sm font-medium", createAccountLabel)}
+            <DropdownMenuItem asChild className={CREATE_ACCOUNT_ROW}>
+              {authLink(createAccountHref, createAccountLabel)}
             </DropdownMenuItem>
           </div>
         )}
