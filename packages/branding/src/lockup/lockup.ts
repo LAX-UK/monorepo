@@ -277,13 +277,17 @@ export function laxLockup(kind: LaxLockupKind): LaxLockup {
   }
 
   const word = LAX_LOCKUP_DESCRIPTORS[kind === "account-compact" ? "account" : kind];
+  return { ...base, ...laxMarkWithDescriptor(word) };
+}
+
+/** The plain mark with a dot and `word` in capitals, framed tight: the compact lockups' geometry. */
+export function laxMarkWithDescriptor(word: string): Omit<LaxLockup, "kind" | "label"> {
   const { paths, right } = setDescriptor(word);
   return {
-    ...base,
     mist: plain(LAX_MARK_MIST_PATHS),
     descriptor: word,
     ...frame(right, LAX_MARK_BOUNDS.y, FRAME_BOTTOM - LAX_MARK_BOUNDS.y),
-    ink: markInk,
+    ink: plain(LAX_MARK_INK_PATHS),
     descriptorPaths: paths,
   };
 }
@@ -325,12 +329,12 @@ export function laxLockupColors(kind: LaxLockupKind, scheme: LaxLockupScheme): L
   return { ink, mist: MIST, descriptor: accent ?? ink };
 }
 
-function pathElement({ d, transform }: LockupPath): string {
+export function lockupPathElement({ d, transform }: LockupPath): string {
   return transform === undefined ? `<path d="${d}"/>` : `<path transform="${transform}" d="${d}"/>`;
 }
 
 function group(fill: string, paths: readonly LockupPath[]): string {
-  return paths.length === 0 ? "" : `<g fill="${fill}">${paths.map(pathElement).join("")}</g>`;
+  return paths.length === 0 ? "" : `<g fill="${fill}">${paths.map(lockupPathElement).join("")}</g>`;
 }
 
 /** A standalone SVG file for a lockup in one colour scheme. */
@@ -379,7 +383,7 @@ export function laxLockupAutoSvg(kind: LaxLockupKind): string {
     "}",
   ].join("");
   const classed = (name: string, paths: readonly LockupPath[]) =>
-    paths.length === 0 ? "" : `<g class="${name}">${paths.map(pathElement).join("")}</g>`;
+    paths.length === 0 ? "" : `<g class="${name}">${paths.map(lockupPathElement).join("")}</g>`;
   return `${[
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${lockup.viewBox}" width="${lockup.width}" height="${lockup.height}" role="img">`,
     `<title>${lockup.label}</title>`,

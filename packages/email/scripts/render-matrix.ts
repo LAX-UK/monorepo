@@ -13,11 +13,12 @@ const COVER_PATH = "/fixtures/cover.webp";
 const COVER_FILE = "apps/web/public/images/gallery-team/gallery.webp";
 
 const MODES = [
-  { name: "light", args: [] },
+  { name: "light", args: [], keepImages: false },
   {
     // What Gmail's apps and Outlook do: they recolour the email and leave images alone.
     name: "forced-dark",
-    args: ["--blink-settings=forceDarkModeEnabled=true,forceDarkModeImagePolicy=1"],
+    args: ["--blink-settings=forceDarkModeEnabled=true"],
+    keepImages: true,
   },
 ] as const;
 
@@ -33,6 +34,26 @@ async function serveAssets(page: Page): Promise<void> {
       body: await readFile(join(REPO_ROOT, file)),
       contentType: file.endsWith(".png") ? "image/png" : "image/webp",
     });
+  });
+}
+
+/**
+ * Chromium's forced dark inverts dark artwork on wider viewports, which mail apps do not. A canvas
+ * is never inverted, so each image is redrawn into one with the same box before the screenshot.
+ */
+async function drawImagesAsAuthored(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    for (const img of Array.from(document.images)) {
+      const { width, height } = img.getBoundingClientRect();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      canvas.style.cssText = img.style.cssText;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      canvas.getContext("2d")?.drawImage(img, 0, 0);
+      img.replaceWith(canvas);
+    }
   });
 }
 
@@ -100,8 +121,9 @@ async function main(): Promise<void> {
         for (const { name, html } of emails) {
           const shot = `${name}-${width}-${mode.name}`;
           await page.setContent(html, { waitUntil: "load" });
-          await page.screenshot({ path: join(out, `${shot}.png`), fullPage: true });
           for (const problem of await check(page, colours)) failures.push(`${shot}: ${problem}`);
+          if (mode.keepImages) await drawImagesAsAuthored(page);
+          await page.screenshot({ path: join(out, `${shot}.png`), fullPage: true });
         }
         await context.close();
       }

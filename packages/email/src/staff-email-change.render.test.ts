@@ -27,7 +27,7 @@ describe("staff-assisted email change emails", () => {
       expect(body).toContain("https://account.lax.bid/account/security");
       expect(body).toContain("support@lax.bid");
     }
-    expect(rendered.html).toContain("lax-account-lockup");
+    expect(rendered.html).toContain("lax-account-email");
   });
 
   it("tells the old address who is changing it, to what, and how to stop it", async () => {
@@ -39,7 +39,7 @@ describe("staff-assisted email change emails", () => {
       expect(body).toContain("https://account.lax.bid/account/security");
       expect(body).toContain("support@lax.bid");
     }
-    expect(rendered.html).toContain("lax-account-lockup");
+    expect(rendered.html).toContain("lax-account-email");
     expect(rendered.html).toContain('alt="lax account"');
   });
 
@@ -47,7 +47,7 @@ describe("staff-assisted email change emails", () => {
     const rendered = await renderEmail("staff-email-change-confirm", CONFIRM);
     expect(rendered.subject).toBe("Confirm your new email address");
     expect(rendered.html).toContain("https://account.lax.bid/account/email-change?t=signed.token");
-    expect(rendered.html).toContain("lax-account-lockup");
+    expect(rendered.html).toContain("lax-account-email");
     for (const body of [rendered.html, rendered.text]) {
       expect(body).toContain("ada.old@example.com");
       expect(body).toContain("7 days");
