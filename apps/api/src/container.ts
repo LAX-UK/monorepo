@@ -354,6 +354,7 @@ export function createContainer(env: Env): Container {
     paymentReminders: buyerDefault.paymentReminders,
     dealSettlementFollowUps: payments.privateSaleDeals.settlementFollowUps,
     stripeRefundReconcile: payments.stripeRefundReconcile,
+    partnerClosingTodayEmails: platform.partnerClosingTodayEmails,
   });
   const catalogRoutes = createCatalogRouteServices({
     saleService: catalog.saleService,

@@ -1,3 +1,8 @@
+import {
+  CLOSING_SOON_ALERT_NAME,
+  partnerClosingTodaySettingsNote,
+} from "@auction/domain/partner-closing-today";
+
 /**
  * The words of Bid settings' "Where alerts reach you" table: each row's name and line, and why an
  * email cannot be switched off. The rows themselves (which switches they hold) are in
@@ -5,7 +10,12 @@
  */
 export const ALERT_ROW_COPY = {
   outbid: { label: "Outbid", description: "When someone bids over you" },
-  closing: { label: "Lot closing soon", description: "Before a lot you bid on or watch closes" },
+  closing: {
+    label: CLOSING_SOON_ALERT_NAME,
+    description: ["Before a lot you bid on or watch closes", partnerClosingTodaySettingsNote()]
+      .filter(Boolean)
+      .join("; "),
+  },
   won: { label: "You won a lot", description: "With the invoice and how to pay" },
   lost: {
     label: "A lot sold to someone else",

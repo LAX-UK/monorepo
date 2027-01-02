@@ -197,6 +197,9 @@ import {
   accessRequestedSubject,
   twoStepReminderSubject,
 } from "./templates/organisation-team-notices.js";
+import PartnerClosingTodayEmail, {
+  subject as partnerClosingTodaySubject,
+} from "./templates/partner-closing-today.js";
 import PasswordChangedElsewhereEmail, {
   subject as passwordChangedElsewhereSubject,
 } from "./templates/password-changed-elsewhere.js";
@@ -565,6 +568,10 @@ const renderers: { [T in TemplateName]: TemplateRenderer<T> } = {
   "lot-closing-soon": {
     subject: lotClosingSoonSubject,
     component: (vars) => <LotClosingSoonEmail {...vars} />,
+  },
+  "partner-closing-today": {
+    subject: partnerClosingTodaySubject,
+    component: (vars) => <PartnerClosingTodayEmail {...vars} />,
   },
   "watched-lot-reminder": {
     subject: watchedLotReminderSubject,

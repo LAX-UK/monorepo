@@ -1,3 +1,4 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { SaleBiddingPlatform } from "./sale-bidding-platform.js";
 
 /** A platform other than LAX's own bidding. */
@@ -43,6 +44,9 @@ export type SalePlatformWords = {
    */
   bidsPointerLead: string;
 };
+
+/** How a person signs in on a partner's site: pages and emails say it in these words. */
+export const PARTNER_SIGN_IN_NO_NEW_ACCOUNT = `Sign in with your ${LAX_PRODUCT_NAMES.account}; no new account needed.`;
 
 /** The partner platform's name: every wording below is built from it, so it is typed once. */
 const ATG_NAME = "ATG";

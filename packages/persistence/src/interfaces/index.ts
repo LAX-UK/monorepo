@@ -611,6 +611,10 @@ export type {
 
 export type { IClosingSoonEmailLotRepository } from "./closing-soon-email-lot.repository.js";
 export type {
+  IPartnerClosingTodayReader,
+  PartnerClosingTodayWatch,
+} from "./partner-closing-today.js";
+export type {
   INotificationAccountMuteReader,
   INotificationAccountMuteStore,
   NotificationAccountMuteRecord,
