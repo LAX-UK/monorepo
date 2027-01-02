@@ -56,7 +56,7 @@ export function HomeLot({
         />
       }
       save={
-        lot.watchable && !lot.line.external ? (
+        lot.watchable ? (
           <MarketingWatchlistHeart
             lotId={lot.id}
             lotTitle={lot.title}

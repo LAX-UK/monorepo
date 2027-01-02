@@ -39,8 +39,8 @@ export function homeLotCard(
     imageAlt: artworkAlt({ title: lot.title, artist: artistName, medium: lot.medium }),
     image: { src: lot.images[0] ?? null, ...lotImagePreview(lot) },
     displayStyle: lotMediaTreatment(lot, treatments).style,
-    // A lot run on ATG has no LAX watch: its bids, clock and alerts are on ATG.
-    watchable: !isAtgRunLot(lot) && (lot.status === "active" || lot.status === "scheduled"),
+    // A lot run on ATG reads active or scheduled while it can still be bid on, as a LAX lot does.
+    watchable: lot.status === "active" || lot.status === "scheduled",
     status: lot.status,
     ...(lot.atgSaleState ? { atgSaleState: lot.atgSaleState } : {}),
     // An ended lot's result, read through the shared outcome helper.

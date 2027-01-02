@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { atgLotNeutralState, atgLotPageState, atgSchemaOffer } from "./atg-lot-page";
+import {
+  atgLotNeutralState,
+  atgLotPageState,
+  atgLotPageWatchable,
+  atgSchemaOffer,
+} from "./atg-lot-page";
 
 const startTime = new Date("2026-11-29T18:00:00Z");
 const endTime = new Date("2026-12-13T19:00:00Z");
@@ -79,6 +84,21 @@ describe("atgLotPageState", () => {
   });
 });
 
+describe("watching an ATG lot from its page", () => {
+  const closingTime = new Date("2026-12-13T19:05:00Z");
+  it.each([
+    ["before", {}, new Date("2026-11-28T12:00:00Z"), true],
+    ["live", {}, during, true],
+    ["closing", {}, closingTime, true],
+    ["finished", { atgBiddingClosed: true }, after, false],
+    ["ended", { atgAuctionState: "ended" }, after, false],
+  ] as const)("phase %s", (phase, over, now, watchable) => {
+    const state = atgLotPageState(auction, sale(over), null, null, now);
+    expect(state?.phase).toBe(phase);
+    expect(state && atgLotPageWatchable(state)).toBe(watchable);
+  });
+});
+
 describe("lot naming for a private enquiry", () => {
   const named = { ...(auction as object), title: "Blue Horizon", lotNumber: 12 } as never;
 
@@ -134,6 +154,16 @@ describe("atgLotNeutralState", () => {
     expect(state.phase).toBeNull();
     expect(state.result).toEqual({ kind: "open" });
     expect(state.badge).toMatchObject({ label: "On ATG", tone: "neutral", dot: false });
+  });
+
+  it("offers no Watch: without the sale there is no phase to say the lot is still open", () => {
+    const state = atgLotNeutralState(
+      { ...bare, atgSaleState: "live", atgClosed: false },
+      null,
+      NOW,
+    );
+    expect(state.result).toEqual({ kind: "open" });
+    expect(atgLotPageWatchable(state)).toBe(false);
   });
 
   it("keeps the lot's result when it has one, and Closed when it has none", () => {

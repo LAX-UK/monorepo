@@ -2,6 +2,7 @@ import type { LotCardExtras } from "@/components/lot-card/lot-card-extras";
 import { LotCardQuickLook } from "@/components/lot-card/lot-card-quick-look";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import type { SaleLotCardVM } from "@/components/sections/saleroom/view-models";
+import { atgHeartWithheld } from "@/lib/catalog/atg-grid-heart";
 import { type SaleroomQuickLookBid, saleroomLotQuickLook } from "./saleroom-lot-quick-look";
 
 /** The save heart and quick look label of a sale page lot card. */
@@ -12,8 +13,7 @@ export function saleroomLotCardExtras(
 ): LotCardExtras {
   const quickLook = saleroomLotQuickLook(lot, isAuthenticated, bid);
   return {
-    // Watching a lot run on ATG does nothing here: its clock and bids are on ATG.
-    save: lot.cardLine.external ? null : (
+    save: atgHeartWithheld(lot.cardLine.external, lot.status, bid?.viewerMayTakePart) ? null : (
       <MarketingWatchlistHeart
         lotId={lot.id}
         lotTitle={lot.title}

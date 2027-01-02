@@ -1,3 +1,5 @@
+import { AuthSessionContext } from "@/lib/auth/auth-session-provider";
+import type { SessionUser } from "@/lib/data/contracts";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -377,15 +379,22 @@ describe("main action by viewer", () => {
 });
 
 describe("footer", () => {
-  function footer(vm: LotQuickLookVM, options: LotQuickLookOpenOptions, onSignIn = vi.fn()) {
+  function footer(
+    vm: LotQuickLookVM,
+    options: LotQuickLookOpenOptions,
+    onSignIn = vi.fn(),
+    sessionUser: SessionUser | null = null,
+  ) {
     render(
-      <QuickLookFooter
-        vm={vm}
-        options={options}
-        action={quickLookMainAction(vm, options, quickLookPageView(vm, NOW)?.lifecycle ?? null)}
-        onCtaNavigate={vi.fn()}
-        onSignInNavigate={onSignIn}
-      />,
+      <AuthSessionContext.Provider value={{ user: sessionUser, pending: false, refetch: vi.fn() }}>
+        <QuickLookFooter
+          vm={vm}
+          options={options}
+          action={quickLookMainAction(vm, options, quickLookPageView(vm, NOW)?.lifecycle ?? null)}
+          onCtaNavigate={vi.fn()}
+          onSignInNavigate={onSignIn}
+        />
+      </AuthSessionContext.Provider>,
     );
     return onSignIn;
   }
@@ -414,9 +423,32 @@ describe("footer", () => {
     expect(screen.getByRole("button", { name: "Share Blue Horizon" })).toBeInTheDocument();
   });
 
-  it("leaves Watch out for a lot run on ATG", () => {
+  it("keeps Watch, and no Bid, on a lot run on ATG that can still be bid on", () => {
     footer({ ...baseVm, external: true }, signedIn);
+    expect(screen.getByRole("button", { name: "Watch Blue Horizon" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Bid" })).toBeNull();
+  });
+
+  it("asks a signed-out visitor to sign in to watch a lot run on ATG", () => {
+    footer({ ...baseVm, external: true }, signedOut);
+    expect(
+      screen.getByRole("button", { name: "Sign in to watch Blue Horizon" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves Watch out once bidding on a lot run on ATG has closed", () => {
+    footer({ ...baseVm, external: true, status: "ended" }, signedIn);
     expect(screen.queryByRole("button", { name: /watch/i })).toBeNull();
+  });
+
+  it("gives staff no Watch on a lot run on ATG", () => {
+    footer({ ...baseVm, external: true }, signedIn, vi.fn(), { role: "staff" } as SessionUser);
+    expect(screen.queryByRole("button", { name: /watch/i })).toBeNull();
+  });
+
+  it("keeps Watch for a client whose opener offers no Bid, as on a sale run on ATG", () => {
+    footer({ ...baseVm, external: true }, { ...signedIn, bidOffered: false });
+    expect(screen.getByRole("button", { name: "Watch Blue Horizon" })).toBeInTheDocument();
   });
 });
 

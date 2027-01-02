@@ -6,6 +6,7 @@ import {
   atgLotFactsOf,
   atgLotResult,
   atgLotResultIn,
+  atgResultWatchable,
 } from "@/lib/catalog/atg-lot-result";
 import { ATG_ON_LABEL, type AtgSalePhase } from "@/lib/catalog/atg-public-copy";
 import type { LotBadgeCopy } from "@auction/domain";
@@ -30,6 +31,14 @@ function lotNaming(lot: AtgLotNaming): AtgLotNaming {
     ...(lot.title !== undefined ? { title: lot.title } : {}),
     ...(lot.lotNumber !== undefined ? { lotNumber: lot.lotNumber } : {}),
   };
+}
+
+/**
+ * Whether the lot page offers Watch: only while the lot is known to be open. When the sale did not
+ * load there is no phase to say so, and the lot gets none.
+ */
+export function atgLotPageWatchable(state: Pick<AtgLotPageState, "phase" | "result">): boolean {
+  return state.phase !== null && atgResultWatchable(state.result);
 }
 
 const NEUTRAL_BADGE: LotBadgeCopy = { label: ATG_ON_LABEL, tone: "neutral", dot: false };

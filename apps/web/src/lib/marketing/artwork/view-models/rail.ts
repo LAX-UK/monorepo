@@ -1,4 +1,5 @@
 import { atgLotLine } from "@/lib/catalog/atg-lot-line";
+import { atgLotWatchClosed } from "@/lib/catalog/atg-lot-result";
 import { formatLotEstimateRange } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { type MediaPreview, lotImagePreview } from "@/lib/media/lot-image-preview";
@@ -24,9 +25,11 @@ export type LotRailCardVM = {
   estimateLine: string | null;
   /**
    * A lot run on ATG: where it is bid on or its ATG result. Such a card shows this line in place
-   * of any price, and has no Bid, Watch or closing clock: those are on ATG.
+   * of any price, and has no Bid or closing clock: those are on ATG.
    */
   atgLine?: { label: string; value: string; outbound?: true };
+  /** Set on a lot run on ATG once bidding on it has closed: no Watch, here or in its quick look. */
+  closed?: "ended";
   /**
    * The lot's sale, so the browser can read its live state (CO-7). The card carries no bid state
    * (price, label, status, close, result): the rail is built from cached reads, and the browser
@@ -95,6 +98,7 @@ function lotToRailCard(
     artistName,
     estimateLine: est ? formatLotEstimateRange(est, lot) : null,
     ...atgLineOf(lot),
+    ...(atgLotWatchClosed(lot) ? { closed: "ended" as const } : {}),
     saleId: lot.saleId ?? null,
     sellerId: lot.sellerId ?? lot.sellerLegalEntityId ?? "",
     deliveryMode,

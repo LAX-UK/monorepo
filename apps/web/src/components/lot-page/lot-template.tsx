@@ -20,7 +20,13 @@ import type { ReactNode } from "react";
  * A lot sold on another platform: its own state badge and its panel, in place of the price block.
  * The marker is the "Bidding on ATG" chip, set only when the badge does not already name the platform.
  */
-export type ExternalLotSlot = { badge: LotBadgeCopy; panel: ReactNode; marker?: string };
+export type ExternalLotSlot = {
+  badge: LotBadgeCopy;
+  panel: ReactNode;
+  marker?: string;
+  /** The lot can still be bid on at ATG, so it can be watched here. */
+  watchable: boolean;
+};
 
 export type LotTemplateProps = LotTemplateData & {
   /** The bid area of the price block: the bid button and the dialog it opens. */
@@ -114,7 +120,7 @@ export function LotTemplate({
                     initialWatching={initialWatching}
                     signedIn={source.signedIn}
                     lotPath={lot.path}
-                    watchable={!external}
+                    watchable={external?.watchable !== false}
                   />
                   {/* LAX holds no bids for a lot run on ATG. */}
                   {external ? null : <LotBidHistory />}

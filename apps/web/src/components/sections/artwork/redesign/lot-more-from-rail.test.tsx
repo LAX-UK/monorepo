@@ -111,6 +111,31 @@ describe("LotMoreFromRail", () => {
     expect(screen.getByRole("link", { name: /^bid$/i })).toBeInTheDocument();
   });
 
+  const atgRail = (closed?: "ended"): LotRailWithNodes => ({
+    ...rail,
+    cards: rail.cards.map((card) => ({
+      ...card,
+      atgLine: { label: "Bidding", value: "On ATG" },
+      ...(closed ? { closed } : {}),
+    })),
+  });
+
+  it("keeps the heart on a lot run on ATG until its bidding has closed", () => {
+    const view = render(
+      <LotMoreFromRail rail={atgRail()} isAuthenticated watchedLotIds={[]} density="compact" />,
+    );
+    expect(screen.getByTestId("watchlist-lot-a")).toBeInTheDocument();
+    view.rerender(
+      <LotMoreFromRail
+        rail={atgRail("ended")}
+        isAuthenticated
+        watchedLotIds={[]}
+        density="compact"
+      />,
+    );
+    expect(screen.queryByTestId("watchlist-lot-a")).not.toBeInTheDocument();
+  });
+
   it.each(["draft", "scheduled", "ended", "cancelled", "voided"])(
     "offers no Bid on a %s lot, as the lot grids do",
     (status) => {

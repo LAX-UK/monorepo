@@ -150,7 +150,7 @@ export function SaleroomCatalogLotsLiveIsland({
   ...props
 }: Omit<
   ComponentProps<typeof SaleroomCatalogLotsLive>,
-  "isAuthenticated" | "canParticipate" | "bidViewer"
+  "isAuthenticated" | "canParticipate" | "viewerMayTakePart" | "bidViewer"
 > & {
   atgReadOnly: boolean;
   /** The sale takes web registrations now: the same flag the hero's island is given. */
@@ -194,6 +194,7 @@ export function SaleroomCatalogLotsLiveIsland({
       registrationOffered={registerToBidSale}
       isAuthenticated={viewer.isAuthenticated}
       canParticipate={canParticipate}
+      viewerMayTakePart={viewer.canParticipateAsBuyer}
       bidViewer={
         loaded
           ? {

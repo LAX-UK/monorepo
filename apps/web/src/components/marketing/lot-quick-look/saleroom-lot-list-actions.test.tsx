@@ -94,7 +94,11 @@ function bidLink(dialog: HTMLElement) {
 
 describe("sale page list row quick look", () => {
   it("offers no Bid, Next bid or online Live badge on an in-room sale", () => {
-    render(<ListRow bid={{ sale: onsite, viewer: signedIn, canParticipate: true }} />);
+    render(
+      <ListRow
+        bid={{ sale: onsite, viewer: signedIn, canParticipate: true, viewerMayTakePart: true }}
+      />,
+    );
     const dialog = openQuickLook();
     expect(bidLink(dialog)).toBeNull();
     expect(within(dialog).queryByText(/Next bid/i)).toBeNull();
@@ -103,24 +107,38 @@ describe("sale page list row quick look", () => {
 
   it("draws no action while the viewer read is pending, then Bid once it lands", () => {
     const { rerender } = render(
-      <ListRow bid={{ sale: online, viewer: null, canParticipate: true }} />,
+      <ListRow
+        bid={{ sale: online, viewer: null, canParticipate: true, viewerMayTakePart: true }}
+      />,
     );
     const dialog = openQuickLook();
     expect(bidLink(dialog)).toBeNull();
 
-    rerender(<ListRow bid={{ sale: online, viewer: signedIn, canParticipate: true }} />);
+    rerender(
+      <ListRow
+        bid={{ sale: online, viewer: signedIn, canParticipate: true, viewerMayTakePart: true }}
+      />,
+    );
     expect(within(screen.getByRole("dialog")).getByRole("link", { name: /^Bid/ })).toBeVisible();
   });
 
   it("closes with Back to results, since the sale's catalogue is a results list", () => {
-    render(<ListRow bid={{ sale: online, viewer: signedIn, canParticipate: true }} />);
+    render(
+      <ListRow
+        bid={{ sale: online, viewer: signedIn, canParticipate: true, viewerMayTakePart: true }}
+      />,
+    );
     expect(
       within(openQuickLook()).getByRole("button", { name: "Back to results" }),
     ).toBeInTheDocument();
   });
 
   it("offers no Bid to a viewer who cannot take part", () => {
-    render(<ListRow bid={{ sale: online, viewer: signedIn, canParticipate: false }} />);
+    render(
+      <ListRow
+        bid={{ sale: online, viewer: signedIn, canParticipate: false, viewerMayTakePart: false }}
+      />,
+    );
     expect(bidLink(openQuickLook())).toBeNull();
   });
 });

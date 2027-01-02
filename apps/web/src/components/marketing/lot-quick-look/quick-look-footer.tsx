@@ -1,5 +1,7 @@
 "use client";
 
+import { useViewerMayTakePart } from "@/lib/auth/use-viewer-may-take-part";
+import { atgHeartWithheld } from "@/lib/catalog/atg-grid-heart";
 import { Button } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
@@ -24,6 +26,8 @@ type Props = {
  * labelled for the viewer exactly as the lot card and lot page label it.
  */
 export function QuickLookFooter({ vm, options, action, onCtaNavigate, onSignInNavigate }: Props) {
+  // The session's answer, not the opener's, so staff get the same rule wherever it was opened from.
+  const mayTakePart = useViewerMayTakePart();
   const loginNextPath = options.loginNextPath ?? vm.href;
   const shareBase = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const shareUrl = vm.href.startsWith("http")
@@ -33,7 +37,7 @@ export function QuickLookFooter({ vm, options, action, onCtaNavigate, onSignInNa
   return (
     <div className="sticky bottom-0 flex shrink-0 items-center justify-between gap-3 bg-lax-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
       <div className="flex items-center gap-2">
-        {vm.external ? null : (
+        {atgHeartWithheld(vm.external, vm.status, mayTakePart) ? null : (
           <QuickLookWatchButton
             // One lot's message never carries over to the next lot of the deck; its saved state is
             // the visit's (`WatchlistStoreProvider`), so it is right when the deck comes back.

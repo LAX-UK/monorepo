@@ -12,6 +12,11 @@ export type SaleroomQuickLookBid = {
   viewer: LotCardBidViewer;
   /** The viewer may take part; when not, the card has no action and neither has the quick look. */
   canParticipate: boolean;
+  /**
+   * The person may take part at all (staff may not): decides Watch. Separate from
+   * `canParticipate`, which is also false for everyone on a sale run on ATG, as no Bid is here.
+   */
+  viewerMayTakePart: boolean;
 };
 
 export type SaleroomLotQuickLook = {

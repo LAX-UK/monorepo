@@ -50,10 +50,28 @@ describe("homeLotCard", () => {
     expect(homeLotCard(lot(), null, {}, now).watchable).toBe(true);
   });
 
-  it("hides watch on a lot run on ATG, and gives it its line, not a LAX price", () => {
-    const card = homeLotCard(lot({ atgSaleState: "live", atgClosed: false }), null, {}, now);
+  it.each([
+    ["before bidding opens", "scheduled"],
+    ["live or closing", "active"],
+  ] as const)("lets a lot run on ATG be watched %s, with its line, no LAX price", (_, status) => {
+    const card = homeLotCard(
+      lot({ status, atgSaleState: "live", atgClosed: false }),
+      null,
+      {},
+      now,
+    );
+    expect(card.watchable).toBe(true);
+    expect(card.line).toMatchObject({ value: "On ATG", external: true });
+  });
+
+  it("offers no watch on a lot run on ATG once bidding has closed", () => {
+    const card = homeLotCard(
+      lot({ status: "ended", atgSaleState: "live", atgClosed: true }),
+      null,
+      {},
+      now,
+    );
     expect(card.watchable).toBe(false);
-    expect(card.line).toMatchObject({ label: "Bidding", value: "On ATG", external: true });
   });
 
   it("never ticks a clock on a lot run on ATG", () => {

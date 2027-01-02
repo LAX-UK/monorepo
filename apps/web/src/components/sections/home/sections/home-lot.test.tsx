@@ -35,9 +35,11 @@ describe("HomeLot watch heart", () => {
     expect(screen.getByTestId("watch-heart")).toBeInTheDocument();
   });
 
-  it("hides the heart on a lot run on ATG, whatever the card says", () => {
+  it("goes by `watchable` on a lot run on ATG, as on any lot", () => {
     const line = { ...card().line, external: true as const };
-    render(<HomeLot lot={card({ watchable: true, line })} watch={watch} />);
+    const view = render(<HomeLot lot={card({ line })} watch={watch} />);
+    expect(screen.getByTestId("watch-heart")).toBeInTheDocument();
+    view.rerender(<HomeLot lot={card({ line, watchable: false })} watch={watch} />);
     expect(screen.queryByTestId("watch-heart")).not.toBeInTheDocument();
   });
 });

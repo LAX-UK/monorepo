@@ -137,8 +137,8 @@ export function LotMoreFromRail({
                       <OwnerBadge owned={Boolean(currentUserId && c.sellerId === currentUserId)} />
                     }
                     save={
-                      // A lot run on ATG is watched on ATG, not here.
-                      c.atgLine ? null : (
+                      // A lot run on ATG has no Watch once bidding on it has closed.
+                      c.closed ? null : (
                         <MarketingWatchlistHeart
                           lotId={c.id}
                           lotTitle={c.title}
@@ -285,7 +285,7 @@ export function LotMoreFromRail({
                           <Link href={`${c.href}#lot-bid-entry`}>Bid</Link>
                         </Button>
                       ) : null}
-                      {c.atgLine ? null : (
+                      {c.closed ? null : (
                         <div className="min-w-0 w-full">
                           <ArtworkWatchToggle
                             lotId={c.id}

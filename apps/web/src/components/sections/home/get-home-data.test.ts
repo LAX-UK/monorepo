@@ -425,7 +425,7 @@ describe("getHomeData lots section", () => {
     expect(section).toHaveLength(8);
     // Bidding is on ATG: the cards carry no ticking clock.
     expect(
-      data.sections.bidNow?.lots.every((lot) => lot.atgSaleState === "live" && !lot.watchable),
+      data.sections.bidNow?.lots.every((lot) => lot.atgSaleState === "live" && lot.watchable),
     ).toBe(true);
     expectEachLotOnce(data);
   });
