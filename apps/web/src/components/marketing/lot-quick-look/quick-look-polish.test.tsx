@@ -1,3 +1,5 @@
+import { AuthSessionContext } from "@/lib/auth/auth-session-provider";
+import type { SessionUser } from "@/lib/data/contracts";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -381,17 +383,18 @@ describe("footer", () => {
     vm: LotQuickLookVM,
     options: LotQuickLookOpenOptions,
     onSignIn = vi.fn(),
-    mayTakePart: boolean | null = true,
+    sessionUser: SessionUser | null = null,
   ) {
     render(
-      <QuickLookFooter
-        vm={vm}
-        options={options}
-        mayTakePart={mayTakePart}
-        action={quickLookMainAction(vm, options, quickLookPageView(vm, NOW)?.lifecycle ?? null)}
-        onCtaNavigate={vi.fn()}
-        onSignInNavigate={onSignIn}
-      />,
+      <AuthSessionContext.Provider value={{ user: sessionUser, pending: false, refetch: vi.fn() }}>
+        <QuickLookFooter
+          vm={vm}
+          options={options}
+          action={quickLookMainAction(vm, options, quickLookPageView(vm, NOW)?.lifecycle ?? null)}
+          onCtaNavigate={vi.fn()}
+          onSignInNavigate={onSignIn}
+        />
+      </AuthSessionContext.Provider>,
     );
     return onSignIn;
   }
@@ -439,7 +442,7 @@ describe("footer", () => {
   });
 
   it("gives staff no Watch on a lot run on ATG", () => {
-    footer({ ...baseVm, external: true }, signedIn, vi.fn(), false);
+    footer({ ...baseVm, external: true }, signedIn, vi.fn(), { role: "staff" } as SessionUser);
     expect(screen.queryByRole("button", { name: /watch/i })).toBeNull();
   });
 

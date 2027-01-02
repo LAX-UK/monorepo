@@ -1,5 +1,6 @@
 "use client";
 
+import { useViewerMayTakePart } from "@/lib/auth/use-viewer-may-take-part";
 import { atgHeartWithheld } from "@/lib/catalog/atg-grid-heart";
 import { Button } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
@@ -15,8 +16,6 @@ type Props = {
   options: LotQuickLookOpenOptions;
   /** The main action (`quickLookMainAction`), decided once by the dialog for the lot's lifecycle. */
   action: QuickLookMainAction;
-  /** The session's answer (`useViewerMayTakePart`), so the staff rule is the same for every opener. */
-  mayTakePart: boolean | null;
   onCtaNavigate: (event: MouseEvent<HTMLAnchorElement>) => void;
   /** Navigates to `href` replacing the quick look's history entry, and closes it. */
   onSignInNavigate: (href: string) => void;
@@ -26,14 +25,9 @@ type Props = {
  * The sticky footer: Watch and Share as one pair on the left, the main action on the right,
  * labelled for the viewer exactly as the lot card and lot page label it.
  */
-export function QuickLookFooter({
-  vm,
-  options,
-  action,
-  mayTakePart,
-  onCtaNavigate,
-  onSignInNavigate,
-}: Props) {
+export function QuickLookFooter({ vm, options, action, onCtaNavigate, onSignInNavigate }: Props) {
+  // The session's answer, not the opener's, so staff get the same rule wherever it was opened from.
+  const mayTakePart = useViewerMayTakePart();
   const loginNextPath = options.loginNextPath ?? vm.href;
   const shareBase = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const shareUrl = vm.href.startsWith("http")

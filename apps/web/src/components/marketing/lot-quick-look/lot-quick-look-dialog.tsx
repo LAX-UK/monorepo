@@ -293,7 +293,6 @@ export function LotQuickLookDialog() {
       vm={vm}
       options={options}
       action={mainAction}
-      mayTakePart={mayTakePart}
       onCtaNavigate={handleCtaNavigate}
       onSignInNavigate={navigateReplacing}
     />
