@@ -10,6 +10,6 @@ export function atgHeartWithheld(
   external: boolean | undefined,
   status: LotStatus,
   mayTakePart: boolean | null | undefined,
-): boolean {
-  return external === true && (status === "ended" || mayTakePart === false);
+): boolean | undefined {
+  return external && (status === "ended" || mayTakePart === false);
 }
