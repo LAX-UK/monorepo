@@ -19,6 +19,7 @@ import type {
   IIdentitySignInMethodsClient,
   IIdentitySubjectClient,
 } from "../services/interfaces/identity-issuer-client.js";
+import type { ISessionTerminator } from "../services/interfaces/session-terminator.js";
 import { InvitationConsumptionService } from "../services/invitation-consumption.service.js";
 import { InvitationService } from "../services/invitation.service.js";
 import { InviterAuthority } from "../services/inviter-authority.js";
@@ -73,6 +74,7 @@ export type CreateUserProfileServicesInput = {
   platform: ContainerPlatformServices;
   complianceMedia: ContainerComplianceMedia;
   catalog: ContainerCatalogServices;
+  sessions: ISessionTerminator;
 };
 
 export function createUserProfileServices(
@@ -201,7 +203,7 @@ export function createUserProfileServices(
 
   const orgModuleGate = createOrgModuleGate(env.WEB_ORIGIN);
 
-  const adminSuspender = new DrizzleAdminUserSuspender(db, {
+  const adminSuspender = new DrizzleAdminUserSuspender(db, input.sessions, {
     emailService,
     accountSuspendedSupportEmail: env.EMAIL_REPLY_TO?.trim() || "support@lax.bid",
   });

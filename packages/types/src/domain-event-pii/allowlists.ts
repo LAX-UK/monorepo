@@ -592,7 +592,7 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
   "auth.two_factor_security_email": new Set(["kind"]),
   "auth.account_suspended": new Set(),
   /** The reason is a staff-typed operational note; the person is the aggregate, not a field. */
-  "bid.user_suspended": new Set(["reason", "bulk"]),
+  "bid.user_suspended": new Set(["reason", "bulk", "sessionsEnded"]),
   "bid.user_unsuspended": new Set(["bulk"]),
   /** What staff changed: the name before and after. The person is the aggregate, staff the actor. */
   "bid.user_renamed_by_staff": new Set(["previousName", "name"]),

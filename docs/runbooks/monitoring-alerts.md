@@ -35,6 +35,8 @@ Emitted from `apps/api/src/middleware/metrics.ts` via `recordMoneyPathEvent`. La
 | `xero_refund_credit_note_failed` | Admin refund OK locally but Xero credit note failed |
 | `staff_bid_refusal_audit_failed` | A staff-placed bid was refused at a limit and the `bid.staff_bid_refused_at_limit` audit row could not be written (the clerk was still told the limit) |
 
+`auction_api_suspension_sign_out_failures_total` counts suspended accounts that could not be signed out (also reported to Sentry as `suspension-sign-out`, with the account id). The suspension stands and every request is refused; once the issuer is reachable, select the account in Bid admin › People and run Suspend again (it stays suspended).
+
 ### Example PromQL (Grafana / Mimir)
 
 ```promql

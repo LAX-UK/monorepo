@@ -7,7 +7,12 @@ const rfc3339Timestamp = z.string().datetime({ offset: true });
 
 /** A staff suspension: why, and whether it was one of a bulk action. The actor is the event's. */
 export const bidUserSuspendedPayloadSchemaV1 = z
-  .object({ reason: z.string().min(1).max(500), bulk: z.boolean() })
+  .object({
+    reason: z.string().min(1).max(500),
+    bulk: z.boolean(),
+    /** Sign-ins ended by the suspension; absent when the person could not be signed out. */
+    sessionsEnded: z.number().int().nonnegative().optional(),
+  })
   .strict();
 
 export const bidUserUnsuspendedPayloadSchemaV1 = z.object({ bulk: z.boolean() }).strict();

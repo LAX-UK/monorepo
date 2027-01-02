@@ -819,6 +819,22 @@ describe("IdentityOperationsService", () => {
     ).toBeLessThan(logout.revokeSubject.mock.invocationCallOrder[0] ?? 0);
   });
 
+  it("tells the products even when no sign-in is left to end", async () => {
+    const { service, repositories, logout } = createService();
+    vi.mocked(repositories.sessions.deleteAllSessions).mockResolvedValue(0);
+
+    await expect(service.revokeAllSessions("subject")).resolves.toBe(0);
+    expect(logout.revokeSubject).toHaveBeenCalledWith("subject");
+  });
+
+  it("leaves the products alone when only the current sign-in exists and it is kept", async () => {
+    const { service, repositories, logout } = createService();
+    vi.mocked(repositories.sessions.deleteAllSessions).mockResolvedValue(0);
+
+    await service.revokeAllSessions("subject", "keep-token");
+    expect(logout.revokeSubject).not.toHaveBeenCalled();
+  });
+
   it.each([
     {
       record: null,

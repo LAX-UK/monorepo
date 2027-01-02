@@ -12,6 +12,7 @@ import {
 import type { Env } from "../env.js";
 import { BuyerDefaultService } from "../services/buyer-default/buyer-default.service.js";
 import { PaymentReminderService } from "../services/buyer-default/payment-reminder.service.js";
+import type { ISessionTerminator } from "../services/interfaces/session-terminator.js";
 import { revokeOpenStripeCheckoutForPayment } from "../services/payment/checkout-orchestrator.js";
 import { DealReminderService } from "../services/private-sale-deal/deal-reminder.service.js";
 import { DrizzleAdminUserSuspender } from "./adapters/drizzle-admin-user-suspender.js";
@@ -41,8 +42,9 @@ export function createBuyerDefaultServices(input: {
   platform: ContainerPlatformServices;
   catalog: ContainerCatalogServices;
   payments: ContainerPaymentsServices;
+  sessions: ISessionTerminator;
 }): ContainerBuyerDefaultServices {
-  const { env, db, infra, repos, platform, catalog, payments } = input;
+  const { env, db, infra, repos, platform, catalog, payments, sessions } = input;
 
   const checkoutSessions = new DrizzlePaymentCheckoutSessionRepository(db);
   const buyerDefaultService = new BuyerDefaultService({
@@ -51,7 +53,7 @@ export function createBuyerDefaultServices(input: {
     transactionRunner: platform.transactionRunner,
     transitions: createDrizzleLotTransitionRepository(db),
     recorder: platform.lotLifecycleRecording,
-    suspender: new DrizzleAdminUserSuspender(db, {
+    suspender: new DrizzleAdminUserSuspender(db, sessions, {
       emailService: infra.emailService,
       accountSuspendedSupportEmail: env.EMAIL_REPLY_TO?.trim() || "support@lax.bid",
     }),

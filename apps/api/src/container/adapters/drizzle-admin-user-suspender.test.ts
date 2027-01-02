@@ -30,12 +30,17 @@ function fakeDb(options: { failOnWriteFor?: string } = {}) {
       }),
     }),
     insert: () => ({
-      values: async (rows: EventRow[]) => {
+      values: (rows: EventRow[]) => {
         log.push("tx:events");
         committedEvents.push(...rows);
+        return Object.assign(Promise.resolve(), {
+          returning: async () =>
+            rows.map((row, index) => ({ id: index + 1, userId: row.aggregateId })),
+        });
       },
     }),
   };
+  const recorded: unknown[] = [];
   const db = {
     select: () => ({
       from: () => ({
@@ -45,12 +50,20 @@ function fakeDb(options: { failOnWriteFor?: string } = {}) {
         ],
       }),
     }),
-    transaction: async (callback: (t: typeof tx) => Promise<void>) => {
+    update: () => ({
+      set: (values: unknown) => ({
+        where: async () => {
+          recorded.push(values);
+        },
+      }),
+    }),
+    transaction: async <T>(callback: (t: typeof tx) => Promise<T>) => {
       log.push("tx:begin");
       const staged = committedEvents.length;
       try {
-        await callback(tx);
+        const result = await callback(tx);
         log.push("tx:commit");
+        return result;
       } catch (error) {
         committedEvents.length = staged;
         log.push("tx:rollback");
@@ -62,7 +75,13 @@ function fakeDb(options: { failOnWriteFor?: string } = {}) {
     if (userId === options.failOnWriteFor) throw new Error("write failed");
     log.push(`write:${userId}`);
   });
-  return { db, log, committedEvents };
+  const sessions = {
+    revokeAllForUser: vi.fn(async (userId: string) => {
+      log.push(`sign-out:${userId}`);
+      return 2;
+    }),
+  };
+  return { db, log, committedEvents, recorded, sessions };
 }
 
 describe("DrizzleAdminUserSuspender", () => {
@@ -71,8 +90,8 @@ describe("DrizzleAdminUserSuspender", () => {
   });
 
   it("suspends every account and records one audit event each, with actor and reason, in one transaction", async () => {
-    const { db, log, committedEvents } = fakeDb();
-    const suspender = new DrizzleAdminUserSuspender(db as never);
+    const { db, log, committedEvents, sessions } = fakeDb();
+    const suspender = new DrizzleAdminUserSuspender(db as never, sessions);
 
     await suspender.suspendMany({
       userIds: ["u1", "u2", "u1"],
@@ -81,7 +100,15 @@ describe("DrizzleAdminUserSuspender", () => {
       bulk: true,
     });
 
-    expect(log).toEqual(["tx:begin", "write:u1", "write:u2", "tx:events", "tx:commit"]);
+    expect(log).toEqual([
+      "tx:begin",
+      "write:u1",
+      "write:u2",
+      "tx:events",
+      "tx:commit",
+      "sign-out:u1",
+      "sign-out:u2",
+    ]);
     expect(committedEvents).toEqual([
       expect.objectContaining({
         aggregateType: "user",
@@ -106,9 +133,9 @@ describe("DrizzleAdminUserSuspender", () => {
   });
 
   it("leaves no audit event and queues no email when a write fails mid-batch", async () => {
-    const { db, log, committedEvents } = fakeDb({ failOnWriteFor: "u2" });
+    const { db, log, committedEvents, sessions } = fakeDb({ failOnWriteFor: "u2" });
     const enqueue = vi.fn();
-    const suspender = new DrizzleAdminUserSuspender(db as never, {
+    const suspender = new DrizzleAdminUserSuspender(db as never, sessions, {
       emailService: { enqueue } as never,
     });
 
@@ -128,11 +155,11 @@ describe("DrizzleAdminUserSuspender", () => {
   });
 
   it("queues the account-suspended email after the transaction commits", async () => {
-    const { db, log } = fakeDb();
+    const { db, log, sessions } = fakeDb();
     const enqueue = vi.fn(async () => {
       log.push("email");
     });
-    const suspender = new DrizzleAdminUserSuspender(db as never, {
+    const suspender = new DrizzleAdminUserSuspender(db as never, sessions, {
       emailService: { enqueue } as never,
       accountSuspendedSupportEmail: "help@example.com",
     });
@@ -156,8 +183,8 @@ describe("DrizzleAdminUserSuspender", () => {
   });
 
   it("keeps the suspension when the email cannot be queued", async () => {
-    const { db, committedEvents } = fakeDb();
-    const suspender = new DrizzleAdminUserSuspender(db as never, {
+    const { db, committedEvents, sessions } = fakeDb();
+    const suspender = new DrizzleAdminUserSuspender(db as never, sessions, {
       emailService: { enqueue: vi.fn().mockRejectedValue(new Error("queue down")) } as never,
     });
 
@@ -169,8 +196,8 @@ describe("DrizzleAdminUserSuspender", () => {
   });
 
   it("records an unsuspend audit event with the actor, in one transaction", async () => {
-    const { db, log, committedEvents } = fakeDb();
-    const suspender = new DrizzleAdminUserSuspender(db as never);
+    const { db, log, committedEvents, sessions } = fakeDb();
+    const suspender = new DrizzleAdminUserSuspender(db as never, sessions);
 
     await suspender.unsuspendMany({ userIds: ["u1", "u2"], actorUserId: ACTOR, bulk: true });
 
@@ -190,9 +217,60 @@ describe("DrizzleAdminUserSuspender", () => {
     });
   });
 
+  it("signs a single account out once and adds the count to its audit event", async () => {
+    const { db, sessions, recorded } = fakeDb();
+    const suspender = new DrizzleAdminUserSuspender(db as never, sessions);
+
+    await suspender.suspendMany({
+      userIds: ["u1"],
+      reason: REASON,
+      actorUserId: ACTOR,
+      bulk: false,
+    });
+
+    expect(sessions.revokeAllForUser).toHaveBeenCalledExactlyOnceWith("u1");
+    expect(recorded).toHaveLength(1);
+  });
+
+  it("keeps the suspension and signs the others out when one sign-out fails", async () => {
+    const { db, sessions, committedEvents, recorded } = fakeDb();
+    sessions.revokeAllForUser.mockRejectedValueOnce(new Error("issuer down"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const enqueue = vi.fn();
+    const suspender = new DrizzleAdminUserSuspender(db as never, sessions, {
+      emailService: { enqueue } as never,
+    });
+
+    await expect(
+      suspender.suspendMany({
+        userIds: ["u1", "u2"],
+        reason: REASON,
+        actorUserId: ACTOR,
+        bulk: true,
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(sessions.revokeAllForUser).toHaveBeenCalledTimes(2);
+    expect(committedEvents).toHaveLength(2);
+    // Only the person who was signed out gets a count.
+    expect(recorded).toHaveLength(1);
+    expect(enqueue).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenCalledWith("suspension_sign_out_failed", { userId: "u1" });
+    error.mockRestore();
+  });
+
+  it("does not touch sign-ins when unsuspending", async () => {
+    const { db, sessions } = fakeDb();
+    const suspender = new DrizzleAdminUserSuspender(db as never, sessions);
+
+    await suspender.unsuspendMany({ userIds: ["u1"], actorUserId: ACTOR, bulk: false });
+
+    expect(sessions.revokeAllForUser).not.toHaveBeenCalled();
+  });
+
   it("does nothing for an empty batch", async () => {
-    const { db, log } = fakeDb();
-    const suspender = new DrizzleAdminUserSuspender(db as never);
+    const { db, log, sessions } = fakeDb();
+    const suspender = new DrizzleAdminUserSuspender(db as never, sessions);
 
     await suspender.suspendMany({ userIds: [], reason: REASON, actorUserId: ACTOR, bulk: true });
     await suspender.unsuspendMany({ userIds: [], actorUserId: ACTOR, bulk: true });

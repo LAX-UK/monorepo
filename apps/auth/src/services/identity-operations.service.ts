@@ -499,7 +499,9 @@ export class IdentityOperationsService {
         );
       }
     });
-    if (deletedCount > 0) await this.logout?.revokeSubject(subjectId);
+    // Products' sessions can outlive the sign-in they came from, so ending every sign-in always
+    // tells them, even when none is left here.
+    if (deletedCount > 0 || !exceptSessionToken) await this.logout?.revokeSubject(subjectId);
     return deletedCount;
   }
 

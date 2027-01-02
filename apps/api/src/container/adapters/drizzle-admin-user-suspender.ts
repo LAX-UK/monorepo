@@ -3,7 +3,9 @@ import { absenteeBid, bid, bidIdentityDirectory, domainEvent, lot } from "@aucti
 import type { IEmailService } from "@auction/email";
 import { writeBidUserProfile } from "@auction/persistence/bid-user-profile-sync";
 import type { IAdminUserSuspender } from "@auction/persistence/interfaces";
-import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
+import { signOutSuspended } from "../../services/admin/suspension-sign-out.js";
+import type { ISessionTerminator } from "../../services/interfaces/session-terminator.js";
 
 const SUSPENDED_EVENT = "bid.user_suspended";
 const UNSUSPENDED_EVENT = "bid.user_unsuspended";
@@ -19,10 +21,14 @@ const SUSPENSION_REASON = "account_suspended";
  * active lots are cleared (one `bid.proxy_cancelled` event per lot) and scheduled absentee bids
  * are voided, so nothing keeps competing on behalf of a suspended account. Bids already placed
  * stay on the record; close-time winner selection excludes suspended bidders.
+ *
+ * Once committed, each person is signed out everywhere, and the number of sign-ins ended is added
+ * to their audit event. Unsuspending restores no sign-in.
  */
 export class DrizzleAdminUserSuspender implements IAdminUserSuspender {
   constructor(
     private readonly db: Database,
+    private readonly sessions: ISessionTerminator,
     private readonly hooks?: {
       emailService?: IEmailService;
       accountSuspendedSupportEmail?: string;
@@ -50,23 +56,28 @@ export class DrizzleAdminUserSuspender implements IAdminUserSuspender {
       : [];
 
     const suspendedAt = new Date();
-    await this.db.transaction(async (tx) => {
+    const events = await this.db.transaction(async (tx) => {
       for (const userId of userIds) {
         await writeBidUserProfile(tx, userId, { suspendedAt, suspendedReason: input.reason });
       }
       await this.withdrawStandingInstructions(tx, userIds, suspendedAt);
-      await tx.insert(domainEvent).values(
-        userIds.map((userId) => ({
-          aggregateType: "user",
-          aggregateId: userId,
-          eventType: SUSPENDED_EVENT,
-          producer: "apps/api",
-          payload: { reason: input.reason, bulk: input.bulk },
-          actorUserId: input.actorUserId,
-          schemaVersion: 1,
-        })),
-      );
+      return tx
+        .insert(domainEvent)
+        .values(
+          userIds.map((userId) => ({
+            aggregateType: "user",
+            aggregateId: userId,
+            eventType: SUSPENDED_EVENT,
+            producer: "apps/api",
+            payload: { reason: input.reason, bulk: input.bulk },
+            actorUserId: input.actorUserId,
+            schemaVersion: 1,
+          })),
+        )
+        .returning({ id: domainEvent.id, userId: domainEvent.aggregateId });
     });
+
+    await this.recordSessionsEnded(events, await signOutSuspended(this.sessions, userIds));
 
     const emailService = this.hooks?.emailService;
     if (!emailService) return;
@@ -85,6 +96,27 @@ export class DrizzleAdminUserSuspender implements IAdminUserSuspender {
         });
       } catch {
         // The suspension and its audit entry are committed; a queueing failure must not undo them.
+      }
+    }
+  }
+
+  private async recordSessionsEnded(
+    events: readonly { id: number; userId: string }[],
+    ended: ReadonlyMap<string, number>,
+  ): Promise<void> {
+    for (const event of events) {
+      const sessionsEnded = ended.get(event.userId);
+      if (sessionsEnded === undefined) continue;
+      try {
+        await this.db
+          .update(domainEvent)
+          .set({
+            payload: sql`${domainEvent.payload} || jsonb_build_object('sessionsEnded', ${sessionsEnded}::int)`,
+          })
+          .where(eq(domainEvent.id, event.id));
+      } catch (error) {
+        // The person is suspended and signed out; only the count is missing from the entry.
+        console.error("suspension_sessions_ended_not_recorded", { userId: event.userId, error });
       }
     }
   }
