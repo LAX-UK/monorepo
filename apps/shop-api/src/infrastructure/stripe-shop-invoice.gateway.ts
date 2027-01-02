@@ -9,8 +9,6 @@ import type {
 } from "../application/ports/invoice.gateway.js";
 import { ShopApiError } from "../errors/shop-api-error.js";
 
-export { ORIGINAL_SALE_PAYMENT_APP };
-
 export function createStripeShopInvoiceGateway(options: {
   secretKey: string | undefined;
 }): InvoiceGateway & OriginalSalePaymentGateway {

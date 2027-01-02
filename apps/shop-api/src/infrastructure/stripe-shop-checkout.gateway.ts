@@ -7,8 +7,6 @@ import type {
 } from "../application/ports/commerce.ports.js";
 import { ShopApiError } from "../errors/shop-api-error.js";
 
-export { SHOP_CHECKOUT_METADATA_APP };
-
 /** One Stripe client setup for every Shop checkout gateway. */
 export function createShopCheckoutStripeClient(secretKey: string | undefined): Stripe | null {
   return secretKey

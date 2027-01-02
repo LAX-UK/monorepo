@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { SHOP_API_ERROR_CODES } from "@auction/shop-contracts";
+import { SHOP_CHECKOUT_METADATA_APP } from "@auction/types";
 import type Stripe from "stripe";
 import type {
   ExpressCheckoutGateway,
@@ -9,7 +10,6 @@ import type {
 } from "../application/ports/express-checkout.ports.js";
 import { ShopApiError } from "../errors/shop-api-error.js";
 import {
-  SHOP_CHECKOUT_METADATA_APP,
   buildStripeLineItems,
   createShopCheckoutStripeClient,
 } from "./stripe-shop-checkout.gateway.js";

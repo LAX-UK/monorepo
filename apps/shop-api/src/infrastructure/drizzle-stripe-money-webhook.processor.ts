@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
 import { shopOrder, shopOriginalSale } from "@auction/db/schema";
+import { ORIGINAL_SALE_PAYMENT_APP } from "@auction/types";
 import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 import type { OriginalOfferRegister } from "../application/ports/original-offer-register.js";
@@ -13,7 +14,6 @@ import {
 } from "./phase/drizzle-original-sale.writer.js";
 import type { ShopDomainEventPublisherMode } from "./shop-domain-event-publisher.js";
 import type { UnappliedMoneyLookup } from "./shop-unapplied-payment.js";
-import { ORIGINAL_SALE_PAYMENT_APP } from "./stripe-shop-invoice.gateway.js";
 import {
   isShopOwnedPaymentIntentMetadata,
   parseDisputeEvent,
